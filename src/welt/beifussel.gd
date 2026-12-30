@@ -1,16 +1,19 @@
 class_name Beifussel
 extends Node3D
 ## Kleine Flocken rund um jede liegende Fussel. Sie zählen nicht einzeln, sondern gehören zu ihrer Fussel:
-## Wird die eingesaugt, reißt sie ihre Flocken als dichten Strom mit in die Düse.
+## Wird die eingesaugt, reißt sie ihre Flocken als dichten Strom mit in die Düse. Rollt sie weg, bleiben Flocken liegen:
+## Auch die kommen in jeden Sauger und in jede Hand, die auf sie zeigt.
 
 const FELD := 9.0
 const NAH := 15.0
 const FLUG_MAX := 500
+const KACHEL := 1.5
 
 var gelaende: Gelaende
 var muendungen: Dictionary          # dieselbe Liste wie im Fusselfeld
 var _zufall := RandomNumberGenerator.new()
 var _liegend: Dictionary = {}       # Kennung -> Array[[MultiMesh nah, MultiMesh fern, Platz, Lage, Farbe]]
+var _orte: Dictionary = {}          # Kachel -> Array derselben Einträge
 var _flug: Array[Array] = []        # [Ort, Größe, Farbe, Spieler, Uhr, Dauer, Bogen, Drehung]
 var _flug_mm := MultiMesh.new()
 var _netz_nah: Mesh
@@ -70,7 +73,9 @@ func streuen(liste: Array) -> void:
 			for m: MultiMesh in [nah, fern]:
 				m.set_instance_transform(i, l[i][1])
 				m.set_instance_color(i, l[i][2])
-			_liegend[l[i][0]].append([nah, fern, i, l[i][1], l[i][2]])
+			var f := [nah, fern, i, l[i][1], l[i][2], true] # zuletzt: liegt noch da
+			_liegend[l[i][0]].append(f)
+			_orte.get_or_add(_kachel((l[i][1] as Transform3D).origin), []).append(f)
 		var y := gelaende.hoehe((c.x + 0.5) * FELD, (c.y + 0.5) * FELD)
 		var kasten := AABB(Vector3(c.x * FELD - 1, y - 5, c.y * FELD - 1), Vector3(FELD + 2, 10, FELD + 2))
 		_anzeigen(nah, kasten, 0.0, NAH)
@@ -79,14 +84,45 @@ func streuen(liste: Array) -> void:
 ## Die Fussel mit dieser Kennung wird eingesaugt: ihre Flocken fliegen kurz nacheinander hinterher.
 func mitreissen(kennung: int, spieler: int) -> void:
 	for f: Array in _liegend.get(kennung, []):
-		var weg := Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -200, 0))
-		(f[0] as MultiMesh).set_instance_transform(f[2], weg)
-		(f[1] as MultiMesh).set_instance_transform(f[2], weg)
-		if _flug.size() < FLUG_MAX:
-			var t: Transform3D = f[3]
-			var bogen := Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(-0.6, 0.6))
-			_flug.append([t.origin, t.basis.get_scale().x, f[4], spieler, -randf() * 0.22, randf_range(0.24, 0.5), bogen, t.basis.orthonormalized()])
+		if f[5]:
+			_losfliegen(f, spieler)
 	_liegend.erase(kennung)
+
+static func _kachel(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / KACHEL), floori(p.z / KACHEL))
+
+## Alles im Sog kommt mit, höchstens so viele auf einmal. Gibt zurück, wie viele es waren.
+func im_sog(ort: Vector3, richtung: Vector3, weite: float, cos_winkel: float, spieler: int, hoechstens: int) -> int:
+	var n := 0
+	var von := _kachel(ort - Vector3(weite, 0, weite))
+	var bis := _kachel(ort + Vector3(weite, 0, weite))
+	for x in range(von.x, bis.x + 1):
+		for z in range(von.y, bis.y + 1):
+			var l: Array = _orte.get(Vector2i(x, z), [])
+			for i in range(l.size() - 1, -1, -1):
+				var f: Array = l[i]
+				if not f[5]:
+					l.remove_at(i)
+					continue
+				var d := (f[3] as Transform3D).origin - ort
+				var weit := d.length()
+				if weit < weite and (weit < 1.6 or d.dot(richtung) > weit * cos_winkel):
+					l.remove_at(i)
+					_losfliegen(f, spieler)
+					n += 1
+					if n >= hoechstens:
+						return n
+	return n
+
+func _losfliegen(f: Array, spieler: int) -> void:
+	f[5] = false
+	var weg := Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -200, 0))
+	(f[0] as MultiMesh).set_instance_transform(f[2], weg)
+	(f[1] as MultiMesh).set_instance_transform(f[2], weg)
+	if _flug.size() < FLUG_MAX:
+		var t: Transform3D = f[3]
+		var bogen := Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(-0.6, 0.6))
+		_flug.append([t.origin, t.basis.get_scale().x, f[4], spieler, -randf() * 0.22, randf_range(0.24, 0.5), bogen, t.basis.orthonormalized()])
 
 ## Ein paar zusätzliche Flöckchen, die ein größeres Teil mitreißt.
 ## So viele Flocken reißt ein eingesaugtes Teil mit. Nur Bild und Klang, gerechnet wird ein Teil.
@@ -131,6 +167,7 @@ func _process(dt: float) -> void:
 
 func leeren() -> void:
 	_liegend.clear()
+	_orte.clear()
 	_flug.clear()
 	_flug_mm.visible_instance_count = 0
 	for k in get_children().slice(1):
