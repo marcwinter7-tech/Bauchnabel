@@ -107,9 +107,9 @@ func _process(dt: float) -> void:
 				_m = 0.0
 				for q in sw.brocken.liste: _m += q.rest
 			ich.blicke_zu(_o + Vector3.UP * 0.6)
-			if _seit > 0.4 and _n == 0:
+			if _seit > 0.4 + 1.2 * _n and _n < 3 and sw.gas.ballons.size() > 0: # fängt eine Wolke den Funken ab, wirft man eben noch einen
 				st.schiessen = true
-				_n = 1
+				_n += 1
 			if _seit > 5.0:
 				var rest := 0.0
 				var arbeit := 0.0
@@ -239,6 +239,7 @@ func _process(dt: float) -> void:
 				sw.gas._ab(9200, _boden(2.0, 5.0))
 			if _seit > 2.0:
 				_stand = _abdruck()
+				var lose: float = sw.masse.flocken()
 				Spiel.speichern_erlaubt = true
 				Spiel.sichern()
 				Spiel.speichern_erlaubt = false
@@ -247,7 +248,8 @@ func _process(dt: float) -> void:
 				Spiel.spiel_laden(97)
 				_bauen()
 				var neu := _abdruck()
-				_wahr(neu == _stand, "Laden: %s\n              %s" % [_stand, neu])
+				var jetzt := welt.schichtwelt.masse.flocken() # die Höhen werden gerundet gespeichert, das sind ein, zwei Flocken
+				_wahr(neu == _stand and absf(jetzt - lose) < 5.0, "Laden: %s, lose %.1f\n              %s, lose %.1f" % [_stand, lose, neu, jetzt])
 		17: # Orgel: Korken kommen
 			if bei0:
 				ich.ort = _boden(0.0, 9.0)
@@ -320,4 +322,4 @@ func _abdruck() -> String:
 	var arbeit := 0.0
 	for b in sw.brocken.liste:
 		rest += b.rest; arbeit += b.arbeit
-	return str([roundi(rest), snappedf(arbeit, 0.1), sw.gas.ballons.size(), sw.gas.ballons.map(func(b: Variant) -> float: return b.arbeit), sw.finger.vorbei, roundi(sw.bohnen.wartet), sw.orgel.phase, sw.laeufer.packen().size(), roundf(Spiel.stand.lage()["geraeumt"]), roundf(sw.masse.flocken() / 50.0)])
+	return str([roundi(rest), snappedf(arbeit, 0.1), sw.gas.ballons.size(), sw.gas.ballons.map(func(b: Variant) -> float: return b.arbeit), sw.finger.vorbei, roundi(sw.bohnen.wartet), sw.orgel.phase, sw.laeufer.packen().size(), roundf(Spiel.stand.lage()["geraeumt"])])

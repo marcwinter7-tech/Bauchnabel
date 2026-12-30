@@ -11,6 +11,7 @@ const AUGEN := [Vector2(0, -4), Vector2(8, -4), Vector2(14, -3), Vector2(0, -14)
 
 var _bericht := {}
 var _d := PackedVector3Array()
+var _doppelt: Array[Vector2i] = []     # Ecken der Nahtringe: Sie haben an derselben Stelle zwei Seiten und schließen von oben wie von unten
 
 func _ready() -> void:
 	Spiel.speichern_erlaubt = false
@@ -78,9 +79,13 @@ func _absuchen(nr: int, landschaft: Node, raum: Node) -> int:
 	for m: MeshInstance3D in landschaft.find_children("*", "MeshInstance3D", true, false):
 		if m.material_override == Look.material("haut"):
 			_dreiecke(m, m.global_transform, d)
+	_doppelt.clear()
 	for m: MeshInstance3D in raum.find_children("*", "MeshInstance3D", true, false):
 		if m.material_override == Look.material("wand"):
+			var ab := d.size()
 			_dreiecke(m, m.global_transform, d)
+			if m.name.begins_with("Wandnaht"):
+				_doppelt.append(Vector2i(ab, d.size()))
 	var t := TriangleMesh.new()
 	t.create_from_faces(d)
 	_d = d
@@ -108,7 +113,7 @@ func _offen(t: TriangleMesh, von: Vector3, r: Vector3) -> bool:
 		if e.is_empty():
 			return hinten > 0
 		var f := int(e["face_index"]) * 3 # die Normale aus der Antwort zeigt immer zum Auge
-		if (_d[f + 2] - _d[f]).cross(_d[f + 1] - _d[f]).dot(r) < 0.0:
+		if (_d[f + 2] - _d[f]).cross(_d[f + 1] - _d[f]).dot(r) < 0.0 or _doppelt.any(func(q: Vector2i) -> bool: return f >= q.x and f < q.y):
 			return hinten > 0
 		hinten += 1
 		von = e["position"] + r * 0.002
