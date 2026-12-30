@@ -19,7 +19,7 @@ var laeuft := false
 var t := 0.0
 var haelt := false                     # eigener Spieler klammert sich fest
 var wetter := Nieserwetter.new()
-var gesicht := BrunosGesicht.new()
+var gesicht: Node3D                    # BrunosGesicht oder RockosGesicht
 
 var _hub := Feder.new(9.0, 1.7)        # Brunos Bauch hebt sich und federt nach dem Knall
 var _blick := 0.0
@@ -30,7 +30,11 @@ var _halten_ab_uhr := 0.0
 
 func aufbauen() -> void:
 	name = "Niesanfall"
-	add_child(gesicht)
+	if welt.kulisse.buehne:
+		gesicht = welt.kulisse.buehne.gesicht
+	else:
+		gesicht = BrunosGesicht.new()
+		add_child(gesicht)
 	add_child(wetter)
 	Spiel.nieser_beginnt.connect(_los)
 

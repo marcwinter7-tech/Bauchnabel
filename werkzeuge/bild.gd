@@ -1070,8 +1070,8 @@ func szene_stadt() -> void:
 				var c := welt.volk.chor
 				var ziel := c.global_position + c._sitz(1, 0.5)
 				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "25")) / 17.0)
-				var her := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
-				stelle(her[0], her[1], ziel)
+				var platz := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
+				stelle(platz[0], platz[1], ziel)
 			elif sicht == "kinder":
 				for i in welt.volk.kinder._kinder:
 					var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * randf_range(1.6, 4.5) + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.2, 1.2))
@@ -1624,7 +1624,7 @@ func _netzliste(wo: Array) -> Array:
 
 ## Schicht 11 bei Rocko: was=wald|kamm|fackel|tolle|lager|... (mehrere mit Komma)
 func szene_rocko() -> void:
-	if Spiel.stand.umschlag > 0.0 and not _arg.has("umschlag"):
+	if Spiel.stand.umschlag > 0.0 and not str(_arg.get("was", "")).contains("brief"):
 		Spiel.umschlag_oeffnen()
 	kaufen(["scheitelschlag", "haarspray_fackel"])
 	var unten := -21.0
@@ -1679,4 +1679,16 @@ func szene_rocko() -> void:
 			"bauch":
 				stelle(-3.0, 36.0, Vector3(0.0, 12.0, -60.0))
 				await warte(1.0)
+			"haut":
+				stelle(-3.0, 23.0, Vector3(-3.0, 11.0, -60.0))
+				await warte(1.0)
+			"brief":
+				stelle(-2.6, 36.0, Vector3(-1.2, 1.6, 32.0))
+				await warte(1.0)
+			"dunkel", "reisst", "danach":
+				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))
+				if not welt.get_parent().has_node("Rockoankunft"):
+					welt.get_parent()._ankommen()
+				welt.get_parent().get_node("Rockoankunft").t = {"dunkel": 11.6, "reisst": 20.2, "danach": 28.3}[was]
+				await warte(1.4)
 		await knips("rocko_" + was)

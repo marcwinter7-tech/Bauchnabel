@@ -82,6 +82,7 @@ static func rocko(mit_nieswurz := true) -> void:
 	st.umbauten.assign(["eislawine", "splitterschlag", "milben_mineure"])
 	st.spielzeit = 6.53 * 3600.0
 	Nieser.neue_runde(Spiel.bal, st)
+	st.rocko["angekommen"] = true
 	st.nachwirkung_wahl.clear() # die Wäscheleine wartet sonst auf eine Wahl
 
 const VOR_MOOR := {"motor": 16, "tank": 16, "klinge": 38, "mahlwerk": 29, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 67, "druckkessel": 25, "robotertakt": 9, "milbenhaeuser": 11}
