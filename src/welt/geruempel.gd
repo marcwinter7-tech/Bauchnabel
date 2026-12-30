@@ -138,6 +138,19 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 	if letzter:
 		geoeffnet.emit(k, liste[k].inhalt)
 
+## Ganze Haufen nimmt nur das Walfischmaul.
+func schluckbar(k: int) -> bool:
+	return liste[k].frei and (Ueberraschung.hat("maul") or (liste[k].arbeit >= Fundgrube.schluckt_ab(Spiel.bal) and Spiel.wert("schluckgroesse") >= 4.0))
+
+func verschlucken(k: int, wer: int, kennung: int) -> void:
+	var b := liste[k]
+	if b.kette:
+		_kette_reisst(b)
+	super(k, wer, kennung)
+	geoeffnet.emit(k, b.inhalt)
+	if wer == welt.ich.id:
+		welt.ich.ansicht.maul_schluckt()
+
 func abstuerzen() -> void:
 	for b in liste:
 		if b.wo == WAND:

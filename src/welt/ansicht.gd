@@ -194,6 +194,12 @@ func _arm_zeigen(dt: float) -> void:
 		for n: Node3D in (_modelle[aktuell] as Node3D).find_children("*HandL", "Node3D", true, false):
 			n.visible = not _arm.visible
 
+## Ein ganzer Haufen verschwindet im Walfischmaul: Die Wölbung läuft den Schlauch entlang.
+func maul_schluckt() -> void:
+	if _sauger:
+		_sauger.schlucken()
+	rueckstoss(Vector3(0, 0.4, 1.8), Vector3(1.0, 0, 0))
+
 ## Pappbrille auf- und absetzen. Sitzt sie, sieht man nur noch ihren Rand.
 func brille(an: bool) -> void:
 	if _brille == null:

@@ -25,6 +25,7 @@ var _geld_feder := Feder.new(320.0, 17.0)
 var _banner: Control
 var _lehre: Label
 var _wunsch: Wunschkarte
+var _blatt: Kartenblatt
 var _lehre_kasten: PanelContainer
 var _uhr := 0.0
 var _zieh_ring: Control
@@ -127,6 +128,9 @@ func _mitte() -> void:
 	_lehre_kasten.visible = false
 	_wunsch = Wunschkarte.new()
 	_wurzel.add_child(_wunsch)
+	_blatt = Kartenblatt.new()
+	_blatt.welt = welt
+	_setzen(_blatt, Control.PRESET_BOTTOM_LEFT, Vector2(36, -36))
 
 func hinweis(text: String) -> void:
 	_hinweis.text = text
@@ -213,6 +217,7 @@ func _process(dt: float) -> void:
 	if _wunsch.visible:
 		_mittig(_wunsch, 0.0)
 		_wunsch.position.y = _wurzel.size.y * 0.5 - 40.0
+	_blatt.zeigen(welt.schichtwelt.karte if welt.schichtwelt else null, dt)
 	_aufforderung_zeigen()
 	_lehre_zeigen()
 	var kaufbar := false
@@ -282,6 +287,10 @@ func _aufforderung_zeigen() -> void:
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
 			t = sw.blase.aufforderung()
+		elif sw.gross and sw.gross.nah(welt.ich.ort) >= 0:
+			t = sw.gross.aufforderung()
+		elif sw.karte and sw.karte.nah(welt.ich.ort):
+			t = sw.karte.aufforderung()
 		elif sw.murmel and sw.murmel.nah(welt.ich.ort):
 			t = sw.murmel.aufforderung()
 		elif welt.ich.frost.ziel >= 0 and sw.hoehle:

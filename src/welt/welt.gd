@@ -537,6 +537,8 @@ func _dauerklang() -> void:
 
 func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
+	if ich.steuerung.feder_neu and Spiel.stand.feder > 0.0:
+		Spiel.feder_loslassen()
 	if ich.steuerung.benutzen_neu and not anfall.laeuft and (kanone.zielt() or (not ich.gebunden and kanone.nah(ich.ort))):
 		kanone.benutzen()
 	elif ich.steuerung.benutzen_neu and not ich.gebunden and not ich.sitzt and schrubbi.nah(ich) >= 0:
@@ -570,6 +572,11 @@ func _benutzen_im_nabel() -> void:
 		_am_faden = true
 		ich.gebunden = false # man steht auf der Blase und wird mit ihr gehoben
 		schichtwelt.blase_pusten.rpc()
+	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
+		_am_faden = true
+		ich.gebunden = true
+	elif schichtwelt.karte and schichtwelt.karte.nah(ich.ort) and st.benutzen:
+		schichtwelt.kreuz_graben.rpc()
 	elif schichtwelt.murmel and (schichtwelt.murmel.am_schieben(ich.ort, ich.laufwunsch) or st.benutzen and schichtwelt.murmel.nah(ich.ort)):
 		schichtwelt.murmel_schieben.rpc()
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):

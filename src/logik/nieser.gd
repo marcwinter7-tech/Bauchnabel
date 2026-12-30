@@ -121,6 +121,8 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 		stand.spieler[p]["tank"] = []
 	stand.schicht_nr = 1
 	stand.lagen.clear()
+	stand.feder = 0.0
+	stand.feder_zeit = 0.0
 	stand.schicht_beginnen(bal, stand.spielerzahl_preis)
 	stand.flaum = ""
 	stand.letzter_knopf = stand.spielzeit

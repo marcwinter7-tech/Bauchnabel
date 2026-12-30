@@ -1045,6 +1045,51 @@ func szene_grube() -> void:
 					stelle(t.x * 0.2, t.z * 0.2, t)
 					await warte(1.0)
 				ich.steuerung.schiessen = true
+	if was in ["regen", "feder", "brille", "haken"]:
+		kaufen(["muenzkanone", "schwungspeicher", "roentgenbrille", "angelhaken", "walfischmaul", "rucksacksauger"])
+		ich.werkzeug_waehlen(1)
+		await warte(0.8)
+		if was == "brille":
+			ich.steuerung.brille_neu = true
+			await get_tree().process_frame
+			ich.steuerung.brille_neu = false
+		elif was == "haken":
+			ich.steuerung.haken = true
+		else:
+			var t := sw.trichter.liste[0]
+			var weg := Vector2(t.x, t.z) * 0.3
+			stelle(weg.x, weg.y, Vector3(t.x, t.y - 1.0, t.z))
+			await warte(0.3)
+			if was == "regen":
+				sw.werk.regnen()
+			else:
+				Spiel.stand.feder = 1e9
+				Spiel.stand.feder_zeit = float(_arg.get("voll", "40"))
+	if was in ["uhr", "ritter", "kreisel", "schatz"]: # zug=0.3 zieht so weit heraus, frei=1 befreit ihn
+		kaufen(["schatzkarte", "schrubbi", "schrubbine"])
+		sw.gross.legen(was, 0.0, -5.0)
+		sw.gross.zug = float(_arg.get("zug", "0"))
+		var seil := int(_arg.get("seil", "0"))
+		await warte(0.3)
+		var e := sw.gross._enden[seil]
+		var ab := (e - sw.gross.ort) * Vector3(1, 0, 1)
+		var ich_ort := sw.gross.ort + ab * float(_arg.get("weit", "1.35"))
+		stelle(ich_ort.x, ich_ort.z, sw.gross.ort + Vector3.UP * float(_arg.get("hoch", "2.5")))
+		await warte(0.4)
+		if _arg.has("zieht"):
+			ich.steuerung.benutzen_neu = true
+			ich.steuerung.benutzen = true
+			await get_tree().process_frame
+			ich.steuerung.benutzen_neu = false
+		if _arg.has("frei"):
+			sw.gross.befreien()
+	if was == "karte":
+		kaufen(["schatzkarte"])
+		sw.karte.besitz = [1, 1, 1] as Array[int]
+		var p := Vector2(ich.ort.x, ich.ort.z) + Vector2(ich.blick().x, ich.blick().z).normalized() * 5.0
+		sw.karte.kreuz_setzen(p.x, p.y)
+		sw.karte._gefallen = 0
+		sw.karte.teil_legen(1, p.x + 1.8, p.y)
 	if was == "murmel": # steht=5 setzt sie auf fünf Meter vor der Mitte, steht=0 lässt sie einrasten
 		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * 1.01
 		await warte(0.6)

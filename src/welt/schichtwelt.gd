@@ -39,6 +39,9 @@ var kugel := Ueberraschung.new()
 var bahnen := Eisbahn.new()
 var rutschen := Schleimrutsche.new()
 var schwarm: Schwarm              # Schicht 6
+var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
+var karte: Schatzkarte
+var werk := Muenzwerk.new()       # Prägestempel und Uhrfeder am Trichter, Geldregen
 
 var _abgleich := 0.0
 var _magen := 240.0
@@ -100,7 +103,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -138,6 +141,12 @@ func aufbauen(w: Welt, nr: int) -> void:
 		murmel = Riesenmurmel.new()
 		add_child(murmel)
 		murmel.aufbauen(w, float(d.get("murmel", 0.0)))
+		gross = Grossfund.new()
+		add_child(gross)
+		gross.aufbauen(w, d.get("gross", {}))
+		karte = Schatzkarte.new()
+		add_child(karte)
+		karte.aufbauen(w, d.get("karte", {}))
 	elif nr == 5:
 		hoehle = Hoehle.new()
 		add_child(hoehle)
@@ -177,6 +186,8 @@ func packen() -> Dictionary:
 		d["blase"] = snappedf(blase.stand, 0.01)
 	if murmel:
 		d["murmel"] = murmel.packen()
+		d["gross"] = gross.packen()
+		d["karte"] = karte.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -208,7 +219,7 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = brocken.hindernis_weg(p, r)
 	p = trichter.hindernis_weg(p, r)
 	if murmel:
-		p = murmel.hindernis_weg(p, r)
+		p = gross.hindernis_weg(murmel.hindernis_weg(p, r), r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -420,6 +431,7 @@ var _krempel_uhr := -99.0
 ## Ein Haufen ist ganz weg: Was darin steckte, zeigt sich bei allen.
 func _haufen_offen(k: int, was: String) -> void:
 	var o := brocken.ort(k)
+	karte.haufen_offen(o)
 	match was:
 		"springfeder":
 			Klang.spiele("springfeder", o)
@@ -440,6 +452,50 @@ func _haufen_offen(k: int, was: String) -> void:
 			if Spiel.stand.spielzeit - _krempel_uhr > 70.0 and o.distance_to(welt.ich.ort) < 14.0:
 				_krempel_uhr = Spiel.stand.spielzeit
 				welt.hinweis.emit("Darin war: %s." % Fundgrube.KREMPEL[k % Fundgrube.KREMPEL.size()])
+
+@rpc("authority", "call_local", "reliable")
+func grossfund_legen(art: String, x: float, z: float) -> void:
+	gross.legen(art, x, z)
+
+@rpc("any_peer", "call_local", "unreliable_ordered")
+func seil_haelt(k: int) -> void:
+	if gross:
+		gross.haelt(welt._absender(), k)
+
+@rpc("any_peer", "call_local", "reliable")
+func seil_ruck(k: int, gut: bool) -> void:
+	if gross:
+		gross.ruck(welt._absender(), k, gut)
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func grossfund_stand(z: float) -> void:
+	if gross:
+		gross.stand_setzen(z)
+
+## Zählt wie ein seltener Fund und nimmt den Platz des nächsten normalen ein, so bleibt das Geld gleich.
+@rpc("authority", "call_local", "reliable")
+func grossfund_frei() -> void:
+	var id := "grossfund_" + gross.art
+	gross.befreien()
+	if Spiel.bin_gastgeber():
+		funde.ueberspringen()
+		Spiel.bonus_geben(Fundstuecke.wert(float(Hauruck.zahlen(Spiel.bal)["fund_mal"])), id)
+
+@rpc("authority", "call_local", "reliable")
+func kartenteil_legen(k: int, x: float, z: float) -> void:
+	karte.teil_legen(k, x, z)
+
+@rpc("any_peer", "call_local", "reliable")
+func kartenteil_nehmen(k: int) -> void:
+	karte.teil_nehmen(k, welt._absender())
+
+@rpc("authority", "call_local", "reliable")
+func kreuz_setzen(x: float, z: float) -> void:
+	karte.kreuz_setzen(x, z)
+
+@rpc("any_peer", "call_local", "unreliable_ordered")
+func kreuz_graben() -> void:
+	karte.graben(welt._absender())
 
 @rpc("any_peer", "call_local", "unreliable_ordered")
 func murmel_schieben() -> void:
@@ -666,6 +722,10 @@ func knoten_rollt() -> void:
 @rpc("authority", "call_local", "reliable")
 func fund_legen(id: String, x: float, z: float) -> void:
 	funde.legen(id, x, z)
+
+@rpc("authority", "call_local", "reliable")
+func fund_innen(id: String, x: float, z: float, tiefe: int) -> void:
+	funde.innen(id, x, z, clampi(tiefe, 2, 4))
 
 @rpc("any_peer", "call_local", "reliable")
 func fund_nehmen() -> void:

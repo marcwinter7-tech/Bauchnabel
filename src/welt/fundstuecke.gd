@@ -18,12 +18,15 @@ var _zeit := 0.0
 var _bild: Node3D
 var _licht: OmniLight3D
 var _schein: MeshInstance3D
+var _hoch := 0.0                  # hüpft gerade heraus
 
 func _ready() -> void:
 	_uhr = float(Spiel.bal.roh["funde"]["alle_s"]) * 0.6
 	Spiel.fund_gemacht.connect(_gemacht)
 
 static func name_von(id: String) -> String:
+	if Hauruck.TITEL.has(id):
+		return Hauruck.TITEL[id]
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:
@@ -36,6 +39,10 @@ func vorziehen(x: float, z: float) -> void:
 		return
 	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
 	welt.schichtwelt.fund_legen.rpc(_art()[0], x, z)
+
+## Etwas Größeres hat seinen Platz eingenommen: Der nächste normale Fund fällt aus.
+func ueberspringen() -> void:
+	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
@@ -54,12 +61,13 @@ func _process(dt: float) -> void:
 				welt.schichtwelt.fund_legen.rpc(_art()[0], sin(a) * r, cos(a) * r)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
-	ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 0.75
+	_hoch = move_toward(_hoch, 0.0, dt * 4.0)
+	ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 0.75 + sin(minf(_hoch / 2.6, 1.0) * PI) * 1.8
 	_bild.position = ort + Vector3.UP * (welt.gelaende.versatz(ort.x, ort.z) + 0.12 * sin(_zeit * 2.2))
 	_bild.rotation.y += dt * 1.1
 	_schein.visible = Spiel.frei("spuernase")
 	_licht.light_energy = 1.4 + 0.5 * sin(_zeit * 3.0)
-	if welt.ich.ort.distance_to(ort) < 2.4 or (welt.ich.saugen.an and welt.ich.auge().distance_to(ort) < 5.0 and welt.ich.blick().dot((ort - welt.ich.auge()).normalized()) > 0.9):
+	if _hoch <= 0.0 and (welt.ich.ort.distance_to(ort) < 2.4 or welt.ich.saugen.an and welt.ich.auge().distance_to(ort) < 5.0 and welt.ich.blick().dot((ort - welt.ich.auge()).normalized()) > 0.9):
 		var id := liegt
 		liegt = "" # nicht doppelt melden
 		_bild.visible = false
@@ -68,9 +76,22 @@ func _process(dt: float) -> void:
 			welt.schichtwelt.fund_nehmen.rpc()
 
 var _genommen := ""
+var _tiefe := 1                   # der wievielte Fund ineinander (Doppelter Boden)
+const INNEN_S := 0.9
+
+## Aus dem aufgedrehten Fund springt der nächste heraus.
+func innen(id: String, x: float, z: float, tiefe: int) -> void:
+	legen(id, x, z)
+	_tiefe = tiefe
+	_hoch = 2.6
+	Klang.spiele("matroschka", ort + Vector3.UP * welt.gelaende.hoehe(x, z), 1.0 + 0.15 * (tiefe - 2))
+	welt.effekte.zeigen("funken", Vector3(x, welt.gelaende.hoehe(x, z) + 1.0, z))
+	welt.hinweis.emit(["", "", "Doppelter Boden! Da steckt noch einer drin.", "Und noch einer!", "Schon wieder einer. Das ist der letzte."][tiefe])
 
 func legen(id: String, x: float, z: float) -> void:
 	liegt = id
+	_tiefe = 1
+	_hoch = 0.0
 	_genommen = ""
 	ort = Vector3(x, 0, z)
 	if _bild:
@@ -108,9 +129,15 @@ func nehmen() -> void:
 	welt.effekte.zeigen("funken", ort)
 	if Spiel.bin_gastgeber():
 		Spiel.bonus_geben(wert(), id)
+		if Fundgrube.noch_einer(Spiel.bal, Spiel.werte("gastgeber"), _tiefe, randf()):
+			var t := _tiefe + 1
+			var wo := ort
+			get_tree().create_timer(INNEN_S, false).timeout.connect(func() -> void:
+				if liegt == "" and not Spiel.stand.unten_offen():
+					welt.schichtwelt.fund_innen.rpc(_art()[0], wo.x, wo.z, t))
 
 ## 18 s x Fundbonus x Einnahmen je Sekunde x Zufall, nie leer
-static func wert() -> float:
+static func wert(festes_mal := 0.0) -> float:
 	var f: Dictionary = Spiel.bal.roh["funde"]
 	var x := randf()
 	var mal := 1.0
@@ -119,6 +146,8 @@ static func wert() -> float:
 		if x <= 0.0:
 			mal = float(v[1])
 			break
+	if festes_mal > 0.0:
+		mal = festes_mal
 	return maxf(10.0, float(f["basis_s_je_funde_bonus"]) * Spiel.wert("funde_bonus") * Spiel.euro_pro_minute() / 60.0 * mal)
 
 func _gemacht(id: String, betrag: float) -> void:
