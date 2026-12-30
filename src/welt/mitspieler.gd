@@ -13,6 +13,7 @@ var arbeitet := false
 var blaest := false                   # hält die Rückspülung
 var blase := false
 var stuermt := false                  # Magnetsturm: der Schwarm kreist um ihn
+var rodelt := false                   # sitzt auf dem Ringschlitten
 var segelt := false                   # Kristallsegel ist offen
 var raketet := false                  # Deo-Rakete schiebt
 var _dose: Node3D
@@ -58,6 +59,8 @@ func _process(dt: float) -> void:
 	var a := "ruhe"
 	if weg.y / maxf(dt, 0.001) > SPRUNG_AB or (_ap.current_animation == "springen" and _ap.is_playing()):
 		a = "springen"
+	elif rodelt:
+		a = "ruhe"
 	elif _tempo > 0.6:
 		a = "laufen"
 	elif arbeitet and spieler.werkzeug == "sauger":
@@ -70,6 +73,7 @@ func _process(dt: float) -> void:
 		_flocken = minf(_flocken + dt * Saugen.FLOCKEN_JE_S, 4.0)
 		_flocken -= spieler.welt.beifussel.im_sog(spieler.auge(), spieler.blick(), 4.0, 0.7, spieler.id, int(_flocken))
 	_dose_zeigen(dt)
+	spieler.schlitten.fremd(rodelt, weg / maxf(dt, 0.001), dt)
 	_frisur_zeigen()
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
 

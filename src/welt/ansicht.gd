@@ -3,9 +3,10 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel", "peitsche": "nasenhaarpeitsche", "kamm": "stielkamm", "sprayfackel": "haarsprayfackel", "discolaser": "haende"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel", "peitsche": "nasenhaarpeitsche", "kamm": "stielkamm", "sprayfackel": "haarsprayfackel", "discolaser": "haende", "fahne": "milbenfahne"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05), "magnet": Vector3(0.09, -0.10, -0.02)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76, "magnet": 0.82} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
+const BLANK := ["Messing", "Kupfer", "Stahl", "Petrol", "Altgold"] # das wird beim Vergolden golden
 const GRIFF := Vector3(0.2, -0.25, -0.4)
 const SCHNITT_S := 0.4 # so lang ist die Animation der Schere
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
@@ -56,6 +57,8 @@ func _modell(name: String) -> Node3D:
 		gurt.visible = false
 	m.visible = false
 	_modelle[name] = m
+	if name in Andenken.meister(Spiel.stand, Spiel.profil):
+		vergolden(name)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap:
 		_animationen[name] = ap
@@ -67,6 +70,19 @@ func _modell(name: String) -> Node3D:
 		if name == "sauger":
 			_lupe_anbauen(mp)
 	return m
+
+## Meisterwerkzeug: Alles Blanke und Lackierte wird golden, Griffe, Garn und Glas bleiben, wie sie sind.
+func vergolden(name: String) -> void:
+	if not _modelle.has(name):
+		return
+	for n: MeshInstance3D in _modelle[name].find_children("*", "MeshInstance3D", true, false):
+		if n.mesh == null:
+			continue
+		for i in n.mesh.get_surface_count():
+			var m := n.mesh.surface_get_material(i)
+			var stoff := m.resource_name if m else ""
+			if BLANK.any(func(b: String) -> bool: return stoff.begins_with(b)):
+				n.set_surface_override_material(i, Look.stoff("Meistergold", true))
 
 ## Tröpfchenlupe: ein Niestropfen hängt vor dem Rüssel
 func _lupe_anbauen(an: Node3D) -> void:
@@ -299,6 +315,8 @@ func _animieren(dt: float) -> void:
 			(_modelle["magnet"].find_child("kauf_" + n, true, false) as Node3D).visible = art == n
 	elif aktuell == "eislawine":
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
+	elif aktuell in ["wirbelglas", "schatztornado"]:
+		_glas_zeigen()
 	elif aktuell == "splitterschlag":
 		_laden_zeigen()
 	elif aktuell == "gasballon":
@@ -324,15 +342,22 @@ func _animieren(dt: float) -> void:
 	elif aktuell == "hobel":
 		_hobeln(dt)
 		return
+	elif aktuell == "fahne":
+		var fa: AnimationPlayer = _animationen["fahne"]
+		fa.get_animation("schwenken").loop_mode = Animation.LOOP_LINEAR
+		if _naechstes == "" and not fa.is_playing():
+			_spiele("schwenken", 0.15)
+		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "spieluhr": spieler.spieluhr.an}.get(aktuell, spieler.schneiden.laeuft)
-	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "wirbelglas": spieler.glas.an(), "schatztornado": spieler.glas.an(), "spieluhr": spieler.spieluhr.an}.get(aktuell, spieler.schneiden.laeuft)
+	if aktuell not in ["wirbelglas", "schatztornado"]:
+		ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel", "sprayfackel"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel", "sprayfackel", "wirbelglas", "schatztornado"]:
 		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -405,6 +430,27 @@ func _reif_zeigen(m: Node3D, kalt: bool, dt: float) -> void:
 		var s := n.get_active_material(0) as ShaderMaterial
 		if s:
 			s.set_shader_parameter("staerke", _reif_dick)
+
+## Wirbelglas: ein großes, ein doppeltes oder das normale. Je voller, desto wilder klappert der Deckel.
+func _glas_zeigen() -> void:
+	var m: Node3D = _modelle[aktuell]
+	var art := spieler.glas.art()
+	var endung: String = {"riesenruessel": "_R", "zwillingssturm": "_Z"}.get(art, "")
+	for n: Node3D in m.find_children("*", "Node3D", true, false):
+		var name_ := String(n.name)
+		if name_ in ["kauf_riesenruessel", "kauf_zwillingssturm"]:
+			n.visible = name_ == "kauf_" + art
+		elif name_ == "Glas":
+			n.visible = endung == ""
+		else:
+			for teil: String in ["Deckel", "Kram", "Wirbel"]:
+				if name_ == teil:
+					n.visible = endung == ""
+				elif name_.begins_with(teil + "_"):
+					n.visible = endung != "" and name_.begins_with(teil + endung)
+	var ap: AnimationPlayer = _animationen[aktuell]
+	if ap.current_animation == "benutzen":
+		ap.speed_scale = 0.8 + 1.0 * spieler.glas.anteil()
 
 ## Splitterschlag: Beim Laden steht die Animation genau so weit wie die Ladung.
 func _laden_zeigen() -> void:

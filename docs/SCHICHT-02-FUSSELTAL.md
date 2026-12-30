@@ -110,7 +110,7 @@ Eine Runde aus Saugen und Schießen dauert 20 bis 40 s. Bleibt sie dauerhaft üb
 ## 9. Ereignisse und Funde
 - **Magenknurren** wie in Schicht 1, hier rutschen dabei zwei Hänge von selbst.
 - **Der Finger:** einmal in der Mitte der Schicht (ab 45 % Fortschritt). Es wird dunkel, ein riesiger Finger kommt 6 s sichtbar näher und kratzt quer durchs Tal. Wer im Weg steht, wird sanft zur Seite geschoben. Danach liegt eine Furche mit 3.000 losen Fusseln offen.
-- **Funde (5):** Sockenfaden, Hemdknopf, Pflasterrest, Lego-ähnlicher Stein ohne Markennamen, Wattestäbchen. Etwa alle 110 s taucht einer auf, auch doppelte. Jeder bringt `18 s × funde_bonus × aktuelle Einnahmen je Sekunde × Zufall` (Block `funde`, hier also etwa 2 s Einnahmen) (50 % ×1, 30 % ×3, 15 % ×10, 4,5 % ×40, 0,5 % ×300), kein Fund ist leer. Sie stehen später im Fundbüro.
+- **Funde (5):** Sockenfaden, Hemdknopf, Pflasterrest, Lego-ähnlicher Stein ohne Markennamen, Wattestäbchen. Etwa alle 110 s taucht einer auf, auch doppelte. Jeder bringt `18 s × funde_bonus × aktuelle Einnahmen je Sekunde × Zufall` (Block `funde`, hier also etwa 2 s Einnahmen mal Zufall) (40 % ×3, 35 % ×6, 20 % ×9,5, 5 % ×20), kein Fund ist leer. Sie stehen später im Fundbüro.
 - 3 **Perlmuttknöpfe** beim ersten Durchbruch (Währung für Umbauten ab Schicht 5). Vorher ohne Erklärung in einem Glas an der Werkstatt.
 
 ## 10. Durchbruch: Der Große Knoten

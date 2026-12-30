@@ -260,9 +260,23 @@ func _process(dt: float) -> void:
 	_wuensche.zeigen()
 	_aufforderung_zeigen()
 	_lehre_zeigen()
+	_finale_zeigen()
 	_wackeln = maxf(0.0, _wackeln - dt * 0.9)
 	_knopf_ecke.pivot_offset = _knopf_ecke.size * 0.5
 	_knopf_ecke.rotation = sin(_uhr * 26.0) * 0.07 * _wackeln
+
+## Im Finale bleibt nur stehen, was man gerade braucht: Aufforderung und Hinweis.
+func _finale_zeigen() -> void:
+	var an := welt.finale.laeuft()
+	if an == _im_finale and not an:
+		return
+	_im_finale = an
+	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank]:
+		n.visible = not an
+	for n: Control in [_ziel, _lehre_kasten, _wunsch]:
+		n.visible = n.visible and not an
+
+var _im_finale := false
 
 const RUHIG_S := 0.12
 var _ruhig_uhr := 0.0
@@ -301,7 +315,8 @@ func _ziel_zeigen() -> void:
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt()}.get(st.schicht_nr, "")
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(),
+			10: "Das Mützchen! Setzt es ihm auf."}.get(st.schicht_nr, "")
 		return
 	if welt.anfall.laeuft:
 		_ziel.text = ""
@@ -342,7 +357,9 @@ var zeigt_reitmilbe := false            # nichts anderes will gerade die Taste E
 
 func _aufforderung_zeigen() -> void:
 	var t := ""
-	if welt.pfropf.kann_ziehen(welt.ich.ort):
+	if welt.finale.aufforderung() != "" or welt.finale.laeuft():
+		t = welt.finale.aufforderung()
+	elif welt.pfropf.kann_ziehen(welt.ich.ort):
 		t = "E halten: Am Wurzelhaar ziehen" if welt.pfropf.zug < 0.02 else "Zieh!  %d %%" % int(welt.pfropf.zug * 100.0)
 	elif welt.anfall.laeuft:
 		t = welt.anfall.aufforderung()
@@ -363,7 +380,7 @@ func _aufforderung_zeigen() -> void:
 	elif welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.laeuft() and welt.schichtwelt.orgel.aufforderung() != "":
 		t = welt.schichtwelt.orgel.aufforderung()
 	elif Spiel.frei("kitzelrausch") and welt.kitzel.regel.voll(welt.kitzel.zahlen()):
-		t = "C: Bruno kitzeln!"
+		t = "C: Bruno kitzeln!" if welt.kitzel.fenster() <= 0.0 else "C: Gleich noch einmal! Das wird ein Lachanfall"
 	elif welt.ich.werkzeug == "angel" and welt.ich.im_nabel() and not welt.ich.sitzt and welt.ich.angel.aufforderung() != "":
 		t = welt.ich.angel.aufforderung()
 	elif welt.ich.werkzeug == "feder" and not welt.ich.feder.an and welt.kitzel.regel.pause <= 0.0:
@@ -383,6 +400,14 @@ func _aufforderung_zeigen() -> void:
 		var faden := sw.knoten.ende_nah(welt.ich.ort) if sw.knoten else -1
 		if faden >= 0:
 			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
+		elif sw.nest and sw.nest.tau.nah(welt.ich.ort) >= 0:
+			t = sw.nest.tau.aufforderung()
+		elif welt.ich.druck.zustand == Ueberdruck.Z.HAELT:
+			t = "Luft anhalten …  %d" % ceili((1.0 - welt.ich.druck.anteil()) * 3.0)
+		elif welt.ich.saugen.ladung > 0.0:
+			t = "Alles auf einmal …  %d %%" % int(welt.ich.saugen.ladung * 100.0)
+		elif sw.nest and _nest_aufforderung() != "":
+			t = _nest_aufforderung()
 		elif welt.ich.presse.fortschritt > 0.02:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
@@ -567,20 +592,52 @@ func _lehre_schlote(s: Spieler) -> String:
 	var schnur := sw.gas.an_der_schnur(s.id)
 	for d: Array in [
 		["gasballon", s.ballon.gefuellt_s > 2.0 and s.ballon.ladung <= 0.0, "2 drücken: Gasballon nehmen" if s.werkzeug != "gasballon" else "Auf einen puffenden Schlot oder eine Gaswolke zielen und linke Maustaste halten" if s.ballon.ladung <= 0.0 else "Loslassen: Er treibt mit dem Wind. Die Bänder zeigen, wohin"],
-		["zuender", sw.gas.ketten.size() > 0, "2 drücken: Gasballon nehmen" if not s.werkzeug in ["gasballon", "zuender"] else "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
+		["zuender", sw.gas.ketten.size() > 0, "" if not s.werkzeug in ["gasballon", "zuender"] else "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
 		["schlotsurfen", sw.schlote.luftzeit > 2.0, "Auf einen Schlot klettern und beim Puff Leertaste drücken"],
 		["laufsauger", s.sitzt, "Am Trichter steht der Laufsauger. E: hinaufklettern"],
 		["bohnenkanone", sw.bohnen.schuesse > 0, "Am Trichter: Schießt Bruno eine Bohne in den Mund"],
 	]:
 		if d[1]:
 			_schon[d[0]] = true
-		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and d[2] != "" and not s.sitzt:
 			return d[2]
 	if Umbau.hat(Spiel.stand, "blubberbombe") and not _schon.has("blubberbombe"):
 		if s.blubber.laedt():
 			_schon["blubberbombe"] = true
 		return "Linke Maustaste halten, bis sie voll ist: zwölf Seifenblasen voller Gas" if s.werkzeug == "blubberbombe" else "5 drücken: Blubberbombe nehmen"
 	return ""
+
+## Nest des Urfussels: wie weit das Glas geladen und das Büschel gelöst ist
+func _nest_aufforderung() -> String:
+	var s := welt.ich
+	var br := welt.schichtwelt.brocken
+	if s.glas.an():
+		return "Wirf! Loslassen" if s.glas.anteil() >= 1.0 else "Der Sturm wird wild …  %d %%" % int(s.glas.anteil() * 100.0)
+	var k := br.im_blick(s.auge(), s.blick(), 5.0)
+	if k >= 0 and br.liste[k].arbeit > 0.0 and s.steuerung.saugen and s.werkzeug != "sauger":
+		return "Lösen …  %d %%" % int(br.liste[k].arbeit * 100.0)
+	return ""
+
+## Jedes neue Können im Nest wird einmal erklärt und verschwindet, sobald man es benutzt hat.
+func _lehre_nest(s: Spieler) -> String:
+	var sw := welt.schichtwelt
+	var wirbelt := sw.stuerme.eigener(s.id) != null
+	for d: Array in [
+		["wirbelsturm", wirbelt and s.steuerung.saugen, "2 drücken: Wirbelsturm im Glas nehmen" if not s.werkzeug in ["wirbelglas", "schatztornado"] else "Linke Maustaste halten: Er folgt deinem Blick. Führ ihn über den Trichter!" if wirbelt else "Linke Maustaste halten, bis der Deckel klappert, dann loslassen"],
+		["sturmritt", sw.stuerme.reitet(), "Lauf mitten in deinen Wirbel hinein: Du lenkst ihn von innen"],
+		["hochzeitsglocken", sw.glocken.geklungen > 0 or sw.glocken.reis > 0.0, "Genau in die Mitte des Trichters zielen: Jeder perfekte Schuss läutet eine Glocke"],
+		["ringschlitten", s.schlitten.runden > 0.6, "Umschalt halten und im Kreis rodeln: Jede Runde macht dich schneller"],
+		["ueberdruck", s.druck.geholt > 0, "Mausrad gedrückt halten: Luft anhalten, dann saugst du alles ringsum ein"],
+		["milbenarmee", sw.armee.gestuermt > 0, "6 drücken: Milbenpfeife nehmen" if s.werkzeug != "pfeife" else "Rechte Maustaste halten: Fahne schwenken. Tausende stürmen los!"],
+		["volle_ladung", _geballt, "Tank ganz voll saugen, dann rechte Maustaste halten: eine einzige Riesenkugel"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
+			return d[2]
+	return ""
+
+var _geballt := false
 
 ## Milbenstadt: Pfeife, Schwarzes Brett und Reitmilbe werden einmal erklärt.
 func _lehre_stadt(s: Spieler) -> String:
@@ -617,6 +674,9 @@ func _gelernt(was: String) -> void:
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
+	if _schon.size() != st.gelernt.size(): # was einmal sitzt, wird auch nach dem Laden nicht wieder erklärt
+		_schon.merge(st.gelernt)
+		st.gelernt.merge(_schon)
 	var s := welt.ich
 	var t := ""
 	if st.stufen.is_empty() and st.verdient < 40.0:
@@ -670,6 +730,9 @@ func _lehre_zeigen() -> void:
 		t = _lehre_fundgrube(s)
 	elif st.schicht_nr == 7 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_stadt(s)
+	elif st.schicht_nr == 10 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		_geballt = _geballt or s.saugen.ladung > 0.8
+		t = _lehre_nest(s)
 	elif st.schicht_nr == 8 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_schlote(s)
 	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():

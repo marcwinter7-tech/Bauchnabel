@@ -24,6 +24,9 @@ func _ready() -> void:
 	anzeige.welt = welt
 	add_child(anzeige)
 	welt.eingetaucht.connect(func() -> void: add_child(Schlammblende.new()))
+	var atem := Atemblende.new()
+	atem.welt = welt
+	add_child(atem)
 	welt.verrusst.connect(func() -> void: add_child(Russblende.new()))
 	welt.geplatzt.connect(func() -> void: add_child(Kaugummiblende.new()))
 	tafel = Tafel.new()
@@ -145,7 +148,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				t.call("schliessen")
 				get_viewport().set_input_as_handled()
 			return
-	if e.is_action_pressed("tafel") and not pause.visible:
+	if e.is_action_pressed("tafel") and not pause.visible and not welt.finale.laeuft():
 		tafel.umschalten()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("menue"):
@@ -154,6 +157,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			pause.umschalten()
 		get_viewport().set_input_as_handled()
+	elif welt.finale.laeuft():
+		return
 	elif e.is_action_pressed("benutzen"):
 		if tafel.visible:
 			tafel.schliessen()

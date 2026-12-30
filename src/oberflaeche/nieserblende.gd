@@ -62,9 +62,12 @@ func welle(mitte: Vector2, her: float) -> void:
 		m.set_shader_parameter("her", her)
 		m.set_shader_parameter("breit", _welle.size.x / maxf(1.0, _welle.size.y))
 
-## Ganz weiß: ab jetzt läuft die Blende allein weiter.
-func halten() -> void:
+## Ganz weiß: ab jetzt läuft die Blende allein weiter. dunkel: nach dem Finale, da ist das Bild schon schwarz und niemand sagt Gesundheit.
+func halten(dunkel := false) -> void:
 	if _uhr < 0.0:
+		if dunkel:
+			_flaeche.color = Color("0a0709")
+			_wort.text = ""
 		_uhr = 0.0
 		_welle.visible = false
 		_flaeche.color.a = 1.0

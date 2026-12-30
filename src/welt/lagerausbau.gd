@@ -11,15 +11,20 @@ const TEILE := {
 	"trampolin": [Vector2(-10.2, 38.4), 3.0, 5, 0.0],
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
+	"fundregal_2": [Vector2(-21.6, 31.2), 4.6, 7, 1.7],
 	"gasometer": [Vector2(19.6, 25.4), 4.7, 8, 2.1],
 	"sternwarte": [Vector2(20.6, 38.9), 4.6, 9, 0.0],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
+	"ringplatz": [Vector2(16.0, 48.0), 7.6, 10, 1.3],
+	"dankesbrief": [Vector2(4.6, 51.0), 6.0, 10, 0.0],
+	"eierbecherbett": [Vector2(9.2, 36.7), 1.7, 10, 0.75],
 	"friseursalon": [Vector2(9.8, 23.8), 4.2, 11, 2.0],
 	"plattenladen": [Plattenladen.ORT, 2.9, 99, 1.45],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
 }
+const TIEF := {"milbenviertel": -0.1, "ringplatz": 0.06, "dankesbrief": 0.06, "eierbecherbett": 0.03} # so weit eingesunken, sonst Lager.SENKEN
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
 const STERNWAND: Array[Vector3] = [Vector3(-1.75, 0.7, 1.1), Vector3(-2.0, 0.7, 0.0), Vector3(-1.6, 0.7, -1.2), Vector3(-0.6, 0.7, -1.95), Vector3(0.6, 0.7, -1.95), Vector3(1.6, 0.7, -1.2), Vector3(2.0, 0.7, 0.0), Vector3(1.75, 0.7, 1.1), Vector3(0, 0.45, -0.4)] # ringsum Wand, vorn die Tür, in der Mitte das Stativ
@@ -71,6 +76,10 @@ func hindernisse() -> Array[Vector3]:
 	for name: String in _da:
 		if float(TEILE[name][3]) > 0.0:
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
+	if _da.has("dankesbrief"): # eine Reihe über die ganze Breite der Serviette
+		for k in range(-4, 5):
+			var p := (_da["dankesbrief"][3] as Basis) * Vector3(k * 1.2, 0, 0)
+			l.append(Vector3(TEILE["dankesbrief"][0].x + p.x, 0.6, TEILE["dankesbrief"][0].y + p.z))
 	for d: Array in [["milbenviertel", VIERTEL], ["sternwarte", STERNWAND]]: # zwischen Zelten, Feuer und Bühne kann man herumlaufen
 		if _da.has(d[0]):
 			for h: Vector3 in d[1]:
@@ -147,7 +156,7 @@ func _stellen(name: String) -> void:
 		laden.aufbauen()
 		n = laden
 	else:
-		n = load(Look.M + name + ".glb").instantiate()
+		n = load(Look.M + (name if Modelle.da(name) else name.trim_suffix("_2")) + ".glb").instantiate()
 		Look.einkleiden(n)
 		Look.lampen(n)
 	add_child(n)
@@ -155,7 +164,7 @@ func _stellen(name: String) -> void:
 	var neigung := Vector3(g.hoehe(o.x - 3.0, o.y) - g.hoehe(o.x + 3.0, o.y), 6.0, g.hoehe(o.x, o.y - 3.0) - g.hoehe(o.x, o.y + 3.0)).normalized()
 	n.basis = Basis(Quaternion(Vector3.UP, neigung)) * Basis(Vector3.UP, atan2(Gelaende.START.x - o.x, Gelaende.START.y - o.y))
 	n.basis = n.basis.scaled(Vector3.ONE * float(KLEINER.get(name, 1.0)))
-	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - (Lager.SENKEN if name != "milbenviertel" else -0.1), o.y), Feder.new(150.0, 9.0), n.basis]
+	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - float(TIEF.get(name, Lager.SENKEN)), o.y), Feder.new(150.0, 9.0), n.basis]
 	museum.dazu(name, n)
 	match name:
 		"gasometer":
@@ -178,6 +187,11 @@ func _stellen(name: String) -> void:
 			_matte = n.find_child("Matte", true, false)
 		"milbenviertel":
 			_viertel(n)
+		"eierbecherbett":
+			var u := Urmitbewohner.new()
+			u.welt = welt
+			u.bett = n.find_child("Liegt", true, false)
+			add_child(u)
 		"badeteich":
 			_bewohner(n, "Ente", "badeente", 0.0)
 

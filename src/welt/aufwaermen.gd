@@ -17,7 +17,8 @@ const UNTERWEGS := [
 	"autogramme", "friseursalon", "frisuren", "funde_11", "lederjacke", "lockenwickler", "nietenband", "rocko_ring", "rockofahnen", "stylistenkamm",
 	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt",
 	"alter_spiegel", "funde_9", "kristallsegel", "kristallspieluhr", "kristalltank", "laserpointer", "laserpointer_fern", "laserpointer_welt", "lichtmuehle", "lichtsense", "lichtsense_fern", "milbenspiegel", "nasenhaarpeitsche", "nasenhaarpeitsche_fern", "niesklappe", "schlund", "schlund_fern", "sternwarte", "taschenspiegel", "taschenspiegel_fern", "taschenspiegel_welt", "urfussel_augen",
-	"haarsprayfackel", "haarsprayfackel_fern", "lackscherbe", "rocko_hand", "stachelschlucker", "stachelschlucker_fern", "stielkamm", "stielkamm_fern", "tolle", "umschlag", "verstaerkerbox"]
+	"haarsprayfackel", "haarsprayfackel_fern", "lackscherbe", "rocko_hand", "stachelschlucker", "stachelschlucker_fern", "stielkamm", "stielkamm_fern", "tolle", "umschlag", "verstaerkerbox",
+	"fundregal_2", "urkrusten", "fusseljunges", "hochzeitsglocken", "goldkissen", "wirbelglas_fern", "urfussel", "ehering", "muetzchen"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 
@@ -102,8 +103,8 @@ static func alles(baum: SceneTree, melden := Callable()) -> void:
 	Look.licht_aufbauen(bild)
 	await baum.process_frame
 	var stoffe := liste()
-	_halten.append(load("res://assets/texturen/nase_auf.webp"))
-	_halten.append(load("res://assets/texturen/fernrohr.webp"))
+	for name: String in ["nase_auf.webp", "augen_auf.webp", "lachen_auf.webp", "lachen_zu.webp", "lachen_fluss.png", "ruhe_matt.webp", "fernrohr.webp"]:
+		_halten.append(load("res://assets/texturen/" + name))
 	modelle_holen()
 	_halten.append_array(stoffe)
 	var verschieden := {}
