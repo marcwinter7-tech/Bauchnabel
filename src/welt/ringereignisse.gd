@@ -40,7 +40,7 @@ func aufbauen(w: Welt, p: Piercingring, d: Dictionary) -> void:
 	schloss = int(d.get("schloss", S.NEIN)) as S
 	sturm_in = float(d.get("sturm", sturm_in))
 	falsch_in = float(d.get("falsch", falsch_in))
-	if rad_war:
+	if rad_war and not Spiel.stand.unten_offen(): # nach dem Läuten steht er wieder gerade
 		p.rost.dreh = _winkel()
 	if schloss != S.NEIN:
 		_schloss_bauen()

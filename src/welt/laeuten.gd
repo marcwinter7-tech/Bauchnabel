@@ -14,6 +14,7 @@ const STILL_S := 3.0
 const FLUG_S := 4.6
 const WEIT := 1.2                     # so weit fliegt sie beim letzten Mal hinaus, Bogenmaß
 const WELLE_S := 1.6                  # so lange läuft die Welle um den Ring
+const GERADE_S := 6.0                  # so lange braucht der Ring, bis die Gravur wieder waagerecht steht
 const GEIL_S := 5.0
 const KLATSCHEN_S := 9.0
 const KLINGT_S := 15.0
@@ -22,13 +23,13 @@ const TIEF := 16.0
 const VORHER_LEISE_S := 1.5
 
 var welt: Welt
+var _dreh0 := 0.0
 var piercing: Piercingring
 var phase := P.WARTET
 var uhr := 0.0
 var stoesse := 0
 var _bild: Node3D
 var _seil := Seil.new()
-var _stern: MeshInstance3D
 var _pendel := 0.0                    # Sekunden seit dem letzten Umkehrpunkt links
 var _weit: float = Piercing.SCHWUNG[0]
 var _wartet := 0.0
@@ -217,7 +218,20 @@ static func _treffer_w() -> float:
 	var d := kugel_ort(-beruehrt()) - Piercing.mitte(Spiel.bal)
 	return atan2(d.x, d.y)
 
+## Nach dem Riesenrad steht die Gravur schräg. Ohne den Rost schwingt der Ring von selbst zurück, dann liest man sie von unten.
+func _gerade_drehen(t: float) -> void:
+	if t <= 0.0:
+		_dreh0 = piercing.rost.dreh
+	if is_zero_approx(piercing.rost.dreh) or t <= 0.0:
+		return
+	var alt := piercing.rost.dreh
+	piercing.rost.dreh = _dreh0 * (1.0 - smoothstep(0.0, 1.0, t))
+	piercing.rost.stellen()
+	if welt.ich.ring.an:
+		welt.ich.ring.mitfahren(piercing.rost.dreh - alt)
+
 func _klingen(dt: float) -> void:
+	_gerade_drehen((uhr - WELLE_S - 0.5) / GERADE_S)
 	var vor := _welle
 	_welle += dt / WELLE_S
 	piercing.rost.alles_faellt = true
@@ -232,32 +246,18 @@ func _klingen(dt: float) -> void:
 	if uhr > KLATSCHEN_S:
 		var laut := smoothstep(KLATSCHEN_S, KLINGT_S, uhr)
 		Klang.schleife("zugabe", laut)
-		_stern_zeigen(laut)
+		_stern_zeigen(0.6 * laut)
 	if uhr > KLINGT_S:
 		_absenken()
 
-## Der Staub legt sich zu einem einzigen großen Stern.
+## Der Staub legt sich zu einem einzigen großen Stern. Ab 0,62 reißt sein Rand auf und leuchtet.
 func _stern_zeigen(a: float) -> void:
-	if _stern == null:
-		_stern = MeshInstance3D.new()
-		var q := PlaneMesh.new()
-		q.size = Vector2.ONE * 26.0
-		_stern.mesh = q
-		var s := RingPlatzhalter.musterstoff().duplicate() as StandardMaterial3D
-		s.albedo_texture = RingPlatzhalter.muster(1)
-		_stern.material_override = s
-		_stern.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_stern)
-	var hoch := -INF
-	for k in 8:
-		hoch = maxf(hoch, welt.gelaende.hoehe(sin(k * TAU / 8.0) * 5.0, cos(k * TAU / 8.0) * 5.0))
-	_stern.position = Vector3(0, hoch + 0.3 + welt.gelaende.luft, 0)
-	_stern.rotation.y += get_process_delta_time() * 0.1
-	(_stern.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.75, 0.45) * a
+	(Look.material("rost_boden") as ShaderMaterial).set_shader_parameter("stern", a)
 
 # ---------- Hebebühne ----------
 
 func _absenken() -> void:
+	_gerade_drehen(0.0)
 	_weiter(P.SINKT)
 	var sw := welt.schichtwelt
 	Klang.spiele_flach("hebebuehne")
@@ -276,14 +276,14 @@ func _wand_bis() -> float:
 
 ## Der Boden fährt in kleinen Stufen hinab, wer daraufsteht, fährt mit.
 func _sinken(dt: float) -> void:
+	_gerade_drehen(uhr / SINKT_S)
 	_sink_uhr -= dt
 	if _sink_uhr <= 0.0 or uhr >= SINKT_S:
 		_sink_uhr = 0.08
 		var t := smoothstep(0.0, 1.0, uhr / SINKT_S)
 		welt.schichtwelt.masse.mulde(17.5, -welt.schichtwelt.thema.tiefe - 0.1 - TIEF * t)
 		welt.schichtwelt.bild.alles_neu()
-		if _stern:
-			_stern_zeigen(1.0 - t)
+		_stern_zeigen(minf(1.0, 0.6 + 2.0 * t))
 	if uhr >= SINKT_S:
 		_durch()
 
@@ -291,8 +291,6 @@ func _durch() -> void:
 	_weiter(P.WEG)
 	welt.takt.stumm = false
 	Klang.schleife("zugabe", 0.0)
-	if _stern:
-		_stern.visible = false
 	if Spiel.bin_gastgeber():
 		welt.durchbruch()
 	if not Riese.geht_tiefer(Spiel.bal, 13): # Schicht 14 gibt es noch nicht: Rocko hustet alle wieder hinaus

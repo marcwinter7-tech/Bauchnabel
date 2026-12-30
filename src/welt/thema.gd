@@ -16,6 +16,8 @@ class Sorte:
 	func netz(stufe: int) -> Mesh:
 		return Thema._netz(datei, namen[stufe], mass)
 
+const ROSTTOENE := [Color("6e2f14"), Color("9a4a1e"), Color("b9622a"), Color("4c2415"), Color("83401f")]
+
 var nr := 2
 var titel := ""
 var unter := ""                    # zweite Zeile der Einblendung
@@ -236,11 +238,14 @@ static func fuer(nr_: int) -> Thema:
 			t.unter = "Oben ist, wo die Füße sind."
 			t.stein = true
 			t.rost = true
-			for k: int in [0, 1, 2, 1, 3]: # Platzhalter, bis es gestein_rostkrume gibt: Splitter und dünne Schuppen
-				t.sorten.append(_stein("chips", k))
-			for k in 3: # Platzhalter, bis es gestein_rostplatte gibt
-				t.grosse.append(_stein("keks", k))
-			t.stoff_boden = "rost_boden" if Look.BODEN.has("rost_boden") else "keks_boden"
+			for n: String in ["Rostkrume%s0", "Rostkrume%s2", "Rostschuppe%s0", "Rostkrume%s4", "Rostschuppe%s1"]: # Krümel, dazwischen dünnes Laub
+				var stoff := "rostkrume" if n.begins_with("Rostkrume") else "rostschuppe"
+				t.sorten.append(_sorte("gestein_rostkrume", [n % "Nah", n % "Mittel", n % "Fern"], stoff, stoff, 1.0))
+				t.sorten[-1].dicke = 0.6 if stoff == "rostkrume" else 0.2
+			for k in 3:
+				t.grosse.append(_sorte("gestein_rostplatte", ["RostfelsNah%d" % k, "RostfelsMittel%d" % k, "RostfelsFern%d" % k], "rostfels", "rostfels", 2.7))
+				t.grosse[-1].dicke = 0.6
+			t.stoff_boden = "rost_boden"
 			t.je_m2 = 1.4
 			t.groesse = Vector2(0.35, 0.65)
 			t.groesse_mittel = Vector2(1.0, 1.4)
@@ -318,7 +323,7 @@ func farbe(z: RandomNumberGenerator) -> Color:
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	if rost:
-		return RingPlatzhalter.ROSTTOENE[mini(RingPlatzhalter.ROSTTOENE.size() - 1, int(z.randf() * RingPlatzhalter.ROSTTOENE.size()))]
+		return ROSTTOENE[mini(ROSTTOENE.size() - 1, int(z.randf() * ROSTTOENE.size()))]
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.

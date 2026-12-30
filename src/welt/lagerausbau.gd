@@ -15,7 +15,7 @@ const TEILE := {
 	"sternwarte": [Vector2(20.6, 38.9), 4.6, 9, 0.0],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"friseursalon": [Vector2(9.8, 23.8), 4.2, 11, 2.0],
-	"glockenturm": [Vector2(-19.5, 22.5), 3.4, 13, 1.35],
+	"glockenturm": [Vector2(-4.7, 28.6), 3.4, 13, 1.35],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],

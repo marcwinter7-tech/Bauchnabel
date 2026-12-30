@@ -118,8 +118,12 @@ func _naechste_runde() -> void:
 	p.anschlagen(Piercing.punkt(Spiel.bal, 0.0, 0.0), 1.0)
 	await bild(60 * 4)
 	wahr(offen > 0 and p.rost.erreichbare().is_empty(), "ein Schlag, und alle %d erreichbaren Platten sind ab, was später auftaucht, auch: noch %s" % [offen, p.rost.erreichbare()])
-	var schief := p._buchstaben.filter(func(l: Label3D) -> bool: return l.basis.determinant() < 0.0)
-	wahr(schief.is_empty(), "kein Buchstabe der Gravur steht spiegelverkehrt: %d" % schief.size())
+	var frei := 0
+	var lesbar := 0
+	for q in p._schrift.size():
+		frei += int(not p.rost.sitzt(p._schrift[q]))
+		lesbar += p._gelesen >> q & 1
+	wahr(frei >= 8 and lesbar == frei, "darunter ist die Gravur zu lesen: %d von %d freien Buchstaben" % [lesbar, frei])
 
 func _turm() -> void:
 	Spiel.stand.geschafft = maxi(Spiel.stand.geschafft, 13)
@@ -342,6 +346,8 @@ func _laeuten() -> void:
 	ich.ort = Vector3(-4.0, 0, 1.0)
 	ich.ort.y = welt.gelaende.hoehe(-4.0, 1.0) + 0.1
 	var l := p.laeuten
+	p.rost.dreh = TAU / 3.0 # so steht er nach dem Riesenrad
+	p.rost.stellen()
 	l._beginnt()
 	var stoss := 0
 	for k in 60 * 60:
@@ -355,6 +361,7 @@ func _laeuten() -> void:
 			break
 	wahr(stoss == 5, "fünf Stöße im richtigen Moment: %d" % stoss)
 	var gelandet := false
+	var gedreht := p.rost.dreh
 	for k in 60 * 40:
 		_steht(st)
 		await bild()
@@ -363,6 +370,7 @@ func _laeuten() -> void:
 			break
 	wahr(p.rost.sauber() == 1.0, "der ganze Ring ist blank: %.2f" % p.rost.sauber())
 	wahr(gelandet, "der Boden ist hinabgefahren")
+	wahr(gedreht > 1.0 and absf(p.rost.dreh) < 0.001, "die Gravur steht wieder waagerecht (vorher %.2f, jetzt %.3f)" % [gedreht, p.rost.dreh])
 	wahr(Spiel.stand.rocko.get("ring_gelaeutet", false), "der Ring bleibt für immer sauber")
 	wahr(Piercingring.buchstaben_frei().size() == 12, "alle zwölf Buchstaben frei")
 	wahr(ich.ort.is_finite() and ich.ort.y < -60.0, "man ist mitgefahren (%.1f m)" % ich.ort.y)

@@ -13,6 +13,7 @@ const GUCKT_S := 3.4
 
 var welt: Welt
 var _ring: Node3D
+var _kloeppel: Node3D
 var _seil: Node3D
 var _seil_hoch := 0.0
 var _offen := 0
@@ -26,10 +27,11 @@ var _guckt := -1.0
 
 func aufbauen() -> void:
 	name = "Glockenturm"
-	var turm := RingPlatzhalter.modell("glockenturm")
+	var turm := Modelle.laden("glockenturm")
 	add_child(turm)
-	_ring = turm.find_child("Ring", true, false)
-	_seil = turm.find_child("Seil", true, false)
+	_ring = turm.find_child("Glocke", true, false)
+	_kloeppel = turm.find_child("Kloeppel", true, false)
+	_seil = turm.find_child("Seilzug", true, false)
 	_seil_hoch = _seil.position.y
 	Spiel.gekauft.connect(_neuer_knopf)
 	Spiel.durchbruch_geschafft.connect(func(_b: float, _nr: int) -> void: laeuten(3))
@@ -73,6 +75,7 @@ func _process(dt: float) -> void:
 	if _ruhe <= 0.0:
 		_gezogen = 0
 	_ring.rotation.z = _schwung.schritt(dt).z
+	_kloeppel.rotation.z = -0.4 * _ring.rotation.z
 	_seil.position.y = _seil_hoch + _zug.schritt(dt).y
 	_gucken(dt)
 

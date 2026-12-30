@@ -2274,6 +2274,7 @@ func szene_moor() -> void:
 ## Piercingring. was=ankunft|bauch|kopfueber|rad|sturm|schloss|blank|laeuten|flug|schlag|stern|glocke, sauber=0..1, am=w,v (Grad, haftet dort), zu=w,v (Grad, schaut dorthin)
 ## oder von=x,z zu3=x,y,z. zeiten=...
 func szene_ring() -> void:
+	var gewollt := _arg.duplicate() # was hier von selbst dazukommt, gilt nicht für das nächste Bild einer Folge
 	var sw := welt.schichtwelt
 	var p := sw.piercing
 	var ich := welt.ich
@@ -2298,6 +2299,14 @@ func szene_ring() -> void:
 	elif was == "kopfueber" and not _arg.has("am"):
 		_arg["am"] = "20,180"
 		_arg["zu"] = "-25,150"
+	elif was in ["blank", "stern"] and not _arg.has("von"): # die Gravur liest man von vorn
+		p.ereignisse.rad_war = true
+		_arg["von"] = "-6.5,12.5"
+		_arg["zu3"] = "0,-43,0"
+	elif was == "schloss" and not _arg.has("am"):
+		p.ereignisse._schloss_da()
+		_arg["am"] = "%f,50" % rad_to_deg(Ringereignisse.SCHLOSS_W + 0.12)
+		_arg["zu3"] = "%f,%f,%f" % [p.ereignisse._schloss_ort().x, p.ereignisse._schloss_ort().y - 0.5, p.ereignisse._schloss_ort().z]
 	var von: PackedStringArray = str(_arg.get("von", "-7,11")).split(",")
 	ich.ort = Vector3(float(von[0]), 0, float(von[1]))
 	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z)
@@ -2312,6 +2321,11 @@ func szene_ring() -> void:
 	else:
 		var a: PackedStringArray = str(_arg.get("zu3", "0,-46,0")).split(",")
 		ich.blicke_zu(Vector3(float(a[0]), float(a[1]), float(a[2])))
+	if was == "kette": # die Milben am Seil, von der Seite
+		var kt := welt.schichtwelt.trichter.liste[0]
+		await warte(0.5)
+		ich.blicke_zu(p._kette[4].position)
+		print("Bild Kette ", p._kette[4].position, " Trichter ", kt.x, " ", kt.z)
 	await warte(1.0)
 	match was:
 		"rad": p.ereignisse._starten(Ringereignisse.E.RAD)
@@ -2336,6 +2350,7 @@ func szene_ring() -> void:
 			if was == "bauch":
 				ich.steuerung.saugen = true
 		await knips("ring_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+	_arg = gewollt
 
 
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
