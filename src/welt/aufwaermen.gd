@@ -5,6 +5,16 @@ extends RefCounted
 ## sperren sich die Rechenfäden gegenseitig und das Spiel bleibt beim ersten Bild stehen.
 
 const WERKZEUGE := ["haende", "sauger", "rucksacksauger", "schere", "rasierer", "fusselharke", "meissel", "schaumkanone", "kitzelfeder", "fusselangel", "fangtrichter", "sprengbrause", "chips_schlitten", "saugmobil", "boot", "schrubbi", "feuerring", "tauchpumpe"]
+## Alles, was sonst erst mitten im Spiel von der Platte käme, 5 bis 50 ms je Stück
+const UNTERWEGS := [
+	"angelhaken", "angelhaken_fern", "assel", "aufziehmaus", "auktionspult", "badeente", "badeteich", "bauchtrommel", "deo_rakete", "eislawine", "federspeicher",
+	"feuer", "finger", "frostsprueher", "fundbuero", "funde_2", "funde_3", "funde_4", "funde_5", "funde_6", "funde_7", "fundregal", "fusselballen", "garage",
+	"glueckskeks", "grosser_knoten", "grossfund_kreisel", "grossfund_ritter", "grossfund_uhr", "haarpfropf", "handpumpe", "hatschi", "hundehuette", "kaugummi_decke",
+	"keks_boden", "kellerluke", "kellerschluessel", "kette", "kettenglied", "kicherpunkt", "klavier", "knopf_rot", "koenigin", "lampions", "laufrad", "magnet",
+	"magnet_fern", "milbe", "milbe_mittel", "milbenarche", "milbenbahn", "milbenkind", "milbenmuehle", "milben_mineure_welt", "milbe_fern", "milbenpfeife", "milbenpfeife_fern", "mitspieler", "muenzboden", "muenze", "muenzpraege", "nieswurz", "papierschirm", "reitmilbe",
+	"pegellatte", "pfefferkanone", "rasierhobel", "rasierhobel_fern", "riesenmurmel", "roentgenbrille", "roentgenbrille_fern", "rucksackblase", "sauger_verstopft",
+	"saugmobil_fern", "splitterschlag", "splitterschlag_fern", "stoepsel", "stoppuhr", "taschentuch", "trampolin", "ueberraschungskugel", "umbaubank", "umbaubank_dach",
+	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 
@@ -24,15 +34,18 @@ static func liste() -> Array[Material]:
 	for name: String in ["kontakt", "schaumdecke"]: # tauchen erst mitten im Spiel auf
 		if ResourceLoader.exists("res://assets/shader/%s.gdshader" % name):
 			stoffe.append(Look.material(name))
-	for d in ResourceLoader.list_directory("res://src/welt/"):
-		if d.ends_with(".gdshader"):
-			var m := ShaderMaterial.new()
-			m.shader = load("res://src/welt/" + d)
-			stoffe.append(m)
+	for ordner: String in ["res://src/welt/", "res://assets/shader/"]: # was erst mitten im Spiel auftaucht, etwa Reif
+		for d in ResourceLoader.list_directory(ordner):
+			if d.ends_with(".gdshader") and (load(ordner + d) as Shader).get_mode() == Shader.MODE_SPATIAL:
+				var m := ShaderMaterial.new()
+				m.shader = load(ordner + d)
+				stoffe.append(m)
 	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme", "Hatschi", "HatschiKern", "Seifenblase", "Teich"]:
 		stoffe.append(Look.stoff(name))
 		stoffe.append(Look.stoff(name, true))
 	stoffe.append(Fusselfeld.kugel_stoff())
+	stoffe.append(Schaumstrahl.stoff())
+	stoffe.append(Froststrahl.stoff())
 	if ResourceLoader.exists(VORAB): # im fertigen Programm: alles, was sonst noch irgendwo in der Welt steckt
 		for n in load(VORAB).instantiate().get_children():
 			if n is MeshInstance3D:
@@ -50,6 +63,12 @@ static func kennung(m: Material) -> String:
 		if p["usage"] & PROPERTY_USAGE_STORAGE and p["type"] in [TYPE_BOOL, TYPE_INT]:
 			k += "|%s=%s" % [p["name"], m.get(p["name"])]
 	return k
+
+## Sonst hakt es, wenn man etwas kauft oder ihm zum ersten Mal begegnet.
+static func modelle_holen() -> void:
+	for name: String in WERKZEUGE + UNTERWEGS:
+		if ResourceLoader.exists(Look.M + name + ".glb"):
+			_halten.append(load(Look.M + name + ".glb"))
 
 ## melden bekommt nach jedem Schritt den Fortschritt von 0 bis 1.
 static func alles(baum: SceneTree, melden := Callable()) -> void:
@@ -77,9 +96,7 @@ static func alles(baum: SceneTree, melden := Callable()) -> void:
 	await baum.process_frame
 	var stoffe := liste()
 	_halten.append(load("res://assets/texturen/nase_auf.webp"))
-	for name: String in WERKZEUGE: # sonst hakt es, wenn man eins kauft oder zum ersten Mal in die Hand nimmt
-		if ResourceLoader.exists(Look.M + name + ".glb"):
-			_halten.append(load(Look.M + name + ".glb"))
+	modelle_holen()
 	_halten.append_array(stoffe)
 	var verschieden := {}
 	for m in stoffe:
@@ -105,8 +122,6 @@ static func alles(baum: SceneTree, melden := Callable()) -> void:
 	var schlamm := Schlammblende.new()
 	schlamm.set_process(false)
 	bild.add_child(schlamm)
-	stoffe.append(Schaumstrahl.stoff())
-	stoffe.append(Froststrahl.stoff())
 	var gummi := Kaugummiblende.new()
 	gummi.set_process(false)
 	bild.add_child(gummi)

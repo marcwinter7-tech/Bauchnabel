@@ -46,6 +46,7 @@ func _modell(name: String) -> Node3D:
 	m.position = m.position * klein + GRIFF * (1.0 - klein) + LAGE.get(datei, Vector3.ZERO)
 	if name == "sauger":
 		_sauger = SaugerTeile.new(spieler, m)
+		Laufrad.anbauen(spieler, m)
 		var schlauch := m.find_child("Schlauch", true, false) as Node3D
 		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
 			schlauch.global_basis = Basis(Vector3.BACK, -0.8) * schlauch.global_basis.scaled(Vector3.ONE * 0.8)
@@ -307,13 +308,15 @@ func _animieren(dt: float) -> void:
 			(_modelle["zuender"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
 	elif aktuell == "blubberbombe":
 		_blubbern_zeigen()
+	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
+		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	elif aktuell == "hobel":
 		_hobeln(dt)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun

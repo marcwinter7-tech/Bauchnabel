@@ -10821,7 +10821,12 @@
   },
   "basar": {
    "doppelte_je_knopf": 3,
-   "angebot_wechselt_s": 600
+   "angebot_wechselt_s": 600,
+   "preis_doppelte": {
+    "fund": 4,
+    "hut": 2,
+    "farbe": 2
+   }
   },
   "kitzelchor": {
    "fuellt_je_s": 0.25

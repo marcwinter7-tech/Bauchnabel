@@ -11,6 +11,11 @@ func _ready() -> void:
 	DirAccess.remove_absolute(Aufwaermen.VORAB)
 	for m in Aufwaermen.liste():
 		_nehmen(m)
+	for d in DirAccess.get_files_at("res://src/oberflaeche"): # Blenden und Wellen, die nur kurz zu sehen sind
+		if d.ends_with(".gdshader"):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://src/oberflaeche/" + d)
+			_nehmen(m)
 	print("Vorab: %d aus der Liste" % _funde.size())
 	add_child(load("res://src/oberflaeche/start.tscn").instantiate())
 	await _schauen("Menü")

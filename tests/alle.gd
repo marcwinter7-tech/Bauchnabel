@@ -364,6 +364,55 @@ func test_doppelter_boden() -> void:
 	wahr(not Fundgrube.noch_einer(Spiel.bal, w, 4, 0.0), "höchstens vier ineinander")
 	wahr(not Fundgrube.noch_einer(Spiel.bal, {}, 1, 0.0), "nur mit Knopf")
 
+func test_basar() -> void:
+	var b := Spiel.bal
+	var vorher := Spiel.stand
+	Spiel.stand = _frisch()
+	var s := Spiel.stand
+	s.tiefste = 3
+	s.funde = {"wuerfel": 4, "hemdknopf": 2, "murmel": 1}
+	gleich(Basar.doppelte(s), 4, "vier Doppelte")
+	wahr(Basar.tauschen(b, s) and s.perlmutt == 1, "drei Doppelte geben einen Knopf")
+	gleich([s.funde.size(), Basar.doppelte(s)], [3, 1], "das Album bleibt voll")
+	wahr(not Basar.tauschen(b, s) and s.perlmutt == 1, "mit einem Doppelten geht nichts")
+	Basar.wechseln(b, s, 0.5)
+	gleich(s.basar["angebot"]["art"], "fund", "zuerst ein Fund")
+	wahr(not s.funde.has(s.basar["angebot"]["id"]), "einer, der noch fehlt")
+	wahr(Basar.kaufen(b, s).is_empty(), "zu wenig Doppelte, kein Kauf")
+	s.funde["wuerfel"] = 9
+	var neu := Basar.kaufen(b, s)
+	wahr(s.funde.get(neu["id"], 0) == 1 and s.basar["angebot"].is_empty(), "gekauft und im Album")
+	Basar.wechseln(b, s, 0.0)
+	Basar.kaufen(b, s)
+	gleich(s.basar["hut"], "erbse", "dann ein Hut, er sitzt sofort")
+	wahr(Basar.waehlen(s, "hut", "") and not Basar.waehlen(s, "hut", "party"), "abnehmen geht, fremde Hüte nicht")
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich([t.basar["huete"], int(t.basar["nr"])], [["erbse"], 1], "übersteht das Laden")
+	s.basar["huete"] = Basar.HUETE.keys()
+	s.basar["farben"] = Basar.FARBEN.keys()
+	for id in Basar.fehlende(s):
+		s.funde[id] = 1
+	wahr(Basar.ziehen(s, 5, 0.9).is_empty(), "alles da: ausverkauft")
+	# Feilschen
+	s.stufen["zunft_der_haendler"] = 1
+	Spiel._werte_puffer.clear()
+	var geld := s.geld
+	Spiel.fund_auszahlen(1000.0, "wuerfel")
+	gleich([s.geld, s.angebote.size()], [geld, 1], "die Zunft legt jeden Fund auf den Tisch")
+	Spiel._einschlag_anfragen("wuerfel", 1000.0, true)
+	gleich(s.geld - geld, 1250.0, "im grünen Feld ein Viertel mehr")
+	Spiel.fund_auszahlen(1000.0, "wuerfel")
+	Spiel._einschlag_anfragen("wuerfel", 1000.0, false)
+	gleich(s.geld - geld, 2100.0, "daneben 15 % weniger")
+	Spiel._einschlag_anfragen("wuerfel", 1000.0, true)
+	gleich(s.geld - geld, 2100.0, "ein zweiter Handschlag zahlt nichts")
+	var trifft := 0
+	for k in 700:
+		trifft += int(Feilschen.trifft(b, "wuerfel", 1234.0, k * 0.01))
+	wahr(trifft > 60 and trifft < 200, "das Feld ist zu treffen, aber nicht blind")
+	Spiel.stand = vorher
+	Spiel._werte_puffer.clear()
+
 func test_versteigerung() -> void:
 	var b := Spiel.bal
 	var summe := 0.0
@@ -921,8 +970,13 @@ func test_takt() -> void:
 		await get_tree().create_timer(2.2).timeout
 		gleich(gezaehlt, range(floori(u.schlag()) + 1), "Schicht %d: jeder Schlag kommt einmal" % schicht)
 		wahr(frueh == range(frueh.size()) and frueh.size() - gezaehlt.size() in [0, 1], "Klänge zum Schlag kommen vorher, auch nur einmal")
-		var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
-		wahr(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)) < 0.04, "Schicht %d: Uhr läuft mit dem Ton" % schicht)
+		var weg: Array[float] = [] # mittlerer Wert aus sieben Bildern: ein einzelnes Bild kann auf einem vollen Rechner danebenliegen
+		for i in 7:
+			var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+			weg.append(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)))
+			await get_tree().process_frame
+		weg.sort()
+		wahr(weg[3] < 0.04, "Schicht %d: Uhr läuft mit dem Ton (%.3f s)" % [schicht, weg[3]])
 		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
 		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
 	u.starte(16)
@@ -949,3 +1003,46 @@ func test_takt() -> void:
 	gleich([12.0, 14.1, 15.0, 17.0, 21.5, 40.0, 46.0, 97.0].map(func(v: float) -> int: return Wurmlied.mitspielton(v * Wurmlied.VIERTEL_S)), [0, 1, 2, 3, 7, 7, 6, 7], "im Konzert passt jeder Druck zur Melodie")
 	u.geschlagen.disconnect(hoert)
 	u.gleich.disconnect(kommt)
+
+## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
+func test_nichts_sichtbares_weg() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var falsch := 0
+	var weg := 0
+	var l := Look.SONNE_RICHTUNG.normalized()
+	for i in 3000:
+		var w := z.randf() * TAU
+		var r := z.randf_range(22.0, 110.0)
+		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
+		var g := z.randf_range(1.0, 14.0)
+		var c := z.randf() * TAU
+		var cr := z.randf_range(0.0, 19.0)
+		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
+		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
+		if Kulisse.steilheit(p, g, true) >= blick:
+			continue
+		weg += 1
+		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
+			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
+			var a := Vector2(k.x, k.z)
+			var b := Vector2(q.x, q.z)
+			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
+			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
+				falsch += int(q.y > -2.0)
+			elif t >= 0.0:
+				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
+	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
+	gleich(falsch, 0, "nichts Sichtbares aussortiert")
+
+## Jedes Modell, das der Code beim Namen lädt, liegt schon beim Aufwärmen bereit. Sonst hakt es beim ersten Auftauchen.
+func test_modelle_bereit() -> void:
+	var muster := RegEx.create_from_string("Modelle\\.laden\\(\"([a-z0-9_]+)\"")
+	var fehlt: Array[String] = []
+	for d in DirAccess.get_files_at("res://src/welt"):
+		if d.ends_with(".gd"):
+			for t in muster.search_all(FileAccess.get_file_as_string("res://src/welt/" + d)):
+				var n := t.get_string(1)
+				if Modelle.da(n) and n not in Aufwaermen.WERKZEUGE + Aufwaermen.UNTERWEGS + ["muehle"]:
+					fehlt.append(n)
+	gleich(fehlt, [] as Array[String], "alle Modelle beim Aufwärmen dabei")

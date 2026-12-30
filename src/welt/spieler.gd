@@ -43,6 +43,7 @@ var lawine: Eislawine
 var splitter: Splitterschlag
 var ballon: Gasballon              # Schicht 8, dazu gehört der Zünder
 var blubber: Blubberbombe
+var mineure: Mineure
 var presse: Presse
 var spuelung: Rueckspuelung
 var tritt := Tritt.new()
@@ -89,6 +90,7 @@ func _ready() -> void:
 	splitter = Splitterschlag.new(self)
 	ballon = Gasballon.new(self)
 	blubber = Blubberbombe.new(self)
+	mineure = Mineure.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
 	if lokal:
@@ -202,6 +204,7 @@ func _process(dt: float) -> void:
 			splitter.schritt(dt)
 			ballon.schritt(dt)
 			blubber.schritt(dt)
+			mineure.schritt(dt)
 			feder.schritt(dt)
 			pfeife.schritt(dt)
 			angel.schritt(dt)

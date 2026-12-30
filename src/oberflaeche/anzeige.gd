@@ -17,6 +17,7 @@ var _tank: Tankglas
 var _kreuz: Fadenkreuz
 var _band: Fortschrittsband
 var _bestzeit: Label
+var _volk: Label                     # Milben und befreite Häuser
 var _glatt: Label
 var _titel: Label
 var _knopf_ecke: PanelContainer
@@ -73,6 +74,9 @@ func _oben_links() -> void:
 	v.add_child(_geld)
 	_je_minute = Stil.schrift("0 € pro Minute", 21, Color(Stil.CREME, 0.85))
 	v.add_child(_je_minute)
+	_volk = Stil.schrift("", 21, Color(Stil.GARN, 0.95))
+	_volk.visible = false
+	v.add_child(_volk)
 	k.position = Vector2(34, 30)
 	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wurzel.add_child(k)
@@ -241,6 +245,10 @@ var _ruhig_uhr := 0.0
 func _ruhiges_zeigen() -> void:
 	var st := Spiel.stand
 	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
+	_volk.visible = st.milben > 0.0
+	if _volk.visible:
+		var stadt := welt.schichtwelt.stadt if welt.schichtwelt else null
+		_volk.text = "%s Milben" % Zahlen.kurz(floorf(st.milben)) + (", %d von %d Häusern hell" % [stadt.befreite(), stadt.plan.size()] if stadt else "")
 	_titel.text = "Schicht %d: %s" % [st.schicht_nr, Spiel.bal.schicht(st.schicht_nr)["name"]]
 	_band.setzen(st.anteil(Spiel.bal))
 	_bestzeit.visible = Stoppuhr.laeuft()
@@ -372,6 +380,8 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
+	if t == "" and not welt.ich.sitzt and welt.volk.basar.nah(welt.ich.ort):
+		t = "E: Basar ansehen"
 	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
 	if zeigt_reitmilbe:
 		t = welt.reitmilbe.aufforderung()
@@ -471,6 +481,7 @@ func _lehre_schlote(s: Spieler) -> String:
 func _lehre_stadt(s: Spieler) -> String:
 	for d: Array in [
 		["milben", s.pfeife.benutzt, "6 drücken: Milbenpfeife nehmen" if s.werkzeug != "pfeife" else "Auf ein verschüttetes Haus zeigen und linke Maustaste tippen: Alle Milben laufen hin"],
+		["mineure", s.mineure.benutzt or not Umbau.hat(Spiel.stand, "milben_mineure"), "5 drücken: Milben-Mineure nehmen" if s.werkzeug != "milben_mineure" else "Auf eine Kruste zeigen und linke Maustaste drücken: Sie tragen die Ladung hin"],
 		["reitmilbe", welt.reitmilbe.geritten_m > 5.0, "N drücken: Reitmilbe rufen, noch einmal N: aufsteigen"],
 	]:
 		if d[1]:

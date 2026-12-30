@@ -225,6 +225,7 @@ func _process(dt: float) -> void:
 	if stand.feder > 0.0:
 		stand.feder_zeit += dt
 	_auktionen_altern(dt)
+	_basar_altern(dt)
 	_volk_wachsen(dt)
 	_wuensche_altern(dt)
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
@@ -387,7 +388,7 @@ func _knoepfe_dazu(n: int) -> void:
 func fund_auszahlen(betrag: float, id: String) -> void:
 	if not bin_gastgeber() or betrag <= 0.0:
 		return
-	if float(werte("gastgeber").get("versteigerung", 0.0)) <= 0.0 or stand.auktionen.size() + stand.angebote.size() >= Versteigerung.PLAETZE:
+	if float(werte("gastgeber").get("versteigerung", 0.0)) <= 0.0 and float(werte("gastgeber").get("zunft_haendler", 0.0)) <= 0.0 or stand.auktionen.size() + stand.angebote.size() >= Versteigerung.PLAETZE:
 		bonus_geben(betrag, id)
 		return
 	stand.angebote.append([id, roundf(betrag), Versteigerung.BEDENKEN_S])
@@ -395,8 +396,75 @@ func fund_auszahlen(betrag: float, id: String) -> void:
 
 ## H: das älteste Angebot versteigern lassen
 func versteigern() -> void:
-	if not stand.angebote.is_empty():
+	if not stand.angebote.is_empty() and frei("versteigerung"):
 		_versteigern_anfragen.rpc_id(1)
+
+## K: einschlagen. Wo der Zeiger stand, weiß nur, wer hinschaut, darum meldet jeder Rechner selbst, ob es saß.
+func einschlagen() -> bool:
+	var a: Array = stand.angebote[0]
+	var sitzt := Feilschen.trifft(bal, str(a[0]), float(a[1]), Versteigerung.BEDENKEN_S - float(a[2]))
+	_einschlag_anfragen.rpc_id(1, str(a[0]), float(a[1]), sitzt)
+	return sitzt
+
+@rpc("any_peer", "call_local", "reliable")
+func _einschlag_anfragen(id: String, betrag: float, sitzt: bool) -> void:
+	if not bin_gastgeber() or stand.angebote.is_empty() or float(werte("gastgeber").get("zunft_haendler", 0.0)) <= 0.0:
+		return
+	var a: Array = stand.angebote[0]
+	if str(a[0]) != id or absf(float(a[1]) - betrag) > 1.0: # inzwischen war jemand anderes schneller
+		return
+	stand.angebote.pop_front()
+	_auktionen_melden()
+	bonus_geben(float(a[1]) * Feilschen.mal(bal, sitzt), id)
+	_eingeschlagen.rpc(id, roundf(float(a[1]) * Feilschen.mal(bal, sitzt)), sitzt)
+
+signal eingeschlagen(id: String, betrag: float, sitzt: bool)
+
+@rpc("authority", "call_local", "reliable")
+func _eingeschlagen(id: String, betrag: float, sitzt: bool) -> void:
+	eingeschlagen.emit(id, betrag, sitzt)
+
+# ---------- Basar ----------
+
+signal basar_geaendert(gekauft: Dictionary)
+
+## was = "knopf" (doppelte Funde gegen einen Knopf), "angebot", "hut" oder "farbe" (anziehen, was man schon hat)
+func basar(was: String, id := "") -> void:
+	_basar_anfragen.rpc_id(1, was, id)
+
+@rpc("any_peer", "call_local", "reliable")
+func _basar_anfragen(was: String, id: String) -> void:
+	if not bin_gastgeber() or float(werte("gastgeber").get("basar", 0.0)) <= 0.0:
+		return
+	var neu := {}
+	match was:
+		"knopf":
+			if Basar.tauschen(bal, stand):
+				neu = {"art": "knopf", "id": ""}
+		"angebot":
+			neu = Basar.kaufen(bal, stand)
+		_:
+			if Basar.waehlen(stand, was, id):
+				neu = {"art": "um", "id": id}
+	if not neu.is_empty():
+		_basar_setzen.rpc(stand.basar, stand.funde, stand.perlmutt, neu)
+		sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _basar_setzen(b: Dictionary, funde: Dictionary, perlmutt: int, neu: Dictionary) -> void:
+	stand.basar = b.duplicate(true)
+	stand.funde = funde.duplicate()
+	stand.perlmutt = perlmutt
+	_werte_puffer.clear() # ein neuer Fund im Album zählt
+	werte_geaendert.emit()
+	basar_geaendert.emit(neu)
+
+func _basar_altern(dt: float) -> void:
+	if not stand.basar.is_empty():
+		stand.basar["rest"] = maxf(0.0, float(stand.basar.get("rest", 0.0)) - dt)
+	if bin_gastgeber() and float(stand.basar.get("rest", 0.0)) <= 0.0 and float(werte("gastgeber").get("basar", 0.0)) > 0.0:
+		Basar.wechseln(bal, stand, randf())
+		_basar_setzen.rpc(stand.basar, stand.funde, stand.perlmutt, {})
 
 @rpc("any_peer", "call_local", "reliable")
 func _versteigern_anfragen() -> void:

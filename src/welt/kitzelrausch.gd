@@ -64,7 +64,7 @@ func _process(dt: float) -> void:
 		_feder_s += _puffer.x
 		_punkt_s += _puffer.y
 		_puffer = Vector2.ZERO
-		regel.schritt(zahlen(), dt, _feder_s, _punkt_s, Spiel.muehlenwerk.schwung >= 0.99, 2.0 if Nachwirkung.hat(Spiel.stand, "kribbeln") else 1.0)
+		regel.schritt(zahlen(), dt, _feder_s, _punkt_s, Spiel.muehlenwerk.schwung >= 0.99, 2.0 if Nachwirkung.hat(Spiel.stand, "kribbeln") else 1.0, welt.volk.chor.fuellt())
 		_feder_s = 0.0
 		_punkt_s = 0.0
 		Spiel.stand.kitzel = regel.als_daten()

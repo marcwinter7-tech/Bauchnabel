@@ -91,6 +91,8 @@ func nachziehen(punkte: Dictionary) -> void:
 	_neu = _neu or not punkte.is_empty()
 
 func alles_neu() -> void:
+	if mithoerer.is_valid():
+		mithoerer.call({})
 	for k in _hoch.size():
 		_hoch[k] = _sichtbar(k)
 	for k: int in _aussen:

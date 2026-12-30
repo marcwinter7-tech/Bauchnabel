@@ -13,6 +13,7 @@ const TRUPPS := 4
 const TRUPP_S := 22.0
 const HAUS_ANTEIL := 0.6              # so viel ihrer Arbeit geht an ein verschüttetes Haus
 const MUND := -10                     # Nummern der Trupps im Fusselfeld: -10, -11, ...
+const FACH := 300                     # Plätze je Hut
 const RASTER := 81
 const RASTER_M := 0.5
 const EINWOHNER := 24                 # so viele leben schon hier, bevor ihr pfeifen könnt
@@ -44,6 +45,11 @@ class Milbe:
 	var warten := 0.0
 	var platz := 0                    # wievielte in der Schlange
 	var schirm := 0.0                 # so lange steht noch der Schirm
+	var boden := 0.0                  # Bodenhöhe an boden_ort, vom letzten Schritt übrig
+	var boden_ort := Vector2.INF
+	var fach := -1                    # wo sie zuletzt gezeichnet wurde und wie sie dabei aussah
+	var gezeigt := Transform3D()
+	var gangart := Color()
 
 class Trupp:
 	var ort := Vector3.INF
@@ -59,6 +65,9 @@ class Figur:
 	var von: Milbe
 	var ohne_hut := false
 	var schirm := false
+	var klammer: Node3D
+	var netze: Array[Node] = []
+	var huete: Array[Node] = []
 
 var welt: Welt
 var liste: Array[Milbe] = []
@@ -70,9 +79,19 @@ var klammern := false                 # Wäscheklammer auf der Nase
 var huete_weg := false                # die Bö hat sie mitgenommen
 var sturm := 0.0                      # Bruno seufzt: alle halten sich fest
 
+var chor := Kitzelchor.new()
+var kleine_muehle := Milbenmuehle.new()
+var kinder := Milbenkinder.new()
+var basar := Basarstand.new()
+var ankunft := Stadtankunft.new()
+var arche := Milbenarche.new()
+var post := Flugpost.new()
+var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
 var _ballons: MultiMesh               # Schicht 8: kleine Gasballons auf dem Weg zu den Platten
+var _inhaber := PackedInt32Array()    # welche Milbe in welchem Fach steht
+var _fuesse := PackedVector3Array()   # wo die Spieler stehen
 var _figuren: Array[Figur] = []
 var _sperren: Array = []
 var _raster := PackedInt32Array()
@@ -92,11 +111,15 @@ var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
 var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
+	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft, arche, post]:
+		n.set("welt", welt)
+		add_child(n)
 	for k in TRUPPS:
 		trupps.append(Trupp.new())
 	for h: String in HUETE:
-		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), 300)
+		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), FACH)
 		_mm.append(m)
+	_schirme = _multi(Look.netz("milbe", "Hut_schirm"), _schirm_stoff(), 300)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
 	var b := Modelle.laden("gasballon_welt")
 	var bild := b.find_child("Ballon", true, false) as MeshInstance3D
@@ -121,6 +144,10 @@ static func _voller_ballon(quelle: Mesh) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
+
+static func _schirm_stoff() -> Material:
+	var m := Look.netz("milbe", "Hut_schirm").surface_get_material(0)
+	return Look.stoff(m.resource_name if m else "Perlmutt")
 
 ## Die Fernfassung gibt es nur mit Hut. Ohne Hut ist sie das, was zwei Fassungen gemeinsam haben.
 static func _ohne_hut() -> Mesh:
@@ -203,6 +230,8 @@ func _neue_welt() -> void:
 	_raster.resize(0)
 	if stadt() == null and schlote() == null:
 		return
+	while _figuren.size() < ECHTE:     # hinter dem Ladebild, sonst hakt es bei der ersten Begegnung
+		_figur_bauen()
 	_raster.resize(RASTER * RASTER)
 	_raster.fill(-1)
 	_sperren = stadt().sperren.duplicate() if stadt() else []
@@ -305,6 +334,16 @@ func pfiff(wer: int, art: int, ort: Vector3, haus: int) -> void:
 		m.ziel = s.ort
 		m.warten = randf_range(0.0, 0.16)
 	get_tree().create_timer(0.28, false).timeout.connect(func() -> void: Klang.spiele("chor_antwort", s.ort + s.blick() * 4.0))
+
+## Bei allen gerufen: Fünf Milben tragen eine Sprengladung von hier nach dort.
+@rpc("any_peer", "call_local", "reliable")
+func mineure_los(von: Vector3, nach: Vector3) -> void:
+	if not von.is_finite() or not nach.is_finite() or not Umbau.hat(Spiel.stand, "milben_mineure") or von.distance_to(nach) > Mineure.WEITE * 1.6:
+		return
+	var t := Mineurtrupp.new()
+	t.welt = welt
+	add_child(t)
+	t.los(von, nach)
 
 func _pfiff_von(p: Vector3) -> Trupp:
 	var best: Trupp = null
@@ -480,12 +519,18 @@ func _process(dt: float) -> void:
 	_feier -= dt
 	_reihen()
 	var auge := welt.ich.auge()
+	var eile := _nachtschicht(dt)
+	for f in _figuren:
+		f.ap.speed_scale = eile
+	_fuesse.clear()
+	for s: Spieler in welt.spieler.values():
+		_fuesse.append(s.ort)
 	for m in liste:
 		var weit := m.ort.distance_squared_to(auge)
 		if weit < 200.0:
-			_leben(m, dt)
+			_leben(m, dt * eile)
 		elif (_bild + m.nr) % 3 == 0: # weit weg reicht jedes dritte Bild
-			_leben(m, dt * 3.0)
+			_leben(m, dt * eile * 3.0)
 	_figuren_verteilen(auge, dt)
 	_zeichnen()
 	_klingen(auge, dt)
@@ -500,6 +545,33 @@ func _wechsel(m: Milbe, tat: T, dauer := 2.0) -> void:
 	m.dauer = dauer
 	m.laeuft = false
 	m.rennt = false
+
+## Nachtschicht: Unter dem Shirt leuchten sie wie Glühwürmchen, und alles geht doppelt so schnell.
+func _nachtschicht(dt: float) -> float:
+	var n := welt.nacht.dunkel() if Spiel.frei("nachtschicht") else 0.0
+	if absf(n - _leuchtet) > 0.004 or n == 0.0 and _leuchtet > 0.0:
+		_leuchtet = n
+		(Look.material("milbe") as ShaderMaterial).set_shader_parameter("nachtglanz", lerpf(0.35, 3.2, n))
+		if _gluehen.is_empty() and n > 0.0:
+			for k in GLUEHT:
+				var l := OmniLight3D.new()
+				l.light_color = Color("ffd070")
+				l.omni_range = 5.0
+				l.shadow_enabled = false
+				add_child(l)
+				_gluehen.append(l)
+	for k in _gluehen.size():
+		var l := _gluehen[k]
+		var m: Milbe = liste[k * 7 % liste.size()] if not liste.is_empty() else null
+		l.visible = m != null and _leuchtet > 0.02
+		if l.visible:
+			l.position = l.position.lerp(m.ort + Vector3.UP * 0.9, 1.0 - exp(-dt * 5.0))
+			l.light_energy = 1.5 * _leuchtet
+	return lerpf(1.0, float(Milben.stadt(Spiel.bal)["nachtschicht"]["tempo_bild_mal"]), n)
+
+const GLUEHT := 5
+var _leuchtet := 0.0
+var _gluehen: Array[OmniLight3D] = []
 
 func _leben(m: Milbe, dt: float) -> void:
 	m.uhr += dt
@@ -665,7 +737,7 @@ func _drehen(m: Milbe, hin: Vector3, dt: float, tempo := 9.0) -> void:
 
 ## Geradeaus, um Häuser herum, Wände senkrecht hoch. true = angekommen
 func _gehen(m: Milbe, ziel: Vector3, tempo: float, dt: float, bis: float) -> bool:
-	var hier := welt.gelaende.hoehe(m.ort.x, m.ort.z)
+	var hier := m.boden if m.laeuft and m.boden_ort.x == m.ort.x and m.boden_ort.y == m.ort.z else welt.gelaende.hoehe(m.ort.x, m.ort.z)
 	if m.ort.y > hier + 0.3: # hängt noch an der Kante: erst herunterklettern
 		m.ort.y = maxf(hier, m.ort.y - KLETTERT * 1.4 * dt)
 		m.wand = move_toward(m.wand, -1.0, dt * 7.0)
@@ -694,6 +766,8 @@ func _gehen(m: Milbe, ziel: Vector3, tempo: float, dt: float, bis: float) -> boo
 	var v := Vector2(neu.x, neu.z).limit_length(Masse.rand - 0.5)
 	neu = Vector3(v.x, m.ort.y, v.y)
 	var h2 := welt.gelaende.hoehe(neu.x, neu.z)
+	m.boden = h2
+	m.boden_ort = Vector2(neu.x, neu.z)
 	_drehen(m, hin, dt)
 	if h2 > m.ort.y + 0.4: # Wand: senkrecht hoch
 		m.ort.y = minf(h2, m.ort.y + KLETTERT * dt)
@@ -707,9 +781,9 @@ func _gehen(m: Milbe, ziel: Vector3, tempo: float, dt: float, bis: float) -> boo
 func _ausweichen(m: Milbe) -> void:
 	if m.tat in [T.KUGELT, T.TRAEGT, T.INNEN] or fest and m.tat == T.FOLGT:
 		return
-	for s: Spieler in welt.spieler.values():
-		var ab := Vector3(m.ort.x - s.ort.x, 0, m.ort.z - s.ort.z)
-		if absf(m.ort.y - s.ort.y) < 1.0 and ab.length_squared() < 0.36:
+	for fuss in _fuesse:
+		var ab := Vector3(m.ort.x - fuss.x, 0, m.ort.z - fuss.z)
+		if absf(m.ort.y - fuss.y) < 1.0 and ab.length_squared() < 0.36:
 			var weg := (ab.normalized() if ab.length_squared() > 0.001 else Vector3.RIGHT).rotated(Vector3.UP, randf_range(-0.5, 0.5))
 			_wechsel(m, T.KUGELT, 0.55)
 			m.ziel = _auf(m.ort + weg * 2.0)
@@ -721,18 +795,18 @@ func _ausweichen(m: Milbe) -> void:
 
 # ---------- Zeichnen ----------
 
-func _hut(m: Milbe) -> int:
+func _hut(nr: int) -> int:
 	if mit_maske():
 		return 5
-	if huete_weg:
+	if huete_weg or ankunft.schirme():
 		return 0
-	if fest and m.nr % 2 == 0:
+	if fest and nr % 2 == 0:
 		return 4
-	if m.nr % 6 in [0, 3] and Spiel.frei("zunft_traeger"):
+	if nr % 6 in [0, 3] and Spiel.frei("zunft_traeger"):
 		return 1
-	if m.nr % 6 in [1, 4] and Spiel.frei("zunft_graeber"):
+	if nr % 6 in [1, 4] and Spiel.frei("zunft_graeber"):
 		return 2
-	if m.nr % 6 == 2 and Spiel.frei("zunft_haendler"):
+	if nr % 6 == 2 and Spiel.frei("zunft_haendler"):
 		return 3
 	return 0
 
@@ -752,10 +826,18 @@ func _lage(m: Milbe) -> Transform3D:
 func _zeichnen() -> void:
 	var n := PackedInt32Array()
 	n.resize(_mm.size())
+	if _inhaber.is_empty():
+		_inhaber.resize(_mm.size() * FACH)
+		_inhaber.fill(-1)
+	var huete := PackedInt32Array()    # der Hut hängt nur am Rest durch sechs, beim Fest an gerade und ungerade
+	for i in 6:
+		huete.append(_hut(i))
 	var lasten := 0
 	var ballons := 0
 	var maske := mit_maske()
 	klammern = klammern or schlote() != null and not maske
+	var offen_schirm := ankunft.schirme()
+	var n_schirm := 0
 	for m in liste:
 		m.schirm = maxf(0.0, m.schirm - get_process_delta_time())
 		if m.tat == T.INNEN:
@@ -774,6 +856,9 @@ func _zeichnen() -> void:
 			_ballons.set_instance_custom_data(ballons, Color(m.zufall, 0, 0, 0))
 			ballons += 1
 			traegt = false
+		if offen_schirm:
+			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis(), Vector3(0, 0.36, -0.01)))
+			n_schirm += 1
 		if traegt and not maske and lasten < _last.instance_count:
 			var g := 0.24 + 0.14 * m.zufall
 			_last.set_instance_transform(lasten, Transform3D(Basis(Vector3.UP, m.nr).scaled(Vector3.ONE * g), t * Vector3(0, 0.66, 0)))
@@ -783,15 +868,24 @@ func _zeichnen() -> void:
 		if m.bild:
 			m.bild.transform = t
 			continue
-		var h := _hut(m)
-		var mm := _mm[h]
-		mm.set_instance_transform(n[h], t)
-		mm.set_instance_custom_data(n[h], Color(m.gang, (2.2 if m.rennt else 1.3) if m.laeuft else 0.001, m.zufall, fmod(m.nr * 0.381966, 1.0)))
+		var h := huete[m.nr % 6]
+		var fach := h * FACH + n[h]
+		var gleich := m.fach == fach and _inhaber[fach] == m.nr
+		var gangart := Color(m.gang, (2.2 if m.rennt else 1.3) if m.laeuft else 0.001, m.zufall, fmod(m.nr * 0.381966, 1.0))
+		if not gleich or m.gezeigt != t: # wer still steht, muss nicht neu geschrieben werden
+			_mm[h].set_instance_transform(n[h], t)
+			m.gezeigt = t
+		if not gleich or m.gangart != gangart:
+			_mm[h].set_instance_custom_data(n[h], gangart)
+			m.gangart = gangart
+		m.fach = fach
+		_inhaber[fach] = m.nr
 		n[h] += 1
 	for h in _mm.size():
 		_mm[h].visible_instance_count = n[h]
 	_last.visible_instance_count = lasten
 	_ballons.visible_instance_count = ballons
+	_schirme.visible_instance_count = n_schirm
 
 ## Gleich knallt es: Wer nah dran ist, wird weggepustet, die anderen klappen Schirme auf. Es kommt nie eine zu Schaden.
 func ducken(o: Vector3, weit: float) -> void:
@@ -836,27 +930,35 @@ func _figur_geben(m: Milbe) -> void:
 	if f == null:
 		if _figuren.size() >= ECHTE:
 			return
-		f = Figur.new()
-		f.knoten = Modelle.laden("milbe")
-		add_child(f.knoten)
-		f.ap = f.knoten.find_child("AnimationPlayer", true, false)
-		for a: String in ["ruhe", "laufen", "rennen", "tragen", "klopfen", "jubeln", "winken", "festhalten", "tanzen"]:
-			f.ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-		for n: String in ["Koffer", "Klammer", "Zunge"]:
-			(f.knoten.find_child(n, true, false) as Node3D).visible = false
-		_figuren.append(f)
+		f = _figur_bauen()
 	f.von = m
 	f.ohne_hut = false
 	f.schirm = false
 	m.bild = f.knoten
 	f.knoten.visible = true
-	for n: MeshInstance3D in f.knoten.find_children("*", "MeshInstance3D", true, false):
+	for n: MeshInstance3D in f.netze:
 		n.set_instance_shader_parameter("fell", FELLE[int(fmod(m.nr * 0.381966, 1.0) * 7.999)])
-	var hut: String = HUETE[_hut(m)]
-	for n: Node3D in f.knoten.find_children("Hut_*", "Node3D", true, false):
+	var hut: String = HUETE[_hut(m.nr)]
+	for n: Node3D in f.huete:
 		n.visible = hut != "" and n.name.begins_with("Hut_" + hut)
 	f.ap.play("ruhe")
 	f.ap.seek(m.zufall * 0.3)
+
+func _figur_bauen() -> Figur:
+	var f := Figur.new()
+	f.knoten = Modelle.laden("milbe")
+	f.knoten.visible = false
+	add_child(f.knoten)
+	f.ap = f.knoten.find_child("AnimationPlayer", true, false)
+	for a: String in ["ruhe", "laufen", "rennen", "tragen", "klopfen", "jubeln", "winken", "festhalten", "tanzen"]:
+		f.ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	for n: String in ["Koffer", "Klammer", "Zunge"]:
+		(f.knoten.find_child(n, true, false) as Node3D).visible = false
+	f.klammer = f.knoten.find_child("Klammer", true, false)
+	f.netze = f.knoten.find_children("*", "MeshInstance3D", true, false)
+	f.huete = f.knoten.find_children("Hut_*", "Node3D", true, false)
+	_figuren.append(f)
+	return f
 
 func _figur_weg(m: Milbe) -> void:
 	for f in _figuren:
@@ -868,10 +970,10 @@ func _figur_weg(m: Milbe) -> void:
 func _figur_spielen(f: Figur) -> void:
 	var m := f.von
 	var a: String = ANIM.get(m.tat, "ruhe")
-	(f.knoten.find_child("Klammer", true, false) as Node3D).visible = klammern
+	f.klammer.visible = klammern
 	if huete_weg and not f.ohne_hut:
 		f.ohne_hut = true
-		for n: Node3D in f.knoten.find_children("Hut_*", "Node3D", true, false):
+		for n: Node3D in f.huete:
 			n.visible = false
 	if (m.schirm > 0.0) != f.schirm:
 		f.schirm = m.schirm > 0.0

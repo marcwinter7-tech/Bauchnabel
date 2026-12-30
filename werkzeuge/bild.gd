@@ -1058,6 +1058,42 @@ func szene_stadt() -> void:
 			await warte(1.2)
 			kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte, 1.0, ich.ort)
 	match was:
+		"leben": # Laufrad, Chor, Kinder. sicht=chor|kinder|laufrad|nacht
+			kaufen(["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler", "umbaubank", "sprengbrause"])
+			Spiel.stand.milben = 120.0
+			await warte(1.0)
+			var sicht := str(_arg.get("sicht", "chor"))
+			if sicht == "chor":
+				var c := welt.volk.chor
+				var ziel := c.global_position + c._sitz(1, 0.5)
+				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "7")) / 17.0)
+				stelle(ab.x, ab.z, ziel)
+			elif sicht == "kinder":
+				for i in welt.volk.kinder._kinder:
+					var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * randf_range(1.6, 4.5) + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.2, 1.2))
+					i.ort = vor
+			elif sicht == "nacht":
+				welt.nacht._los()
+			elif sicht in ["basar", "basarlager", "karte", "feilschen"]:
+				Spiel.stand.funde = {"wuerfel": 12, "hemdknopf": 3}
+				Spiel.stand.basar = {"nr": 0, "rest": 431.0, "huete": ["party"], "hut": "party", "farben": ["PappeRot"], "farbe": "PappeRot", "angebot": {"art": str(_arg.get("ware", "fund")), "id": str(_arg.get("id", "geige"))}}
+				var t: Transform3D = welt.volk.basar._orte()[0 if sicht == "basarlager" else 1]
+				var o := t * Vector3(0.9, 0, float(_arg.get("weit", "3.2")))
+				stelle(o.x, o.z, t * Vector3(0, 1.2, 0))
+				if sicht == "karte":
+					(welt.get_parent().get("basarkarte") as Basarkarte).oeffnen()
+				elif sicht == "feilschen":
+					Spiel.fund_auszahlen(5.2e12, "geige")
+			elif sicht == "mineure":
+				Spiel.stand.umbauten.append("milben_mineure")
+				await warte(0.3)
+				ich.werkzeug_waehlen(7)
+				await warte(1.0)
+				ich.mineure.ziel = ich.mineure.zeigt_auf()
+				welt.volk.mineure_los(ich.auge() + ich.blick(), ich.mineure.ziel)
+			elif sicht == "muehle":
+				var o := Milbenmuehle.ORT
+				stelle(o.x + 2.6, o.y + 2.8, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 0.9, o.y))
 		"seufzer", "glocke", "finger":
 			sw.ereignisse._starten(["seufzer", "glocke", "finger"].find(was) + 1, sw.ereignisse._haus_fuer_finger())
 			if was == "finger":
@@ -1330,7 +1366,8 @@ func szene_rasur() -> void:
 
 ## Feste Standorte zum Vergleichen vor und nach einem Umbau, dazu die Zahl der Dreiecke in Bild und Schatten. orte=0,2 wählt aus.
 const VERGLEICH := {1: [["start", -1.0, 37.5, Vector3(0, 0.5, 25)], ["wald", 14.0, 35.0, Vector3(24, 1.5, 33)], ["rand", 1.0, 23.0, Vector3(-14, 2, -20)]], 2: [["vom_rand", 1.0, 21.5, Vector3(0, -8, 2)], ["unten", 5.0, 12.5, Vector3(-6, -8, -6)], ["hoch", 5.0, 10.0, Vector3(-9, 6, -22)]],
-	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]]}
+	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]],
+	7: [["stadt", 1.0, 6.4, Vector3(-1, -95, -8)]]}
 
 func szene_vergleich() -> void:
 	var vp := get_viewport().get_viewport_rid()
@@ -1364,7 +1401,7 @@ func szene_zeit() -> void:
 
 ## Zeigt derselbe Augenblick mit und ohne Aussortieren (Kulisse) Punkt für Punkt dasselbe Bild? Angehaltene Zeit, Weg vom Rand hinab,
 ## mit stärkstem Wind, Atmen und Knurren. wege=0,1,2 wählt aus, bilder=1 legt die Bilder ab.
-const ABSTIEG: Array = [[24.5, 1.8, 0.4], [21.0, 1.0, 0.4], [20.0, -2.4, 0.4], [18.5, -4.0, 2.0], [17.5, -6.0, 3.5], [15.0, -9.0, 5.0], [14.0, -13.0, 1.2], [12.0, -18.0, 2.8], [11.0, -24.0, 4.4], [9.0, -31.0, 0.4], [10.0, -38.0, 2.0]]
+const ABSTIEG: Array = [[24.5, 1.8, 0.4], [21.0, 1.0, 0.4], [20.0, -2.4, 0.4], [18.5, -4.0, 2.0], [17.5, -6.0, 3.5], [15.0, -9.0, 5.0], [14.0, -13.0, 1.2], [12.0, -18.0, 2.8], [11.0, -24.0, 4.4], [9.0, -31.0, 0.4], [10.0, -38.0, 2.0], [9.0, -52.0, 3.6], [7.0, -68.0, 5.2], [11.0, -92.0, 0.9]]
 ## Oben auf dem Bauch einmal rundum: Winkel, Abstand, Blickrichtung
 const RUNDUM: Array = [[1.6, 37.5, 0.0], [1.6, 37.5, 1.6], [1.6, 37.5, 3.1], [1.6, 37.5, 4.7], [4.0, 30.0, 0.8], [5.5, 42.0, 2.4]]
 func szene_verdeckt() -> void:
@@ -1408,17 +1445,19 @@ func szene_verdeckt() -> void:
 			for m in welt.kulisse._wald: n += m.multimesh.visible_instance_count if m.visible and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
 			halme.append(n)
 		get_viewport().disable_3d = true
-		var aus := [0, 0, 0]
+		var aus := [0, 0, 0, 0]
 		for y in b[0].get_height():
 			for x in b[0].get_width():
 				var c := b[0].get_pixel(x, y)
 				var d := b[1].get_pixel(x, y)
 				var h := maxi(maxi(absi(c.r8 - d.r8), absi(c.g8 - d.g8)), absi(c.b8 - d.b8))
 				aus[0] += int(h > 0); aus[1] = maxi(aus[1], h)
-				aus[2] += int(c != b[2].get_pixel(x, y))
-		print("Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], halme[1], halme[0], ms[1], ms[0]])
+				var e := b[2].get_pixel(x, y)
+				aus[2] += int(c != e)
+				aus[3] = maxi(aus[3], maxi(maxi(absi(c.r8 - e.r8), absi(c.g8 - e.g8)), absi(c.b8 - e.b8)))
+		print("Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d, höchstens %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], aus[3], halme[1], halme[0], ms[1], ms[0]])
 		if _arg.has("bilder"):
-			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i])
+			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i]); b[2].save_png("%s/weg%d_gegenprobe.png" % [_arg["aus"], i])
 
 ## Was kostet wie viel? Blendet bei angehaltener Zeit einen Teil nach dem anderen aus und misst das Bild (ohne Grafikkarte, vor allem Dreiecke).
 func szene_anteile() -> void:
@@ -1456,3 +1495,66 @@ func _bildzeit() -> int:
 	var t := Time.get_ticks_msec()
 	for i in 2: await RenderingServer.frame_post_draw
 	return (Time.get_ticks_msec() - t) / 2
+
+## Milbenstadt: Steht in den Netzlisten genau das, was ein völliges Neuzeichnen hineinschriebe? Mit wackelnden Häusern und laufenden Milben.
+func szene_stadtprobe() -> void:
+	var st: Stadt = welt.schichtwelt.stadt
+	var kr := welt.schichtwelt.brocken as Kruste
+	stadt_freilegen(int(_arg.get("frei", "40")))
+	Spiel.stand.milben = 300.0
+	stelle(1.0, 6.4, Vector3(0, -97, -8))
+	await warte(1.0)
+	var falsch := 0
+	var geprueft := 0
+	for runde in 30:
+		for i in 4:
+			var k := (runde * 7 + i * 13) % kr.liste.size()
+			if kr.liste[k].rest > 0.0:
+				kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte * 0.3, 1.0, welt.ich.ort)
+		if runde % 10 == 5:
+			stelle(-9.0 + runde * 0.6, 3.0, Vector3(0, -97, 0))
+		await warte(0.13)
+		st._zeichnen(st._gezeichnet)
+		var ist := _netzliste([st._haus_mm, st._kruste_mm])
+		st._form.resize(0) # zwingt zum völligen Neuzeichnen
+		st._zeichnen(st._gezeichnet)
+		welt.schichtwelt.bild.nachziehen(welt.schichtwelt.masse.geaendert)
+		st._karte_uhr = 9.0; st._karte_schreiben() # nur, was sich geändert hat, danach zum Vergleich alles
+		var karte := st._karte_bytes.duplicate()
+		st.gekehrt({}); st._karte_uhr = 9.0; st._karte_schreiben()
+		var offen := {}
+		for q in karte.size():
+			if karte[q] != st._karte_bytes[q]: offen[q] = true
+		if ist != _netzliste([st._haus_mm, st._kruste_mm]): falsch += 1
+		geprueft += 1
+		var v := welt.volk
+		v._zeichnen()
+		var m1 := _netzliste([{"a": v._mm[0], "b": v._mm[1], "c": v._mm[2], "d": v._mm[3], "e": v._mm[4]}])
+		var gang := {}
+		for m in v.liste:
+			m.fach = -1
+			gang[m] = m.gang
+			m.gang = m.gangart.r if m.bild == null and m.gangart.a > 0.0 else m.gang
+		var erwartet := 0
+		for m in v.liste:
+			if m.bild == null and m.tat != Milbenvolk.T.INNEN: erwartet += 1
+		if m1.size() != erwartet: print("Probe Milben: %d statt %d" % [m1.size(), erwartet]); falsch += 1
+		for m in v.liste: # jede sichtbare Milbe muss genau so in der Liste stehen
+			if m.bild == null and m.tat != Milbenvolk.T.INNEN:
+				var t := v._lage(m)
+				var da := false
+				for z: Array in m1:
+					if (z[1] as Transform3D).is_equal_approx(t): da = true; break
+				if not da: falsch += 1
+		for m in v.liste: m.gang = gang[m]
+		if offen.size() > 0: falsch += 1; print("Probe Karte: %d Punkte falsch" % offen.size())
+	print("Stadtprobe: %d Runden, %d falsch, %d Milben, %d Häuser frei" % [geprueft, falsch, welt.volk.liste.size(), st.befreite()])
+
+func _netzliste(wo: Array) -> Array:
+	var l := []
+	for q: Dictionary in wo:
+		for s: String in q:
+			var m: MultiMesh = q[s]
+			for i in m.visible_instance_count:
+				l.append([s, m.get_instance_transform(i), m.get_instance_custom_data(i)])
+	return l
