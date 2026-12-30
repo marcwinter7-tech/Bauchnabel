@@ -50,4 +50,4 @@ static func nach_nieser(anzahl: float) -> float:
 
 ## Haus befreit: jede Glocke einen Ton höher, nach acht wieder von vorn.
 static func tonhoehe(haeuser: int) -> float:
-	return pow(2.0, [0, 2, 4, 5, 7, 9, 11, 12][posmod(haeuser - 1, 8)] / 12.0)
+	return pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16][posmod(haeuser - 1, 8)] / 12.0)
