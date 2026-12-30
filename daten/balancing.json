@@ -5217,7 +5217,7 @@
    "art": "neu",
    "text": "Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor.",
    "schicht": 12,
-   "preis": 1050000000000000000000,
+   "preis": 1100000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5249,7 +5249,7 @@
    "art": "neu",
    "text": "Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet.",
    "schicht": 12,
-   "preis": 1750000000000000000000,
+   "preis": 1900000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5283,7 +5283,7 @@
    "art": "neu",
    "text": "Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache.",
    "schicht": 12,
-   "preis": 2300000000000000000000,
+   "preis": 2800000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5315,7 +5315,7 @@
    "art": "neu",
    "text": "Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit.",
    "schicht": 12,
-   "preis": 2700000000000000000000,
+   "preis": 4200000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5347,7 +5347,7 @@
    "art": "verhalten",
    "text": "Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige.",
    "schicht": 12,
-   "preis": 3000000000000000000000,
+   "preis": 5100000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5384,7 +5384,7 @@
    "art": "verhalten",
    "text": "Funde ziehen Glitzer an und verraten sich als funkelnde Hügel.",
    "schicht": 12,
-   "preis": 3300000000000000000000,
+   "preis": 5800000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5416,7 +5416,7 @@
    "art": "verhalten",
    "text": "Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter.",
    "schicht": 12,
-   "preis": 3700000000000000000000,
+   "preis": 6400000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5448,7 +5448,7 @@
    "art": "zahl",
    "text": "Goldene Fusseln tauchen doppelt so oft auf.",
    "schicht": 12,
-   "preis": 4100000000000000000000,
+   "preis": 7000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5475,7 +5475,7 @@
    "art": "verhalten",
    "text": "Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt.",
    "schicht": 12,
-   "preis": 4000000000000000000000,
+   "preis": 3000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5508,7 +5508,7 @@
    "art": "neu",
    "text": "Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt.",
    "schicht": 12,
-   "preis": 44999999999999997902848,
+   "preis": 20000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5541,7 +5541,7 @@
    "art": "neu",
    "text": "Bringt den Piercingring zum Schwingen, bis der Rost abspringt.",
    "schicht": 13,
-   "preis": 23000000000000000000000,
+   "preis": 5000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5574,7 +5574,7 @@
    "art": "neu",
    "text": "Lauft an der Unterseite des Rings, kopfüber.",
    "schicht": 13,
-   "preis": 230000000000000000000000,
+   "preis": 36999999999999997902848,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5608,7 +5608,7 @@
    "art": "verhalten",
    "text": "Schwingt der Ring lange genug, rieselt der Rost von selbst weiter, auch wenn ihr woanders seid.",
    "schicht": 13,
-   "preis": 330000000000000000000000,
+   "preis": 56000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5640,7 +5640,7 @@
    "art": "verhalten",
    "text": "Lässt den Boden wandern: Alles rutscht in eine Richtung.",
    "schicht": 13,
-   "preis": 400000000000000000000000,
+   "preis": 72000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5673,7 +5673,7 @@
    "art": "verhalten",
    "text": "Lässt Hartes zerspringen, durch alle Wände hindurch.",
    "schicht": 13,
-   "preis": 400000000000000000000000,
+   "preis": 72000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5706,7 +5706,7 @@
    "art": "neu",
    "text": "Milben hängen in langen Ketten am Ring und reichen Fusseln von Hand zu Hand nach unten.",
    "schicht": 13,
-   "preis": 440000000000000000000000,
+   "preis": 83999999999999991611392,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5738,7 +5738,7 @@
    "art": "verhalten",
    "text": "Rost wird Treibstoff: Je mehr Metall im Tank, desto stärker der Sog.",
    "schicht": 13,
-   "preis": 470000000000000000000000,
+   "preis": 94000000000000004194304,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5770,7 +5770,7 @@
    "art": "neu",
    "text": "Auf dem sauberen Ring steht ein Spruch. Jeder freigelegte Buchstabe schaltet einen kleinen Bonus frei.",
    "schicht": 13,
-   "preis": 870000000000000000000000,
+   "preis": 150000000000000004194304,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5809,7 +5809,7 @@
    "art": "neu",
    "text": "Schießt gegen den sauberen Ring. Jeder Schlag verdoppelt kurz alle Einnahmen.",
    "schicht": 13,
-   "preis": 1000000000000000000000000,
+   "preis": 179999999999999991611392,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5843,7 +5843,7 @@
    "art": "verhalten",
    "text": "Der Rington kommt als Echo zurück und kitzelt Rocko jedes Mal ein bisschen.",
    "schicht": 13,
-   "preis": 1500000000000000000000000,
+   "preis": 240000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9601,7 +9601,7 @@
    "modell_tempo": 0.4,
    "modell_leistung": 1.0,
    "modell_geld": 0.75,
-   "gemessen": "30.12.2026, automatischer Spieler vorher rund 38 und 47 min, danach Preise und Menge gesenkt"
+   "gemessen": "30.12.2026, automatischer Spieler 38:20 und 34:24 min, im Ziel"
   },
   {
    "nr": 10,
@@ -9720,22 +9720,22 @@
    ],
    "modell_tempo": 0.4,
    "modell_leistung": 0.9,
-   "modell_geld": 0.6,
-   "gemessen": "30.12.2026, automatischer Spieler, zwei Laeufe: 19:52 min (Glücksfund, billigere Preise) und rund 31 min (diese Preise)"
+   "modell_geld": 0.9,
+   "gemessen": "30.12.2026, automatischer Spieler 11 und 12 am Stueck: Schicht 11 in 29:23 min, Schicht 12 in rund 25 min, alle Knoepfe im Ziel"
   },
   {
    "nr": 13,
    "id": "piercingring",
    "name": "Piercingring",
    "riese": 2,
-   "masse": 50000000000000000,
+   "masse": 27500000000000004,
    "wert": 6.68,
    "fest_anteil": 0.85,
-   "haerte": 260000000.0,
+   "haerte": 130000000.0,
    "weg_m": 40,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 40.9,
-   "flocke_fussel": 4550000000000.0,
+   "flocke_fussel": 2500000000000.0,
    "brocken": [
     {
      "art": "klein",
@@ -9759,7 +9759,10 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.7,
+   "modell_geld": 0.5,
+   "gemessen": "30.12.2026, automatischer Spieler vorher nach 50 min erst 66 %, danach Preise, Menge und Haerte gesenkt"
   },
   {
    "nr": 14,
@@ -11013,7 +11016,7 @@
    "kraft_mal": 1.4,
    "breite_m": 14,
    "laden_s": 4,
-   "hoehe_m": 1.2
+   "hoehe_m": 0.5
   },
   "finger_ab": 0.45,
   "regenbogen": {
