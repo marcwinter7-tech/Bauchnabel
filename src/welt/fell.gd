@@ -134,7 +134,7 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 		welt.effekte.zeigen("funken", ort(k))
 
 ## Beim Finale ist er nackt: Was noch an ihm hing, purzelt rundherum ins Nest und lässt sich weiter wegräumen.
-func ablegen() -> void:
+func ablegen(beim_laden := false) -> void:
 	if _abgelegt:
 		return
 	_abgelegt = true
@@ -150,6 +150,8 @@ func ablegen() -> void:
 		b.z = cos(a) * r
 		b.y0 = INF
 		b.fall = 0.0
+		if beim_laden: # liegt schon, statt noch einmal herunterzufallen
+			b.y = _soll(b)
 		if Urnest.kruste(k) >= 0:
 			b.bild.basis = (b.bild.get_meta("grund") as Basis).scaled(Vector3.ONE * b.radius / KRUSTE_BILD)
 

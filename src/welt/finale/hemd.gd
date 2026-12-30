@@ -93,6 +93,8 @@ func dahinter(was: String) -> void:
 	var deckel := _deckel(da, breit)
 	deckel.position.y += hoch
 	_ausblick.add_child(deckel)
+	if da == "rocko_band": # im Sprung schaut man über den Rand des Bildes hinaus, dort ist der Saal dunkel
+		_ausblick.add_child(_saal())
 
 ## Über dem Rundbild geht die Decke des Festsaals weiter, in der Farbe seiner obersten Zeile
 func _deckel(name_: String, breit: float) -> MeshInstance3D:
@@ -110,6 +112,21 @@ func _deckel(name_: String, breit: float) -> MeshInstance3D:
 	var s := ShaderMaterial.new()
 	s.shader = preload("res://src/welt/finale/saaldecke.gdshader")
 	s.set_shader_parameter("farbe", Vector3(c.r, c.g, c.b))
+	m.material_override = s
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+func _saal() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var q := CylinderMesh.new()
+	q.top_radius = AUSBLICK_M + 5.0
+	q.bottom_radius = AUSBLICK_M + 5.0
+	q.height = 160.0
+	q.flip_faces = true
+	m.mesh = q
+	var s := ShaderMaterial.new()
+	s.shader = preload("res://src/welt/finale/saaldecke.gdshader")
+	s.set_shader_parameter("farbe", Vector3(0.07, 0.05, 0.08))
 	m.material_override = s
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m

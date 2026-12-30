@@ -66,6 +66,9 @@ func aufbauen(w: Welt, f: Fell, d: Dictionary) -> void:
 	figur.gross = figur.gross_soll
 	figur.ruhe(["schlafen", "rollen", "stehen", "schlottern"][akt], 0.0)
 	fell.zeigt_krusten = akt >= Urnest.EINGEROLLT
+	if akt >= Urnest.KLEIN: # so gespeichert: Das Fell hat er längst abgelegt
+		figur.pelz = 0.0
+		fell.ablegen(true)
 	_ring_stellen(0.0)
 
 func packen() -> Dictionary:

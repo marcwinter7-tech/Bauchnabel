@@ -269,7 +269,7 @@ func szene_kitzel() -> void:
 		stelle(-9.0, 9.0, Vector3(6, welt.gelaende.hoehe(0, 0) + 1.5, -8))
 		ich.werkzeug_waehlen(1)
 		await warte(0.8)
-		welt.kitzel._los(240.0, 5)
+		welt.kitzel._los(240.0, 5, false)
 	else:
 		var o: Vector3 = welt.kitzel._orte[0]
 		stelle(o.x * 0.86, o.z * 0.86, o + (Vector3.ZERO if was == "punkt" else Vector3(1.6, 0.4, 0)))

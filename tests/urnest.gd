@@ -185,14 +185,7 @@ func _process(dt: float) -> void:
 		8: # Speichern und Laden mittendrin
 			_anteil(0.25)
 			var vorher := [n.akt, n.junge.alle_mit(), _rest(), n.tau.geschafft]
-			Spiel.speichern_erlaubt = true
-			Spiel.sichern()
-			Spiel.speichern_erlaubt = false
-			remove_child(_szene)
-			_szene.free()
-			Spiel.spiel_laden(97)
-			_bauen()
-			n = welt.schichtwelt.nest
+			n = _neu_laden()
 			_wahr([n.akt, n.junge.alle_mit(), _rest(), n.tau.geschafft] == vorher, "Laden: %s, vorher %s" % [[n.akt, n.junge.alle_mit(), _rest(), n.tau.geschafft], vorher])
 			_weiter()
 		9: # Akt 3 und dreimal Tauziehen
@@ -227,9 +220,29 @@ func _process(dt: float) -> void:
 			elif _seit > 40.0:
 				_wahr(false, "Akt 4")
 				_weiter()
-		11:
+		11: # und so geladen bleibt er nackt, sein Fell liegt noch im Nest
+			var rest := _rest()
+			n = _neu_laden()
+			_wahr(n.akt == Urnest.KLEIN and n.figur.pelz == 0.0 and _rest() == rest, "geladen ist er immer noch nackt")
+			var unten := 0
+			for k in Urnest.AM_LEIB:
+				var b := welt.schichtwelt.brocken.liste[k]
+				if b.rest > 0.0 and b.y < -134.0 and Vector2(b.x, b.z).length() > 6.0: unten += 1
+			_wahr(unten > 40, "%d Büschel liegen nach dem Laden im Nest" % unten)
+			_weiter()
+		12:
 			print("FERTIG, %d Fehler" % _fehler)
 			get_tree().quit(1 if _fehler else 0)
+
+func _neu_laden() -> Urfusselnest:
+	Spiel.speichern_erlaubt = true
+	Spiel.sichern()
+	Spiel.speichern_erlaubt = false
+	remove_child(_szene)
+	_szene.free()
+	Spiel.spiel_laden(97)
+	_bauen()
+	return welt.schichtwelt.nest
 
 func _rest() -> float:
 	var r := 0.0

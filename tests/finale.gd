@@ -70,8 +70,8 @@ func _ready() -> void:
 	var l := Spiel.stand.lage()
 	l["geraeumt"] = float(l["noetig"])
 	l["verdient"] = 1e9
-	if _rolle == "":
-		welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+	if _rolle == "" and _ab == 1:
+		welt.schichtwelt.nest._klein_werden()
 
 func _altes_laden() -> void:
 	DirAccess.copy_absolute(_alt, ProjectSettings.globalize_path(Speicher.pfad(97)))
@@ -137,7 +137,7 @@ func _process(dt: float) -> void:
 		_gesamt = 0.0
 		return
 	if _rolle != "" and Spiel.bin_gastgeber() and _einmal_je("los"):
-		welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+		if _ab == 1: welt.schichtwelt.nest._klein_werden.rpc()
 	if _ab > 1 and _rolle != "gast" and f.bild == 0 and _gesamt > 0.5 and _bild <= 0 and not _laden_lief:
 		if _rolle == "": f._zeigen(_ab)
 		else: f._zeigen.rpc(_ab)

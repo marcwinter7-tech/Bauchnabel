@@ -972,19 +972,26 @@ func _figuren_verteilen(auge: Vector3, dt: float) -> void:
 				nah.append([d, m])
 		nah.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		for p: Array in nah.slice(0, 3): # höchstens drei neue auf einmal, sonst ruckelt es
-			_figur_geben(p[1])
+			_figur_geben(p[1], p[0], auge)
 	for f in _figuren:
 		if f.von:
 			_figur_spielen(f)
 
-func _figur_geben(m: Milbe) -> void:
+func _figur_geben(m: Milbe, weit := 0.0, auge := Vector3.INF) -> void:
 	var f: Figur = null
 	for q in _figuren:
 		if q.von == null:
 			f = q
-	if f == null:
-		if _figuren.size() >= ECHTE:
+	if f == null and _figuren.size() >= ECHTE: # alle vergeben: Im Gedränge bekommt die nähere Milbe die der fernsten
+		var fern := weit + 1.0
+		for q in _figuren:
+			if q.von.ort.distance_to(auge) > fern:
+				fern = q.von.ort.distance_to(auge)
+				f = q
+		if f == null:
 			return
+		_figur_weg(f.von)
+	if f == null:
 		f = _figur_bauen()
 	f.von = m
 	f.ohne_hut = false
