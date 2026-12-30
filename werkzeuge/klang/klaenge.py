@@ -219,7 +219,7 @@ def _(i):
 
 # ---------- Schichten im Nabel ----------
 
-import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben
+import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben, schlote, salz, urfussel
 schichten.anmelden(klang)
 nieser.anmelden(klang)
 schlamm.anmelden(klang)
@@ -230,6 +230,9 @@ saugen.anmelden(klang)
 griffe.anmelden(klang)
 glatt.anmelden(klang)
 milben.anmelden(klang)
+schlote.anmelden(klang)
+salz.anmelden(klang)
+urfussel.anmelden(klang)
 
 # Weiche, tiefe Klänge bekommen hier einen helleren Anschlag, sonst verschwinden sie auf kleinen Lautsprechern
 FRISCHE = {"schlamm_eintauchen": 0.5, "insel_sackt": 0.4, "spiegel_sinkt": 0.4, "klumpen_faellt": 0.6, "faden_boing": 0.35, "faden_dehnt": 0.3, "knaeuel_trifft": 0.6,
@@ -258,7 +261,7 @@ if __name__ == "__main__":
     nur = set(sys.argv[1:]); tab = {}
     if "tabelle" in nur: nur = {"-"}
     tp = os.path.join(ZIEL, "klaenge.json")
-    if os.path.exists(tp): tab = json.load(open(tp))
+    if os.path.exists(tp): tab = {k: v for k, v in json.load(open(tp)).items() if k in K}
     print(f"{'Klang':20s} {'Länge':>6s} {'Lautheit':>8s} {'Spitze':>7s} {'Naht':>6s}")
     for name, (fn, n, pegel, streu, schl, bus, mehr) in K.items():
         if nur and name not in nur:

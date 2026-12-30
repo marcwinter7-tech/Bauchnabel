@@ -192,7 +192,7 @@ def mono(x): return x if x.ndim == 1 else x.mean(axis=1)
 
 def schlauch(x, anteil=0.28, lang=1.0):
     """Frühe Rückwürfe wie in einem kurzen Schlauch, links und rechts verschieden. Macht Mono breit, ohne zu verwaschen."""
-    n = len(x); aus = np.zeros((n + int(0.03 * SR), 2)); aus[:n] = x if x.ndim == 2 else x[:, None]
+    n = len(x); aus = np.zeros((n + int(max(0.03, 0.012 * lang) * SR), 2)); aus[:n] = x if x.ndim == 2 else x[:, None]
     dumpf = tief(mono(x), 3800, 1)
     for ms, l, r in ((3.1, 1.0, -0.2), (4.7, -0.2, 0.9), (7.9, 0.55, 0.15), (11.3, 0.1, 0.5)):
         k = int(ms * lang * SR / 1000)
