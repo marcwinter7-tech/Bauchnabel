@@ -246,11 +246,16 @@ func _b4(b: BildFinger) -> void:
 			if b._kreis == Vector2.ZERO and not _geh(b.ring.position, 5.6):
 				return
 			ich.steuerung.benutzen = true
+			if not _fotos.is_empty(): # für ein Foto schaut man zum Finger, nicht dorthin, wohin man trägt
+				ich.blicke_zu(b.finger.position + Vector3.UP * 5.0)
+				if b._griff > 1: return
 			var hin := b._ziel - b._lage
 			ich.gier = atan2(-hin.x, -hin.y)
 			if hin.length() > 0.4: ich.steuerung.laufen = Vector2(0, 1)
 		BildFinger.P.STECKT:
-			_ansehen(b.ring.position)
+			if not _fotos.is_empty(): # vom Lager aus, wo man alles sieht
+				ich.ort = b._boden(b._lage + Vector2(11.0, 3.0))
+				ich.blicke_zu(b.ring.position + Vector3.UP * 4.0)
 			if _einmal("steckt"): _wahr(b._griff <= 8, "Pling beim %d. Griff" % b._griff)
 
 func _b5(b: BildAufwachen) -> void:
