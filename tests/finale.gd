@@ -173,10 +173,17 @@ func _geh(o: Vector3, bis: float) -> bool:
 	ich.steuerung.laufen = Vector2(0, 1)
 	return false
 
+## Fürs Foto geht man nah heran, wie es jeder tun würde.
+func _ansehen(o: Vector3) -> void:
+	if not _fotos.is_empty() and _geh(o, 3.2):
+		welt.ich.blicke_zu(o + Vector3.UP * 0.6)
+
 func _b1(b: BildKlein) -> void:
 	var fig := welt.schichtwelt.nest.figur
 	if _seit < 0.2:
 		welt.ich.ort = Vector3(4.0, welt.gelaende.hoehe(4.0, 9.0), 9.0)
+	if _seit > 1.0 and _seit < 10.0:
+		_ansehen(fig.ort)
 	if _seit > 10.0 and _geh(fig.ort, 2.6):
 		if b.aufforderung() != "":
 			if _einmal("e"): _wahr(true, "Mützchen kann aufgesetzt werden")
@@ -188,6 +195,7 @@ func _b2(b: BildMuetze) -> void:
 	if _seit > 14.0 and _einmal("jung"):
 		_wahr(b._junge.all(func(j: Node3D) -> bool: return j.visible and j.position.distance_to(b.klein.position) < 1.2), "die Jungen kuscheln")
 	if _seit < 17.0:
+		_ansehen(b.klein.position)
 		return
 	for k in 4:
 		if not b.haken & (1 << k):
