@@ -7,7 +7,10 @@ const SCHALTER := [["vollbild", "Vollbild"], ["wackeln", "Kamera wackelt mit"], 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	for r: Array in REGLER:
+	var regler := REGLER.duplicate()
+	if Spiel.stand != null and Spiel.stand.schicht_nr >= 16: # vorher wüsste niemand, wovon die Rede ist
+		regler.insert(3, ["laut_ohrwurm", "Ohrwurm", 0.0, 1.0, 0.05])
+	for r: Array in regler:
 		var h := HBoxContainer.new()
 		var l := Stil.schrift(r[1], 22)
 		l.custom_minimum_size = Vector2(270, 0)
