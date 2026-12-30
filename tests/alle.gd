@@ -294,7 +294,7 @@ func test_grosser_nieser() -> void:
 	gleich(plus, 9, "erster Nieser bringt etwa neun")
 	gleich(s.hatschi_frei, 9, "frei")
 	gleich(s.nieser, 1, "gezählt")
-	gleich(s.geld, 0.0, "Geld weg")
+	gleich(s.geld, Nieser.startgeld(b, s), "nur das Startgeld ist da")
 	gleich(Kaeufe.stufe(s, "presslufthammer"), 1, "Können bleibt")
 	gleich(Kaeufe.stufe(s, "motor"), 0, "Stufen fallen ab")
 	gleich(s.hoechst["motor"], 6, "höchste Stufe gemerkt")

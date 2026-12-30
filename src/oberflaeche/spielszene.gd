@@ -18,6 +18,10 @@ func _ready() -> void:
 	add_child(anzeige)
 	tafel = Tafel.new()
 	add_child(tafel)
+	var rueck := Rueckkauf.new()
+	rueck.welt = welt
+	rueck.tafel = tafel
+	add_child(rueck)
 	pause = Pausenmenue.new()
 	add_child(pause)
 	ende = Endtafel.new()
@@ -32,17 +36,37 @@ func _ready() -> void:
 		pause.oeffnen(grund))
 	if Netz.verbunden and not Spiel.bin_gastgeber():
 		welt.welt_anfragen.rpc_id(1)
+	if Spiel.frische_hatschis > 0:
+		_nach_dem_nieser()
 	if Spiel.stand.spielzeit < 1.0:
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			anzeige.einblenden("Der Haardschungel", "Ganz unten im Nabel steckt Brunos Ehering. Heute ist Hochzeit."))
 
 func _zum_menue() -> void:
+	Spiel.nieser_still_vollenden() # wer mitten im Nieser geht, hat trotzdem geniest
 	Spiel.sichern()
 	Spiel.laeuft = false
 	Netz.trennen()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred("res://src/oberflaeche/start.tscn")
+
+## Das Weiß reißt auf: erst Ruhe, dann der Merksatz, dann die Hatschis.
+func _nach_dem_nieser() -> void:
+	var n := Spiel.frische_hatschis
+	Spiel.frische_hatschis = 0
+	welt.nach_dem_nieser(n)
+	welt.hatschis.gefangen.connect(anzeige.hatschi)
+	if is_instance_valid(Nieserblende.da):
+		await Nieserblende.da.klar
+		Einstellungen.verstummen(0.0)
+	if not is_inside_tree():
+		return
+	await get_tree().create_timer(2.6, false).timeout
+	anzeige.einblenden("Angenäht ist angenäht.", "Nur die Stufen fallen ab. Alles, was ihr könnt, bleibt.")
+	await get_tree().create_timer(3.0, false).timeout
+	if is_instance_valid(welt.hatschis):
+		welt.hatschis.los()
 
 ## Nach dem Großen Nieser steht eine frische Welt da. Der Name bleibt, damit sich alle Mitspieler wiederfinden.
 func _neu_aufbauen() -> void:

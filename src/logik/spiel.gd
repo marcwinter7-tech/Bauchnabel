@@ -106,6 +106,7 @@ func _lage_holen() -> void:
 
 func _notification(was: int) -> void:
 	if was == NOTIFICATION_WM_CLOSE_REQUEST:
+		nieser_still_vollenden()
 		sichern()
 
 # ---------- Werte ----------
@@ -391,6 +392,14 @@ func nieser_vollenden() -> void:
 		var plus := Nieser.neue_runde(bal, stand)
 		_runde_neu.rpc(stand.als_daten(), plus)
 		stand_sofort_sichern()
+
+## Jemand verlässt das Spiel mitten im Nieser: Er zählt trotzdem.
+func nieser_still_vollenden() -> void:
+	if bin_gastgeber() and _niest:
+		_niest = false
+		Nieser.neue_runde(bal, stand)
+		stand_sofort_sichern()
+		laeuft = false
 
 func stand_sofort_sichern() -> void:
 	if speichern_erlaubt:

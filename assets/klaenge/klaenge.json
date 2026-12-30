@@ -746,5 +746,166 @@
   "db": -4.8,
   "streuung": 0.0,
   "bus": "Effekte"
+ },
+ "kanone_laden": {
+  "dateien": [
+   "kanone_laden.wav"
+  ],
+  "db": -3.5,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "kanone_schuss": {
+  "dateien": [
+   "kanone_schuss.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "pfeffer_flug": {
+  "dateien": [
+   "pfeffer_flug.wav"
+  ],
+  "db": -9.0,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "pfeffer_pff": {
+  "dateien": [
+   "pfeffer_pff.wav"
+  ],
+  "db": 1.6,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "nase_schnieft": {
+  "dateien": [
+   "nase_schnieft_0.wav",
+   "nase_schnieft_1.wav",
+   "nase_schnieft_2.wav"
+  ],
+  "db": -3.0,
+  "streuung": 0.03,
+  "bus": "Nieser"
+ },
+ "bruno_ha1": {
+  "dateien": [
+   "bruno_ha1.wav"
+  ],
+  "db": -1.1,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "bruno_ha2": {
+  "dateien": [
+   "bruno_ha2.wav"
+  ],
+  "db": 0.1,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "bruno_ha3": {
+  "dateien": [
+   "bruno_ha3.wav"
+  ],
+  "db": -1.1,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "tschi": {
+  "dateien": [
+   "tschi.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "sturm": {
+  "dateien": [
+   "sturm.wav"
+  ],
+  "db": -4.3,
+  "streuung": 0,
+  "bus": "Nieser",
+  "schleife": true
+ },
+ "schnief": {
+  "dateien": [
+   "schnief.wav"
+  ],
+  "db": -8.9,
+  "streuung": 0.0,
+  "bus": "Nieser"
+ },
+ "rieseln": {
+  "dateien": [
+   "rieseln.wav"
+  ],
+  "db": -20.9,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "hatschi_nehmen": {
+  "dateien": [
+   "hatschi_nehmen.wav"
+  ],
+  "db": -3.8,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "rueckkauf": {
+  "dateien": [
+   "rueckkauf_0.wav",
+   "rueckkauf_1.wav",
+   "rueckkauf_2.wav",
+   "rueckkauf_3.wav"
+  ],
+  "db": -3.6,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "motor_auf": {
+  "dateien": [
+   "motor_auf.wav"
+  ],
+  "db": -0.4,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "wurzel_waechst": {
+  "dateien": [
+   "wurzel_waechst.wav"
+  ],
+  "db": -6.6,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "rakete_spannt": {
+  "dateien": [
+   "rakete_spannt.wav"
+  ],
+  "db": -4.2,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "rakete_flitscht": {
+  "dateien": [
+   "rakete_flitscht_0.wav",
+   "rakete_flitscht_1.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "rakete_klebt": {
+  "dateien": [
+   "rakete_klebt_0.wav",
+   "rakete_klebt_1.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.05,
+  "bus": "Effekte"
  }
 }

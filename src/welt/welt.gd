@@ -22,6 +22,9 @@ var lianen := Haarliane.new()
 var katapulte := Haarkatapult.new()
 var effekte := Effekte.new()
 var kulisse := Kulisse.new()
+var kanone := Pfefferkanone.new()
+var anfall := Niesanfall.new()
+var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
 var spieler: Dictionary = {}       # Kennung -> Spieler
@@ -52,7 +55,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, katapulte, kulisse]:
+	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -64,16 +67,20 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
 	lager.aufbauen()
 	katapulte.aufbauen()
 	pfropf.aufbauen()
+	kanone.aufbauen()
+	anfall.aufbauen()
+	kanone.getroffen.connect(Spiel.nieser_starten)
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
+	_hindernisse.append(kanone.hindernis())
 	_bepflanzen()
 	if Spiel.stand.schicht_nr >= 2:
 		schicht_oeffnen(Spiel.stand.schicht_nr)
@@ -143,7 +150,7 @@ func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> boo
 	for k in Haarkatapult.ORTE:
 		if Vector2(p.x - k.x, p.z - k.y).length() < 3.0:
 			return false
-	if _im_lager(p, abstand * 0.5):
+	if _vor_der_kanone(p, abstand) or _im_lager(p, abstand * 0.5):
 		return false
 	for a in andere:
 		if Vector2(p.x - a.x, p.z - a.z).length() < je:
@@ -166,6 +173,11 @@ func _im_lager(p: Vector3, plus: float) -> bool:
 		if Geometry2D.get_closest_point_to_segment(q, ziel, Gelaende.START).distance_to(q) < 2.8 + plus:
 			return true
 	return Geometry2D.get_closest_point_to_segment(q, Gelaende.LAGER, Vector2(0.0, 18.0)).distance_to(q) < 4.6 + plus
+
+## Die Kanone braucht freie Sicht zur Nase.
+func _vor_der_kanone(p: Vector3, plus: float) -> bool:
+	var d := absf(p.x - Pfefferkanone.ORT.x)
+	return d < 2.0 + plus and p.z < Pfefferkanone.ORT.y + 2.6 or absf(p.x - Niesanfall.KINO.x) < 1.6 + plus * 0.5 and p.z > 28.0 and p.z < Niesanfall.KINO.z + 1.0
 
 func _bepflanzen() -> void:
 	var st := Spiel.stand
@@ -191,7 +203,7 @@ func _bepflanzen() -> void:
 		var p := Vector3.ZERO
 		for versuch in 60:
 			p = _zufallsort(z, 21.5, 44.8, 1.0)
-			if _im_lager(p, 0.3 * z.randf()) or _im_hindernis(p):
+			if _vor_der_kanone(p, 0.8) or _im_lager(p, 0.3 * z.randf()) or _im_hindernis(p):
 				continue
 			var c := Vector2i(floori(p.x * 0.8), floori(p.z * 0.8))
 			if int(je_zelle.get(c, 0)) <= versuch / 12 + 1:
@@ -202,7 +214,7 @@ func _bepflanzen() -> void:
 	lianen.aufbauen(self)
 	haarfeld.fertigstellen()
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
-	flaum.aufbauen([Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)])
+	flaum.aufbauen([Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23), Vector3(Pfefferkanone.ORT.x, 3.0, Pfefferkanone.ORT.y)])
 	flaum.aus_text(st.flaum)
 	_fusseln_verteilen(z)
 
@@ -256,6 +268,12 @@ func _auf_boden(p: Vector3, plus: float) -> Vector3:
 	return Vector3(p.x, gelaende.hoehe(p.x, p.z) + plus, p.z)
 
 # ---------- Spieler ----------
+
+## Kurz nach dem Nieser: Staub rieselt, die Tröpfchen kommen herunter.
+func nach_dem_nieser(anzahl: int) -> void:
+	hatschis = Hatschis.new()
+	add_child(hatschis)
+	hatschis.aufbauen(self, anzahl)
 
 func _spieler_anlegen(id: int, lokal: bool) -> void:
 	if spieler.has(id):
@@ -382,8 +400,10 @@ func _umgebung(dt: float) -> void:
 	gelaende.knurr_hub = _knurr
 	gelaende.knurr_phase = fmod(gelaende.knurr_phase + dt * 9.0, TAU * 100.0)
 	RenderingServer.global_shader_parameter_set("boden_welle", gelaende.shaderwert())
+	RenderingServer.global_shader_parameter_set("boden_luft", gelaende.luft)
 	_schnarch = maxf(0.0, _schnarch - dt)
-	kulisse.wind(dt, 1.0 + (5.0 * sin(clampf(_schnarch / 5.0, 0.0, 1.0) * PI) if _schnarch > 0.0 else 0.0))
+	kulisse.zug = anfall.wind()
+	kulisse.wind(dt * anfall.windtempo(), 1.0 + (5.0 * sin(clampf(_schnarch / 5.0, 0.0, 1.0) * PI) if _schnarch > 0.0 else 0.0))
 
 func _dauerklang() -> void:
 	var s := ich.saugen
@@ -401,12 +421,16 @@ func _dauerklang() -> void:
 
 func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
-	if schichtwelt:
+	if ich.steuerung.benutzen_neu and not anfall.laeuft and (kanone.zielt() or (not ich.gebunden and kanone.nah(ich.ort))):
+		kanone.benutzen()
+	elif schichtwelt:
 		_benutzen_im_nabel()
+	if kanone.zielt():
+		ich.gebunden = true
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not _im_katapult() and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
+	elif ich.gebunden and not kanone.zielt() and not anfall.haelt and not _im_katapult() and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
@@ -906,5 +930,6 @@ func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	RenderingServer.global_shader_parameter_set("boden_luft", 0.0)
 	Klang.alle_schleifen_aus()
 	RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(0, -1000, 0, 0))

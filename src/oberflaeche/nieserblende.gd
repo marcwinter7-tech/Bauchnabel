@@ -1,0 +1,93 @@
+class_name Nieserblende
+extends CanvasLayer
+## Das weiße Bild beim Großen Nieser. Hängt über der Spielszene und bleibt, während darunter die neue Welt entsteht.
+
+signal klar                           # die neue Welt ist zu sehen
+
+const WEISS := Color("fff6e6")
+const MINDESTENS := 2.6               # so lange steht "Gesundheit."
+const AUF_S := 3.2
+
+static var da: Nieserblende = null
+
+var _flaeche: ColorRect
+var _welle: ColorRect
+var _wort: Label
+var _uhr := -1.0                      # ab dem weißen Bild
+var _neu_seit := -1
+var _bilder := 0
+
+static func holen(baum: SceneTree) -> Nieserblende:
+	if not is_instance_valid(da):
+		da = Nieserblende.new()
+		baum.root.add_child(da)
+	return da
+
+func _ready() -> void:
+	layer = 90
+	_welle = ColorRect.new()
+	_welle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_welle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/oberflaeche/druckwelle.gdshader")
+	_welle.material = m
+	_welle.visible = false
+	add_child(_welle)
+	_flaeche = ColorRect.new()
+	_flaeche.color = Color(WEISS, 0.0)
+	_flaeche.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flaeche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flaeche)
+	_wort = Stil.schrift("Gesundheit.", 64, Color("c98d6a"), true)
+	_wort.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wort.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wort.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_wort.modulate.a = 0.0
+	_wort.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_wort)
+	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_seit = 0)
+	Netz.getrennt.connect(func(_g: String) -> void: _weg())
+
+func weiss(anteil: float) -> void:
+	if _uhr < 0.0:
+		_flaeche.color.a = clampf(anteil, 0.0, 1.0)
+
+## Druckwelle ab dem Knall: ein Ring läuft von der Nase übers Bild, alles zieht Streifen.
+func welle(mitte: Vector2, her: float) -> void:
+	_welle.visible = her >= 0.0 and _uhr < 0.0
+	if _welle.visible:
+		var m := _welle.material as ShaderMaterial
+		m.set_shader_parameter("mitte", mitte)
+		m.set_shader_parameter("her", her)
+		m.set_shader_parameter("breit", _welle.size.x / maxf(1.0, _welle.size.y))
+
+## Ganz weiß: ab jetzt läuft die Blende allein weiter.
+func halten() -> void:
+	if _uhr < 0.0:
+		_uhr = 0.0
+		_welle.visible = false
+		_flaeche.color.a = 1.0
+
+func _weg() -> void:
+	if da == self:
+		da = null
+	queue_free()
+
+func _process(dt: float) -> void:
+	if not Spiel.laeuft:
+		_weg()
+		return
+	if _uhr < 0.0:
+		return
+	_uhr += minf(dt, 0.05)
+	_wort.modulate.a = smoothstep(0.5, 1.3, _uhr) * (1.0 - smoothstep(MINDESTENS - 0.3, MINDESTENS + 0.5, _uhr))
+	if _neu_seit >= 0:
+		_neu_seit += 1
+	if (_neu_seit > 12 and _uhr > MINDESTENS) or _uhr > 25.0:
+		_bilder += 1
+		if _bilder == 1:
+			klar.emit()
+			Klang.spiele_flach("schnief", 1.0, 1.0)
+		_flaeche.color.a = move_toward(_flaeche.color.a, 0.0, minf(dt, 0.05) / AUF_S)
+		if _flaeche.color.a <= 0.0:
+			_weg()

@@ -33,11 +33,23 @@ func setzen(name: String, wert: Variant) -> void:
 func hole(name: String) -> Variant:
 	return werte[name]
 
-func anwenden() -> void:
-	for paar: Array in [["Master", "laut_gesamt"], ["Effekte", "laut_effekte"], ["Musik", "laut_musik"]]:
+## 0 = alles normal, 1 = nur noch Bruno ist zu hören. Kurz vor dem Großen Nieser verstummt die Welt.
+var stille := 0.0
+
+func verstummen(anteil: float) -> void:
+	if absf(anteil - stille) > 0.004 or (anteil != stille and anteil in [0.0, 1.0]):
+		stille = anteil
+		_lautstaerken()
+
+func _lautstaerken() -> void:
+	for paar: Array in [["Master", "laut_gesamt"], ["Effekte", "laut_effekte"], ["Nieser", "laut_effekte"], ["Musik", "laut_musik"]]:
 		var bus := AudioServer.get_bus_index(paar[0])
 		if bus >= 0:
-			AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.0001, werte[paar[1]])))
+			var rest := 1.0 if paar[0] in ["Master", "Nieser"] else 1.0 - stille
+			AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.0001, werte[paar[1]] * rest)))
+
+func anwenden() -> void:
+	_lautstaerken()
 	Grafik.anwenden(get_tree().root)
 	if DisplayServer.get_name() == "headless" or OS.has_feature("editor") or "--fenster" in OS.get_cmdline_user_args():
 		return

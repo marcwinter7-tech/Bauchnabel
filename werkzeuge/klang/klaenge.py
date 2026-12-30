@@ -469,8 +469,9 @@ def _(i):
 
 # ---------- Schichten im Nabel ----------
 
-import schichten
+import schichten, nieser
 schichten.anmelden(klang)
+nieser.anmelden(klang)
 
 # ---------- Schreiben ----------
 

@@ -526,3 +526,86 @@ func _freie_sicht() -> Vector3:
 			note = n
 			beste = auge + r * 10.0
 	return beste
+
+## Brunos Gesicht in allen Haltungen, ohne Haare davor
+func szene_gesicht() -> void:
+	welt.ich.ansicht.visible = false
+	welt.visible = true
+	var k := Camera3D.new()
+	k.position = Vector3(0, 60, 0)
+	k.fov = 46.0
+	k.far = 900.0
+	add_child(k)
+	k.look_at(k.position + BrunosGesicht.richtung())
+	k.make_current()
+	var g := BrunosGesicht.new()
+	welt.add_child(g)
+	for p: String in str(_arg.get("posen", "ruhe,kitzel,ha,haaa,tschi")).split(","):
+		g.pose(p, 200.0)
+		await warte(1.2)
+		await knips("gesicht_" + p)
+
+func _niesreif() -> void:
+	Spiel.stand.geschafft = 3
+	Spiel.stand.tiefste = 3
+	Spiel.stand.verdient = 26.0e6
+	Spiel.stand.stufen["pfefferkanone"] = 1
+	Spiel._werte_puffer.clear()
+	Spiel.werte_geaendert.emit()
+
+## Die Pfefferkanone im Lager: von der Seite, vom Start aus, durchs Fernrohr
+func szene_kanone() -> void:
+	_niesreif()
+	stelle(-4.0, 36.0, Vector3(-3, 4, 20))
+	await warte(1.6)
+	await knips("kanone_start")
+	stelle(-9.0, 30.4, Vector3(-5.0, 2.2, 24))
+	await warte(0.5)
+	await knips("kanone_nah")
+	stelle(-6.4, 28.6, Vector3(-6, 1, 20))
+	welt.kanone.benutzen()
+	await warte(2.2)
+	welt.kanone.benutzen()
+	welt.kanone.gier = 0.004
+	welt.kanone.nick = BrunosGesicht.NASE_HOEHE
+	await warte(0.9)
+	await knips("kanone_fernrohr")
+
+## Der ganze Nieser als Bilderfolge. zeiten=2.0,8.5,... sind Sekunden ab dem Treffer, frei=1: ohne Festhalten
+func szene_nieser() -> void:
+	_niesreif()
+	stelle(-3.4, 31.0, Vector3(-3.4, 14, -30))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(0.8)
+	Spiel.nieser_starten()
+	for z: String in str(_arg.get("zeiten", "1.5,3.9,6.6,11.0,12.9,13.05,13.35,14.2,15.4")).split(","):
+		while welt.anfall.t < float(z):
+			welt.ich.steuerung.benutzen = not _arg.has("frei") and welt.anfall.t > 5.2
+			if float(z) - welt.anfall.t < 0.035: # Teilchen laufen nur mit, wenn gezeichnet wird: wenige Bilder, dafür schneller
+				get_viewport().disable_3d = false
+				for p: GPUParticles3D in welt.anfall.wetter.find_children("*", "GPUParticles3D", true, false):
+					p.speed_scale = 40.0
+			await get_tree().process_frame
+		await knips("nieser_%05.2f" % float(z))
+
+## Nach dem Nieser: das Weiß reißt auf, Staub rieselt, Hatschis kommen
+func szene_danach() -> void:
+	_niesreif()
+	await warte(0.3)
+	Spiel.nieser_starten()
+	var alt := welt
+	Nieserblende.holen(get_tree()).halten()
+	Spiel.nieser_vollenden()
+	while not is_instance_valid(Nieserblende.da) or Nieserblende.da._neu_seit < 3:
+		await get_tree().process_frame
+	get_viewport().disable_3d = true
+	welt = get_child(0).get_node("Welt")
+	assert(welt != alt)
+	welt.autospieler = self
+	for z: String in str(_arg.get("zeiten", "4.4,7.5,12.0,17.0")).split(","):
+		while welt.hatschis._uhr < float(z):
+			await get_tree().process_frame
+			get_viewport().disable_3d = true
+			if float(z) > 13.0 and welt.hatschis.anzahl > 0:
+				welt.ich.steuerung.laufen = Vector2(0.12, 0.5) if welt.hatschis.schon < 3 else Vector2.ZERO
+		await knips("danach_%04.1f" % float(z))

@@ -32,6 +32,7 @@ var presse: Presse
 var tank := Tank.new()
 var werkzeug := "hand"
 var figur: Mitspieler
+var gefuehrt := Callable()        # wer gerade die Kamera hält: Aufruf(dt, Kamera). Leer = der Spieler selbst
 
 var rutscht := false              # gleitet gerade auf Wollsocken
 var _rutsch_tempo := 0.0
@@ -46,6 +47,7 @@ var _wackel := 0.0
 var _wackel_uhr := 0.0
 var _stoss_uhr := 0.0
 var _fov_plus := 0.0
+var _schub := 0.0
 var _dickicht := 0.0              # 0 frei, 1 mitten im Haar
 var _dickicht_uhr := 0.0
 var _dickicht_soll := 0.0
@@ -129,7 +131,10 @@ func _process(dt: float) -> void:
 			if steuerung.werfen_neu and welt.schichtwelt:
 				welt.schichtwelt.brause.eigene_werfen()
 			presse.schritt(dt)
-		_kamera_stellen(dt)
+		if gefuehrt.is_valid():
+			gefuehrt.call(dt, kamera)
+		else:
+			_kamera_stellen(dt)
 		RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(ort.x, ort.y, ort.z, 1.0))
 	else:
 		position = ort + Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)
@@ -253,8 +258,27 @@ func wackeln(staerke: float) -> void:
 	if Einstellungen.hole("wackeln"):
 		_wackel = maxf(_wackel, staerke)
 
+## Der Sauger dreht hoch und zieht einen fast mit: man spürt, dass man wieder stark ist.
+func kraftschub() -> void:
+	_schub = 1.0
+	wackeln(0.9)
+	ansicht.rueckstoss(Vector3(0, 0.5, 1.9), Vector3(1.4, 0, 0))
+
 func kopfstoss(v: Vector3) -> void:
 	_kopf.stoss(v)
+
+## Jemand anders führt die Kamera (Fernrohr, Nieser). Die Hände verschwinden solange.
+func fuehren(wer: Callable) -> void:
+	gefuehrt = wer
+	ansicht.visible = false
+
+func loslassen() -> void:
+	gefuehrt = Callable()
+	ansicht.visible = true
+	_kopf.stoss(Vector3(0, -0.5, 0))
+
+func kamera_normal(dt: float) -> void:
+	_kamera_stellen(dt)
 
 func laufanteil() -> float:
 	return clampf(Vector2(tempo.x, tempo.z).length() / 6.0, 0.0, 1.6) if am_boden else 0.0
@@ -279,7 +303,8 @@ func _kamera_stellen(dt: float) -> void:
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
 	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
-	kamera.fov = float(Einstellungen.hole("sichtfeld")) + _fov_plus
+	_schub = maxf(0.0, _schub - dt / 1.6)
+	kamera.fov = float(Einstellungen.hole("sichtfeld")) + _fov_plus + 11.0 * sin(_schub * PI) * _schub
 
 ## Düse in Ruhehöhe: Ort und Richtung. Davon hängen Sog, Schuss und Flugbahnen ab.
 func muendung() -> Dictionary:

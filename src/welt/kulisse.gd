@@ -8,6 +8,8 @@ const SCHACHT := 19.4             # so weit wird die Schüssel ausgeschnitten
 var welt: Welt
 var _wind_zeit := 0.0
 var _wind := 1.0
+var zug := 0.0                    # beim Großen Nieser: unter 0 saugt Bruno Luft ein, über 0 bläst er
+var _brise := Vector2(0.86, 0.5)
 var _landschaft: Node3D
 var _nabel_offen := false
 var _licht: Dictionary
@@ -85,4 +87,6 @@ func wind(dt: float, staerke: float) -> void:
 	_wind = lerpf(_wind, staerke, 1.0 - exp(-dt * 2.0))
 	_wind_zeit += dt * (0.7 + 0.3 * _wind)
 	RenderingServer.global_shader_parameter_set("wind_zeit", _wind_zeit)
-	RenderingServer.global_shader_parameter_set("wind_staerke", WIND_NORMAL * _wind)
+	var w := _brise * WIND_NORMAL * _wind / (1.0 + absf(zug) * 3.0) + Vector2(0, zug)
+	RenderingServer.global_shader_parameter_set("wind_staerke", w.length())
+	RenderingServer.global_shader_parameter_set("wind_richtung", w.normalized())

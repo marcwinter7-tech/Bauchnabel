@@ -27,6 +27,7 @@ var _wunsch: Wunschkarte
 var _lehre_kasten: PanelContainer
 var _uhr := 0.0
 var _zieh_ring: Control
+var _fernrohr: Fernrohrblick
 
 func _ready() -> void:
 	layer = 5
@@ -34,6 +35,8 @@ func _ready() -> void:
 	_wurzel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_wurzel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_wurzel)
+	_fernrohr = Fernrohrblick.new()
+	_wurzel.add_child(_fernrohr)
 	_oben_links()
 	_oben_mitte()
 	_unten_rechts()
@@ -122,6 +125,15 @@ func hinweis(text: String) -> void:
 	_hinweis_kasten.visible = true
 	_mittig(_hinweis_kasten, 0.0)
 
+## Ein Tröpfchen ist gefangen: Zähler links, beim letzten die Belohnung groß.
+func hatschi(schon: int, alle: int) -> void:
+	var gesamt := Spiel.stand.hatschi_gesamt
+	if schon < alle:
+		hinweis("Hatschi %d von %d" % [schon, alle])
+	else:
+		_hinweis_uhr = 0.0
+		einblenden("%d Hatschis" % gesamt, "Für immer +%d %% Geld. Und ein Kraut im Lager trinkt sie." % roundi((Nieser.geldbonus(Spiel.bal, Spiel.stand) - 1.0) * 100.0))
+
 func _mittig(c: Control, plus: float) -> void:
 	c.reset_size()
 	c.position.x = (_wurzel.size.x - c.size.x) * 0.5 + plus
@@ -158,6 +170,9 @@ func _gekauft(id: String, stufe: int) -> void:
 		einblenden(u["name"], u["text"])
 
 func _process(dt: float) -> void:
+	_wurzel.visible = not welt.anfall.kino()
+	_fernrohr.staerke = welt.kanone.fernrohr_anteil()
+	_fernrohr.gold = move_toward(_fernrohr.gold, 1.0 if welt.kanone.zielt() and welt.kanone.auf_nase() else 0.0, dt * 7.0)
 	_uhr += dt
 	var st := Spiel.stand
 	# Die Zahl läuft schnell nach, bleibt aber nie hinter dem echten Stand zurück
@@ -201,6 +216,12 @@ func _ziel_zeigen() -> void:
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!"}.get(st.schicht_nr, "")
 		return
+	if welt.anfall.laeuft:
+		_ziel.text = ""
+		return
+	if Spiel.kann_niesen():
+		_ziel.text = "Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand"
+		return
 	if Spiel.wunsch_rest() > 0.0:
 		_ziel.text = "Der Wunsch wirkt noch %d Sekunden" % ceili(Spiel.wunsch_rest())
 		return
@@ -216,6 +237,10 @@ func _aufforderung_zeigen() -> void:
 	var t := ""
 	if welt.pfropf.kann_ziehen(welt.ich.ort):
 		t = "E halten: Am Wurzelhaar ziehen" if welt.pfropf.zug < 0.02 else "Zieh!  %d %%" % int(welt.pfropf.zug * 100.0)
+	elif welt.anfall.laeuft:
+		t = welt.anfall.aufforderung()
+	elif welt.kanone.zielt() or welt.kanone.nah(welt.ich.ort):
+		t = welt.kanone.aufforderung()
 	elif welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 		t = "E: Werkstatt öffnen"
 	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):

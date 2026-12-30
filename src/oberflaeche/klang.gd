@@ -84,6 +84,7 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	_naechste_flach = (_naechste_flach + 1) % _flach.size()
 	var t: Dictionary = _tabelle[name]
 	p.stream = s
+	p.bus = StringName(str(t.get("bus", "Effekte")))
 	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
 	p.pitch_scale = clampf(tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04))), 0.05, 8.0)
 	p.play()

@@ -8894,6 +8894,7 @@
   "geld_basis": 25000000,
   "hoch": 0.105,
   "rueckkauf": 0.02,
+  "startgeld_anteil": 0.6,
   "alt_menge": 0.3,
   "alt_fest": 0.35,
   "alt_wert": 1.0,

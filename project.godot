@@ -53,6 +53,10 @@ limits/global_shader_variables/buffer_size=131072
 
 [shader_globals]
 
+boden_luft={
+"type": "float",
+"value": 0.0
+}
 boden_welle={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

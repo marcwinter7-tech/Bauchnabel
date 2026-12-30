@@ -22,6 +22,7 @@ var atem_hub := 0.3
 var atem_phase := 0.0
 var knurr_hub := 0.0
 var knurr_phase := 0.0
+var luft := 0.0                # so hoch hebt sich der ganze Bauch, wenn Bruno zum Niesen Luft holt
 
 var _haut: PackedFloat32Array
 var _n := 0
@@ -57,7 +58,7 @@ func normale(x: float, z: float) -> Vector3:
 
 ## Atmen und Magenknurren. Muss genau zu boden_welle.gdshaderinc passen.
 func versatz(x: float, z: float) -> float:
-	var atem := atem_hub * sin(atem_phase - sqrt(x * x + z * z) * 0.035)
+	var atem := atem_hub * sin(atem_phase - sqrt(x * x + z * z) * 0.035) + luft
 	if knurr_hub == 0.0:
 		return atem
 	return atem + knurr_hub * sin(Vector2(x, z + 70.0).length() * 0.45 - knurr_phase)

@@ -32,11 +32,12 @@ func aufbauen(w: Welt, t: Thema) -> void:
 
 func _process(_dt: float) -> void:
 	var g := welt.gelaende
+	position.y = g.luft # sonst klafft beim Niesen ein Spalt unter der Hautlippe
 	var a := g.atem_phase - 0.6
 	_licht["strahl"].basis = Basis(Vector3.RIGHT, sin(a) * STRAHL_WIEGEN) * Basis(Vector3.BACK, cos(a * 0.7) * STRAHL_WIEGEN) * _strahl_ruhe
 	for i in _laternen_ruhe.size():
 		var l: OmniLight3D = _licht["laternen"][i]
-		l.position.y = _laternen_ruhe[i] + g.versatz(l.position.x, l.position.z)
+		l.position.y = _laternen_ruhe[i] + g.versatz(l.position.x, l.position.z) - g.luft
 
 ## Baut die Wand nach unten weiter, bis sie den Boden erreicht.
 func tiefer(bis: float) -> void:

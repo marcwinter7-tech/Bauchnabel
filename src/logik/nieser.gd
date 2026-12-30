@@ -124,7 +124,16 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	stand.schicht_beginnen(bal, stand.spielerzahl_preis)
 	stand.flaum = ""
 	stand.letzter_knopf = stand.spielzeit
+	stand.geld = startgeld(bal, stand)
 	return plus
+
+## Damit man sofort spürt, dass man stärker ist: Die Hatschis bezahlen gleich einen Teil des Rückkaufs.
+static func startgeld(bal: Balancing, stand: Spielstand) -> float:
+	var alle := rueckkaeufe(bal, stand)
+	var summe := 0.0
+	for k in roundi(alle.size() * float(_zahlen(bal)["startgeld_anteil"])):
+		summe += float(alle[k][1])
+	return ceilf(summe)
 
 static func stufen_schenken(bal: Balancing, stand: Spielstand, n: int) -> void:
 	for u in bal.upgrades:

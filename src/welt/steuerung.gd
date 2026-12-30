@@ -52,7 +52,7 @@ static func tasten_anlegen() -> void:
 	var t := {
 		"vor": [KEY_W, KEY_UP], "zurueck": [KEY_S, KEY_DOWN], "links": [KEY_A, KEY_LEFT], "rechts": [KEY_D, KEY_RIGHT],
 		"springen": [KEY_SPACE], "benutzen": [KEY_E], "tafel": [KEY_TAB], "menue": [KEY_ESCAPE],
-		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
+		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "zurueckkaufen": [KEY_R], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
 	}
 	for name: String in t:
 		if not InputMap.has_action(name):

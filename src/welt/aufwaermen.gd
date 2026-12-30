@@ -38,7 +38,7 @@ static func alles(baum: SceneTree) -> void:
 			var m := ShaderMaterial.new()
 			m.shader = load("res://src/welt/" + d)
 			stoffe.append(m)
-	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme"]:
+	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme", "Hatschi", "HatschiKern"]:
 		stoffe.append(Look.stoff(name))
 		stoffe.append(Look.stoff(name, true))
 	_halten.append_array(stoffe)
@@ -48,6 +48,13 @@ static func alles(baum: SceneTree) -> void:
 		w.material_override = m
 		bild.add_child(w)
 		await baum.process_frame
+	bild.add_child(Nieserwetter.new())
+	var welle := ColorRect.new()
+	welle.size = Vector2(64, 64)
+	var wm := ShaderMaterial.new()
+	wm.shader = load("res://src/oberflaeche/druckwelle.gdshader")
+	welle.material = wm
+	bild.add_child(welle)
 	bild.add_child(Effekte.new()) # Staub und Funken bringen eigene Oberflächen mit
 	for i in 3:
 		await baum.process_frame
