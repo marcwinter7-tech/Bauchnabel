@@ -16,6 +16,7 @@ func _ready() -> void:
 	Klang.musik.stimmung(1.0, 0.0)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE # Klicks neben das Menü gehen an die Szene (_unhandled_input)
 	_titel = Titelbild.holen()
 	add_child(_titel)
 	_titel.ausgepustet.connect(_boe)

@@ -39,8 +39,8 @@ func _strom(t := 0.0) -> void:
 	d["t"] = t
 
 func pusten() -> void:
-	for i in 12:
-		var d := _neu(PUSTE, nase, randf_range(24, 74))
+	for i in 14:
+		var d := _neu(PUSTE, nase, randf_range(38, 115))
 		var a := randf_range(0.15, PI - 0.15)
 		d["v"] = Vector2(cos(a) * 640.0 - 160.0, sin(a) * 430.0 + 40.0)
 		d["t"] = -i * 0.07
@@ -130,9 +130,9 @@ func _draw() -> void:
 		match int(d["art"]):
 			STROM: g *= minf(1.0, d["t"] * 5.0) * (1.0 - 0.72 * pow(d["t"], 3.0))
 			PUSTE:
-				g *= 0.12 + 1.5 * d["t"] * d["t"]
-				a = minf(1.0, d["t"] * 6.0) * (1.0 - Titelbild._glatt(0.72, 1.0, d["t"]))
+				g *= 0.10 + 1.35 * pow(d["t"], 1.6)
+				a = minf(1.0, d["t"] * 6.0) * (1.0 - Titelbild._glatt(0.8, 1.0, d["t"]))
 			FETZEN: a = 1.0 - Titelbild._glatt(0.6, 1.0, d["t"])
 		draw_set_transform(d["o"], d["w"], Vector2.ONE)
-		draw_texture_rect_region(bild, Rect2(-g, -g, g * 2.0, g * 2.0), Rect2(256.0 * d["n"], 0, 256, 256), Color(1, 1, 1, a))
+		draw_texture_rect_region(bild, Rect2(-g, -g, g * 2.0, g * 2.0), Rect2(256.0 * d["n"], 0, 256, 256), Color(1.0, 0.98, 0.84, a)) # warm wie das Licht im Zimmer
 	draw_set_transform(Vector2.ZERO)

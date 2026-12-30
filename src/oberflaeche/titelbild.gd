@@ -211,6 +211,7 @@ func _figur(n: String, ort: Vector2, schatten: bool) -> Node2D:
 	m.shader = preload("res://src/oberflaeche/titel_figur.gdshader")
 	m.set_shader_parameter("raster", Vector2(l["spalten"], l["zeilen"]))
 	m.set_shader_parameter("bilder", float(l["bilder"]))
+	m.set_shader_parameter("hart", 1.0 if n in ["schrubbi", "blau"] else 0.0)
 	s.material = m
 	f.add_child(s)
 	_knoten[n] = k
