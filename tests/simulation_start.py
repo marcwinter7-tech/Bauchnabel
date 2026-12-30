@@ -90,7 +90,7 @@ def lauf(D,koennen=1.0,spieler=1,strategie="gemischt",ruhig=True):
         for a,b in log:print(f"{int(a//60):2d}:{int(a%60):02d}  {b}")
     kz=[a for a,b in log if b.startswith("kauft")]
     lk=max(b-a for a,b in zip(kz,kz[1:]))
-    return dict(t=t/60,kaeufe=len(kz),laengste_luecke=lk,verdient=verdient,rest=geld,G=G,handsauger=kz[0])
+    return dict(t=t/60,kaeufe=len(kz),laengste_luecke=lk,verdient=verdient,rest=geld,G=G,st=st,handsauger=kz[0])
 if __name__=="__main__":
     D=json.load(open(sys.argv[1]))
     lauf(D,ruhig=False)

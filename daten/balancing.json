@@ -16,7 +16,27 @@
   "schnitt_haare": 4,
   "loesekraft": 3.0,
   "mahd_breite": 2.2,
-  "preis": 1.0
+  "preis": 1.0,
+  "fusionsstufe": 0,
+  "fangtrichter": 1,
+  "gold_bonus": 0.0,
+  "funde_bonus": 0.03,
+  "rausch_bonus": 0.0,
+  "rausch_dauer_s": 20,
+  "rausch_x": 1.0,
+  "schwung_x": 1.0,
+  "helfer_anteil": 0.0,
+  "helfer_tempo": 1.0,
+  "roboter": 0,
+  "milben_platz": 0,
+  "milben_leistung": 1.0,
+  "milben_wachstum": 1.0,
+  "ereignis_menge": 1.0,
+  "startstufen": 0,
+  "groesse": 1.0,
+  "mahd_breite_max": 6.0,
+  "schussweite_max": 30.0,
+  "schussweite_je_druckkessel": 1.0
  },
  "muehle": {
   "trichter_radius": 2.5,
@@ -29,7 +49,7 @@
  },
  "koop": {
   "menge_je_zusatzspieler": 1.0,
-  "preis_je_zusatzspieler": 0.9,
+  "preis_je_zusatzspieler": 0.85,
   "max_spieler": 4
  },
  "start": {
@@ -137,7 +157,14 @@
      "op": "frei",
      "je_stufe": 1
     }
-   ]
+   ],
+   "noetig": true,
+   "faden_zu": null,
+   "tafel": {
+    "brett": 1,
+    "x": 10.37,
+    "y": -21.53
+   }
   },
   {
    "id": "motor",
@@ -159,15 +186,24 @@
      "je_stufe": 1.3
     }
    ],
-   "stufen_je_schicht": 3,
-   "bleibt_nach_nieser": false
+   "stufen_je_schicht": 1,
+   "bleibt_nach_nieser": false,
+   "noetig": true,
+   "stufen_je_nieser": 1,
+   "preis_faktor_spaet": 22.0,
+   "faden_zu": "handsauger",
+   "tafel": {
+    "brett": 1,
+    "x": 11.92,
+    "y": -20.72
+   }
   },
   {
    "id": "tank",
    "name": "Größerer Tank",
    "zweig": "sauger",
    "art": "zahl",
-   "text": "+40 % Platz im Tank je Stufe.",
+   "text": "+40 % Platz im Tank je Stufe (ab Stufe 5: +30 %).",
    "schicht": 1,
    "preis": 25,
    "stufen": 4,
@@ -182,8 +218,18 @@
      "je_stufe": 1.4
     }
    ],
-   "stufen_je_schicht": 3,
-   "bleibt_nach_nieser": false
+   "stufen_je_schicht": 1,
+   "bleibt_nach_nieser": false,
+   "je_stufe_spaet": 1.3,
+   "noetig": true,
+   "stufen_je_nieser": 1,
+   "preis_faktor_spaet": 22.0,
+   "faden_zu": "handsauger",
+   "tafel": {
+    "brett": 1,
+    "x": 8.77,
+    "y": -22.23
+   }
   },
   {
    "id": "grosses_maul",
@@ -204,7 +250,13 @@
      "op": "plus",
      "je_stufe": 1
     }
-   ]
+   ],
+   "faden_zu": "motor",
+   "tafel": {
+    "brett": 1,
+    "x": 13.4,
+    "y": -19.79
+   }
   },
   {
    "id": "duese_breit",
@@ -231,7 +283,13 @@
      "je_stufe": 1.25
     }
    ],
-   "wahlgruppe": "duese"
+   "wahlgruppe": "duese",
+   "faden_zu": "tank",
+   "tafel": {
+    "brett": 1,
+    "x": 7.12,
+    "y": -22.82
+   }
   },
   {
    "id": "duese_lang",
@@ -258,7 +316,13 @@
      "je_stufe": 1.25
     }
    ],
-   "wahlgruppe": "duese"
+   "wahlgruppe": "duese",
+   "faden_zu": "grosses_maul",
+   "tafel": {
+    "brett": 1,
+    "x": 14.81,
+    "y": -18.76
+   }
   },
   {
    "id": "rasierer",
@@ -279,7 +343,14 @@
      "op": "frei",
      "je_stufe": 1
     }
-   ]
+   ],
+   "noetig": true,
+   "faden_zu": null,
+   "tafel": {
+    "brett": 1,
+    "x": 23.3,
+    "y": -5.32
+   }
   },
   {
    "id": "klinge",
@@ -307,7 +378,16 @@
     }
    ],
    "stufen_je_schicht": 3,
-   "bleibt_nach_nieser": false
+   "bleibt_nach_nieser": false,
+   "noetig": true,
+   "stufen_je_nieser": 1,
+   "preis_faktor_spaet": 2.8,
+   "faden_zu": "rasierer",
+   "tafel": {
+    "brett": 1,
+    "x": 23.63,
+    "y": -3.6
+   }
   },
   {
    "id": "mahlwerk",
@@ -329,8 +409,16 @@
      "je_stufe": 1.15
     }
    ],
-   "stufen_je_schicht": 3,
-   "bleibt_nach_nieser": false
+   "stufen_je_schicht": 2,
+   "bleibt_nach_nieser": false,
+   "stufen_je_nieser": 1,
+   "preis_faktor_spaet": 4.69,
+   "faden_zu": null,
+   "tafel": {
+    "brett": 1,
+    "x": 18.69,
+    "y": 14.9
+   }
   },
   {
    "id": "schwung",
@@ -351,7 +439,13 @@
      "op": "plus",
      "je_stufe": 0.5
     }
-   ]
+   ],
+   "faden_zu": "mahlwerk",
+   "tafel": {
+    "brett": 1,
+    "x": 17.55,
+    "y": 16.23
+   }
   },
   {
    "id": "schwungmasse",
@@ -374,7 +468,13 @@
     }
    ],
    "stufen_je_schicht": 0,
-   "bleibt_nach_nieser": false
+   "bleibt_nach_nieser": false,
+   "faden_zu": "mahlwerk",
+   "tafel": {
+    "brett": 1,
+    "x": 19.73,
+    "y": 13.49
+   }
   },
   {
    "id": "schuhe",
@@ -397,7 +497,13 @@
     }
    ],
    "stufen_je_schicht": 0,
-   "bleibt_nach_nieser": false
+   "bleibt_nach_nieser": false,
+   "faden_zu": null,
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 23.9
+   }
   },
   {
    "id": "haarkatapult",
@@ -418,7 +524,9922 @@
      "op": "frei",
      "je_stufe": 1
     }
+   ],
+   "faden_zu": "schuhe",
+   "tafel": {
+    "brett": 1,
+    "x": -1.75,
+    "y": 23.84
+   }
+  },
+  {
+   "id": "fusselharke",
+   "name": "Fusselharke",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Zieht den Fuß eines Fusselbergs weg, bis der ganze Hang als Lawine herunterkommt.",
+   "schicht": 2,
+   "preis": 2100,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "rasierer"
+   ],
+   "wirkung": [
+    {
+     "wert": "harke",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 2.5
+    }
+   ],
+   "faden_zu": "rasierer",
+   "tafel": {
+    "brett": 1,
+    "x": 21.16,
+    "y": -4.83
+   }
+  },
+  {
+   "id": "rucksacksauger",
+   "name": "Rucksacksauger",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Der Sauger wandert auf den Rücken: Saugkraft, Tank und Schusstempo vierfach.",
+   "schicht": 2,
+   "preis": 3200,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "handsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "rucksacksauger",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 4
+    },
+    {
+     "wert": "saug_reichweite",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "handsauger",
+   "tafel": {
+    "brett": 1,
+    "x": 9.42,
+    "y": -19.55
+   }
+  },
+  {
+   "id": "saugerklasse",
+   "name": "Saugerklasse",
+   "zweig": "sauger",
+   "art": "zahl",
+   "text": "Alles am Sauger wächst: +12 % Saugkraft, Tank und Schusstempo je Stufe.",
+   "schicht": 2,
+   "preis": 1100,
+   "stufen": 6,
+   "preis_faktor": 1.6,
+   "braucht": [
+    "rucksacksauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.12
+    }
+   ],
+   "stufen_je_schicht": 6,
+   "bleibt_nach_nieser": false,
+   "stufen_je_nieser": 1,
+   "preis_faktor_spaet": 1.67,
+   "faden_zu": "rucksacksauger",
+   "tafel": {
+    "brett": 1,
+    "x": 10.96,
+    "y": -18.73
+   }
+  },
+  {
+   "id": "druckkessel",
+   "name": "Druckkessel",
+   "zweig": "sauger",
+   "art": "zahl",
+   "text": "+12 % Schusstempo je Stufe.",
+   "schicht": 2,
+   "preis": 2800,
+   "stufen": 4,
+   "preis_faktor": 1.6,
+   "braucht": [
+    "rucksacksauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "schussrate",
+     "op": "mal",
+     "je_stufe": 1.12
+    }
+   ],
+   "stufen_je_schicht": 2,
+   "bleibt_nach_nieser": false,
+   "stufen_je_nieser": 1,
+   "preis_faktor_spaet": 4.69,
+   "faden_zu": "rucksacksauger",
+   "tafel": {
+    "brett": 1,
+    "x": 7.81,
+    "y": -20.25
+   }
+  },
+  {
+   "id": "handpresse",
+   "name": "Handpresse",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Taste halten: Je 100 Fusseln im Tank werden ein Knäuel. Es ist 2,5-mal so viel wert und trifft die Mühle mit Wucht.",
+   "schicht": 2,
+   "preis": 11000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "mahlwerk"
+   ],
+   "wirkung": [
+    {
+     "wert": "fusionsstufe",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "mahlwerk",
+   "tafel": {
+    "brett": 1,
+    "x": 16.97,
+    "y": 13.53
+   }
+  },
+  {
+   "id": "wollsocken",
+   "name": "Wollsocken",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Rutscht auf Fusselhängen bergab wie auf Skiern, dabei saugt ihr einfach weiter.",
+   "schicht": 2,
+   "preis": 24000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schuhe"
+   ],
+   "wirkung": [
+    {
+     "wert": "rutschen",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.15
+    }
+   ],
+   "faden_zu": "schuhe",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 21.7
+   }
+  },
+  {
+   "id": "goldene_fusseln",
+   "name": "Goldene Fusseln",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Einer von 300 Fusseln ist aus Gold und 50-mal so viel wert. Man hört ihn klingeln.",
+   "schicht": 2,
+   "preis": 25000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [],
+   "wirkung": [
+    {
+     "wert": "goldfussel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "gold_bonus",
+     "op": "plus",
+     "je_stufe": 0.16
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 1,
+    "x": -9.42,
+    "y": -19.55
+   }
+  },
+  {
+   "id": "zweiter_fangtrichter",
+   "name": "Zweiter Fangtrichter",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Stellt einen zweiten Trichter auf, wo ihr wollt. Weniger laufen, mehr schießen.",
+   "schicht": 2,
+   "preis": 39000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "handpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "fangtrichter",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.7
+    }
+   ],
+   "faden_zu": "handpresse",
+   "tafel": {
+    "brett": 1,
+    "x": 15.82,
+    "y": 14.85
+   }
+  },
+  {
+   "id": "haarliane",
+   "name": "Haarliane",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Greift abgeschnittene Haare und schwingt daran quer durch den Nabel.",
+   "schicht": 2,
+   "preis": 42000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wollsocken"
+   ],
+   "wirkung": [
+    {
+     "wert": "liane",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.88
+    }
+   ],
+   "faden_zu": "wollsocken",
+   "tafel": {
+    "brett": 1,
+    "x": -1.75,
+    "y": 21.63
+   }
+  },
+  {
+   "id": "gegenstrom",
+   "name": "Gegenstrom",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Saugen und Schießen gehen gleichzeitig.",
+   "schicht": 2,
+   "preis": 62000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "rucksacksauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "gegenstrom",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "schussrate",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "saugerklasse",
+   "tafel": {
+    "brett": 1,
+    "x": 12.43,
+    "y": -17.78
+   }
+  },
+  {
+   "id": "spuernase",
+   "name": "Spürnase",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Verborgene Funde leuchten schwach durch den Fusselberg.",
+   "schicht": 2,
+   "preis": 81000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "goldene_fusseln"
+   ],
+   "wirkung": [
+    {
+     "wert": "spuernase",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "goldene_fusseln",
+   "tafel": {
+    "brett": 1,
+    "x": -7.81,
+    "y": -20.25
+   }
+  },
+  {
+   "id": "zweite_stimme",
+   "name": "Zweite Stimme",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Bei vollem Schwung spielt die Mühle zweistimmig, und der Schwung hält 3 Sekunden länger.",
+   "schicht": 2,
+   "preis": 89000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "handpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "schwung_haltezeit_s",
+     "op": "plus",
+     "je_stufe": 3
+    }
+   ],
+   "modell": [
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "faden_zu": "handpresse",
+   "tafel": {
+    "brett": 1,
+    "x": 18.0,
+    "y": 12.12
+   }
+  },
+  {
+   "id": "sogschweif",
+   "name": "Sogschweif",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Beim Laufen zieht ihr einen Fusselschweif hinter euch her, der von selbst im Tank landet.",
+   "schicht": 2,
+   "preis": 96000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "rucksacksauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "sogschweif",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": "druckkessel",
+   "tafel": {
+    "brett": 1,
+    "x": 6.15,
+    "y": -20.81
+   }
+  },
+  {
+   "id": "hungriger_bauch",
+   "name": "Hungriger Bauch",
+   "zweig": "riese",
+   "art": "verhalten",
+   "text": "Magenknurren wirft dreimal so viele Fusseln ab und wird 10 Sekunden vorher angekündigt.",
+   "schicht": 2,
+   "preis": 100000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [],
+   "wirkung": [
+    {
+     "wert": "ereignis_menge",
+     "op": "mal",
+     "je_stufe": 3
+    }
+   ],
+   "modell": [
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.05
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 1,
+    "x": -21.16,
+    "y": -4.83
+   }
+  },
+  {
+   "id": "lawinenspalter",
+   "name": "Lawinenspalter",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Lawinen zerreißen Klumpen in passende Stücke.",
+   "schicht": 2,
+   "preis": 110000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fusselharke"
+   ],
+   "wirkung": [
+    {
+     "wert": "lawinenspalter",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "fusselharke",
+   "tafel": {
+    "brett": 1,
+    "x": 21.48,
+    "y": -3.11
+   }
+  },
+  {
+   "id": "presslufthammer",
+   "name": "Presslufthammer",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Knackt Chipsfelsen und Kekswände. Je länger ihr draufhaltet, desto schneller hämmert er.",
+   "schicht": 3,
+   "preis": 84000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fusselharke"
+   ],
+   "wirkung": [
+    {
+     "wert": "hammer",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "fusselharke",
+   "tafel": {
+    "brett": 1,
+    "x": 19.01,
+    "y": -4.34
+   }
+  },
+  {
+   "id": "doppelsprung",
+   "name": "Doppelsprung",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Federsohlen geben euch einen zweiten Sprung in der Luft.",
+   "schicht": 3,
+   "preis": 90000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wollsocken"
+   ],
+   "wirkung": [
+    {
+     "wert": "doppelsprung",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.93
+    }
+   ],
+   "faden_zu": "wollsocken",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 19.5
+   }
+  },
+  {
+   "id": "sprengbrause",
+   "name": "Sprengbrause",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Knisterpulver in Risse streuen, weglaufen, BUMM.",
+   "schicht": 3,
+   "preis": 190000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "presslufthammer"
+   ],
+   "wirkung": [
+    {
+     "wert": "sprengbrause",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "presslufthammer",
+   "tafel": {
+    "brett": 1,
+    "x": 19.32,
+    "y": -2.62
+   }
+  },
+  {
+   "id": "hamsterbacken",
+   "name": "Hamsterbacken",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Der Sauger schluckt Brocken bis zur Größe eines Autos am Stück.",
+   "schicht": 3,
+   "preis": 230000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "rucksacksauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "schluckgroesse",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": "rucksacksauger",
+   "tafel": {
+    "brett": 1,
+    "x": 8.46,
+    "y": -17.57
+   }
+  },
+  {
+   "id": "feuerring",
+   "name": "Feuerring",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Ein brennender Ring vor dem Trichter. Wer hindurchschießt, röstet: +30 % Geld.",
+   "schicht": 3,
+   "preis": 380000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "handpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "feuerring",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": "handpresse",
+   "tafel": {
+    "brett": 1,
+    "x": 15.25,
+    "y": 12.16
+   }
+  },
+  {
+   "id": "breitmeissel",
+   "name": "Breitmeißel",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Der Hammer bricht ganze Platten ab, aber langsamer.",
+   "schicht": 3,
+   "preis": 400000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "presslufthammer"
+   ],
+   "wirkung": [
+    {
+     "wert": "breitmeissel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "hammer",
+   "faden_zu": "presslufthammer",
+   "tafel": {
+    "brett": 1,
+    "x": 18.55,
+    "y": -6.03
+   }
+  },
+  {
+   "id": "spitzmeissel",
+   "name": "Spitzmeißel",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Der Hammer trifft Schwachstellen, und Risse laufen von selbst weiter.",
+   "schicht": 3,
+   "preis": 400000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "presslufthammer"
+   ],
+   "wirkung": [
+    {
+     "wert": "spitzmeissel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "hammer",
+   "faden_zu": "sprengbrause",
+   "tafel": {
+    "brett": 1,
+    "x": 19.48,
+    "y": -0.87
+   }
+  },
+  {
+   "id": "fundalbum",
+   "name": "Fundalbum",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Jeder neue Fund kommt ins Album und bringt für immer +2 % Geld.",
+   "schicht": 3,
+   "preis": 1000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "goldene_fusseln"
+   ],
+   "wirkung": [
+    {
+     "wert": "fundalbum",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.12
+    }
+   ],
+   "faden_zu": "goldene_fusseln",
+   "tafel": {
+    "brett": 1,
+    "x": -8.46,
+    "y": -17.57
+   }
+  },
+  {
+   "id": "chips_schlitten",
+   "name": "Chips-Schlitten",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Setzt euch zu viert auf einen Kartoffelchip und rast durch den Bruch.",
+   "schicht": 3,
+   "preis": 1600000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "doppelsprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "schlitten",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.2
+    }
+   ],
+   "faden_zu": "doppelsprung",
+   "tafel": {
+    "brett": 1,
+    "x": -1.75,
+    "y": 19.42
+   }
+  },
+  {
+   "id": "zuckeradern",
+   "name": "Zuckeradern",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Ein Treffer in eine glitzernde Ader sprengt die ganze Ader auf.",
+   "schicht": 3,
+   "preis": 2300000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "presslufthammer"
+   ],
+   "wirkung": [
+    {
+     "wert": "zuckeradern",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "breitmeissel",
+   "tafel": {
+    "brett": 1,
+    "x": 17.93,
+    "y": -7.66
+   }
+  },
+  {
+   "id": "glueckskeks",
+   "name": "Glückskeks",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Alle paar Minuten taucht ein Keks auf. Knacken und einen von drei kurzen Wünschen wählen.",
+   "schicht": 3,
+   "preis": 2500000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fundalbum"
+   ],
+   "wirkung": [
+    {
+     "wert": "glueckskeks",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.08
+    }
+   ],
+   "faden_zu": "fundalbum",
+   "tafel": {
+    "brett": 1,
+    "x": -6.85,
+    "y": -18.26
+   }
+  },
+  {
+   "id": "kruemelsieb",
+   "name": "Krümelsieb",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Der Tank trennt Staub ab und schießt ihn als Extrasalve hinterher.",
+   "schicht": 3,
+   "preis": 2900000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "hamsterbacken"
+   ],
+   "wirkung": [
+    {
+     "wert": "kruemelsieb",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "schussrate",
+     "op": "mal",
+     "je_stufe": 1.3
+    },
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.08
+    }
+   ],
+   "faden_zu": "hamsterbacken",
+   "tafel": {
+    "brett": 1,
+    "x": 10.0,
+    "y": -16.74
+   }
+  },
+  {
+   "id": "schwerer_schwung",
+   "name": "Schwerer Schwung",
+   "zweig": "muehle",
+   "art": "zahl",
+   "text": "Jeder Treffer dreht die Mühle doppelt so stark an.",
+   "schicht": 3,
+   "preis": 3300000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "feuerring"
+   ],
+   "wirkung": [
+    {
+     "wert": "schwung_je_fussel",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "feuerring",
+   "tafel": {
+    "brett": 1,
+    "x": 14.09,
+    "y": 13.48
+   }
+  },
+  {
+   "id": "pfefferkanone",
+   "name": "Pfefferkanone",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Schießt Pfeffer bis zu Brunos Nase. Damit löst ihr den Großen Nieser aus.",
+   "schicht": 3,
+   "preis": 3600000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "hungriger_bauch"
+   ],
+   "wirkung": [
+    {
+     "wert": "nieser",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "hungriger_bauch",
+   "tafel": {
+    "brett": 1,
+    "x": -19.01,
+    "y": -4.34
+   }
+  },
+  {
+   "id": "rotzrakete",
+   "name": "Rotzrakete",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Der Nieser hat ein klebriges Seil hinterlassen. Einhaken, spannen, und ihr schießt quer über den ganzen Bauch.",
+   "schicht": 3,
+   "preis": 1900000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "doppelsprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "rotzrakete",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.15
+    }
+   ],
+   "nach_nieser": 1,
+   "faden_zu": "doppelsprung",
+   "tafel": {
+    "brett": 1,
+    "x": 1.75,
+    "y": 19.42
+   }
+  },
+  {
+   "id": "troepfchenlupe",
+   "name": "Tröpfchenlupe",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Ein Niestropfen am Rüssel wirkt wie ein Brennglas: Was in der Mitte liegt, fliegt doppelt so schnell herein.",
+   "schicht": 3,
+   "preis": 18000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "hamsterbacken"
+   ],
+   "wirkung": [
+    {
+     "wert": "troepfchenlupe",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "nach_nieser": 1,
+   "faden_zu": "hamsterbacken",
+   "tafel": {
+    "brett": 1,
+    "x": 6.85,
+    "y": -18.26
+   }
+  },
+  {
+   "id": "schaumkanone",
+   "name": "Schaumkanone",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Schaum macht zähen Schlamm flüssig, dann fließt er von selbst bergab.",
+   "schicht": 4,
+   "preis": 4000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "presslufthammer"
+   ],
+   "wirkung": [
+    {
+     "wert": "schaum",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 6
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "presslufthammer",
+   "tafel": {
+    "brett": 1,
+    "x": 16.87,
+    "y": -3.85
+   }
+  },
+  {
+   "id": "tauchpumpe",
+   "name": "Tauchpumpe",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Ein dicker Schlauch, den ihr in den See werft. Der Spiegel sinkt sichtbar.",
+   "schicht": 4,
+   "preis": 8000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "hamsterbacken"
+   ],
+   "wirkung": [
+    {
+     "wert": "pumpe",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2.2
+    }
+   ],
+   "faden_zu": "hamsterbacken",
+   "tafel": {
+    "brett": 1,
+    "x": 7.51,
+    "y": -15.59
+   }
+  },
+  {
+   "id": "schrubbi",
+   "name": "Schrubbi",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Ein kleiner Roboter aus einer Blechdose saugt neben euch her und redet mit sich selbst.",
+   "schicht": 4,
+   "preis": 18000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [],
+   "wirkung": [
+    {
+     "wert": "roboter",
+     "op": "plus",
+     "je_stufe": 1
+    },
+    {
+     "wert": "helfer_anteil",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 1,
+    "x": -13.53,
+    "y": 10.79
+   }
+  },
+  {
+   "id": "kronkorken_boot",
+   "name": "Kronkorken-Boot",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Paddelt, schleudert und rammt Schlamminseln.",
+   "schicht": 4,
+   "preis": 64000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "doppelsprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "boot",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.15
+    }
+   ],
+   "faden_zu": "doppelsprung",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 17.3
+   }
+  },
+  {
+   "id": "kitzelfeder",
+   "name": "Kitzelfeder",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Kitzelt Bruno, bis er lacht: 20 Sekunden fliegen alle Fusseln hoch und zahlen dreifach.",
+   "schicht": 4,
+   "preis": 94000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "pfefferkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "kitzelrausch",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ],
+   "faden_zu": "pfefferkanone",
+   "tafel": {
+    "brett": 1,
+    "x": -16.87,
+    "y": -3.85
+   }
+  },
+  {
+   "id": "dicker_schaum",
+   "name": "Dicker Schaum",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Der Schaum haftet an Wänden und frisst sich minutenlang weiter.",
+   "schicht": 4,
+   "preis": 110000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schaumkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "dicker_schaum",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "schaum",
+   "faden_zu": "schaumkanone",
+   "tafel": {
+    "brett": 1,
+    "x": 17.17,
+    "y": -2.13
+   }
+  },
+  {
+   "id": "flutschaum",
+   "name": "Flutschaum",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Eine Schaumwelle reißt alles auf einmal mit.",
+   "schicht": 4,
+   "preis": 110000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schaumkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "flutschaum",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "schaum",
+   "faden_zu": "schaumkanone",
+   "tafel": {
+    "brett": 1,
+    "x": 16.39,
+    "y": -5.53
+   }
+  },
+  {
+   "id": "robotertakt",
+   "name": "Robotertakt",
+   "zweig": "milben",
+   "art": "zahl",
+   "text": "Alle Helfer arbeiten 10 % schneller je Stufe.",
+   "schicht": 4,
+   "preis": 42000000,
+   "stufen": 2,
+   "preis_faktor": 2.6,
+   "braucht": [
+    "schrubbi"
+   ],
+   "wirkung": [
+    {
+     "wert": "helfer_tempo",
+     "op": "mal",
+     "je_stufe": 1.1
+    }
+   ],
+   "stufen_je_schicht": 1,
+   "bleibt_nach_nieser": false,
+   "preis_faktor_spaet": 22.0,
+   "faden_zu": "schrubbi",
+   "tafel": {
+    "brett": 1,
+    "x": -14.55,
+    "y": 9.36
+   }
+  },
+  {
+   "id": "fusselangel",
+   "name": "Fusselangel",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Angelt im Schlamm nach Funden. Große Brocken wehren sich.",
+   "schicht": 4,
+   "preis": 190000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fundalbum"
+   ],
+   "wirkung": [
+    {
+     "wert": "angel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "fundalbum",
+   "tafel": {
+    "brett": 1,
+    "x": -7.51,
+    "y": -15.59
+   }
+  },
+  {
+   "id": "saugmobil",
+   "name": "Saugmobil",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Ein Fahrzeug mit riesigem Rüssel. Einer lenkt, drei bedienen die Schläuche.",
+   "schicht": 4,
+   "preis": 200000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "tauchpumpe"
+   ],
+   "wirkung": [
+    {
+     "wert": "saugmobil",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "saug_reichweite",
+     "op": "mal",
+     "je_stufe": 1.6
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 3
+    },
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "tauchpumpe",
+   "tafel": {
+    "brett": 1,
+    "x": 9.04,
+    "y": -14.75
+   }
+  },
+  {
+   "id": "kicherpunkte",
+   "name": "Kicherpunkte",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Kitzlige Stellen glühen. Wer sie trifft, füllt die Kitzelanzeige dreimal so schnell.",
+   "schicht": 4,
+   "preis": 570000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kitzelfeder"
+   ],
+   "wirkung": [
+    {
+     "wert": "kicherpunkte",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "faden_zu": "kitzelfeder",
+   "tafel": {
+    "brett": 1,
+    "x": -16.39,
+    "y": -5.53
+   }
+  },
+  {
+   "id": "seifenblasen",
+   "name": "Seifenblasen",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Brocken steigen in Blasen auf und platzen über dem Trichter.",
+   "schicht": 4,
+   "preis": 610000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schaumkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "seifenblasen",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.75
+    }
+   ],
+   "faden_zu": "dicker_schaum",
+   "tafel": {
+    "brett": 1,
+    "x": 17.3,
+    "y": -0.38
+   }
+  },
+  {
+   "id": "schlammkugeln",
+   "name": "Schlammkugeln",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Getrocknete Schlammkugeln treffen wie Kanonenkugeln und halten den Schwung.",
+   "schicht": 4,
+   "preis": 640000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "feuerring"
+   ],
+   "wirkung": [
+    {
+     "wert": "schlammkugeln",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ],
+   "faden_zu": "feuerring",
+   "tafel": {
+    "brett": 1,
+    "x": 13.53,
+    "y": 10.79
+   }
+  },
+  {
+   "id": "schrubbine",
+   "name": "Schrubbine",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Ein zweiter Roboter mit eigenem Kopf. Die beiden machen Wettrennen.",
+   "schicht": 4,
+   "preis": 680000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schrubbi"
+   ],
+   "wirkung": [
+    {
+     "wert": "roboter",
+     "op": "plus",
+     "je_stufe": 1
+    },
+    {
+     "wert": "helfer_anteil",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "schrubbi",
+   "tafel": {
+    "brett": 1,
+    "x": -12.37,
+    "y": 12.1
+   }
+  },
+  {
+   "id": "frostsprueher",
+   "name": "Frostsprüher",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Friert zähe Fäden ein. Gefroren zerspringen sie beim kleinsten Stoß.",
+   "schicht": 5,
+   "preis": 520000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schaumkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "frost",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 6
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "schaumkanone",
+   "tafel": {
+    "brett": 1,
+    "x": 14.72,
+    "y": -3.36
+   }
+  },
+  {
+   "id": "kaugummi_trampolin",
+   "name": "Kaugummi-Trampolin",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Ungefrorene Fäden federn euch bis unter die Decke.",
+   "schicht": 5,
+   "preis": 1100000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kronkorken_boot"
+   ],
+   "wirkung": [
+    {
+     "wert": "trampolin",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.88
+    }
+   ],
+   "faden_zu": "kronkorken_boot",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 15.1
+   }
+  },
+  {
+   "id": "antihaft_duese",
+   "name": "Antihaft-Düse",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Klebriges bleibt nicht mehr hängen, der Sauger verstopft nie wieder.",
+   "schicht": 5,
+   "preis": 1600000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "tauchpumpe"
+   ],
+   "wirkung": [
+    {
+     "wert": "antihaft",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "tauchpumpe",
+   "tafel": {
+    "brett": 1,
+    "x": 6.55,
+    "y": -13.6
+   }
+  },
+  {
+   "id": "splitterkette",
+   "name": "Splitterkette",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Ein zerspringender Faden reißt alle verbundenen Fäden mit.",
+   "schicht": 5,
+   "preis": 3200000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "frostsprueher"
+   ],
+   "wirkung": [
+    {
+     "wert": "splitterkette",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.7
+    }
+   ],
+   "faden_zu": "frostsprueher",
+   "tafel": {
+    "brett": 1,
+    "x": 15.01,
+    "y": -1.63
+   }
+  },
+  {
+   "id": "superpresse",
+   "name": "Superpresse",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "100 Knäuel werden ein Superfussel, noch einmal 2,5-mal so viel wert.",
+   "schicht": 5,
+   "preis": 6200000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schlammkugeln"
+   ],
+   "wirkung": [
+    {
+     "wert": "fusionsstufe",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "schlammkugeln",
+   "tafel": {
+    "brett": 1,
+    "x": 11.81,
+    "y": 9.41
+   }
+  },
+  {
+   "id": "eisnebel",
+   "name": "Eisnebel",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Friert ganze Höhlenwände auf einmal ein, aber dünn.",
+   "schicht": 5,
+   "preis": 16000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "frostsprueher"
+   ],
+   "wirkung": [
+    {
+     "wert": "eisnebel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "frost",
+   "faden_zu": "frostsprueher",
+   "tafel": {
+    "brett": 1,
+    "x": 14.23,
+    "y": -5.04
+   }
+  },
+  {
+   "id": "eislanze",
+   "name": "Eislanze",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Friert einen Punkt so tief, dass der ganze Klumpen bricht.",
+   "schicht": 5,
+   "preis": 16000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "frostsprueher"
+   ],
+   "wirkung": [
+    {
+     "wert": "eislanze",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "frost",
+   "faden_zu": "splitterkette",
+   "tafel": {
+    "brett": 1,
+    "x": 15.1,
+    "y": 0.11
+   }
+  },
+  {
+   "id": "rueckspuelung",
+   "name": "Rückspülung",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Bläst statt zu saugen: Kaugummiblasen aufpumpen, Haufen zusammentreiben, Freunde wegpusten.",
+   "schicht": 5,
+   "preis": 23000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "antihaft_duese"
+   ],
+   "wirkung": [
+    {
+     "wert": "rueckspuelung",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.2
+    }
+   ],
+   "faden_zu": "antihaft_duese",
+   "tafel": {
+    "brett": 1,
+    "x": 8.08,
+    "y": -12.76
+   }
+  },
+  {
+   "id": "ueberraschungskugel",
+   "name": "Überraschungskugel",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Bunte Kugeln im Kaugummi enthalten Zufallsspielzeug für eine Minute, etwa ein Riesenmaul.",
+   "schicht": 5,
+   "preis": 26000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fusselangel"
+   ],
+   "wirkung": [
+    {
+     "wert": "ueberraschung",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "fusselangel",
+   "tafel": {
+    "brett": 1,
+    "x": -6.55,
+    "y": -13.6
+   }
+  },
+  {
+   "id": "umbaubank",
+   "name": "Umbaubank",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Verbindet zwei Werkzeuge zu einem neuen. Erster Umbau: Eislawine aus Schaum und Frost.",
+   "schicht": 5,
+   "preis": 28000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "frostsprueher"
+   ],
+   "wirkung": [
+    {
+     "wert": "umbauten",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "eisnebel",
+   "tafel": {
+    "brett": 1,
+    "x": 13.55,
+    "y": -6.65
+   }
+  },
+  {
+   "id": "blasenflug",
+   "name": "Blasenflug",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Pustet eine Kaugummiblase auf und schwebt daran davon.",
+   "schicht": 5,
+   "preis": 31000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kaugummi_trampolin"
+   ],
+   "wirkung": [
+    {
+     "wert": "blasenflug",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.88
+    }
+   ],
+   "faden_zu": "kaugummi_trampolin",
+   "tafel": {
+    "brett": 1,
+    "x": -1.75,
+    "y": 15.0
+   }
+  },
+  {
+   "id": "selbstpresser",
+   "name": "Selbstpresser",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Die Presse arbeitet von allein, während ihr weitersaugt.",
+   "schicht": 5,
+   "preis": 33000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "superpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "selbstpresser",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "faden_zu": "superpresse",
+   "tafel": {
+    "brett": 1,
+    "x": 10.64,
+    "y": 10.72
+   }
+  },
+  {
+   "id": "laengeres_lachen",
+   "name": "Längeres Lachen",
+   "zweig": "riese",
+   "art": "zahl",
+   "text": "Der Kitzelrausch dauert 10 Sekunden länger.",
+   "schicht": 5,
+   "preis": 35000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kitzelfeder"
+   ],
+   "wirkung": [
+    {
+     "wert": "rausch_dauer_s",
+     "op": "plus",
+     "je_stufe": 10
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.12
+    }
+   ],
+   "faden_zu": "kitzelfeder",
+   "tafel": {
+    "brett": 1,
+    "x": -14.72,
+    "y": -3.36
+   }
+  },
+  {
+   "id": "eiskratzer_fuer_schrubbi",
+   "name": "Eiskratzer für Schrubbi",
+   "zweig": "milben",
+   "art": "verhalten",
+   "text": "Roboter lösen jetzt auch festes Zeug, statt nur aufzusammeln.",
+   "schicht": 5,
+   "preis": 37000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schrubbi"
+   ],
+   "wirkung": [
+    {
+     "wert": "roboter_loesen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "helfer_anteil",
+     "op": "plus",
+     "je_stufe": 0.06
+    }
+   ],
+   "faden_zu": "schrubbi",
+   "tafel": {
+    "brett": 1,
+    "x": -11.81,
+    "y": 9.41
+   }
+  },
+  {
+   "id": "zweiter_anlauf",
+   "name": "Zweiter Anlauf",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Wer eine alte Schicht schneller räumt als letztes Mal, bekommt einen Goldregen und schärfere Werkzeuge.",
+   "schicht": 5,
+   "preis": 590000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "frostsprueher"
+   ],
+   "wirkung": [
+    {
+     "wert": "zweiter_anlauf",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "nach_nieser": 2,
+   "faden_zu": "eislanze",
+   "tafel": {
+    "brett": 1,
+    "x": 14.99,
+    "y": 1.86
+   }
+  },
+  {
+   "id": "schleimrutsche",
+   "name": "Schleimrutsche",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Zieht eine Rutsche von Falte zu Falte. Auch Knäuel rutschen darauf bis vor die Mühle.",
+   "schicht": 5,
+   "preis": 120000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kaugummi_trampolin"
+   ],
+   "wirkung": [
+    {
+     "wert": "schleimrutsche",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.85
+    }
+   ],
+   "nach_nieser": 2,
+   "faden_zu": "kaugummi_trampolin",
+   "tafel": {
+    "brett": 1,
+    "x": 1.75,
+    "y": 15.0
+   }
+  },
+  {
+   "id": "magnet",
+   "name": "Magnet",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her.",
+   "schicht": 6,
+   "preis": 83000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "frostsprueher"
+   ],
+   "wirkung": [
+    {
+     "wert": "magnet",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "frostsprueher",
+   "tafel": {
+    "brett": 1,
+    "x": 12.58,
+    "y": -2.87
+   }
+  },
+  {
+   "id": "roentgenbrille",
+   "name": "Röntgenbrille",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Schaut durch den Haufen und zeigt, wo sich das Graben lohnt.",
+   "schicht": 6,
+   "preis": 250000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "magnet"
+   ],
+   "wirkung": [
+    {
+     "wert": "roentgen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.4
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "faden_zu": "magnet",
+   "tafel": {
+    "brett": 1,
+    "x": 12.85,
+    "y": -1.14
+   }
+  },
+  {
+   "id": "angelhaken",
+   "name": "Angelhaken",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch.",
+   "schicht": 6,
+   "preis": 490000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kaugummi_trampolin"
+   ],
+   "wirkung": [
+    {
+     "wert": "haken",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.85
+    }
+   ],
+   "faden_zu": "kaugummi_trampolin",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 12.9
+   }
+  },
+  {
+   "id": "muenzkanone",
+   "name": "Münzkanone",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus.",
+   "schicht": 6,
+   "preis": 560000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "superpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "muenzkanone",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "superpresse",
+   "tafel": {
+    "brett": 1,
+    "x": 10.09,
+    "y": 8.04
+   }
+  },
+  {
+   "id": "walfischmaul",
+   "name": "Walfischmaul",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Ganze Spielzeugautos verschwinden am Stück im Sauger.",
+   "schicht": 6,
+   "preis": 770000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "antihaft_duese"
+   ],
+   "wirkung": [
+    {
+     "wert": "schluckgroesse",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "antihaft_duese",
+   "tafel": {
+    "brett": 1,
+    "x": 5.6,
+    "y": -11.62
+   }
+  },
+  {
+   "id": "greifstrahl",
+   "name": "Greifstrahl",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Der Magnet hält ein einzelnes Riesending und schwingt es als Abrissbirne.",
+   "schicht": 6,
+   "preis": 1400000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "magnet"
+   ],
+   "wirkung": [
+    {
+     "wert": "greifstrahl",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "magnet",
+   "faden_zu": "magnet",
+   "tafel": {
+    "brett": 1,
+    "x": 12.07,
+    "y": -4.55
+   }
+  },
+  {
+   "id": "magnetsturm",
+   "name": "Magnetsturm",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Metallteile kreisen um euch und schmirgeln alles ab.",
+   "schicht": 6,
+   "preis": 1400000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "magnet"
+   ],
+   "wirkung": [
+    {
+     "wert": "magnetsturm",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "magnet",
+   "faden_zu": "roentgenbrille",
+   "tafel": {
+    "brett": 1,
+    "x": 12.89,
+    "y": 0.61
+   }
+  },
+  {
+   "id": "schatzkarte",
+   "name": "Schatzkarte",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Drei Kartenstücke zeigen einen Großfund, den nur alle zusammen bergen.",
+   "schicht": 6,
+   "preis": 1700000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "ueberraschungskugel"
+   ],
+   "wirkung": [
+    {
+     "wert": "schatzkarte",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "faden_zu": "ueberraschungskugel",
+   "tafel": {
+    "brett": 1,
+    "x": -5.6,
+    "y": -11.62
+   }
+  },
+  {
+   "id": "deo_rakete",
+   "name": "Deo-Rakete",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Eine Deodose auf dem Rücken: kurze Flüge mit Blütenduft.",
+   "schicht": 6,
+   "preis": 1900000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "angelhaken"
+   ],
+   "wirkung": [
+    {
+     "wert": "deorakete",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.35
+    }
+   ],
+   "faden_zu": "angelhaken",
+   "tafel": {
+    "brett": 1,
+    "x": -1.75,
+    "y": 12.78
+   }
+  },
+  {
+   "id": "schwungspeicher",
+   "name": "Schwungspeicher",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Speichert vollen Schwung und gibt ihn auf Knopfdruck frei.",
+   "schicht": 6,
+   "preis": 2000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "muenzkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "schwungspeicher",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.3
+    }
+   ],
+   "faden_zu": "muenzkanone",
+   "tafel": {
+    "brett": 1,
+    "x": 8.9,
+    "y": 9.33
+   }
+  },
+  {
+   "id": "doppelter_boden",
+   "name": "Doppelter Boden",
+   "zweig": "funde",
+   "art": "verhalten",
+   "text": "Jeder fünfte Fund enthält noch einen Fund, und der vielleicht noch einen.",
+   "schicht": 6,
+   "preis": 2200000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schatzkarte"
+   ],
+   "wirkung": [
+    {
+     "wert": "doppelter_boden",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "schatzkarte",
+   "tafel": {
+    "brett": 1,
+    "x": -3.97,
+    "y": -12.27
+   }
+  },
+  {
+   "id": "bauchtrommel",
+   "name": "Bauchtrommel",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Trommelt im Takt auf den Bauch und löst Magenknurren selbst aus.",
+   "schicht": 6,
+   "preis": 2300000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laengeres_lachen"
+   ],
+   "wirkung": [
+    {
+     "wert": "bauchtrommel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.06
+    }
+   ],
+   "faden_zu": "laengeres_lachen",
+   "tafel": {
+    "brett": 1,
+    "x": -12.58,
+    "y": -2.87
+   }
+  },
+  {
+   "id": "versteigerung",
+   "name": "Versteigerung",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Funde im Lager versteigern: sofort nehmen oder auf ein höheres Gebot warten.",
+   "schicht": 6,
+   "preis": 2400000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schatzkarte"
+   ],
+   "wirkung": [
+    {
+     "wert": "versteigerung",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "schatzkarte",
+   "tafel": {
+    "brett": 1,
+    "x": -7.12,
+    "y": -10.76
+   }
+  },
+  {
+   "id": "schrubbis_spuernase",
+   "name": "Schrubbis Spürnase",
+   "zweig": "milben",
+   "art": "verhalten",
+   "text": "Roboter bringen gefundene Kisten ins Lager.",
+   "schicht": 6,
+   "preis": 2500000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "eiskratzer_fuer_schrubbi"
+   ],
+   "wirkung": [
+    {
+     "wert": "roboter_funde",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "helfer_anteil",
+     "op": "plus",
+     "je_stufe": 0.05
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.04
+    }
+   ],
+   "faden_zu": "eiskratzer_fuer_schrubbi",
+   "tafel": {
+    "brett": 1,
+    "x": -10.09,
+    "y": 8.04
+   }
+  },
+  {
+   "id": "milbenpfeife",
+   "name": "Milbenpfeife",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Ein Pfiff, und die Milben räumen, wohin ihr zeigt.",
+   "schicht": 7,
+   "preis": 3600000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schrubbis_spuernase"
+   ],
+   "wirkung": [
+    {
+     "wert": "milben",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_platz",
+     "op": "plus",
+     "je_stufe": 50
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "schrubbis_spuernase",
+   "tafel": {
+    "brett": 1,
+    "x": -8.31,
+    "y": 6.74
+   }
+  },
+  {
+   "id": "milbenhaeuser",
+   "name": "Milbenhäuser",
+   "zweig": "milben",
+   "art": "zahl",
+   "text": "Platz für 25 % mehr Milben je Stufe.",
+   "schicht": 7,
+   "preis": 1400000000000,
+   "stufen": 2,
+   "preis_faktor": 2.3,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "milben_platz",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "stufen_je_schicht": 2,
+   "bleibt_nach_nieser": false,
+   "preis_faktor_spaet": 4.69,
+   "faden_zu": "milbenpfeife",
+   "tafel": {
+    "brett": 1,
+    "x": -9.3,
+    "y": 5.29
+   }
+  },
+  {
+   "id": "zunft_der_traeger",
+   "name": "Zunft der Träger",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Träger bilden Ketten und bringen Haufen allein zum Trichter.",
+   "schicht": 7,
+   "preis": 9100000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "zunft_traeger",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.35
+    }
+   ],
+   "faden_zu": "milbenpfeife",
+   "tafel": {
+    "brett": 1,
+    "x": -7.11,
+    "y": 8.0
+   }
+  },
+  {
+   "id": "auftraege",
+   "name": "Aufträge",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten.",
+   "schicht": 7,
+   "preis": 9600000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "auftraege",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.05
+    }
+   ],
+   "faden_zu": "milbenhaeuser",
+   "tafel": {
+    "brett": 1,
+    "x": -10.04,
+    "y": 3.7
+   }
+  },
+  {
+   "id": "zunft_der_graeber",
+   "name": "Zunft der Gräber",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst.",
+   "schicht": 7,
+   "preis": 10000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "zunft_graeber",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.8
+    }
+   ],
+   "faden_zu": "zunft_der_traeger",
+   "tafel": {
+    "brett": 1,
+    "x": -5.71,
+    "y": 9.05
+   }
+  },
+  {
+   "id": "reitmilbe",
+   "name": "Reitmilbe",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Sattelt eine große Milbe. Sie klettert Wände hoch und frisst unterwegs Fusseln.",
+   "schicht": 7,
+   "preis": 10000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "angelhaken"
+   ],
+   "wirkung": [
+    {
+     "wert": "reitmilbe",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.25
+    },
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.9
+    }
+   ],
+   "faden_zu": "angelhaken",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 10.7
+   }
+  },
+  {
+   "id": "milbenbahn",
+   "name": "Milbenbahn",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager.",
+   "schicht": 7,
+   "preis": 10000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "milbenbahn",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.85
+    }
+   ],
+   "faden_zu": "auftraege",
+   "tafel": {
+    "brett": 1,
+    "x": -10.51,
+    "y": 2.02
+   }
+  },
+  {
+   "id": "zunft_der_haendler",
+   "name": "Zunft der Händler",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Händler verkaufen besser und feilschen um eure Funde.",
+   "schicht": 7,
+   "preis": 10000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "zunft_haendler",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.2
+    }
+   ],
+   "faden_zu": "zunft_der_graeber",
+   "tafel": {
+    "brett": 1,
+    "x": -4.16,
+    "y": 9.86
+   }
+  },
+  {
+   "id": "laufrad_motor",
+   "name": "Laufrad-Motor",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Milben rennen im Laufrad eures Saugers: +1 % Saugkraft je 10 Milben.",
+   "schicht": 7,
+   "preis": 11000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "walfischmaul"
+   ],
+   "wirkung": [
+    {
+     "wert": "laufrad",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "walfischmaul",
+   "tafel": {
+    "brett": 1,
+    "x": 4.64,
+    "y": -9.64
+   }
+  },
+  {
+   "id": "milbenmuehle",
+   "name": "Milbenmühle",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Eine zweite Mühle, die nur für die Milben mahlt, mit eigenem Schwung.",
+   "schicht": 7,
+   "preis": 18000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "muenzkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "milbenmuehle",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "muenzkanone",
+   "tafel": {
+    "brett": 1,
+    "x": 8.37,
+    "y": 6.67
+   }
+  },
+  {
+   "id": "milbenkinder",
+   "name": "Milbenkinder",
+   "zweig": "milben",
+   "art": "verhalten",
+   "text": "Milben vermehren sich doppelt so schnell. Die Kleinen kullern im Weg herum.",
+   "schicht": 7,
+   "preis": 22000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "milben_wachstum",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "milbenbahn",
+   "tafel": {
+    "brett": 1,
+    "x": -10.7,
+    "y": 0.28
+   }
+  },
+  {
+   "id": "basar",
+   "name": "Basar",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Tauscht doppelte Funde gegen Knöpfe und Seltenes.",
+   "schicht": 7,
+   "preis": 23000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schatzkarte"
+   ],
+   "wirkung": [
+    {
+     "wert": "basar",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "schatzkarte",
+   "tafel": {
+    "brett": 1,
+    "x": -4.64,
+    "y": -9.64
+   }
+  },
+  {
+   "id": "kitzelchor",
+   "name": "Kitzelchor",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst.",
+   "schicht": 7,
+   "preis": 24000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "bauchtrommel"
+   ],
+   "wirkung": [
+    {
+     "wert": "kitzelchor",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.15
+    }
+   ],
+   "faden_zu": "bauchtrommel",
+   "tafel": {
+    "brett": 1,
+    "x": -10.22,
+    "y": -3.17
+   }
+  },
+  {
+   "id": "nachtschicht",
+   "name": "Nachtschicht",
+   "zweig": "milben",
+   "art": "verhalten",
+   "text": "Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt.",
+   "schicht": 7,
+   "preis": 25000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "nachtschicht",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": "zunft_der_haendler",
+   "tafel": {
+    "brett": 1,
+    "x": -2.5,
+    "y": 10.4
+   }
+  },
+  {
+   "id": "milbenarche",
+   "name": "Milbenarche",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Vor dem Nieser klettern die Milben in eine Nussschale und landen gemeinsam wieder. Unterwegs angeln sie Fusseln.",
+   "schicht": 7,
+   "preis": 36000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "milbenarche",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "nach_nieser": 3,
+   "faden_zu": "milbenkinder",
+   "tafel": {
+    "brett": 1,
+    "x": -10.6,
+    "y": -1.46
+   }
+  },
+  {
+   "id": "flugpost",
+   "name": "Flugpost",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Der Nieser hat Funde über den Bauch verstreut. Leuchtraketen zeigen, wo sie gelandet sind.",
+   "schicht": 7,
+   "preis": 49000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basar"
+   ],
+   "wirkung": [
+    {
+     "wert": "flugpost",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.06
+    }
+   ],
+   "nach_nieser": 3,
+   "faden_zu": "basar",
+   "tafel": {
+    "brett": 1,
+    "x": -3.01,
+    "y": -10.27
+   }
+  },
+  {
+   "id": "gasballon",
+   "name": "Gasballon",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Fangt Gas an den Schloten ein und lasst den Ballon dorthin treiben, wo es knallen soll.",
+   "schicht": 8,
+   "preis": 64000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "magnet"
+   ],
+   "wirkung": [
+    {
+     "wert": "gasballon",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 3
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "magnet",
+   "tafel": {
+    "brett": 1,
+    "x": 8.29,
+    "y": -1.89
+   }
+  },
+  {
+   "id": "zuender",
+   "name": "Zünder",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Ein Funke genügt. Bitte Abstand halten.",
+   "schicht": 8,
+   "preis": 190000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gasballon"
+   ],
+   "wirkung": [
+    {
+     "wert": "zuender",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 2.5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "gasballon",
+   "tafel": {
+    "brett": 1,
+    "x": 8.5,
+    "y": -0.15
+   }
+  },
+  {
+   "id": "schlotsurfen",
+   "name": "Schlotsurfen",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Stellt euch auf einen Schlot und reitet die nächste Böe nach oben.",
+   "schicht": 8,
+   "preis": 220000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "reitmilbe"
+   ],
+   "wirkung": [
+    {
+     "wert": "schlotsurfen",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.85
+    }
+   ],
+   "faden_zu": "reitmilbe",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 8.5
+   }
+  },
+  {
+   "id": "laufsauger",
+   "name": "Laufsauger",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Ein laufender Saugroboter, so groß wie ein Haus. Ihr sitzt im Kopf.",
+   "schicht": 8,
+   "preis": 310000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laufrad_motor"
+   ],
+   "wirkung": [
+    {
+     "wert": "laufsauger",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "saug_reichweite",
+     "op": "mal",
+     "je_stufe": 1.7
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "faden_zu": "laufrad_motor",
+   "tafel": {
+    "brett": 1,
+    "x": 3.69,
+    "y": -7.66
+   }
+  },
+  {
+   "id": "kettenreaktion",
+   "name": "Kettenreaktion",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Explosionen zünden benachbarte Gaswolken, jede stärker als die vorige.",
+   "schicht": 8,
+   "preis": 1400000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gasballon"
+   ],
+   "wirkung": [
+    {
+     "wert": "kettenreaktion",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.8
+    }
+   ],
+   "faden_zu": "gasballon",
+   "tafel": {
+    "brett": 1,
+    "x": 7.72,
+    "y": -3.55
+   }
+  },
+  {
+   "id": "glutpresse",
+   "name": "Glutpresse",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "100 Superfussel werden ein Megafussel. Er raucht ein wenig.",
+   "schicht": 8,
+   "preis": 1900000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenmuehle"
+   ],
+   "wirkung": [
+    {
+     "wert": "fusionsstufe",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "milbenmuehle",
+   "tafel": {
+    "brett": 1,
+    "x": 6.65,
+    "y": 5.3
+   }
+  },
+  {
+   "id": "der_grosse_rums",
+   "name": "Der große Rums",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Ein einziger gewaltiger Knall, der lange auflädt.",
+   "schicht": 8,
+   "preis": 6000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gasballon"
+   ],
+   "wirkung": [
+    {
+     "wert": "rums",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "gas",
+   "faden_zu": "zuender",
+   "tafel": {
+    "brett": 1,
+    "x": 8.35,
+    "y": 1.59
+   }
+  },
+  {
+   "id": "knallfroesche",
+   "name": "Knallfrösche",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Hundert kleine Knaller hüpfen in jede Ritze.",
+   "schicht": 8,
+   "preis": 6000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gasballon"
+   ],
+   "wirkung": [
+    {
+     "wert": "knallfroesche",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "gas",
+   "faden_zu": "kettenreaktion",
+   "tafel": {
+    "brett": 1,
+    "x": 6.83,
+    "y": -5.05
+   }
+  },
+  {
+   "id": "bohnenkanone",
+   "name": "Bohnenkanone",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Schießt Bohnen in Brunos Mund. Kurz darauf haben alle Schlote Hochdruck.",
+   "schicht": 8,
+   "preis": 8000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kitzelchor"
+   ],
+   "wirkung": [
+    {
+     "wert": "bohnenkanone",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "kitzelchor",
+   "tafel": {
+    "brett": 1,
+    "x": -8.29,
+    "y": -1.89
+   }
+  },
+  {
+   "id": "nachbrenner",
+   "name": "Nachbrenner",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Verbrennt Gas im Sauger: doppelter Sog, solange der Ballon reicht.",
+   "schicht": 8,
+   "preis": 8900000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laufsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "nachbrenner",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.8
+    }
+   ],
+   "faden_zu": "laufsauger",
+   "tafel": {
+    "brett": 1,
+    "x": 5.18,
+    "y": -6.74
+   }
+  },
+  {
+   "id": "gasmasken",
+   "name": "Gasmasken",
+   "zweig": "milben",
+   "art": "verhalten",
+   "text": "Milben trauen sich an die Schlote und sammeln Gas für euch.",
+   "schicht": 8,
+   "preis": 14000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenpfeife"
+   ],
+   "wirkung": [
+    {
+     "wert": "gasmasken",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.35
+    }
+   ],
+   "faden_zu": "milbenpfeife",
+   "tafel": {
+    "brett": 1,
+    "x": -6.65,
+    "y": 5.3
+   }
+  },
+  {
+   "id": "lachgas",
+   "name": "Lachgas",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Zündet ihr Gas im Kitzelrausch, beginnt der Rausch von vorn.",
+   "schicht": 8,
+   "preis": 20000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "bohnenkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "lachgas",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.15
+    }
+   ],
+   "faden_zu": "bohnenkanone",
+   "tafel": {
+    "brett": 1,
+    "x": -7.72,
+    "y": -3.55
+   }
+  },
+  {
+   "id": "russdiamanten",
+   "name": "Rußdiamanten",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Große Explosionen pressen manchmal Ruß zu Diamanten.",
+   "schicht": 8,
+   "preis": 21000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basar"
+   ],
+   "wirkung": [
+    {
+     "wert": "russdiamant",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.12
+    }
+   ],
+   "faden_zu": "basar",
+   "tafel": {
+    "brett": 1,
+    "x": -3.69,
+    "y": -7.66
+   }
+  },
+  {
+   "id": "laserpointer",
+   "name": "Laserpointer",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Ein Lichtstrahl, der Salz schneidet wie Butter.",
+   "schicht": 9,
+   "preis": 24000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gasballon"
+   ],
+   "wirkung": [
+    {
+     "wert": "laser",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 4
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "gasballon",
+   "tafel": {
+    "brett": 1,
+    "x": 5.97,
+    "y": -2.01
+   }
+  },
+  {
+   "id": "taschenspiegel",
+   "name": "Taschenspiegel",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf.",
+   "schicht": 9,
+   "preis": 36000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laserpointer"
+   ],
+   "wirkung": [
+    {
+     "wert": "spiegel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "laserpointer",
+   "tafel": {
+    "brett": 1,
+    "x": 6.29,
+    "y": -0.29
+   }
+  },
+  {
+   "id": "kristallsegel",
+   "name": "Kristallsegel",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Gleitet auf dem Aufwind zwischen den Kristallen.",
+   "schicht": 9,
+   "preis": 75000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schlotsurfen"
+   ],
+   "wirkung": [
+    {
+     "wert": "kristallsegel",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.85
+    }
+   ],
+   "faden_zu": "schlotsurfen",
+   "tafel": {
+    "brett": 1,
+    "x": -0.34,
+    "y": 6.29
+   }
+  },
+  {
+   "id": "prisma",
+   "name": "Prisma",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Ein Strahl wird sieben, in sieben Farben.",
+   "schicht": 9,
+   "preis": 86000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laserpointer"
+   ],
+   "wirkung": [
+    {
+     "wert": "prisma",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "laser",
+   "faden_zu": "laserpointer",
+   "tafel": {
+    "brett": 1,
+    "x": 5.19,
+    "y": -3.57
+   }
+  },
+  {
+   "id": "brennglas",
+   "name": "Brennglas",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Alle Strahlen in einem Punkt. Der Punkt gibt nach.",
+   "schicht": 9,
+   "preis": 86000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laserpointer"
+   ],
+   "wirkung": [
+    {
+     "wert": "brennglas",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "laser",
+   "faden_zu": "taschenspiegel",
+   "tafel": {
+    "brett": 1,
+    "x": 6.13,
+    "y": 1.45
+   }
+  },
+  {
+   "id": "schlund",
+   "name": "Schlund",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Verschluckt Kristalle, groß wie Kirchtürme.",
+   "schicht": 9,
+   "preis": 96000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laufsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "schluckgroesse",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2.2
+    }
+   ],
+   "faden_zu": "laufsauger",
+   "tafel": {
+    "brett": 1,
+    "x": 0.83,
+    "y": -6.25
+   }
+  },
+  {
+   "id": "lichtmuehle",
+   "name": "Lichtmühle",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Trifft der Laser die Mühle, bleibt der Schwung oben.",
+   "schicht": 9,
+   "preis": 200000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "glutpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "lichtmuehle",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.4
+    }
+   ],
+   "faden_zu": "glutpresse",
+   "tafel": {
+    "brett": 1,
+    "x": 3.04,
+    "y": 5.52
+   }
+  },
+  {
+   "id": "glaeserner_ton",
+   "name": "Gläserner Ton",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe.",
+   "schicht": 9,
+   "preis": 230000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laserpointer"
+   ],
+   "wirkung": [
+    {
+     "wert": "glaston",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.7
+    }
+   ],
+   "faden_zu": "prisma",
+   "tafel": {
+    "brett": 1,
+    "x": 4.01,
+    "y": -4.86
+   }
+  },
+  {
+   "id": "regenbogenfussel",
+   "name": "Regenbogenfussel",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare.",
+   "schicht": 9,
+   "preis": 250000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "russdiamanten"
+   ],
+   "wirkung": [
+    {
+     "wert": "regenbogen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "gold_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "faden_zu": "russdiamanten",
+   "tafel": {
+    "brett": 1,
+    "x": -2.73,
+    "y": -5.68
+   }
+  },
+  {
+   "id": "kristalltank",
+   "name": "Kristalltank",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser.",
+   "schicht": 9,
+   "preis": 270000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schlund"
+   ],
+   "wirkung": [
+    {
+     "wert": "kristalltank",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "tank",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "schlund",
+   "tafel": {
+    "brett": 1,
+    "x": 2.51,
+    "y": -5.78
+   }
+  },
+  {
+   "id": "leuchtmilben",
+   "name": "Leuchtmilben",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben tragen Spiegel und folgen eurem Strahl.",
+   "schicht": 9,
+   "preis": 350000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gasmasken"
+   ],
+   "wirkung": [
+    {
+     "wert": "leuchtmilben",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.35
+    }
+   ],
+   "faden_zu": "gasmasken",
+   "tafel": {
+    "brett": 1,
+    "x": -4.93,
+    "y": 3.93
+   }
+  },
+  {
+   "id": "lachtraenen",
+   "name": "Lachtränen",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden.",
+   "schicht": 9,
+   "preis": 370000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "bohnenkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "lachtraenen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.12
+    }
+   ],
+   "faden_zu": "bohnenkanone",
+   "tafel": {
+    "brett": 1,
+    "x": -6.14,
+    "y": -1.4
+   }
+  },
+  {
+   "id": "kristallspieluhr",
+   "name": "Kristallspieluhr",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus.",
+   "schicht": 9,
+   "preis": 390000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lichtmuehle"
+   ],
+   "wirkung": [
+    {
+     "wert": "dritte_stimme",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": "lichtmuehle",
+   "tafel": {
+    "brett": 1,
+    "x": 1.4,
+    "y": 6.14
+   }
+  },
+  {
+   "id": "niesmuehle",
+   "name": "Niesmühle",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Der Riese schnieft beim Atmen. Im richtigen Moment dreht sein Atem die Mühle ganz allein.",
+   "schicht": 9,
+   "preis": 890000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lichtmuehle"
+   ],
+   "wirkung": [
+    {
+     "wert": "niesmuehle",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "nach_nieser": 4,
+   "faden_zu": "lichtmuehle",
+   "tafel": {
+    "brett": 1,
+    "x": 4.44,
+    "y": 4.47
+   }
+  },
+  {
+   "id": "nasenhaar_peitsche",
+   "name": "Nasenhaar-Peitsche",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie.",
+   "schicht": 9,
+   "preis": 250000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laserpointer"
+   ],
+   "wirkung": [
+    {
+     "wert": "nasenhaarpeitsche",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "nach_nieser": 4,
+   "faden_zu": "brennglas",
+   "tafel": {
+    "brett": 1,
+    "x": 5.5,
+    "y": 3.08
+   }
+  },
+  {
+   "id": "wirbelsturm_im_glas",
+   "name": "Wirbelsturm im Glas",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Glas öffnen, werfen, in Deckung gehen. Er schluckt ganze Berge und trägt sie zum Trichter.",
+   "schicht": 10,
+   "preis": 2600000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "laserpointer"
+   ],
+   "wirkung": [
+    {
+     "wert": "wirbelsturm",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 5
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "laserpointer",
+   "tafel": {
+    "brett": 1,
+    "x": 4.0,
+    "y": -0.91
+   }
+  },
+  {
+   "id": "sturmritt",
+   "name": "Sturmritt",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Springt in den Wirbel und lenkt ihn von innen.",
+   "schicht": 10,
+   "preis": 13000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kristallsegel"
+   ],
+   "wirkung": [
+    {
+     "wert": "sturmritt",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "kristallsegel",
+   "tafel": {
+    "brett": 1,
+    "x": 0.0,
+    "y": 4.1
+   }
+  },
+  {
+   "id": "hochzeitsglocken",
+   "name": "Hochzeitsglocken",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Jeder perfekte Schuss läutet eine Glocke. Klingen alle fünf, regnet es Reis, und Reis ist viel wert.",
+   "schicht": 10,
+   "preis": 15000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lichtmuehle"
+   ],
+   "wirkung": [
+    {
+     "wert": "hochzeitsglocken",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "faden_zu": "lichtmuehle",
+   "tafel": {
+    "brett": 1,
+    "x": 3.21,
+    "y": 2.56
+   }
+  },
+  {
+   "id": "zwillingssturm",
+   "name": "Zwillingssturm",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Zwei kleinere Wirbel, die sich gegenseitig anziehen.",
+   "schicht": 10,
+   "preis": 16000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wirbelsturm_im_glas"
+   ],
+   "wirkung": [
+    {
+     "wert": "zwillingssturm",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "sturm",
+   "faden_zu": "wirbelsturm_im_glas",
+   "tafel": {
+    "brett": 1,
+    "x": 4.01,
+    "y": 0.84
+   }
+  },
+  {
+   "id": "riesenruessel",
+   "name": "Riesenrüssel",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Ein einziger Wirbel, der bis zum Nabelrand reicht.",
+   "schicht": 10,
+   "preis": 16000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wirbelsturm_im_glas"
+   ],
+   "wirkung": [
+    {
+     "wert": "riesenruessel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "sturm",
+   "faden_zu": "wirbelsturm_im_glas",
+   "tafel": {
+    "brett": 1,
+    "x": 3.25,
+    "y": -2.5
+   }
+  },
+  {
+   "id": "ringschlitten",
+   "name": "Ringschlitten",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Setzt euch auf ein Goldfussel-Kissen und rodelt die Kesselwand hinunter, immer schneller im Kreis.",
+   "schicht": 10,
+   "preis": 17000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "sturmritt"
+   ],
+   "wirkung": [
+    {
+     "wert": "ringschlitten",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": "sturmritt",
+   "tafel": {
+    "brett": 1,
+    "x": -1.71,
+    "y": 3.73
+   }
+  },
+  {
+   "id": "ueberdruck",
+   "name": "Überdruck",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Haltet die Luft an, zählt bis drei, dann saugt der Sauger eine Sekunde lang alles.",
+   "schicht": 10,
+   "preis": 18000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schlund"
+   ],
+   "wirkung": [
+    {
+     "wert": "ueberdruck",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.8
+    }
+   ],
+   "faden_zu": "schlund",
+   "tafel": {
+    "brett": 1,
+    "x": 1.78,
+    "y": -3.69
+   }
+  },
+  {
+   "id": "milbenarmee",
+   "name": "Milbenarmee",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Tausende Milben stürmen gemeinsam, wenn ihr die Fahne schwenkt.",
+   "schicht": 10,
+   "preis": 24000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "leuchtmilben"
+   ],
+   "wirkung": [
+    {
+     "wert": "milbenarmee",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_platz",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "leuchtmilben",
+   "tafel": {
+    "brett": 1,
+    "x": -3.21,
+    "y": 2.56
+   }
+  },
+  {
+   "id": "volle_ladung",
+   "name": "Volle Ladung",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Ein ganz gefüllter Tank geht als eine einzige Riesenkugel in die Mühle.",
+   "schicht": 10,
+   "preis": 30000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "hochzeitsglocken"
+   ],
+   "wirkung": [
+    {
+     "wert": "volle_ladung",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.3
+    },
+    {
+     "wert": "schussrate",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "hochzeitsglocken",
+   "tafel": {
+    "brett": 1,
+    "x": 1.85,
+    "y": 3.66
+   }
+  },
+  {
+   "id": "lachanfall",
+   "name": "Lachanfall",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Zwei Räusche direkt nacheinander werden zum Lachanfall: doppelt so stark.",
+   "schicht": 10,
+   "preis": 44000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lachtraenen"
+   ],
+   "wirkung": [
+    {
+     "wert": "lachanfall",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ],
+   "faden_zu": "lachtraenen",
+   "tafel": {
+    "brett": 1,
+    "x": -4.0,
+    "y": -0.91
+   }
+  },
+  {
+   "id": "urfund",
+   "name": "Urfund",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "In jeder Schicht liegt ein uralter Fund, den man erst jetzt erkennt.",
+   "schicht": 10,
+   "preis": 68000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "regenbogenfussel"
+   ],
+   "wirkung": [
+    {
+     "wert": "urfund",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.15
+    }
+   ],
+   "faden_zu": "regenbogenfussel",
+   "tafel": {
+    "brett": 1,
+    "x": -1.78,
+    "y": -3.69
+   }
+  },
+  {
+   "id": "brunos_dank",
+   "name": "Brunos Dank",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Bruno murmelt im Schlaf einen Wunsch. Erfüllt ihn, und er lacht zwanzig Sekunden lang.",
+   "schicht": 10,
+   "preis": 23000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lachanfall"
+   ],
+   "wirkung": [
+    {
+     "wert": "brunos_dank",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.12
+    }
+   ],
+   "nach_nieser": 5,
+   "faden_zu": "lachanfall",
+   "tafel": {
+    "brett": 1,
+    "x": -3.25,
+    "y": -2.5
+   }
+  },
+  {
+   "id": "umzugskiste",
+   "name": "Umzugskiste",
+   "zweig": "funde",
+   "art": "verhalten",
+   "text": "Was ihr bei Bruno gefunden habt, zieht mit um und bringt bei Rocko weiter Glück.",
+   "schicht": 10,
+   "preis": 200000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "urfund"
+   ],
+   "wirkung": [
+    {
+     "wert": "umzugskiste",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "nach_nieser": 5,
+   "faden_zu": "urfund",
+   "tafel": {
+    "brett": 1,
+    "x": -0.08,
+    "y": -4.1
+   }
+  },
+  {
+   "id": "scheitelschlag",
+   "name": "Scheitelschlag",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Trefft die Stachelhaare im richtigen Moment, und die ganze Reihe zerspringt wie Glas.",
+   "schicht": 11,
+   "preis": 6400000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wirbelsturm_im_glas"
+   ],
+   "wirkung": [
+    {
+     "wert": "scheitelschlag",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": null,
+   "tafel": {
+    "brett": 2,
+    "x": 17.16,
+    "y": -3.92
+   }
+  },
+  {
+   "id": "haarspray_fackel",
+   "name": "Haarspray-Fackel",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Haarspray plus Zünder. Selbst schuld.",
+   "schicht": 11,
+   "preis": 140000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "scheitelschlag"
+   ],
+   "wirkung": [
+    {
+     "wert": "sprayfackel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "scheitelschlag",
+   "tafel": {
+    "brett": 2,
+    "x": 17.46,
+    "y": -2.19
+   }
+  },
+  {
+   "id": "lockenwickler",
+   "name": "Lockenwickler",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Dreht Stachelhaare zu Spulen auf. Eine Spule schießt wie ein Kreisel in die Mühle und bleibt dort 10 Sekunden im Schwung.",
+   "schicht": 11,
+   "preis": 150000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "hochzeitsglocken"
+   ],
+   "wirkung": [
+    {
+     "wert": "lockenwickler",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 2,
+    "x": 13.76,
+    "y": 10.97
+   }
+  },
+  {
+   "id": "stachelschlucker",
+   "name": "Stachelschlucker",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Splitter fliegen im Bogen direkt in den Sauger.",
+   "schicht": 11,
+   "preis": 430000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "ueberdruck"
+   ],
+   "wirkung": [
+    {
+     "wert": "stachelschlucker",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2.2
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 2,
+    "x": 7.64,
+    "y": -15.86
+   }
+  },
+  {
+   "id": "foenwind",
+   "name": "Fönwind",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Rockos Fön springt im Traum an. Der Sturm bläst Splitter vor euch her, in die Richtung, in die ihr zeigt.",
+   "schicht": 11,
+   "preis": 1000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lachanfall"
+   ],
+   "wirkung": [
+    {
+     "wert": "foenwind",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 2,
+    "x": -17.16,
+    "y": -3.92
+   }
+  },
+  {
+   "id": "verstaerker",
+   "name": "Verstärker",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Hängt eine Box an die Mühle. Lautes Spielen bringt mehr Geld.",
+   "schicht": 11,
+   "preis": 1100000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lockenwickler"
+   ],
+   "wirkung": [
+    {
+     "wert": "verstaerker",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "lockenwickler",
+   "tafel": {
+    "brett": 2,
+    "x": 12.6,
+    "y": 12.29
+   }
+  },
+  {
+   "id": "stylisten_milben",
+   "name": "Stylisten-Milben",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben mit Kämmen richten die Stachelhaare zu langen Reihen auf, damit ein Schlag mehr trifft.",
+   "schicht": 11,
+   "preis": 1600000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenarmee"
+   ],
+   "wirkung": [
+    {
+     "wert": "stylisten",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.2
+    }
+   ],
+   "modell": [
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 2,
+    "x": -13.76,
+    "y": 10.97
+   }
+  },
+  {
+   "id": "stagedive",
+   "name": "Stagedive",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Springt mit Anlauf in die Tiefe, Milben fangen euch auf.",
+   "schicht": 11,
+   "preis": 1700000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "sturmritt"
+   ],
+   "wirkung": [
+    {
+     "wert": "stagedive",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 2,
+    "x": 0.0,
+    "y": 17.6
+   }
+  },
+  {
+   "id": "autogrammjaeger",
+   "name": "Autogrammjäger",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Signierte Funde aus Rockos Karriere, jeder mit eigener Geschichte.",
+   "schicht": 11,
+   "preis": 1800000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "urfund"
+   ],
+   "wirkung": [
+    {
+     "wert": "autogramme",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.15
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 2,
+    "x": -7.64,
+    "y": -15.86
+   }
+  },
+  {
+   "id": "glitzerfilter",
+   "name": "Glitzerfilter",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Trennt Glitzer vom Schlamm. Glitzer ist jetzt eure schönste Munition.",
+   "schicht": 12,
+   "preis": 1300000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stachelschlucker"
+   ],
+   "wirkung": [
+    {
+     "wert": "glitzerfilter",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 3
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "stachelschlucker",
+   "tafel": {
+    "brett": 2,
+    "x": 6.68,
+    "y": -13.87
+   }
+  },
+  {
+   "id": "discokugel",
+   "name": "Discokugel",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor.",
+   "schicht": 12,
+   "preis": 12000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "scheitelschlag"
+   ],
+   "wirkung": [
+    {
+     "wert": "discokugel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "faden_zu": "scheitelschlag",
+   "tafel": {
+    "brett": 2,
+    "x": 15.01,
+    "y": -3.43
+   }
+  },
+  {
+   "id": "spiegelstiefel",
+   "name": "Spiegelstiefel",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet.",
+   "schicht": 12,
+   "preis": 26000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stagedive"
+   ],
+   "wirkung": [
+    {
+     "wert": "spiegelstiefel",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.2
+    }
+   ],
+   "faden_zu": "stagedive",
+   "tafel": {
+    "brett": 2,
+    "x": 0.0,
+    "y": 15.4
+   }
+  },
+  {
+   "id": "roadies",
+   "name": "Roadies",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache.",
+   "schicht": 12,
+   "preis": 33000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stylisten_milben"
+   ],
+   "wirkung": [
+    {
+     "wert": "roadies",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "stylisten_milben",
+   "tafel": {
+    "brett": 2,
+    "x": -12.04,
+    "y": 9.6
+   }
+  },
+  {
+   "id": "glitzerbombe",
+   "name": "Glitzerbombe",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit.",
+   "schicht": 12,
+   "preis": 35000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "discokugel"
+   ],
+   "wirkung": [
+    {
+     "wert": "glitzerbombe",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": "discokugel",
+   "tafel": {
+    "brett": 2,
+    "x": 15.31,
+    "y": -1.7
+   }
+  },
+  {
+   "id": "glitzerpresse",
+   "name": "Glitzerpresse",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige.",
+   "schicht": 12,
+   "preis": 37000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lockenwickler"
+   ],
+   "wirkung": [
+    {
+     "wert": "glitzerpresse",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "faden_zu": "lockenwickler",
+   "tafel": {
+    "brett": 2,
+    "x": 12.04,
+    "y": 9.6
+   }
+  },
+  {
+   "id": "schatzglanz",
+   "name": "Schatzglanz",
+   "zweig": "funde",
+   "art": "verhalten",
+   "text": "Funde ziehen Glitzer an und verraten sich als funkelnde Hügel.",
+   "schicht": 12,
+   "preis": 47000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "autogrammjaeger"
+   ],
+   "wirkung": [
+    {
+     "wert": "schatzglanz",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "autogrammjaeger",
+   "tafel": {
+    "brett": 2,
+    "x": -6.68,
+    "y": -13.87
+   }
+  },
+  {
+   "id": "schunkelkitzel",
+   "name": "Schunkelkitzel",
+   "zweig": "riese",
+   "art": "verhalten",
+   "text": "Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter.",
+   "schicht": 12,
+   "preis": 51000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "foenwind"
+   ],
+   "wirkung": [
+    {
+     "wert": "schunkeln",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "faden_zu": "foenwind",
+   "tafel": {
+    "brett": 2,
+    "x": -15.01,
+    "y": -3.43
+   }
+  },
+  {
+   "id": "doppelgold",
+   "name": "Doppelgold",
+   "zweig": "funde",
+   "art": "zahl",
+   "text": "Goldene Fusseln tauchen doppelt so oft auf.",
+   "schicht": 12,
+   "preis": 54000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schatzglanz"
+   ],
+   "wirkung": [
+    {
+     "wert": "gold_bonus",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ],
+   "faden_zu": "schatzglanz",
+   "tafel": {
+    "brett": 2,
+    "x": -5.06,
+    "y": -14.54
+   }
+  },
+  {
+   "id": "schalldaempfer",
+   "name": "Schalldämpfer",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt.",
+   "schicht": 12,
+   "preis": 33000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "glitzerfilter"
+   ],
+   "wirkung": [
+    {
+     "wert": "schalldaempfer",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.35
+    }
+   ],
+   "nach_nieser": 6,
+   "faden_zu": "glitzerfilter",
+   "tafel": {
+    "brett": 2,
+    "x": 8.21,
+    "y": -13.03
+   }
+  },
+  {
+   "id": "buehnennebel",
+   "name": "Bühnennebel",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt.",
+   "schicht": 12,
+   "preis": 370000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schunkelkitzel"
+   ],
+   "wirkung": [
+    {
+     "wert": "buehnennebel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.12
+    }
+   ],
+   "nach_nieser": 6,
+   "faden_zu": "schunkelkitzel",
+   "tafel": {
+    "brett": 2,
+    "x": -14.53,
+    "y": -5.11
+   }
+  },
+  {
+   "id": "stimmgabel",
+   "name": "Stimmgabel",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Bringt den Piercingring zum Schwingen, bis der Rost abspringt.",
+   "schicht": 13,
+   "preis": 64000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "discokugel"
+   ],
+   "wirkung": [
+    {
+     "wert": "stimmgabel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 6
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "discokugel",
+   "tafel": {
+    "brett": 2,
+    "x": 12.87,
+    "y": -2.94
+   }
+  },
+  {
+   "id": "magnetschuhe",
+   "name": "Magnetschuhe",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Lauft an der Unterseite des Rings, kopfüber.",
+   "schicht": 13,
+   "preis": 1300000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "spiegelstiefel"
+   ],
+   "wirkung": [
+    {
+     "wert": "magnetschuhe",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.75
+    }
+   ],
+   "faden_zu": "spiegelstiefel",
+   "tafel": {
+    "brett": 2,
+    "x": 0.0,
+    "y": 13.2
+   }
+  },
+  {
+   "id": "rostregen",
+   "name": "Rostregen",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Schwingt der Ring lange genug, rieselt der Rost von selbst weiter, auch wenn ihr woanders seid.",
+   "schicht": 13,
+   "preis": 1600000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stimmgabel"
+   ],
+   "wirkung": [
+    {
+     "wert": "rostregen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "stimmgabel",
+   "tafel": {
+    "brett": 2,
+    "x": 13.14,
+    "y": -1.21
+   }
+  },
+  {
+   "id": "tiefer_ton",
+   "name": "Tiefer Ton",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Lässt den Boden wandern: Alles rutscht in eine Richtung.",
+   "schicht": 13,
+   "preis": 1900000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stimmgabel"
+   ],
+   "wirkung": [
+    {
+     "wert": "tiefer_ton",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "ton",
+   "faden_zu": "stimmgabel",
+   "tafel": {
+    "brett": 2,
+    "x": 12.37,
+    "y": -4.61
+   }
+  },
+  {
+   "id": "hoher_ton",
+   "name": "Hoher Ton",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Lässt Hartes zerspringen, durch alle Wände hindurch.",
+   "schicht": 13,
+   "preis": 1900000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stimmgabel"
+   ],
+   "wirkung": [
+    {
+     "wert": "hoher_ton",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "ton",
+   "faden_zu": "rostregen",
+   "tafel": {
+    "brett": 2,
+    "x": 13.19,
+    "y": 0.54
+   }
+  },
+  {
+   "id": "kletterseilschaft",
+   "name": "Kletterseilschaft",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben hängen in langen Ketten am Ring und reichen Fusseln von Hand zu Hand nach unten.",
+   "schicht": 13,
+   "preis": 2000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "roadies"
+   ],
+   "wirkung": [
+    {
+     "wert": "seilschaft",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "roadies",
+   "tafel": {
+    "brett": 2,
+    "x": -10.32,
+    "y": 8.23
+   }
+  },
+  {
+   "id": "rostfresser",
+   "name": "Rostfresser",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Rost wird Treibstoff: Je mehr Metall im Tank, desto stärker der Sog.",
+   "schicht": 13,
+   "preis": 2100000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "glitzerfilter"
+   ],
+   "wirkung": [
+    {
+     "wert": "rostfresser",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2.5
+    }
+   ],
+   "faden_zu": "glitzerfilter",
+   "tafel": {
+    "brett": 2,
+    "x": 5.73,
+    "y": -11.89
+   }
+  },
+  {
+   "id": "gravur",
+   "name": "Gravur",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Auf dem sauberen Ring steht ein Spruch. Jeder freigelegte Buchstabe schaltet einen kleinen Bonus frei.",
+   "schicht": 13,
+   "preis": 4100000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schatzglanz"
+   ],
+   "wirkung": [
+    {
+     "wert": "gravur",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.1
+    }
+   ],
+   "faden_zu": "schatzglanz",
+   "tafel": {
+    "brett": 2,
+    "x": -5.73,
+    "y": -11.89
+   }
+  },
+  {
+   "id": "glockenschlag",
+   "name": "Glockenschlag",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Schießt gegen den sauberen Ring. Jeder Schlag verdoppelt kurz alle Einnahmen.",
+   "schicht": 13,
+   "preis": 5600000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "glitzerpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "glockenschlag",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "glitzerpresse",
+   "tafel": {
+    "brett": 2,
+    "x": 10.32,
+    "y": 8.23
+   }
+  },
+  {
+   "id": "ohrlaeppchen_echo",
+   "name": "Ohrläppchen-Echo",
+   "zweig": "riese",
+   "art": "verhalten",
+   "text": "Der Rington kommt als Echo zurück und kitzelt Rocko jedes Mal ein bisschen.",
+   "schicht": 13,
+   "preis": 8200000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schunkelkitzel"
+   ],
+   "wirkung": [
+    {
+     "wert": "echo",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.15
+    }
+   ],
+   "faden_zu": "schunkelkitzel",
+   "tafel": {
+    "brett": 2,
+    "x": -12.87,
+    "y": -2.94
+   }
+  },
+  {
+   "id": "basskanone",
+   "name": "Basskanone",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Eine Box auf Rädern. Ein Schlag, und eine Druckwelle fegt den Graben leer.",
+   "schicht": 14,
+   "preis": 8900000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stimmgabel"
+   ],
+   "wirkung": [
+    {
+     "wert": "basskanone",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "stimmgabel",
+   "tafel": {
+    "brett": 2,
+    "x": 10.72,
+    "y": -2.45
+   }
+  },
+  {
+   "id": "taktmuehle",
+   "name": "Taktmühle",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Treffer genau im Takt zählen doppelt. Der Boden zeigt den Takt an.",
+   "schicht": 14,
+   "preis": 20000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "glockenschlag"
+   ],
+   "wirkung": [
+    {
+     "wert": "taktmuehle",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": "glockenschlag",
+   "tafel": {
+    "brett": 2,
+    "x": 8.6,
+    "y": 6.86
+   }
+  },
+  {
+   "id": "rueckkopplung",
+   "name": "Rückkopplung",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Zwei Boxen aufeinander richten: Dazwischen schaukelt sich der Ton auf, bis alles zittert und bricht.",
+   "schicht": 14,
+   "preis": 32000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basskanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "rueckkopplung",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "basskanone",
+   "tafel": {
+    "brett": 2,
+    "x": 10.98,
+    "y": -0.72
+   }
+  },
+  {
+   "id": "bassgetriebe",
+   "name": "Bassgetriebe",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Der Sauger pumpt im Takt und zieht auf jeden Schlag eine Riesenladung.",
+   "schicht": 14,
+   "preis": 39000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "rostfresser"
+   ],
+   "wirkung": [
+    {
+     "wert": "bassgetriebe",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2.2
+    }
+   ],
+   "faden_zu": "rostfresser",
+   "tafel": {
+    "brett": 2,
+    "x": 4.77,
+    "y": -9.91
+   }
+  },
+  {
+   "id": "plektrumwurf",
+   "name": "Plektrumwurf",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Geworfene Plektren schneiden im Takt und kommen wie Bumerangs zurück.",
+   "schicht": 14,
+   "preis": 69000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basskanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "plektrum",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "basskanone",
+   "tafel": {
+    "brett": 2,
+    "x": 10.2,
+    "y": -4.12
+   }
+  },
+  {
+   "id": "basssprung",
+   "name": "Basssprung",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Springt auf den Schlag, und die Box katapultiert euch dreimal so hoch.",
+   "schicht": 14,
+   "preis": 100000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "magnetschuhe"
+   ],
+   "wirkung": [
+    {
+     "wert": "basssprung",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.8
+    }
+   ],
+   "faden_zu": "magnetschuhe",
+   "tafel": {
+    "brett": 2,
+    "x": 0.0,
+    "y": 11.0
+   }
+  },
+  {
+   "id": "moshpit",
+   "name": "Moshpit",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Rennt zu mehreren im Kreis, und ein Strudel zieht alles in die Mitte. Allein helfen die Milben.",
+   "schicht": 14,
+   "preis": 100000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basssprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "moshpit",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "basssprung",
+   "tafel": {
+    "brett": 2,
+    "x": -1.74,
+    "y": 10.86
+   }
+  },
+  {
+   "id": "trommlermilben",
+   "name": "Trommlermilben",
+   "zweig": "milben",
+   "art": "verhalten",
+   "text": "Milben trommeln mit und arbeiten auf jeden Schlag.",
+   "schicht": 14,
+   "preis": 130000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kletterseilschaft"
+   ],
+   "wirkung": [
+    {
+     "wert": "trommler",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": "kletterseilschaft",
+   "tafel": {
+    "brett": 2,
+    "x": -8.6,
+    "y": 6.86
+   }
+  },
+  {
+   "id": "lichtshow",
+   "name": "Lichtshow",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Scheinwerfer suchen die Falten ab. Bleibt einer stehen, liegt dort ein Fund.",
+   "schicht": 14,
+   "preis": 140000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gravur"
+   ],
+   "wirkung": [
+    {
+     "wert": "lichtshow",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.08
+    }
+   ],
+   "faden_zu": "gravur",
+   "tafel": {
+    "brett": 2,
+    "x": -4.77,
+    "y": -9.91
+   }
+  },
+  {
+   "id": "zugabe",
+   "name": "Zugabe",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Am Ende eines Kitzelrauschs Zugabe rufen: 50 % Chance auf einen zweiten.",
+   "schicht": 14,
+   "preis": 150000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "ohrlaeppchen_echo"
+   ],
+   "wirkung": [
+    {
+     "wert": "zugabe",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ],
+   "faden_zu": "ohrlaeppchen_echo",
+   "tafel": {
+    "brett": 2,
+    "x": -10.72,
+    "y": -2.45
+   }
+  },
+  {
+   "id": "stagediving",
+   "name": "Stagediving",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Springt in die Menge. Die Milben tragen euch auf Händen, wohin ihr schaut.",
+   "schicht": 14,
+   "preis": 15000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basssprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "stagediving",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.85
+    }
+   ],
+   "nach_nieser": 7,
+   "faden_zu": "basssprung",
+   "tafel": {
+    "brett": 2,
+    "x": 1.74,
+    "y": 10.86
+   }
+  },
+  {
+   "id": "backgroundchor",
+   "name": "Backgroundchor",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Eine kleine Mühle singt mit und verarbeitet, was danebenfällt.",
+   "schicht": 14,
+   "preis": 690000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "taktmuehle"
+   ],
+   "wirkung": [
+    {
+     "wert": "backgroundchor",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "nach_nieser": 7,
+   "faden_zu": "taktmuehle",
+   "tafel": {
+    "brett": 2,
+    "x": 7.4,
+    "y": 8.14
+   }
+  },
+  {
+   "id": "fanclub",
+   "name": "Fanclub",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben aus der ganzen Welt ziehen zu euch: dreimal so viel Platz.",
+   "schicht": 15,
+   "preis": 430000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "trommlermilben"
+   ],
+   "wirkung": [
+    {
+     "wert": "fanclub",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_platz",
+     "op": "mal",
+     "je_stufe": 3
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "trommlermilben",
+   "tafel": {
+    "brett": 2,
+    "x": -6.88,
+    "y": 5.49
+   }
+  },
+  {
+   "id": "mottenlampe",
+   "name": "Mottenlampe",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Diebische Motten fliegen ins Licht und lassen fallen, was sie geklaut haben.",
+   "schicht": 15,
+   "preis": 3200000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basskanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "mottenlampe",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 4
+    }
+   ],
+   "faden_zu": "basskanone",
+   "tafel": {
+    "brett": 2,
+    "x": 8.58,
+    "y": -1.96
+   }
+  },
+  {
+   "id": "essensstaende",
+   "name": "Essensstände",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Milben kaufen gepresste Knäuel als Zuckerwatte und zahlen das Doppelte, solange die Schlange reicht.",
+   "schicht": 15,
+   "preis": 4300000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "taktmuehle"
+   ],
+   "wirkung": [
+    {
+     "wert": "essensstaende",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "taktmuehle",
+   "tafel": {
+    "brett": 2,
+    "x": 6.88,
+    "y": 5.49
+   }
+  },
+  {
+   "id": "glutkern",
+   "name": "Glutkern",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "100 Megafussel werden ein Glutkern. Vorsicht, heiß.",
+   "schicht": 15,
+   "preis": 6800000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "essensstaende"
+   ],
+   "wirkung": [
+    {
+     "wert": "fusionsstufe",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "faden_zu": "essensstaende",
+   "tafel": {
+    "brett": 2,
+    "x": 5.66,
+    "y": 6.74
+   }
+  },
+  {
+   "id": "feuerwerk",
+   "name": "Feuerwerk",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Schießt Gas und Glitzer in den Himmel. Das Festival jubelt, und die Kitzelanzeige springt nach oben.",
+   "schicht": 15,
+   "preis": 18000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "zugabe"
+   ],
+   "wirkung": [
+    {
+     "wert": "feuerwerk",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "faden_zu": "zugabe",
+   "tafel": {
+    "brett": 2,
+    "x": -8.58,
+    "y": -1.96
+   }
+  },
+  {
+   "id": "crowdsurfen",
+   "name": "Crowdsurfen",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Die Menge trägt euch auf Händen, wohin ihr zeigt.",
+   "schicht": 15,
+   "preis": 26000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "basssprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "crowdsurfen",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "basssprung",
+   "tafel": {
+    "brett": 2,
+    "x": 0.0,
+    "y": 8.8
+   }
+  },
+  {
+   "id": "baendchenkontrolle",
+   "name": "Bändchenkontrolle",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Der Sauger erkennt, was wertvoll ist, und zieht es zuerst ein.",
+   "schicht": 15,
+   "preis": 27000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "bassgetriebe"
+   ],
+   "wirkung": [
+    {
+     "wert": "baendchen",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.35
+    }
+   ],
+   "faden_zu": "bassgetriebe",
+   "tafel": {
+    "brett": 2,
+    "x": 3.82,
+    "y": -7.93
+   }
+  },
+  {
+   "id": "zahme_motten",
+   "name": "Zahme Motten",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Gefangene Motten tragen Fusseln durch die Luft, direkt in die Mühle.",
+   "schicht": 15,
+   "preis": 36000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fanclub"
+   ],
+   "wirkung": [
+    {
+     "wert": "zahme_motten",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "fanclub",
+   "tafel": {
+    "brett": 2,
+    "x": -7.83,
+    "y": 4.02
+   }
+  },
+  {
+   "id": "buehnenpass",
+   "name": "Bühnenpass",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Öffnet Rockos Garderobe, einen Raum voller Funde.",
+   "schicht": 15,
+   "preis": 38000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "lichtshow"
+   ],
+   "wirkung": [
+    {
+     "wert": "buehnenpass",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "faden_zu": "lichtshow",
+   "tafel": {
+    "brett": 2,
+    "x": -3.82,
+    "y": -7.93
+   }
+  },
+  {
+   "id": "beutel_ohne_boden",
+   "name": "Beutel ohne Boden",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Niemand weiß, wohin das alles geht. Der Sauger wird dreimal so mächtig, und in den Tank passt noch einmal deutlich mehr.",
+   "schicht": 16,
+   "preis": 42000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "baendchenkontrolle"
+   ],
+   "wirkung": [
+    {
+     "wert": "bodenlos",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "tank",
+     "op": "mal",
+     "je_stufe": 1.6
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 3
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "baendchenkontrolle",
+   "tafel": {
+    "brett": 2,
+    "x": 2.86,
+    "y": -5.95
+   }
+  },
+  {
+   "id": "gegenmelodie",
+   "name": "Gegenmelodie",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Spielt die Melodie des Ohrwurms rückwärts, dann kriecht er rückwärts.",
+   "schicht": 16,
+   "preis": 170000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "mottenlampe"
+   ],
+   "wirkung": [
+    {
+     "wert": "gegenmelodie",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "faden_zu": "mottenlampe",
+   "tafel": {
+    "brett": 2,
+    "x": 6.43,
+    "y": -1.47
+   }
+  },
+  {
+   "id": "notenfaenger",
+   "name": "Notenfänger",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Die Töne des Wurms werden sichtbar. Eingesaugte Noten laden den nächsten Schuss auf.",
+   "schicht": 16,
+   "preis": 460000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "beutel_ohne_boden"
+   ],
+   "wirkung": [
+    {
+     "wert": "notenfaenger",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "beutel_ohne_boden",
+   "tafel": {
+    "brett": 2,
+    "x": 4.33,
+    "y": -4.98
+   }
+  },
+  {
+   "id": "solo",
+   "name": "Solo",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Ein Spieler glänzt: seine Treffer zählen fünffach, die Rolle wandert weiter.",
+   "schicht": 16,
+   "preis": 820000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gegenmelodie"
+   ],
+   "wirkung": [
+    {
+     "wert": "solo",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "gegenmelodie",
+   "faden_zu": "gegenmelodie",
+   "tafel": {
+    "brett": 2,
+    "x": 6.59,
+    "y": 0.27
+   }
+  },
+  {
+   "id": "duett",
+   "name": "Duett",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Zwei gleiche Töne nacheinander verstärken alles, was gerade läuft.",
+   "schicht": 16,
+   "preis": 820000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gegenmelodie"
+   ],
+   "wirkung": [
+    {
+     "wert": "duett",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "gegenmelodie",
+   "faden_zu": "gegenmelodie",
+   "tafel": {
+    "brett": 2,
+    "x": 5.82,
+    "y": -3.11
+   }
+  },
+  {
+   "id": "taktlose_milben",
+   "name": "Taktlose Milben",
+   "zweig": "milben",
+   "art": "verhalten",
+   "text": "Milben singen absichtlich falsch. Der Wurm verliert den Faden und liegt still.",
+   "schicht": 16,
+   "preis": 1000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fanclub"
+   ],
+   "wirkung": [
+    {
+     "wert": "taktlos",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "fanclub",
+   "tafel": {
+    "brett": 2,
+    "x": -5.16,
+    "y": 4.12
+   }
+  },
+  {
+   "id": "gaensehaut",
+   "name": "Gänsehaut",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Rocko bekommt Gänsehaut: Der Boden wirft lauter Hügel auf und schleudert alles hoch.",
+   "schicht": 16,
+   "preis": 1100000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "feuerwerk"
+   ],
+   "wirkung": [
+    {
+     "wert": "gaensehaut",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ],
+   "faden_zu": "feuerwerk",
+   "tafel": {
+    "brett": 2,
+    "x": -6.43,
+    "y": -1.47
+   }
+  },
+  {
+   "id": "stagehand_sprung",
+   "name": "Stagehand-Sprung",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Pfeift, und ein Scheinwerfer zieht euch an seinem Strahl quer durch die Höhle.",
+   "schicht": 16,
+   "preis": 1100000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "crowdsurfen"
+   ],
+   "wirkung": [
+    {
+     "wert": "scheinwerfer",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.8
+    }
+   ],
+   "faden_zu": "crowdsurfen",
+   "tafel": {
+    "brett": 2,
+    "x": 0.0,
+    "y": 6.6
+   }
+  },
+  {
+   "id": "goldene_schallplatte",
+   "name": "Goldene Schallplatte",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Spielt eure beste Mühlenmelodie im Lager ab, solange sie läuft, gibt es +50 % Geld.",
+   "schicht": 16,
+   "preis": 1200000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "buehnenpass"
+   ],
+   "wirkung": [
+    {
+     "wert": "schallplatte",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "buehnenpass",
+   "tafel": {
+    "brett": 2,
+    "x": -2.86,
+    "y": -5.95
+   }
+  },
+  {
+   "id": "dauerschleife",
+   "name": "Dauerschleife",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Wiederholt eure letzten zehn Sekunden in der Mühle noch einmal, halb so laut und halb so viel wert.",
+   "schicht": 16,
+   "preis": 1400000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "essensstaende"
+   ],
+   "wirkung": [
+    {
+     "wert": "dauerschleife",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": "essensstaende",
+   "tafel": {
+    "brett": 2,
+    "x": 5.16,
+    "y": 4.12
+   }
+  },
+  {
+   "id": "ohrwurmkur",
+   "name": "Ohrwurmkur",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Summt ihm ein anderes Lied vor. Rocko wippt mit dem Fuß, und die ganze Höhle schaukelt.",
+   "schicht": 16,
+   "preis": 2100000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gaensehaut"
+   ],
+   "wirkung": [
+    {
+     "wert": "ohrwurmkur",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "faden_zu": "gaensehaut",
+   "tafel": {
+    "brett": 2,
+    "x": -5.82,
+    "y": -3.11
+   }
+  },
+  {
+   "id": "abschiedstour",
+   "name": "Abschiedstour",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Rockos Milben packen die Koffer und bringen ihre Instrumente zum größten Riesen mit.",
+   "schicht": 16,
+   "preis": 8200000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "taktlose_milben"
+   ],
+   "wirkung": [
+    {
+     "wert": "abschiedstour",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.35
+    }
+   ],
+   "nach_nieser": 8,
+   "faden_zu": "taktlose_milben",
+   "tafel": {
+    "brett": 2,
+    "x": -6.06,
+    "y": 2.61
+   }
+  },
+  {
+   "id": "autogramm",
+   "name": "Autogramm",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Ein Autogramm auf dem Sauger. Zeigt es einem Milbenfan, und er schenkt euch einen Fund.",
+   "schicht": 16,
+   "preis": 110000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "goldene_schallplatte"
+   ],
+   "wirkung": [
+    {
+     "wert": "autogramm",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.1
+    }
+   ],
+   "nach_nieser": 8,
+   "faden_zu": "goldene_schallplatte",
+   "tafel": {
+    "brett": 2,
+    "x": -1.2,
+    "y": -6.49
+   }
+  },
+  {
+   "id": "schwarzes_loch_im_beutel",
+   "name": "Schwarzes Loch im Beutel",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Klein, hungrig, freundlich. Werft es, und ein ganzes Bett faltet sich hinein.",
+   "schicht": 17,
+   "preis": 1000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "beutel_ohne_boden"
+   ],
+   "wirkung": [
+    {
+     "wert": "schwarzes_loch",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "saug_reichweite",
+     "op": "mal",
+     "je_stufe": 2
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 6
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 3
+    }
+   ],
+   "noetig": true,
+   "faden_zu": null,
+   "tafel": {
+    "brett": 3,
+    "x": 6.68,
+    "y": -13.87
+   }
+  },
+  {
+   "id": "moebelschlucker",
+   "name": "Möbelschlucker",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Schränke, Betten und Vorhänge am Stück.",
+   "schicht": 17,
+   "preis": 270000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schwarzes_loch_im_beutel"
+   ],
+   "wirkung": [
+    {
+     "wert": "schluckgroesse",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.8
+    }
+   ],
+   "faden_zu": "schwarzes_loch_im_beutel",
+   "tafel": {
+    "brett": 3,
+    "x": 8.21,
+    "y": -13.03
+   }
+  },
+  {
+   "id": "staubfaenger",
+   "name": "Staubfänger",
+   "zweig": "funde",
+   "art": "verhalten",
+   "text": "Unter dem Bett liegt, was in Stunde 1 heruntergefallen ist. Alles findet ihr wieder.",
+   "schicht": 17,
+   "preis": 580000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "goldene_schallplatte"
+   ],
+   "wirkung": [
+    {
+     "wert": "staubfaenger",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.12
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 3,
+    "x": -6.68,
+    "y": -13.87
+   }
+  },
+  {
+   "id": "kissenschlacht",
+   "name": "Kissenschlacht",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Kissen platzen und schleudern euch auf Federwolken durchs Zimmer.",
+   "schicht": 17,
+   "preis": 1100000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "stagehand_sprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "kissenschlacht",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.8
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 3,
+    "x": 0.0,
+    "y": 15.4
+   }
+  },
+  {
+   "id": "wecker",
+   "name": "Wecker",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Stellt Brunos Wecker. Beim Klingeln hüpfen alle Möbel durchs Zimmer und brechen auf.",
+   "schicht": 17,
+   "preis": 1200000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gegenmelodie"
+   ],
+   "wirkung": [
+    {
+     "wert": "wecker",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 3,
+    "x": 15.01,
+    "y": -3.43
+   }
+  },
+  {
+   "id": "milbenumzug",
+   "name": "Milbenumzug",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Das ganze Volk zieht um und packt vorher alles in Kartons.",
+   "schicht": 17,
+   "preis": 1300000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "taktlose_milben"
+   ],
+   "wirkung": [
+    {
+     "wert": "milbenumzug",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.7
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 3,
+    "x": -12.04,
+    "y": 9.6
+   }
+  },
+  {
+   "id": "erinnerungsstuecke",
+   "name": "Erinnerungsstücke",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "In Brunos Zimmer liegen Dinge aus dem ersten Riesen. Sie erinnern sich an euch.",
+   "schicht": 17,
+   "preis": 1400000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "staubfaenger"
+   ],
+   "wirkung": [
+    {
+     "wert": "erinnerung",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "faden_zu": "staubfaenger",
+   "tafel": {
+    "brett": 3,
+    "x": -5.06,
+    "y": -14.54
+   }
+  },
+  {
+   "id": "schlafwandler",
+   "name": "Schlafwandler",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Der Riese träumt lebhaft und dreht sich auf Zuruf um. Alles rutscht auf eine Seite.",
+   "schicht": 17,
+   "preis": 1500000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gaensehaut"
+   ],
+   "wirkung": [
+    {
+     "wert": "schlafwandler",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "modell": [
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 3,
+    "x": -15.01,
+    "y": -3.43
+   }
+  },
+  {
+   "id": "moebelpresse",
+   "name": "Möbelpresse",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Presst Möbel zu Paketen, die in der Mühle eine Kettenreaktion auslösen.",
+   "schicht": 17,
+   "preis": 1600000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "dauerschleife"
+   ],
+   "wirkung": [
+    {
+     "wert": "moebelpresse",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": null,
+   "tafel": {
+    "brett": 3,
+    "x": 12.04,
+    "y": 9.6
+   }
+  },
+  {
+   "id": "riesenhand",
+   "name": "Riesenhand",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Ihr steuert den Finger, der euch früher gejagt hat.",
+   "schicht": 18,
+   "preis": 1200000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wecker"
+   ],
+   "wirkung": [
+    {
+     "wert": "riesenhand",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 7
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "wecker",
+   "tafel": {
+    "brett": 3,
+    "x": 12.87,
+    "y": -2.94
+   }
+  },
+  {
+   "id": "schnipsen",
+   "name": "Schnipsen",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Ein Schnipser, und ein ganzer Häuserblock fliegt im Bogen in die Mühle.",
+   "schicht": 18,
+   "preis": 5400000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "riesenhand"
+   ],
+   "wirkung": [
+    {
+     "wert": "schnipsen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "hand",
+   "faden_zu": "riesenhand",
+   "tafel": {
+    "brett": 3,
+    "x": 13.14,
+    "y": -1.21
+   }
+  },
+  {
+   "id": "kratzen",
+   "name": "Kratzen",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Lange Furchen durch die Landschaft, alles rollt hinein.",
+   "schicht": 18,
+   "preis": 5400000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "riesenhand"
+   ],
+   "wirkung": [
+    {
+     "wert": "kratzen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "hand",
+   "faden_zu": "riesenhand",
+   "tafel": {
+    "brett": 3,
+    "x": 12.37,
+    "y": -4.61
+   }
+  },
+  {
+   "id": "postmilben",
+   "name": "Postmilben",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben fahren die alte Straßenbahn und holen Fusseln aus jedem Viertel.",
+   "schicht": 18,
+   "preis": 6300000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milbenumzug"
+   ],
+   "wirkung": [
+    {
+     "wert": "postmilben",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "milbenumzug",
+   "tafel": {
+    "brett": 3,
+    "x": -10.32,
+    "y": 8.23
+   }
+  },
+  {
+   "id": "strassenspaghetti",
+   "name": "Straßenspaghetti",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Straßen werden wie Spaghetti eingesaugt, samt Laternen.",
+   "schicht": 18,
+   "preis": 6600000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schwarzes_loch_im_beutel"
+   ],
+   "wirkung": [
+    {
+     "wert": "strassenspaghetti",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 2.5
+    }
+   ],
+   "faden_zu": "schwarzes_loch_im_beutel",
+   "tafel": {
+    "brett": 3,
+    "x": 5.73,
+    "y": -11.89
+   }
+  },
+  {
+   "id": "kirchturmuhr",
+   "name": "Kirchturmuhr",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Zur vollen Stunde schlägt es, und der Riese zuckt im Schlaf. Dreht selbst am Zeiger.",
+   "schicht": 18,
+   "preis": 13000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schlafwandler"
+   ],
+   "wirkung": [
+    {
+     "wert": "kirchturmuhr",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "faden_zu": "schlafwandler",
+   "tafel": {
+    "brett": 3,
+    "x": -12.87,
+    "y": -2.94
+   }
+  },
+  {
+   "id": "fusselstern",
+   "name": "Fusselstern",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "100 Glutkerne werden ein Stern. Er leuchtet die ganze Schicht aus.",
+   "schicht": 18,
+   "preis": 15000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "moebelpresse"
+   ],
+   "wirkung": [
+    {
+     "wert": "fusionsstufe",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "faden_zu": "moebelpresse",
+   "tafel": {
+    "brett": 3,
+    "x": 10.32,
+    "y": 8.23
+   }
+  },
+  {
+   "id": "fensterputzer",
+   "name": "Fensterputzer",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Hinter sauberen Fenstern stehen Funde und kleine Szenen aus dem Alltag der Riesen.",
+   "schicht": 18,
+   "preis": 47000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "staubfaenger"
+   ],
+   "wirkung": [
+    {
+     "wert": "fensterputzer",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.12
+    }
+   ],
+   "faden_zu": "staubfaenger",
+   "tafel": {
+    "brett": 3,
+    "x": -5.73,
+    "y": -11.89
+   }
+  },
+  {
+   "id": "milbenstaat",
+   "name": "Milbenstaat",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Das Volk wählt ein Gesetz: mehr Arbeit, mehr Kinder oder mehr Feste.",
+   "schicht": 18,
+   "preis": 64000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "postmilben"
+   ],
+   "wirkung": [
+    {
+     "wert": "milbenstaat",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_platz",
+     "op": "mal",
+     "je_stufe": 3
+    }
+   ],
+   "faden_zu": "postmilben",
+   "tafel": {
+    "brett": 3,
+    "x": -11.32,
+    "y": 6.79
+   }
+  },
+  {
+   "id": "achterbahn",
+   "name": "Achterbahn",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Baut aus eingesaugten Straßen eine Bahn quer durch die Stadt.",
+   "schicht": 18,
+   "preis": 67000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kissenschlacht"
+   ],
+   "wirkung": [
+    {
+     "wert": "achterbahn",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "kissenschlacht",
+   "tafel": {
+    "brett": 3,
+    "x": 0.0,
+    "y": 13.2
+   }
+  },
+  {
+   "id": "dachlawine",
+   "name": "Dachlawine",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Der Nieser hat die Dächer gelockert. Ein Schuss auf den First, und die ganze Straße rutscht.",
+   "schicht": 18,
+   "preis": 24000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "riesenhand"
+   ],
+   "wirkung": [
+    {
+     "wert": "dachlawine",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "nach_nieser": 9,
+   "faden_zu": "schnipsen",
+   "tafel": {
+    "brett": 3,
+    "x": 13.19,
+    "y": 0.54
+   }
+  },
+  {
+   "id": "echoantwort",
+   "name": "Echoantwort",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Ruft in die Falten. Der Riese antwortet im Schlaf, und sein Brummen schüttelt alles locker.",
+   "schicht": 18,
+   "preis": 270000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kirchturmuhr"
+   ],
+   "wirkung": [
+    {
+     "wert": "echoantwort",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.2
+    }
+   ],
+   "nach_nieser": 9,
+   "faden_zu": "kirchturmuhr",
+   "tafel": {
+    "brett": 3,
+    "x": -12.37,
+    "y": -4.61
+   }
+  },
+  {
+   "id": "wolkenzieher",
+   "name": "Wolkenzieher",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Wolken lassen sich wie Zuckerwatte aufwickeln.",
+   "schicht": 19,
+   "preis": 210000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "strassenspaghetti"
+   ],
+   "wirkung": [
+    {
+     "wert": "wolkenzieher",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 4
+    },
+    {
+     "wert": "saug_reichweite",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "strassenspaghetti",
+   "tafel": {
+    "brett": 3,
+    "x": 4.77,
+    "y": -9.91
+   }
+  },
+  {
+   "id": "blitzableiter",
+   "name": "Blitzableiter",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Fangt Blitze, tragt sie im Tank, lasst sie anderswo los.",
+   "schicht": 19,
+   "preis": 2400000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "riesenhand"
+   ],
+   "wirkung": [
+    {
+     "wert": "blitz",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 7
+    }
+   ],
+   "faden_zu": "riesenhand",
+   "tafel": {
+    "brett": 3,
+    "x": 10.72,
+    "y": -2.45
+   }
+  },
+  {
+   "id": "windhose",
+   "name": "Windhose",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Dreht euch in der Luft, und der Sauger wird zum Trichter einer Windhose.",
+   "schicht": 19,
+   "preis": 7500000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wolkenzieher"
+   ],
+   "wirkung": [
+    {
+     "wert": "windhose",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "wolkenzieher",
+   "tafel": {
+    "brett": 3,
+    "x": 6.28,
+    "y": -9.03
+   }
+  },
+  {
+   "id": "fliegen",
+   "name": "Fliegen",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Endlich. Frei und ohne Zeitlimit.",
+   "schicht": 19,
+   "preis": 13000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "achterbahn"
+   ],
+   "wirkung": [
+    {
+     "wert": "fliegen",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 2
+    },
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.8
+    }
+   ],
+   "faden_zu": "achterbahn",
+   "tafel": {
+    "brett": 3,
+    "x": 0.0,
+    "y": 11.0
+   }
+  },
+  {
+   "id": "schaefchenmilben",
+   "name": "Schäfchenmilben",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben hüten Wolken wie Schafe und treiben sie zur Mühle.",
+   "schicht": 19,
+   "preis": 14000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "postmilben"
+   ],
+   "wirkung": [
+    {
+     "wert": "schaefchen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "postmilben",
+   "tafel": {
+    "brett": 3,
+    "x": -8.6,
+    "y": 6.86
+   }
+  },
+  {
+   "id": "regenmuehle",
+   "name": "Regenmühle",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Regen treibt die Mühle an. Bei Sturm dreht sie durch.",
+   "schicht": 19,
+   "preis": 15000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fusselstern"
+   ],
+   "wirkung": [
+    {
+     "wert": "regenmuehle",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": "fusselstern",
+   "tafel": {
+    "brett": 3,
+    "x": 8.6,
+    "y": 6.86
+   }
+  },
+  {
+   "id": "eiswolke",
+   "name": "Eiswolke",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Gefrorene Wolken fallen als Hagel und zerspringen in saugfertige Stücke.",
+   "schicht": 19,
+   "preis": 20000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "blitzableiter"
+   ],
+   "wirkung": [
+    {
+     "wert": "eiswolke",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "blitzableiter",
+   "tafel": {
+    "brett": 3,
+    "x": 10.98,
+    "y": -0.72
+   }
+  },
+  {
+   "id": "wettermacher",
+   "name": "Wettermacher",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Bestimmt, wie der Riese träumt: Gewitter, Schnee aus Watte oder Goldregen.",
+   "schicht": 19,
+   "preis": 29000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kirchturmuhr"
+   ],
+   "wirkung": [
+    {
+     "wert": "wetter",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.4
+    }
+   ],
+   "faden_zu": "kirchturmuhr",
+   "tafel": {
+    "brett": 3,
+    "x": -10.72,
+    "y": -2.45
+   }
+  },
+  {
+   "id": "sternschnuppen",
+   "name": "Sternschnuppen",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Fangt sie im Flug. Jede erfüllt einen Wunsch aus dem Glückskeks, aber für immer.",
+   "schicht": 19,
+   "preis": 33000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fensterputzer"
+   ],
+   "wirkung": [
+    {
+     "wert": "sternschnuppe",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "gold_bonus",
+     "op": "plus",
+     "je_stufe": 0.4
+    }
+   ],
+   "faden_zu": "fensterputzer",
+   "tafel": {
+    "brett": 3,
+    "x": -4.77,
+    "y": -9.91
+   }
+  },
+  {
+   "id": "schwerkraftlasso",
+   "name": "Schwerkraftlasso",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Fangt einen Planeten und zieht ihn hinter euch her.",
+   "schicht": 20,
+   "preis": 25000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "blitzableiter"
+   ],
+   "wirkung": [
+    {
+     "wert": "lasso",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 7
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "blitzableiter",
+   "tafel": {
+    "brett": 3,
+    "x": 8.58,
+    "y": -1.96
+   }
+  },
+  {
+   "id": "umlaufbahn",
+   "name": "Umlaufbahn",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Planeten kreisen um euch und zermahlen alles auf ihrem Weg.",
+   "schicht": 20,
+   "preis": 93000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schwerkraftlasso"
+   ],
+   "wirkung": [
+    {
+     "wert": "umlaufbahn",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "lasso",
+   "faden_zu": "schwerkraftlasso",
+   "tafel": {
+    "brett": 3,
+    "x": 8.8,
+    "y": -0.22
+   }
+  },
+  {
+   "id": "planetenschleuder",
+   "name": "Planetenschleuder",
+   "zweig": "werkzeuge",
+   "art": "verhalten",
+   "text": "Loslassen im richtigen Moment, und zwei Welten werden Staub.",
+   "schicht": 20,
+   "preis": 93000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schwerkraftlasso"
+   ],
+   "wirkung": [
+    {
+     "wert": "schleuder",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "wahlgruppe": "lasso",
+   "faden_zu": "schwerkraftlasso",
+   "tafel": {
+    "brett": 3,
+    "x": 8.02,
+    "y": -3.62
+   }
+  },
+  {
+   "id": "mondsprung",
+   "name": "Mondsprung",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Von Planet zu Planet springen. Jeder hat seine eigene Schwerkraft.",
+   "schicht": 20,
+   "preis": 130000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "fliegen"
+   ],
+   "wirkung": [
+    {
+     "wert": "mondsprung",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.75
+    }
+   ],
+   "faden_zu": "fliegen",
+   "tafel": {
+    "brett": 3,
+    "x": 0.0,
+    "y": 8.8
+   }
+  },
+  {
+   "id": "ereignishorizont",
+   "name": "Ereignishorizont",
+   "zweig": "sauger",
+   "art": "zahl",
+   "text": "Das Loch ist erwachsen: fünffach stärker, tiefer und schneller.",
+   "schicht": 20,
+   "preis": 140000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wolkenzieher"
+   ],
+   "wirkung": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "faden_zu": "wolkenzieher",
+   "tafel": {
+    "brett": 3,
+    "x": 3.82,
+    "y": -7.93
+   }
+  },
+  {
+   "id": "gezeiten",
+   "name": "Gezeiten",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Zieht einen Mond näher, und der Bauch des Riesen hebt sich wie eine Flutwelle.",
+   "schicht": 20,
+   "preis": 310000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "wettermacher"
+   ],
+   "wirkung": [
+    {
+     "wert": "gezeiten",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.3
+    }
+   ],
+   "faden_zu": "wettermacher",
+   "tafel": {
+    "brett": 3,
+    "x": -8.58,
+    "y": -1.96
+   }
+  },
+  {
+   "id": "supernova",
+   "name": "Supernova",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Schießt einen Fusselstern in die Mühle, und eine Minute lang ist alles Licht und Geld.",
+   "schicht": 20,
+   "preis": 460000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "regenmuehle"
+   ],
+   "wirkung": [
+    {
+     "wert": "supernova",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "regenmuehle",
+   "tafel": {
+    "brett": 3,
+    "x": 6.88,
+    "y": 5.49
+   }
+  },
+  {
+   "id": "milchstrassenbahn",
+   "name": "Milchstraßenbahn",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben verlegen Schienen von Planet zu Planet und fahren die Fusseln im Fahrplan ab.",
+   "schicht": 20,
+   "preis": 740000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schaefchenmilben"
+   ],
+   "wirkung": [
+    {
+     "wert": "milchstrassenbahn",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": "schaefchenmilben",
+   "tafel": {
+    "brett": 3,
+    "x": -6.88,
+    "y": 5.49
+   }
+  },
+  {
+   "id": "milbenraumfahrt",
+   "name": "Milbenraumfahrt",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Kleine Raketen aus Hustensaftkappen holen Fusseln von anderen Planeten.",
+   "schicht": 20,
+   "preis": 780000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milchstrassenbahn"
+   ],
+   "wirkung": [
+    {
+     "wert": "raumfahrt",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "milchstrassenbahn",
+   "tafel": {
+    "brett": 3,
+    "x": -7.83,
+    "y": 4.02
+   }
+  },
+  {
+   "id": "sonnenofen",
+   "name": "Sonnenofen",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Eine kleine Sonne brennt unter der Mühle und schmilzt Fusselsterne zu Sternbildern.",
+   "schicht": 20,
+   "preis": 820000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "supernova"
+   ],
+   "wirkung": [
+    {
+     "wert": "sonnenofen",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "faden_zu": "supernova",
+   "tafel": {
+    "brett": 3,
+    "x": 5.66,
+    "y": 6.74
+   }
+  },
+  {
+   "id": "kometengold",
+   "name": "Kometengold",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Kometen ziehen einen Schweif aus Goldfusseln hinter sich her.",
+   "schicht": 20,
+   "preis": 1100000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "sternschnuppen"
+   ],
+   "wirkung": [
+    {
+     "wert": "kometengold",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "gold_bonus",
+     "op": "plus",
+     "je_stufe": 0.5
+    }
+   ],
+   "faden_zu": "sternschnuppen",
+   "tafel": {
+    "brett": 3,
+    "x": -3.82,
+    "y": -7.93
+   }
+  },
+  {
+   "id": "sternschnuppennetz",
+   "name": "Sternschnuppennetz",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Spannt ein Netz über die Mühle. Es fängt Sternschnuppen, und jede ist ein fertiger Fusselstern.",
+   "schicht": 20,
+   "preis": 67000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "supernova"
+   ],
+   "wirkung": [
+    {
+     "wert": "sternschnuppennetz",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ],
+   "nach_nieser": 10,
+   "faden_zu": "supernova",
+   "tafel": {
+    "brett": 3,
+    "x": 7.83,
+    "y": 4.02
+   }
+  },
+  {
+   "id": "letzter_atemzug",
+   "name": "Letzter Atemzug",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Atmet der Riese ein, saugt ihr mit seiner Lunge zusammen. Haltet euch gut fest.",
+   "schicht": 20,
+   "preis": 18000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "ereignishorizont"
+   ],
+   "wirkung": [
+    {
+     "wert": "atemzug",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "nach_nieser": 10,
+   "faden_zu": "ereignishorizont",
+   "tafel": {
+    "brett": 3,
+    "x": 5.31,
+    "y": -7.02
+   }
+  },
+  {
+   "id": "die_goldene_nagelschere",
+   "name": "Die goldene Nagelschere",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Eure erste Schere ist zurück. Ein Schnipp schneidet jetzt den Himmel auf.",
+   "schicht": 21,
+   "preis": 3000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schwerkraftlasso"
+   ],
+   "wirkung": [
+    {
+     "wert": "goldschere",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 10
+    }
+   ],
+   "noetig": true,
+   "faden_zu": "schwerkraftlasso",
+   "tafel": {
+    "brett": 3,
+    "x": 6.43,
+    "y": -1.47
+   }
+  },
+  {
+   "id": "allesschlucker",
+   "name": "Allesschlucker",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Es gibt nichts mehr, was zu groß ist.",
+   "schicht": 21,
+   "preis": 86000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "ereignishorizont"
+   ],
+   "wirkung": [
+    {
+     "wert": "schluckgroesse",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "groesse",
+     "op": "mal",
+     "je_stufe": 5
+    }
+   ],
+   "faden_zu": "ereignishorizont",
+   "tafel": {
+    "brett": 3,
+    "x": 2.86,
+    "y": -5.95
+   }
+  },
+  {
+   "id": "rueckspulen",
+   "name": "Rückspulen",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Dreht die Zeit einer Stelle zurück, und der Knoten löst sich so, wie er entstanden ist.",
+   "schicht": 21,
+   "preis": 320000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "die_goldene_nagelschere"
+   ],
+   "wirkung": [
+    {
+     "wert": "rueckspulen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "die_goldene_nagelschere",
+   "tafel": {
+    "brett": 3,
+    "x": 6.59,
+    "y": 0.27
+   }
+  },
+  {
+   "id": "letzte_umdrehung",
+   "name": "Letzte Umdrehung",
+   "zweig": "muehle",
+   "art": "verhalten",
+   "text": "Die Mühle spielt eure Melodie von der ersten Minute an, mit allen Stimmen.",
+   "schicht": 21,
+   "preis": 620000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "supernova"
+   ],
+   "wirkung": [
+    {
+     "wert": "letzte_umdrehung",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "supernova",
+   "tafel": {
+    "brett": 3,
+    "x": 5.16,
+    "y": 4.12
+   }
+  },
+  {
+   "id": "alle_zusammen",
+   "name": "Alle zusammen",
+   "zweig": "milben",
+   "art": "neu",
+   "text": "Milben, Schrubbi, Ohrwurm und Urfussel ziehen gemeinsam am Faden.",
+   "schicht": 21,
+   "preis": 1300000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "milchstrassenbahn"
+   ],
+   "wirkung": [
+    {
+     "wert": "alle_zusammen",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "milben_leistung",
+     "op": "mal",
+     "je_stufe": 2
+    }
+   ],
+   "faden_zu": "milchstrassenbahn",
+   "tafel": {
+    "brett": 3,
+    "x": -5.16,
+    "y": 4.12
+   }
+  },
+  {
+   "id": "der_letzte_kitzel",
+   "name": "Der letzte Kitzel",
+   "zweig": "riese",
+   "art": "neu",
+   "text": "Kitzelt den Riesen aller Riesen. Sein Lachen hört man in allen Schichten.",
+   "schicht": 21,
+   "preis": 2500000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "gezeiten"
+   ],
+   "wirkung": [
+    {
+     "wert": "letzter_kitzel",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "rausch_bonus",
+     "op": "plus",
+     "je_stufe": 0.6
+    }
+   ],
+   "faden_zu": "gezeiten",
+   "tafel": {
+    "brett": 3,
+    "x": -6.43,
+    "y": -1.47
+   }
+  },
+  {
+   "id": "der_erste_fund",
+   "name": "Der erste Fund",
+   "zweig": "funde",
+   "art": "neu",
+   "text": "Ganz innen liegt ein roter Knopf. Ihr kennt ihn.",
+   "schicht": 21,
+   "preis": 2800000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "kometengold"
+   ],
+   "wirkung": [
+    {
+     "wert": "erster_fund",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "funde_bonus",
+     "op": "plus",
+     "je_stufe": 0.3
+    }
+   ],
+   "faden_zu": "kometengold",
+   "tafel": {
+    "brett": 3,
+    "x": -2.86,
+    "y": -5.95
+   }
+  },
+  {
+   "id": "heimweg",
+   "name": "Heimweg",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Ein Sprung bringt euch in jede Schicht, die ihr je geräumt habt.",
+   "schicht": 21,
+   "preis": 3000000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "mondsprung"
+   ],
+   "wirkung": [
+    {
+     "wert": "heimweg",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.6
+    }
+   ],
+   "faden_zu": "mondsprung",
+   "tafel": {
+    "brett": 3,
+    "x": 0.0,
+    "y": 6.6
+   }
+  },
+  {
+   "id": "zeitlupe",
+   "name": "Zeitlupe",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Haltet den Atem an, und alles außer euch wird langsam. Springt von Faden zu Faden.",
+   "schicht": 21,
+   "preis": 3200000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "heimweg"
+   ],
+   "wirkung": [
+    {
+     "wert": "zeitlupe",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "weg",
+     "op": "mal",
+     "je_stufe": 0.75
+    }
+   ],
+   "faden_zu": "heimweg",
+   "tafel": {
+    "brett": 3,
+    "x": -1.73,
+    "y": 6.37
+   }
+  },
+  {
+   "id": "knotenkarte",
+   "name": "Knotenkarte",
+   "zweig": "funde",
+   "art": "verhalten",
+   "text": "Zeigt, welcher Faden als nächster gelöst werden will. Wer der Karte folgt, löst Ketten von zehn.",
+   "schicht": 21,
+   "preis": 3400000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "der_erste_fund"
+   ],
+   "wirkung": [
+    {
+     "wert": "knotenkarte",
+     "op": "frei",
+     "je_stufe": 1
+    },
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.6
+    }
+   ],
+   "faden_zu": "der_erste_fund",
+   "tafel": {
+    "brett": 3,
+    "x": -1.2,
+    "y": -6.49
+   }
+  },
+  {
+   "id": "wollknaeuelriese",
+   "name": "Wollknäuelriese",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Aus allem, was ihr löst, wächst neben der Mühle ein Knäuel, das irgendwann größer ist als das Lager.",
+   "schicht": 21,
+   "preis": 3600000000000000000000000000000000000000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "letzte_umdrehung"
+   ],
+   "wirkung": [
+    {
+     "wert": "wollknaeuelriese",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "modell": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ],
+   "faden_zu": "letzte_umdrehung",
+   "tafel": {
+    "brett": 3,
+    "x": 3.9,
+    "y": 5.33
+   }
+  }
+ ],
+ "kitzelrausch": {
+  "dauer_s": 20,
+  "geld_mal": 3,
+  "pause_s": 240,
+  "hinweis": "rausch_bonus ist der gerechnete Durchschnitt daraus"
+ },
+ "goldfussel": {
+  "einer_von": 300,
+  "wert_mal": 50,
+  "regenbogen_einer_von": 10000,
+  "regenbogen_wert_mal": 1000
+ },
+ "funde": {
+  "alle_s": 110,
+  "basis_s_je_funde_bonus": 18,
+  "verteilung": [
+   [
+    0.5,
+    1
+   ],
+   [
+    0.3,
+    3
+   ],
+   [
+    0.15,
+    10
+   ],
+   [
+    0.045,
+    40
+   ],
+   [
+    0.005,
+    300
+   ]
+  ],
+  "hinweis": "Fundwert = basis_s_je_funde_bonus x funde_bonus x Einnahmen je Sekunde x Zufall"
+ },
+ "fusion": {
+  "stueck_je_stufe": 100,
+  "wert_faktor": 2.5,
+  "schuss_faktor": 1.3,
+  "press_s": 1.5,
+  "namen": [
+   "Fussel",
+   "Knäuel",
+   "Superfussel",
+   "Megafussel",
+   "Glutkern",
+   "Fusselstern"
+  ]
+ },
+ "milben": {
+  "start": 5,
+  "verdopplung_s": 60,
+  "anteil": 0.01,
+  "hoch": 0.35,
+  "leistung_hoch": 0.5
+ },
+ "rechenmodell": {
+  "hinweis": "Nur für die Simulation: geschätztes Spielerverhalten.",
+  "saug_nutzen": 0.55,
+  "loese_je_kraft": 2.2,
+  "runde_fest_s": 3.0,
+  "schwung_tank_anteil": 0.6,
+  "wirkzeit": 0.8,
+  "press_s": 1.5,
+  "koop_nutzen": 0.9,
+  "durchbruch_s": 30,
+  "nieser_s": 75,
+  "wiederbesuch_min_s": 40,
+  "wiederbesuch_max_s": 300,
+  "rueckzahl_s": 200
+ },
+ "nieswurz": {
+  "niesreiz_voll_nach_schicht": [
+   3,
+   5,
+   7,
+   9,
+   10,
+   12,
+   14,
+   16,
+   18,
+   20
+  ],
+  "basis": 10,
+  "geld_basis": 25000000,
+  "hoch": 0.105,
+  "rueckkauf": 0.02,
+  "alt_menge": 0.3,
+  "alt_fest": 0.35,
+  "alt_wert": 1.0,
+  "bonus_je_hatschi": 0.1,
+  "knoten": [
+   {
+    "id": "warm_angezogen",
+    "name": "Warm angezogen",
+    "ast": "wurzel",
+    "preis": 4,
+    "text": "Jede Runde beginnt mit 3 Gratis-Stufen in allen Stufenknöpfen.",
+    "modell": [
+     {
+      "wert": "startstufen",
+      "op": "plus",
+      "je_stufe": 3
+     }
+    ]
+   },
+   {
+    "id": "taschentuch",
+    "name": "Taschentuch",
+    "ast": "bluete",
+    "preis": 6,
+    "text": "Fängt beim Nieser alles auf: 60 Sekunden Konfettiregen aus Goldfusseln am Rundenstart.",
+    "modell": [
+     {
+      "wert": "gold_bonus",
+      "op": "plus",
+      "je_stufe": 0.1
+     }
+    ]
+   },
+   {
+    "id": "nachwirkung",
+    "name": "Nachwirkung",
+    "ast": "samen",
+    "preis": 10,
+    "text": "Nach jedem Nieser wählt ihr eine von drei Nachwirkungen für die neue Runde.",
+    "modell": [
+     {
+      "wert": "preis",
+      "op": "mal",
+      "je_stufe": 1.15
+     }
+    ]
+   },
+   {
+    "id": "offene_falten",
+    "name": "Offene Falten",
+    "ast": "wurzel",
+    "preis": 20,
+    "text": "Schon geräumte Schichten öffnen sich bei 40 statt 55 Prozent.",
+    "modell": [
+     {
+      "wert": "saugkraft",
+      "op": "mal",
+      "je_stufe": 1.3
+     }
+    ]
+   },
+   {
+    "id": "zweite_tasche",
+    "name": "Zweite Tasche",
+    "ast": "bluete",
+    "preis": 30,
+    "text": "Werkzeuge wechseln ohne Pause, der Tank behält beim Nieser seinen Inhalt.",
+    "modell": [
+     {
+      "wert": "tank",
+      "op": "mal",
+      "je_stufe": 1.5
+     }
+    ]
+   },
+   {
+    "id": "goldener_staub",
+    "name": "Goldener Staub",
+    "ast": "samen",
+    "preis": 45,
+    "text": "Eine zufällige alte Schicht ist jede Runde vergoldet.",
+    "modell": [
+     {
+      "wert": "gold_bonus",
+      "op": "plus",
+      "je_stufe": 0.2
+     }
+    ]
+   },
+   {
+    "id": "muskelgedaechtnis",
+    "name": "Muskelgedächtnis",
+    "ast": "wurzel",
+    "preis": 70,
+    "text": "10 Gratis-Stufen am Rundenstart.",
+    "modell": [
+     {
+      "wert": "startstufen",
+      "op": "plus",
+      "je_stufe": 7
+     }
+    ]
+   },
+   {
+    "id": "kitzelgedaechtnis",
+    "name": "Kitzelgedächtnis",
+    "ast": "bluete",
+    "preis": 100,
+    "text": "Die Kitzelanzeige startet voll, der Rausch wirkt 30 % stärker.",
+    "modell": [
+     {
+      "wert": "rausch_x",
+      "op": "mal",
+      "je_stufe": 1.3
+     }
+    ]
+   },
+   {
+    "id": "zwillingsbrocken",
+    "name": "Zwillingsbrocken",
+    "ast": "samen",
+    "preis": 150,
+    "text": "In alten Schichten liegt manchmal ein zehnmal größerer Doppelgänger.",
+    "modell": [
+     {
+      "wert": "preis",
+      "op": "mal",
+      "je_stufe": 1.2
+     }
+    ]
+   },
+   {
+    "id": "treue_milben",
+    "name": "Treue Milben",
+    "ast": "wurzel",
+    "preis": 250,
+    "text": "Milben bleiben beim Nieser, sie halten sich an den Haaren fest.",
+    "modell": [
+     {
+      "wert": "milben_leistung",
+      "op": "mal",
+      "je_stufe": 1.3
+     }
+    ]
+   },
+   {
+    "id": "ewiger_schwung",
+    "name": "Ewiger Schwung",
+    "ast": "bluete",
+    "preis": 350,
+    "text": "Der Mühlenschwung fällt nie unter ein Viertel.",
+    "modell": [
+     {
+      "wert": "schwung_x",
+      "op": "mal",
+      "je_stufe": 1.25
+     }
+    ]
+   },
+   {
+    "id": "doppelte_nachwirkung",
+    "name": "Doppelte Nachwirkung",
+    "ast": "samen",
+    "preis": 500,
+    "text": "Zwei Nachwirkungen gleichzeitig.",
+    "modell": [
+     {
+      "wert": "preis",
+      "op": "mal",
+      "je_stufe": 1.25
+     }
+    ]
+   },
+   {
+    "id": "fruehstart",
+    "name": "Frühstart",
+    "ast": "wurzel",
+    "preis": 900,
+    "text": "20 Gratis-Stufen am Rundenstart.",
+    "modell": [
+     {
+      "wert": "startstufen",
+      "op": "plus",
+      "je_stufe": 10
+     }
+    ]
+   },
+   {
+    "id": "dritter_slot",
+    "name": "Dritter Slot",
+    "ast": "bluete",
+    "preis": 1300,
+    "text": "Drei Werkzeuge gleichzeitig dabei, ein Umbau zusätzlich.",
+    "modell": [
+     {
+      "wert": "loesekraft",
+      "op": "mal",
+      "je_stufe": 1.5
+     }
+    ]
+   },
+   {
+    "id": "alte_bekannte",
+    "name": "Alte Bekannte",
+    "ast": "samen",
+    "preis": 2000,
+    "text": "Der Urfussel taucht in jeder Runde als kleiner Bonusgegner auf.",
+    "modell": [
+     {
+      "wert": "funde_bonus",
+      "op": "plus",
+      "je_stufe": 0.15
+     }
+    ]
+   },
+   {
+    "id": "schwere_lider",
+    "name": "Schwere Lider",
+    "ast": "wurzel",
+    "preis": 3500,
+    "text": "Der Riese schläft tiefer: Der Finger kratzt nur noch, wenn ihr ihn ruft.",
+    "modell": [
+     {
+      "wert": "saugkraft",
+      "op": "mal",
+      "je_stufe": 1.4
+     }
+    ]
+   },
+   {
+    "id": "kettenlachen",
+    "name": "Kettenlachen",
+    "ast": "bluete",
+    "preis": 6000,
+    "text": "Ein Rausch kann einen zweiten auslösen.",
+    "modell": [
+     {
+      "wert": "rausch_x",
+      "op": "mal",
+      "je_stufe": 1.4
+     }
+    ]
+   },
+   {
+    "id": "dreifacher_staub",
+    "name": "Dreifacher Staub",
+    "ast": "samen",
+    "preis": 9000,
+    "text": "Drei Schichten sind vergoldet.",
+    "modell": [
+     {
+      "wert": "gold_bonus",
+      "op": "plus",
+      "je_stufe": 0.3
+     }
+    ]
+   },
+   {
+    "id": "eingespielt",
+    "name": "Eingespielt",
+    "ast": "wurzel",
+    "preis": 16000,
+    "text": "30 Gratis-Stufen am Rundenstart.",
+    "modell": [
+     {
+      "wert": "startstufen",
+      "op": "plus",
+      "je_stufe": 10
+     }
+    ]
+   },
+   {
+    "id": "meisterhand",
+    "name": "Meisterhand",
+    "ast": "bluete",
+    "preis": 25000,
+    "text": "Euer Meisterwerkzeug wirkt doppelt.",
+    "modell": [
+     {
+      "wert": "loesekraft",
+      "op": "mal",
+      "je_stufe": 2
+     }
+    ]
+   },
+   {
+    "id": "wilder_staub",
+    "name": "Wilder Staub",
+    "ast": "samen",
+    "preis": 40000,
+    "text": "Neue Nachwirkungen, die zwei Schichten miteinander mischen.",
+    "modell": [
+     {
+      "wert": "preis",
+      "op": "mal",
+      "je_stufe": 1.4
+     }
+    ]
+   },
+   {
+    "id": "abkuerzung",
+    "name": "Abkürzung",
+    "ast": "wurzel",
+    "preis": 70000,
+    "text": "Alte Schichten fallen in einem Stück zusammen, wenn ihr hindurchrast.",
+    "modell": [
+     {
+      "wert": "saugkraft",
+      "op": "mal",
+      "je_stufe": 1.6
+     }
+    ]
+   },
+   {
+    "id": "volles_orchester",
+    "name": "Volles Orchester",
+    "ast": "bluete",
+    "preis": 120000,
+    "text": "Alle Riesen summen die Mühlenmelodie mit.",
+    "modell": [
+     {
+      "wert": "schwung_x",
+      "op": "mal",
+      "je_stufe": 1.5
+     }
+    ]
+   },
+   {
+    "id": "endlose_nase",
+    "name": "Endlose Nase",
+    "ast": "samen",
+    "preis": 200000,
+    "text": "Danach gibt es für je 100.000 Hatschis eine weitere Stufe: +25 % Geld, ohne Ende.",
+    "modell": [
+     {
+      "wert": "preis",
+      "op": "mal",
+      "je_stufe": 1.25
+     }
+    ]
+   }
+  ]
+ },
+ "meilensteine": {
+  "alle": 10,
+  "mal": 1.4,
+  "fuer": [
+   "saugerklasse",
+   "klinge"
+  ],
+  "text": "Jede zehnte Stufe wirkt zusätzlich 1,4-fach und verändert das Werkzeug sichtbar."
+ },
+ "angebot": {
+  "wartezeit_s": 300,
+  "halbierung_s": 60,
+  "text": "Sonderangebot am Lagerfeuer: Dauert der nächste Knopf zu lange, wird er immer billiger."
+ },
+ "muerbe": {
+  "wartezeit_s": 180,
+  "verdopplung_s": 60,
+  "text": "Sind alle Knöpfe angenäht und es dauert trotzdem noch, wird die Schicht mürbe: Risse laufen durch den Boden, und alles zählt immer mehr für den Durchbruch."
+ },
+ "ueberstufen": {
+  "preis_faktor": 4,
+  "text": "Über der Obergrenze kostet jede weitere Stufe zusätzlich das Vierfache. So gibt es immer etwas zu kaufen."
+ },
+ "laeufe": [
+  [
+   1,
+   3
+  ],
+  [
+   1,
+   5
+  ],
+  [
+   1,
+   7
+  ],
+  [
+   1,
+   9
+  ],
+  [
+   1,
+   10
+  ],
+  [
+   2,
+   12
+  ],
+  [
+   2,
+   14
+  ],
+  [
+   2,
+   16
+  ],
+  [
+   3,
+   18
+  ],
+  [
+   3,
+   20
+  ],
+  [
+   3,
+   21
+  ]
+ ],
+ "schichten": [
+  {
+   "nr": 1,
+   "id": "haardschungel",
+   "name": "Haardschungel",
+   "riese": 1,
+   "masse": 2669,
+   "wert": 1.45,
+   "fest_anteil": 0.62,
+   "haerte": 4.0,
+   "weg_m": 10,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 9.9
+  },
+  {
+   "nr": 2,
+   "id": "fusseltal",
+   "name": "Fusseltal",
+   "riese": 1,
+   "masse": 46000,
+   "wert": 1.59,
+   "fest_anteil": 0.45,
+   "haerte": 5.0,
+   "weg_m": 14,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 28.1,
+   "flocke_fussel": 4.18,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 4000,
+     "flocken": 1,
+     "schluckgroesse": 1,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 600,
+     "flocken": 12,
+     "schluckgroesse": 2,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 80,
+     "flocken": 110,
+     "schluckgroesse": 3,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 3,
+   "id": "kruemelbruch",
+   "name": "Krümelbruch",
+   "riese": 1,
+   "masse": 550000,
+   "wert": 1.75,
+   "fest_anteil": 0.8,
+   "haerte": 9.2,
+   "weg_m": 16,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 31.6,
+   "flocke_fussel": 50.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 1600,
+     "flocken": 1,
+     "schluckgroesse": 1,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 200,
+     "flocken": 12,
+     "schluckgroesse": 2,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 145,
+     "flocken": 110,
+     "schluckgroesse": 3,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 4,
+   "id": "schlammsee",
+   "name": "Schlammsee",
+   "riese": 1,
+   "masse": 19000000,
+   "wert": 1.95,
+   "fest_anteil": 0.75,
+   "haerte": 78.0,
+   "weg_m": 20,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 39.8,
+   "flocke_fussel": 1730.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 2000,
+     "flocken": 1,
+     "schluckgroesse": 2,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 250,
+     "flocken": 12,
+     "schluckgroesse": 3,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 136,
+     "flocken": 110,
+     "schluckgroesse": 4,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 5,
+   "id": "kaugummihoehle",
+   "name": "Kaugummihöhle",
+   "riese": 1,
+   "masse": 390000000,
+   "wert": 2.15,
+   "fest_anteil": 0.8,
+   "haerte": 220.0,
+   "weg_m": 20,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 37.4,
+   "flocke_fussel": 35500.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 1600,
+     "flocken": 1,
+     "schluckgroesse": 2,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 200,
+     "flocken": 12,
+     "schluckgroesse": 3,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 145,
+     "flocken": 110,
+     "schluckgroesse": 4,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 6,
+   "id": "fundgrube",
+   "name": "Fundgrube",
+   "riese": 1,
+   "masse": 5000000000,
+   "wert": 2.42,
+   "fest_anteil": 0.6,
+   "haerte": 3300.0,
+   "weg_m": 24,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 40.9,
+   "flocke_fussel": 455000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 3200,
+     "flocken": 1,
+     "schluckgroesse": 2,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 400,
+     "flocken": 12,
+     "schluckgroesse": 3,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 109,
+     "flocken": 110,
+     "schluckgroesse": 4,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 7,
+   "id": "milbenstadt",
+   "name": "Milbenstadt",
+   "riese": 1,
+   "masse": 23000000000,
+   "wert": 2.66,
+   "fest_anteil": 0.6,
+   "haerte": 2800.0,
+   "weg_m": 26,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 42.1,
+   "flocke_fussel": 2090000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 3200,
+     "flocken": 1,
+     "schluckgroesse": 3,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 400,
+     "flocken": 12,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 109,
+     "flocken": 110,
+     "schluckgroesse": 5,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 8,
+   "id": "pupsschlote",
+   "name": "Pupsschlote",
+   "riese": 1,
+   "masse": 1400000000000,
+   "wert": 2.93,
+   "fest_anteil": 0.8,
+   "haerte": 11000.0,
+   "weg_m": 28,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 40.9,
+   "flocke_fussel": 127000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 1600,
+     "flocken": 1,
+     "schluckgroesse": 3,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 200,
+     "flocken": 12,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 145,
+     "flocken": 110,
+     "schluckgroesse": 5,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 9,
+   "id": "salzkristalle",
+   "name": "Salzkristalle",
+   "riese": 1,
+   "masse": 17000000000000,
+   "wert": 3.22,
+   "fest_anteil": 0.85,
+   "haerte": 72000.0,
+   "weg_m": 30,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 42.1,
+   "flocke_fussel": 1550000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 1200,
+     "flocken": 1,
+     "schluckgroesse": 3,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 150,
+     "flocken": 12,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 155,
+     "flocken": 110,
+     "schluckgroesse": 5,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 10,
+   "id": "nest_des_urfussels",
+   "name": "Nest des Urfussels",
+   "riese": 1,
+   "masse": 260000000000000,
+   "wert": 3.54,
+   "fest_anteil": 0.7,
+   "haerte": 1100000.0,
+   "weg_m": 30,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 49.1,
+   "flocke_fussel": 23600000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 2400,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 300,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 127,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 11,
+   "id": "haarspraywald",
+   "name": "Haarspraywald",
+   "riese": 2,
+   "masse": 1800000000000000,
+   "wert": 3.89,
+   "fest_anteil": 0.85,
+   "haerte": 650000.0,
+   "weg_m": 32,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 31.6,
+   "flocke_fussel": 164000000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 1200,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 150,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 155,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 12,
+   "id": "glitzermoor",
+   "name": "Glitzermoor",
+   "riese": 2,
+   "masse": 25000000000000000,
+   "wert": 5.37,
+   "fest_anteil": 0.7,
+   "haerte": 9300000.0,
+   "weg_m": 34,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 35.1,
+   "flocke_fussel": 2270000000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 2400,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 300,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 127,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 13,
+   "id": "piercingring",
+   "name": "Piercingring",
+   "riese": 2,
+   "masse": 260000000000000000,
+   "wert": 7.12,
+   "fest_anteil": 0.85,
+   "haerte": 100000000.0,
+   "weg_m": 40,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 40.9,
+   "flocke_fussel": 23600000000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 1200,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 150,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 155,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 14,
+   "id": "boxengraben",
+   "name": "Boxengraben",
+   "riese": 2,
+   "masse": 2300000000000000000,
+   "wert": 7.83,
+   "fest_anteil": 0.6,
+   "haerte": 870000000.0,
+   "weg_m": 36,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 42.1,
+   "flocke_fussel": 209000000000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 3200,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 400,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 109,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 15,
+   "id": "milben_festival",
+   "name": "Milben-Festival",
+   "riese": 2,
+   "masse": 25000000000000000000,
+   "wert": 8.61,
+   "fest_anteil": 0.6,
+   "haerte": 610000000.0,
+   "weg_m": 40,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 44.5,
+   "flocke_fussel": 2270000000000000.0,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 3200,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 400,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 109,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 16,
+   "id": "hoehle_des_ohrwurms",
+   "name": "Höhle des Ohrwurms",
+   "riese": 2,
+   "masse": 490000000000000000000,
+   "wert": 11.7,
+   "fest_anteil": 0.7,
+   "haerte": 3300000000.0,
+   "weg_m": 40,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 49.1,
+   "flocke_fussel": 4.45e+16,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 2400,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 300,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 127,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 17,
+   "id": "brunos_schlafzimmer",
+   "name": "Brunos Schlafzimmer",
+   "riese": 3,
+   "masse": 40000000000000000000000,
+   "wert": 12.9,
+   "fest_anteil": 0.6,
+   "haerte": 670000000.0,
+   "weg_m": 45,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 38.6,
+   "flocke_fussel": 3.64e+18,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 3200,
+     "flocken": 1,
+     "schluckgroesse": 4,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 400,
+     "flocken": 12,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 109,
+     "flocken": 110,
+     "schluckgroesse": 6,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 18,
+   "id": "kleinstadt",
+   "name": "Kleinstadt",
+   "riese": 3,
+   "masse": 210000000000000000000000,
+   "wert": 14.9,
+   "fest_anteil": 0.7,
+   "haerte": 15000000000.0,
+   "weg_m": 55,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 44.5,
+   "flocke_fussel": 1.91e+19,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 2400,
+     "flocken": 1,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 300,
+     "flocken": 12,
+     "schluckgroesse": 6,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 127,
+     "flocken": 110,
+     "schluckgroesse": 7,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 19,
+   "id": "wolkenwolle",
+   "name": "Wolkenwolle",
+   "riese": 3,
+   "masse": 10000000000000000000000000,
+   "wert": 21.2,
+   "fest_anteil": 0.5,
+   "haerte": 84000000000.0,
+   "weg_m": 70,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 44.5,
+   "flocke_fussel": 9.09e+20,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 4000,
+     "flocken": 1,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 500,
+     "flocken": 12,
+     "schluckgroesse": 6,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 91,
+     "flocken": 110,
+     "schluckgroesse": 7,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 20,
+   "id": "sternstaub",
+   "name": "Sternstaub",
+   "riese": 3,
+   "masse": 100000000000000000000000000,
+   "wert": 23.3,
+   "fest_anteil": 0.7,
+   "haerte": 800000000000.0,
+   "weg_m": 80,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 49.1,
+   "flocke_fussel": 9.09e+21,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 2400,
+     "flocken": 1,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 300,
+     "flocken": 12,
+     "schluckgroesse": 6,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 127,
+     "flocken": 110,
+     "schluckgroesse": 7,
+     "fest": true
+    }
+   ]
+  },
+  {
+   "nr": 21,
+   "id": "der_ur_knoten",
+   "name": "Der Ur-Knoten",
+   "riese": 3,
+   "masse": 11000000000000000000000000000,
+   "wert": 25.6,
+   "fest_anteil": 0.8,
+   "haerte": 2100000000000.0,
+   "weg_m": 80,
+   "durchbruch_anteil": 0.55,
+   "soll_minuten": 51.5,
+   "flocke_fussel": 1e+24,
+   "brocken": [
+    {
+     "art": "klein",
+     "anzahl": 1600,
+     "flocken": 1,
+     "schluckgroesse": 5,
+     "fest": false
+    },
+    {
+     "art": "mittel",
+     "anzahl": 200,
+     "flocken": 12,
+     "schluckgroesse": 6,
+     "fest": false
+    },
+    {
+     "art": "gross",
+     "anzahl": 145,
+     "flocken": 110,
+     "schluckgroesse": 7,
+     "fest": true
+    }
    ]
   }
- ]
+ ],
+ "umbauten": [
+  {
+   "id": "eislawine",
+   "name": "Eislawine",
+   "aus": [
+    "schaumkanone",
+    "frostsprueher"
+   ],
+   "schicht": 5,
+   "knoepfe": 3,
+   "text": "Schaum gefriert im Rutschen und nimmt alles mit, was im Weg liegt."
+  },
+  {
+   "id": "splitterschlag",
+   "name": "Splitterschlag",
+   "aus": [
+    "presslufthammer",
+    "frostsprueher"
+   ],
+   "schicht": 6,
+   "knoepfe": 4,
+   "text": "Ein Schlag lässt eine ganze gefrorene Wand zerspringen."
+  },
+  {
+   "id": "milben_mineure",
+   "name": "Milben-Mineure",
+   "aus": [
+    "milbenpfeife",
+    "sprengbrause"
+   ],
+   "schicht": 7,
+   "knoepfe": 5,
+   "text": "Milben tragen Sprengbrause in jede Ritze und rennen kreischend weg."
+  },
+  {
+   "id": "blubberbombe",
+   "name": "Blubberbombe",
+   "aus": [
+    "schaumkanone",
+    "gasballon"
+   ],
+   "schicht": 8,
+   "knoepfe": 5,
+   "text": "Gasgefüllte Seifenblasen schweben davon und platzen reihenweise."
+  },
+  {
+   "id": "lichtsense",
+   "name": "Lichtsense",
+   "aus": [
+    "rasierer",
+    "laserpointer"
+   ],
+   "schicht": 9,
+   "knoepfe": 6,
+   "text": "Ein breiter Lichtstreifen mäht alles auf einer Höhe ab."
+  },
+  {
+   "id": "schatztornado",
+   "name": "Schatztornado",
+   "aus": [
+    "magnet",
+    "wirbelsturm_im_glas"
+   ],
+   "schicht": 10,
+   "knoepfe": 6,
+   "text": "Der Wirbel sortiert von selbst: Funde nach innen, Fusseln in die Mühle."
+  },
+  {
+   "id": "haarhurrikan",
+   "name": "Haarhurrikan",
+   "aus": [
+    "haarspray_fackel",
+    "wirbelsturm_im_glas"
+   ],
+   "schicht": 11,
+   "knoepfe": 7,
+   "text": "Brennende Stachelhaare fliegen im Kreis."
+  },
+  {
+   "id": "discolaser",
+   "name": "Discolaser",
+   "aus": [
+    "discokugel",
+    "laserpointer"
+   ],
+   "schicht": 12,
+   "knoepfe": 7,
+   "text": "Hunderte bewegliche Strahlen, die der Musik folgen."
+  },
+  {
+   "id": "klangprisma",
+   "name": "Klangprisma",
+   "aus": [
+    "stimmgabel",
+    "taschenspiegel"
+   ],
+   "schicht": 13,
+   "knoepfe": 8,
+   "text": "Töne wandern über Spiegel und treffen mehrmals."
+  },
+  {
+   "id": "donnerwolke",
+   "name": "Donnerwolke",
+   "aus": [
+    "basskanone",
+    "gasballon"
+   ],
+   "schicht": 14,
+   "knoepfe": 8,
+   "text": "Der Bass zündet das Gas genau im Takt."
+  },
+  {
+   "id": "mottenschwarm",
+   "name": "Mottenschwarm",
+   "aus": [
+    "mottenlampe",
+    "milbenpfeife"
+   ],
+   "schicht": 15,
+   "knoepfe": 9,
+   "text": "Milben reiten auf Motten und sammeln in der Luft."
+  },
+  {
+   "id": "zuckerwattenmaschine",
+   "name": "Zuckerwattenmaschine",
+   "aus": [
+    "wirbelsturm_im_glas",
+    "schwarzes_loch_im_beutel"
+   ],
+   "schicht": 17,
+   "knoepfe": 10,
+   "text": "Wickelt alles zu einer einzigen Riesenwatte auf."
+  },
+  {
+   "id": "fingerfarben",
+   "name": "Fingerfarben",
+   "aus": [
+    "riesenhand",
+    "schaumkanone"
+   ],
+   "schicht": 18,
+   "knoepfe": 10,
+   "text": "Der Riesenfinger malt Schaumspuren, alles darunter löst sich."
+  },
+  {
+   "id": "urknall",
+   "name": "Urknall",
+   "aus": [
+    "schwerkraftlasso",
+    "zuender"
+   ],
+   "schicht": 20,
+   "knoepfe": 12,
+   "text": "Zwei Planeten, ein Funke. Danach ist erst mal Stille."
+  }
+ ],
+ "andenken": [
+  {
+   "id": "ehering_abdruck",
+   "name": "Ehering-Abdruck",
+   "riese": "Bruno",
+   "text": "Geld ×3 und jeder Treffer mit voller Ladung klingelt wie eine Hochzeitsglocke."
+  },
+  {
+   "id": "bartlocke",
+   "name": "Bartlocke",
+   "riese": "Bruno",
+   "text": "Alles Lose fliegt von selbst auf euch zu, auch ohne Sauger."
+  },
+  {
+   "id": "brautstrauss",
+   "name": "Brautstrauß",
+   "riese": "Bruno",
+   "text": "Zwei Kitzelräusche mehr je Runde, und jeder dauert doppelt so lange."
+  },
+  {
+   "id": "goldenes_plektrum",
+   "name": "Goldenes Plektrum",
+   "riese": "Rocko",
+   "text": "Treffer im Takt zählen überall doppelt, nicht nur im Boxengraben."
+  },
+  {
+   "id": "ohrwurm_im_glas",
+   "name": "Ohrwurm im Glas",
+   "riese": "Rocko",
+   "text": "Er summt eure Lieblingsmelodie, der Schwung sinkt nie mehr."
+  },
+  {
+   "id": "tourplakat",
+   "name": "Tourplakat",
+   "riese": "Rocko",
+   "text": "Das Milbenvolk ist doppelt so groß und trägt Bandshirts."
+  },
+  {
+   "id": "eigener_helm",
+   "name": "Eigener Helm",
+   "riese": "Riese aller Riesen",
+   "text": "Endlosmodus: Jede Runde wird größer, zahlt mehr und mischt Schichten neu."
+  },
+  {
+   "id": "erster_fussel",
+   "name": "Erster Fussel",
+   "riese": "Riese aller Riesen",
+   "text": "Der allererste Fussel wird zum Begleiter und wächst mit jeder Runde."
+  },
+  {
+   "id": "nagelschere",
+   "name": "Nagelschere",
+   "riese": "Riese aller Riesen",
+   "text": "Neue Reihe von vorn, aber mit allen Umbauten von Anfang an."
+  }
+ ],
+ "nachwirkungen": [
+  {
+   "id": "goldstaub",
+   "name": "Goldstaub",
+   "text": "Alle Haare sind vergoldet und dreimal so viel wert."
+  },
+  {
+   "id": "zuckerguss",
+   "name": "Zuckerguss",
+   "text": "Alles klebt zusammen und kommt in Riesenbrocken herunter."
+  },
+  {
+   "id": "federleicht",
+   "name": "Federleicht",
+   "text": "Niedrige Schwerkraft, alles schwebt langsam."
+  },
+  {
+   "id": "kribbeln",
+   "name": "Kribbeln",
+   "text": "Die Kitzelanzeige füllt sich doppelt so schnell, aber der Finger kratzt öfter."
+  },
+  {
+   "id": "echo",
+   "name": "Echo",
+   "text": "Jeder Schuss zählt zwei Sekunden später noch einmal halb."
+  },
+  {
+   "id": "knopfregen",
+   "name": "Knopfregen",
+   "text": "Diese Runde fallen doppelt so viele Knöpfe."
+  },
+  {
+   "id": "kopfueber",
+   "name": "Kopfüber",
+   "text": "Alte Schichten kommen in umgekehrter Reihenfolge."
+  },
+  {
+   "id": "riesenbabys",
+   "name": "Riesenbabys",
+   "text": "Milben sind dreimal so groß und dreimal so stark, aber halb so viele."
+  },
+  {
+   "id": "stille_nacht",
+   "name": "Stille Nacht",
+   "text": "Es bleibt dunkel, dafür leuchten alle Funde."
+  }
+ ],
+ "lager": [
+  {
+   "schicht": 1,
+   "bau": "Lagerfeuer, Streichholzhütte, Fusselmühle",
+   "schmuck": "Knöpfe als Hocker, Werkzeugwand"
+  },
+  {
+   "schicht": 2,
+   "bau": "Fusselpresse und Trinkhalm-Aufzug",
+   "schmuck": "Teppich und Kissen aus blauem Fussel"
+  },
+  {
+   "schicht": 3,
+   "bau": "Backofen aus Keksstein, Pfefferkanone",
+   "schmuck": "Wege aus Krümelkies"
+  },
+  {
+   "schicht": 4,
+   "bau": "Garage aus einer Shampooflasche, Schrubbis Hundehütte",
+   "schmuck": "Badeteich mit Seifenblasen"
+  },
+  {
+   "schicht": 5,
+   "bau": "Umbaubank unter einem Kaugummidach",
+   "schmuck": "Rosa Lampions, Trampolin"
+  },
+  {
+   "schicht": 6,
+   "bau": "Fundbüro in einer Bonbondose",
+   "schmuck": "Boden aus Münzen, Regal mit allen Funden"
+  },
+  {
+   "schicht": 7,
+   "bau": "Milbenviertel: Zelte aus Pflastern, Schwarzes Brett, Basar",
+   "schmuck": "Milben ziehen ein, kochen, winken, feiern"
+  },
+  {
+   "schicht": 8,
+   "bau": "Gasometer aus einem Luftballon",
+   "schmuck": "Straßenlaternen, abends warmes Licht"
+  },
+  {
+   "schicht": 9,
+   "bau": "Sternwarte aus Salzkristall",
+   "schmuck": "Kristalle werfen Regenbögen über das Lager"
+  },
+  {
+   "schicht": 10,
+   "bau": "Ringplatz: der Ehering als Springbrunnen",
+   "schmuck": "Hochzeitsgirlande, Brunos Dankesbrief"
+  },
+  {
+   "schicht": 11,
+   "bau": "Friseursalon aus einer Haarspraydose",
+   "schmuck": "Rocko-Fahnen"
+  },
+  {
+   "schicht": 12,
+   "bau": "Discozelt",
+   "schmuck": "Glitzerwege"
+  },
+  {
+   "schicht": 13,
+   "bau": "Glockenturm mit einem Piercingring",
+   "schmuck": "Läutet bei jedem Meilenstein"
+  },
+  {
+   "schicht": 14,
+   "bau": "Kleine Bühne, die Milbenband spielt eure Mühlenmelodie",
+   "schmuck": "Boxen als Bänke"
+  },
+  {
+   "schicht": 15,
+   "bau": "Fanmeile und Mottenstall",
+   "schmuck": "Doppelt so viele Bewohner"
+  },
+  {
+   "schicht": 16,
+   "bau": "Plattenladen",
+   "schmuck": "Der Ohrwurm wohnt im Einmachglas"
+  },
+  {
+   "schicht": 17,
+   "bau": "Alles steht jetzt auf Brunos Nachttisch",
+   "schmuck": "Seine Lampe ist die Sonne"
+  },
+  {
+   "schicht": 18,
+   "bau": "Bahnhof der Achterbahn",
+   "schmuck": "Häuser als Vorgärten"
+  },
+  {
+   "schicht": 19,
+   "bau": "Wolkenanleger",
+   "schmuck": "Es schneit Watte"
+  },
+  {
+   "schicht": 20,
+   "bau": "Startrampe",
+   "schmuck": "Planeten als Mobile über dem Feuer"
+  },
+  {
+   "schicht": 21,
+   "bau": "Das Lager auf eurem eigenen Bauch",
+   "schmuck": "Alle Bewohner winken"
+  }
+ ],
+ "meisterwerkzeug": {
+  "wirkung_mal": 1.5,
+  "behaelt_stufen": true,
+  "je_riese": 1
+ },
+ "zweige": {
+  "sauger": "Sauger",
+  "werkzeuge": "Werkzeuge",
+  "muehle": "Mühle und Fusion",
+  "bewegung": "Bewegung",
+  "milben": "Helfer und Milben",
+  "riese": "Der Riese",
+  "funde": "Glück und Funde"
+ },
+ "knoepfe_waehrung": {
+  "je_schicht_erstmals": 3,
+  "je_auftrag": 1,
+  "hinweis": "Knöpfe zum Annähen gibt es für Geld. Die seltene Währung für Umbauten heißt im Spiel Perlmuttknopf."
+ }
 }

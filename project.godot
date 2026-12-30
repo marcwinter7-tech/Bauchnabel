@@ -39,10 +39,14 @@ common/physics_ticks_per_second=60
 [rendering]
 
 renderer/rendering_method="forward_plus"
-anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/use_debanding=true
 lights_and_shadows/directional_shadow/size=4096
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+environment/subsurface_scattering/subsurface_scattering_quality=2
+environment/subsurface_scattering/subsurface_scattering_scale=0.08
+environment/ssao/quality=3
+textures/default_filters/anisotropic_filtering_level=4
 environment/defaults/default_clear_color=Color(0.055, 0.239, 0.263, 1)
 limits/global_shader_variables/buffer_size=131072
 
@@ -54,11 +58,11 @@ boden_welle={
 }
 wind_richtung={
 "type": "vec2",
-"value": Vector2(1, 0)
+"value": Vector2(0.86, 0.5)
 }
 wind_staerke={
 "type": "float",
-"value": 1.0
+"value": 0.35
 }
 wind_zeit={
 "type": "float",
@@ -67,4 +71,16 @@ wind_zeit={
 spieler_ort={
 "type": "vec4",
 "value": Vector4(0, -1000, 0, 0)
+}
+haar_wurzel={
+"type": "color",
+"value": Color(0.227, 0.078, 0.039, 1)
+}
+haar_mitte={
+"type": "color",
+"value": Color(0.647, 0.267, 0.102, 1)
+}
+haar_spitze={
+"type": "color",
+"value": Color(0.922, 0.604, 0.298, 1)
 }

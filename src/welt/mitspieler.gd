@@ -11,9 +11,8 @@ var _ap: AnimationPlayer
 var _uhr := 0.0
 
 func _ready() -> void:
-	var pfad := "res://assets/modelle/mitspieler.glb"
-	if ResourceLoader.exists(pfad):
-		_modell = (load(pfad) as PackedScene).instantiate()
+	_modell = Modelle.laden("mitspieler")
+	if _modell:
 		_ap = _modell.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	else:
 		_modell = Node3D.new()

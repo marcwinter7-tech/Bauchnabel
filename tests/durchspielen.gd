@@ -77,6 +77,8 @@ func _process(dt: float) -> void:
 		_neu_laden()
 		return
 	auto.schritt(dt)
+	if _arg.has("spur") and Spiel.stand.spielzeit > float(_arg["spur"]) and Engine.get_process_frames() % 60 == 0: # Spur ab Sekunde
+		print("SPUR %s %s ort %s ziel %s maeh %s tank %.0f uhr %.1f weg %d" % [_uhr(Spiel.stand.spielzeit), Autospieler.M.keys()[auto.modus], welt.ich.ort.snappedf(0.1), auto._ziel.snappedf(0.1), auto._maeh_ziel.snappedf(0.1), welt.ich.tank.menge, auto._uhr, auto._weg.size()])
 	var z := Spiel.stand.spielzeit
 	if z >= _naechste_zeile:
 		_naechste_zeile += 60.0

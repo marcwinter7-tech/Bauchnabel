@@ -5,8 +5,8 @@ set -e
 P=/mnt/project-files/bauchnabel; H=$(cd "$(dirname "$0")/.." && pwd); mkdir -p $P/assets
 case "$1" in
  holen)
-  for d in modelle texturen shader; do [ -d $P/assets/$d ] && mkdir -p $H/assets/$d && rsync -rt --exclude '*.import' $P/assets/$d/ $H/assets/$d/; done
-  for f in look.gd LIESMICH.md; do [ -f $P/assets/$f ] && cp -p $P/assets/$f $H/assets/; done
+  for d in modelle texturen shader; do [ -d $P/assets/$d ] && mkdir -p $H/assets/$d && rsync -rt $P/assets/$d/ $H/assets/$d/; done
+  cp -p $P/assets/LIESMICH.md $P/look.gd $H/assets/
   python3 -c "import json;json.load(open('$P/daten/balancing.json'))" && cp $P/daten/balancing.json $H/daten/
   rsync -rt --exclude IDEEN.md --exclude ENTSCHEIDUNGEN.md $P/docs/ $H/docs/; cp $P/tests/*.py $H/tests/ ;;
  sichern)

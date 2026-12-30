@@ -25,9 +25,8 @@ var _ton_uhr := 0.0
 var _warteschlange := 0
 
 func _ready() -> void:
-	var pfad := "res://assets/modelle/muehle.glb"
-	if ResourceLoader.exists(pfad):
-		_modell = (load(pfad) as PackedScene).instantiate()
+	_modell = Modelle.laden("muehle")
+	if _modell:
 		for n in _modell.find_children("*", "Node3D", true, false):
 			var name := (n as Node).name.to_lower()
 			if name.begins_with("rad") or name.begins_with("schwungrad") or name.begins_with("zahnrad"):

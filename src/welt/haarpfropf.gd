@@ -19,10 +19,8 @@ var _uhr := 0.0
 var _hand := Vector3.ZERO
 
 func aufbauen() -> void:
-	var pfad := "res://assets/modelle/haarpfropf.glb"
-	if ResourceLoader.exists(pfad):
-		_modell = (load(pfad) as PackedScene).instantiate()
-	else:
+	_modell = Modelle.laden("haarpfropf")
+	if _modell == null:
 		_modell = Node3D.new()
 		var k := SphereMesh.new()
 		k.radius = 20.5
@@ -72,6 +70,7 @@ func plopp() -> void:
 	offen = true
 	_flug = 0.0
 	welt.gelaende.nabel_offen = true
+	welt.kulisse.tal_zeigen(true)
 	Klang.spiele_flach("plopp")
 	geploppt.emit()
 

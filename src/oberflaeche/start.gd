@@ -2,18 +2,22 @@ extends Control
 ## Hauptmenü: Weiterspielen, neues Spiel, beitreten, Einstellungen.
 
 var _meldung: Label
+var _hintergrund: MenueBild
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
+	Klang.musik.stimmung(1.0, 0.0)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bild := TextureRect.new()
-	bild.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bild.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/texturen/titelbild.jpg"):
-		bild.texture = load("res://assets/texturen/titelbild.jpg")
-	add_child(bild)
+	var grund := ColorRect.new()
+	grund.color = Stil.FILZ
+	grund.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(grund)
+	_hintergrund = MenueBild.new()
+	_hintergrund.fertig.connect(func() -> void: create_tween().tween_property(grund, "modulate:a", 0.0, 1.2))
+	add_child(_hintergrund)
+	move_child(_hintergrund, 0)
+	add_child(_schleier())
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	m.offset_right = 760
@@ -52,6 +56,9 @@ func _ready() -> void:
 	adresse.custom_minimum_size = Vector2(330, 0)
 	adresse.add_theme_font_override("font", Stil.text())
 	adresse.add_theme_font_size_override("font_size", 24)
+	for z: String in ["normal", "focus"]:
+		var f := Stil.kasten(Stil.FILZ.darkened(0.35), 14.0).get_theme_stylebox("panel").duplicate()
+		adresse.add_theme_stylebox_override(z, f)
 	zeile.add_child(adresse)
 	var b := Stil.knopf("Beitreten", 26, Color("2d6b52"))
 	b.pressed.connect(func() -> void:
@@ -84,4 +91,23 @@ func _ready() -> void:
 		if Netz.verbunden and not Spiel.bin_gastgeber(): _los())
 
 func _los() -> void:
+	_hintergrund.beenden()
+	_meldung.text = "Die Schuhe werden geschnürt ..."
+	await Aufwaermen.alles(get_tree())
+	await get_tree().process_frame
 	get_tree().change_scene_to_file.call_deferred("res://src/oberflaeche/spielszene.tscn")
+
+## Links etwas dunkler, damit die Schrift über der lebenden Szene lesbar bleibt.
+func _schleier() -> TextureRect:
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(Stil.FILZ.darkened(0.45), 0.92), Color(Stil.FILZ.darkened(0.45), 0.6), Color(Stil.FILZ.darkened(0.45), 0.0)])
+	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.anchor_right = 0.62
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r

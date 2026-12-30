@@ -112,7 +112,7 @@ func test_koop_faktoren() -> void:
 	var b := Spiel.bal
 	var s := _frisch(4)
 	gleich(s.haare_duenn.size(), int(b.objekt("haar_duenn")["anzahl"]) * 4, "viermal so viele Haare")
-	gleich(Kaeufe.preis(b, s, "handsauger"), roundf(float(b.nach_id["handsauger"]["preis"]) * 3.7), "Preis zu viert")
+	gleich(Kaeufe.preis(b, s, "handsauger"), roundf(float(b.nach_id["handsauger"]["preis"]) * 3.55), "Preis zu viert")
 
 func test_tank() -> void:
 	var t := Tank.new()

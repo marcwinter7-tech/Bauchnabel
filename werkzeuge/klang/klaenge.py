@@ -424,6 +424,49 @@ def _(i):
         kreis_dazu(y, rng.uniform(0, s), moden(0.03, [(rng.uniform(700, 1700), 1, 0.006)]), rng.uniform(0.4, 1.4))
     return y
 
+# ---------- Knopftafel: Nähen auf Filz ----------
+
+def faden(s, von, bis, staerke=1.0):
+    """Gewachster Faden, der durch Filz läuft: feines Ratschen, dessen Tonhöhe mitwandert."""
+    n = int(s * SR); f = bogen(n, [(0, von), (0.6, bis), (1, bis * 0.9)])
+    x = wandernd(rausch(s), f, 3.5)
+    zahn = 0.55 + 0.45 * np.sign(ton(f * 0.055)) * bogen(n, [(0, 1), (1, 0.5)])
+    return tief(x * zahn, 5200) * bogen(n, [(0, 0), (0.12, 1), (0.7, 0.7), (1, 0)]) * staerke
+
+@klang("naht_stich", 4, -24, 0.02)
+def _(i):
+    # Nadel stößt durch (stumpfer Plopp im Filz), dann zieht der Faden nach. Grundton G, das Spiel spielt ihn viermal steigend
+    p = moden(0.16, [(196, 1.0, 0.03), (392, 0.5, 0.022), (784, 0.18, 0.012)], 0.0015) + 0.5 * tief(rausch(0.16), 1500) * huelle(int(0.16 * SR), 0.001, 0.014)
+    return mische((0, p, 1.0), (0.035, faden(0.16, 900 + 60 * i, 1900 + 90 * i), 0.55))
+
+@klang("naht_fest", 2, -19, 0.0)
+def _(i):
+    # Faden strafft sich, sitzt: tiefer Filzschlag und ein warmer C-Dur-Griff
+    zug = faden(0.14, 1300, 2600, 0.6)
+    schlag = moden(0.4, [(98, 1.0, 0.07), (131, 0.7, 0.09), (262, 0.35, 0.05)], 0.002)
+    griff = mische((0, saite(C5 / 4, 0.8, 0.25, 0.988), 0.8), (0.012, saite(C5 / 2, 0.8, 0.3, 0.986), 0.7), (0.024, saite(C5 * 0.75, 0.7, 0.3, 0.984), 0.5))
+    return raum(mische((0, zug, 0.7), (0.12, schlag, 1.0), (0.125, tief(griff, 3600), 0.8)), 0.7, 0.14, 3200)
+
+@klang("naht_auf", 2, -27, 0.03)
+def _(i):
+    return mische((0, faden(0.3, 2100, 700), 1.0), (0.26, moden(0.1, [(165, 1, 0.02), (247, 0.4, 0.015)], 0.002), 0.35))
+
+@klang("kreide", 4, -28, 0.05)
+def _(i):
+    # kurzer Kreidestrich auf Stoff: körniges Rauschen, das im Bogen lauter wird, kein Quietschen
+    s = 0.2 + 0.03 * i; n = int(s * SR)
+    koernung = tief(np.abs(rausch(s)) ** 3, 420); koernung /= koernung.max()
+    x = band(rausch(s), 1100, 4200) * (0.25 + koernung) * bogen(n, [(0, 0), (0.1, 1), (0.55, 0.6), (0.85, 0.9), (1, 0)])
+    return mische((0, x, 1.0), (0, moden(0.05, [(520, 1, 0.008)]), 0.25))
+
+@klang("fussel_weg", 3, -24, 0.04)
+def _(i):
+    # kurzer Sog mit kleinem Plopp am Ende
+    s = 0.42; n = int(s * SR)
+    sog = wandernd(rausch(s), bogen(n, [(0, 350), (0.8, 1500), (1, 1900)]), 2.2) * bogen(n, [(0, 0), (0.7, 1), (0.92, 0.8), (1, 0)])
+    t = 0.12; k = int(t * SR); f = bogen(k, [(0, 420 + 40 * i), (0.4, 780), (1, 840)])
+    return mische((0, sog, 0.8), (0.38, ton(f) * huelle(k, 0.002, 0.03), 0.6))
+
 # ---------- Schreiben ----------
 
 def lautheit(x):

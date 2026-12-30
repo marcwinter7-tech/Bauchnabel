@@ -12,6 +12,7 @@ var _raum: Array[AudioStreamPlayer3D] = []
 var _flach: Array[AudioStreamPlayer] = []
 var _schleifen: Dictionary = {}
 var _naechste := 0
+var musik := Musik.new()
 var _zuletzt: Dictionary = {}
 var _naechste_flach := 0
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(TABELLE))
 		if d is Dictionary:
 			_tabelle = d
+	add_child(musik)
 	for i in STIMMEN:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = &"Effekte"

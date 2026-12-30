@@ -63,6 +63,11 @@ var _matte: Dictionary = {}      # Zelle -> wie viele Haare dort schon liegen
 func _init() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://src/welt/haar.gdshader")
+	_licht(_mat)
+
+static func _licht(m: ShaderMaterial) -> void:
+	for k: String in ["licht_oben", "licht_unten"]:
+		m.set_shader_parameter(k, Look.material("haar").get_shader_parameter(k))
 
 func material() -> ShaderMaterial:
 	return _mat
@@ -211,6 +216,7 @@ func fertigstellen() -> void:
 	_mm_stoppel.instance_count = haare.size()
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://src/welt/stoppel.gdshader")
+	_licht(sm)
 	var si := MultiMeshInstance3D.new()
 	si.multimesh = _mm_stoppel
 	si.material_override = sm

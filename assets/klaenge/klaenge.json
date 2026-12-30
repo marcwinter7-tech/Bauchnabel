@@ -405,5 +405,55 @@
   "streuung": 0,
   "bus": "Effekte",
   "schleife": true
+ },
+ "naht_stich": {
+  "dateien": [
+   "naht_stich_0.wav",
+   "naht_stich_1.wav",
+   "naht_stich_2.wav",
+   "naht_stich_3.wav"
+  ],
+  "db": -6.9,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "naht_fest": {
+  "dateien": [
+   "naht_fest_0.wav",
+   "naht_fest_1.wav"
+  ],
+  "db": -2.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "naht_auf": {
+  "dateien": [
+   "naht_auf_0.wav",
+   "naht_auf_1.wav"
+  ],
+  "db": -8.7,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "kreide": {
+  "dateien": [
+   "kreide_0.wav",
+   "kreide_1.wav",
+   "kreide_2.wav",
+   "kreide_3.wav"
+  ],
+  "db": -12.9,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "fussel_weg": {
+  "dateien": [
+   "fussel_weg_0.wav",
+   "fussel_weg_1.wav",
+   "fussel_weg_2.wav"
+  ],
+  "db": -9.1,
+  "streuung": 0.04,
+  "bus": "Effekte"
  }
 }

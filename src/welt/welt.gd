@@ -11,6 +11,7 @@ const SAAT := 20261230
 
 var gelaende := Gelaende.new()
 var fusselfeld := Fusselfeld.new()
+var beifussel := Beifussel.new()
 var haarfeld := Haarfeld.new()
 var flaum := Flaum.new()
 var nester := Nester.new()
@@ -52,11 +53,15 @@ func _ready() -> void:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = muehle.ruhe + Vector3.UP * Muehle.HOEHE
+	fusselfeld.blickpunkt = Vector3(Gelaende.START.x, 0, Gelaende.START.y)
 	fusselfeld.trichter_radius = Spiel.bal.muehle("trichter_radius")
 	fusselfeld.zielhilfe = Spiel.bal.muehle("zielhilfe_m")
 	haarfeld.muendungen = fusselfeld.muendungen
+	beifussel.muendungen = fusselfeld.muendungen
+	beifussel.gelaende = gelaende
+	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
-	for n: Node in [kulisse, fusselfeld, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, katapulte]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, katapulte]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -115,6 +120,12 @@ func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> boo
 			return false
 	return true
 
+func _im_hindernis(p: Vector3) -> bool:
+	for h in _hindernisse:
+		if Vector2(p.x - h.x, p.z - h.z).length() < h.y + 0.3:
+			return true
+	return false
+
 ## Das Lager ist eine haarfreie Lichtung mit freiem Blick über den Nabel.
 func _im_lager(p: Vector3, plus: float) -> bool:
 	var q := Vector2(p.x, p.z)
@@ -135,7 +146,7 @@ func _bepflanzen() -> void:
 		p.y = gelaende.hoehe(p.x, p.z)
 		nest_orte.append(p)
 		belegt.append(p)
-	nester.aufbauen(nest_orte, int(Spiel.bal.objekt("fusselnest")["fussel"]), st.nester, fusselfeld._mm[1].mesh)
+	nester.aufbauen(nest_orte, int(Spiel.bal.objekt("fusselnest")["fussel"]), st.nester)
 	for k in st.haare_dick.size():
 		var p := _suchen(z, 25.0, 44.0, 2.6, belegt, 3.9 * eng)
 		p.y = gelaende.hoehe(p.x, p.z)
@@ -147,7 +158,7 @@ func _bepflanzen() -> void:
 		var p := Vector3.ZERO
 		for versuch in 60:
 			p = _zufallsort(z, 21.5, 44.8, 1.0)
-			if _im_lager(p, 0.3 * z.randf()):
+			if _im_lager(p, 0.3 * z.randf()) or _im_hindernis(p):
 				continue
 			var c := Vector2i(floori(p.x * 0.8), floori(p.z * 0.8))
 			if int(je_zelle.get(c, 0)) <= versuch / 12 + 1:
@@ -162,7 +173,7 @@ func _bepflanzen() -> void:
 	frei.append(Vector3(Gelaende.LAGER.x, 6.4, Gelaende.LAGER.y))
 	frei.append(Vector3(Gelaende.START.x, 2.2, Gelaende.START.y))
 	frei.append(Vector3(1.0, 4.4, 23.0))
-	var menge: int = [6000, 12000, 20000][clampi(int(Einstellungen.hole("qualitaet")), 0, 2)]
+	var menge: int = [12000, 28000, 45000][clampi(int(Einstellungen.hole("qualitaet")), 0, 2)]
 	flaum.aufbauen(menge, frei)
 	flaum.aus_text(st.flaum)
 	_fusseln_verteilen(z)
@@ -200,12 +211,20 @@ func _fusseln_verteilen(z: RandomNumberGenerator) -> void:
 		var w := k * 2.399
 		var r := 0.32 * sqrt(float(k % 14))
 		fusselfeld.anlegen(_auf_boden(Vector3(-3.6 + cos(w) * r, 0, 30.2 + sin(w) * r), 0.3 + 0.42 * floorf(k / 14.0)), Vector3.ZERO)
-	for k in n - haufen:
-		# nahe der Mühle dichter
+	# Fusseln sammeln sich in Haufen, nahe der Mühle dichter. Einzelne liegen dazwischen.
+	var rest := n - haufen
+	while rest > 0:
 		var p := _zufallsort(z, 22.5, 44.0 if z.randf() < 0.6 else 33.0, 0.94)
-		fusselfeld.anlegen(_auf_boden(p, 0.4), Vector3.ZERO)
+		var gross := mini(rest, z.randi_range(5, 13) if z.randf() < 0.7 else 1)
+		for k in gross:
+			var w := k * 2.399
+			var r := 0.36 * sqrt(float(k % 8))
+			fusselfeld.anlegen(_auf_boden(p + Vector3(cos(w) * r, 0, sin(w) * r), 0.4 + 0.42 * floorf(k / 8.0)), Vector3.ZERO)
+		rest -= gross
 	for k in 45:
 		fusselfeld.schritt(1.0 / 40.0)
+	if not st.durchbruch:
+		beifussel.streuen(fusselfeld.liegende())
 
 func _auf_boden(p: Vector3, plus: float) -> Vector3:
 	return Vector3(p.x, gelaende.hoehe(p.x, p.z) + plus, p.z)
@@ -252,6 +271,7 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 			s.ansicht.rueckstoss(Vector3(0, 0.6, 0.8))
 			effekte.zeigen("staub", s.muendung()["ort"]))
 	s.saugen.geschossen.connect(func() -> void:
+		s.ansicht.schuss()
 		s.ansicht.rueckstoss(Vector3(randf_range(-0.12, 0.12), 0.12, 0.75), Vector3(0.5, 0, 0))
 		Klang.spiele_flach("schuss" if s.werkzeug == "sauger" else "werfen", randf_range(0.96, 1.05) * (1.0 + 0.3 * Spiel.muehlenwerk.schwung)))
 	s.schneiden.schnitt.connect(func(da: bool, o: Vector3) -> void:
@@ -286,6 +306,7 @@ func _process(dt: float) -> void:
 	_umgebung(dt)
 	for id: int in spieler:
 		fusselfeld.muendungen[id] = (spieler[id] as Spieler).muendung()
+	fusselfeld.blickpunkt = ich.auge()
 	katapulte.pruefen(ich)
 	_benutzen(dt)
 	_dauerklang()
@@ -325,6 +346,8 @@ func _dauerklang() -> void:
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
 	Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
 	Klang.schleife("knurren", _knurr * 2.2, 1.0)
+	# Beim Knurren und Schnarchen macht die Musik Platz
+	Klang.musik.stimmung(1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
 
 func _benutzen(_dt: float) -> void:
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
@@ -594,8 +617,7 @@ func _maehen_andere(ort: Vector3, radius: float) -> void:
 # ---------- Fundstück, Ereignisse, Durchbruch ----------
 
 func _knopf_zeigen(ort: Vector3) -> void:
-	var pfad := "res://assets/modelle/knopf_rot.glb"
-	_knopf = (load(pfad) as PackedScene).instantiate() if ResourceLoader.exists(pfad) else Platzhalter.teil(Node3D.new(), Platzhalter.zylinder(0.6, 0.6, 0.14, 24), Platzhalter.mat(Color("e2502f")), Vector3.ZERO, Vector3(PI / 2, 0, 0)).get_parent()
+	_knopf = Modelle.laden("knopf_rot") if Modelle.da("knopf_rot") else Platzhalter.teil(Node3D.new(), Platzhalter.zylinder(0.6, 0.6, 0.14, 24), Platzhalter.mat(Color("e2502f")), Vector3.ZERO, Vector3(PI / 2, 0, 0)).get_parent()
 	_knopf_ort = ort
 	add_child(_knopf)
 	effekte.zeigen("funken", ort + Vector3.UP * 0.6)
@@ -730,6 +752,9 @@ func welt_anfragen() -> void:
 @rpc("authority", "call_remote", "reliable")
 func _welt_empfangen(d: Dictionary) -> void:
 	fusselfeld.auspacken(d)
+	if not Spiel.stand.durchbruch:
+		beifussel.leeren()
+		beifussel.streuen(fusselfeld.liegende())
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0

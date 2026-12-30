@@ -167,6 +167,9 @@ func _process(dt: float) -> void:
 	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
 	_titel.text = "Schicht 1: Haardschungel" if not st.durchbruch else "Schicht 2: Fusseltal"
 	_band.setzen(st.anteil(Spiel.bal) if not st.durchbruch else float(st.tal_geraeumt) / float(Spiel.bal.start()["kostprobe_fusseltal"]["fussel"]))
+	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
+	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0
+	_band.visible = st.durchbruch or st.anteil(Spiel.bal) >= 0.01
 	_ziel_zeigen()
 	_hinweis_uhr -= dt
 	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
@@ -225,9 +228,9 @@ func _lehre_zeigen() -> void:
 	elif Spiel.frei("handsauger") and st.zeit_seit_sauger >= 0.0 and st.zeit_seit_sauger < 14.0:
 		t = "Linke Maustaste halten: saugen.  Rechte: in die Mühle schießen"
 	elif Spiel.frei("handsauger") and not Spiel.frei("rasierer") and welt.haare_gefaellt == 0 and st.zeit_seit_sauger > 25.0:
-		t = "2 drücken: Schere nehmen und Haare schneiden"
+		t = "2 drücken: Schere nehmen" if not s.werkzeug in ["schere", "rasierer"] else "An ein großes Haar gehen, linke Maustaste: schneiden"
 	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0:
-		t = "1 drücken: Sauger nehmen und die Haare einsaugen"
+		t = "1 drücken: Sauger nehmen" if s.werkzeug != "sauger" else "Linke Maustaste halten: die gefallenen Haare einsaugen"
 	_lehre_kasten.visible = t != ""
 	if t != "" and t != _lehre.text:
 		_lehre.text = t

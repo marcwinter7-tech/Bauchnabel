@@ -21,11 +21,14 @@ func aufbauen(anzahl: int, freie_orte: Array[Vector3]) -> void:
 	_mat.shader = load("res://src/welt/flaum.gdshader")
 	_mat.set_shader_parameter("maehkarte", _textur)
 	_mat.set_shader_parameter("karte_halb", HALB)
-	var netz := _halm()
+	_mat.set_shader_parameter("licht_oben", Look.material("flaum").get_shader_parameter("licht_oben"))
+	_mat.set_shader_parameter("licht_unten", Look.material("flaum").get_shader_parameter("licht_unten"))
+	var netz := Look.netz("haar", "HaarBand")
 	var zufall := RandomNumberGenerator.new()
 	zufall.seed = 77
 	var felder: Dictionary = {}
-	for k in anzahl:
+	var gesetzt := 0
+	while gesetzt < anzahl:
 		var w := zufall.randf_range(-1.0, 1.0) * (Gelaende.HALBWINKEL + 0.03)
 		var r := sqrt(zufall.randf_range(pow(Gelaende.INNEN + 1.5, 2.0), pow(Gelaende.AUSSEN + 1.0, 2.0)))
 		var x := sin(w) * r
@@ -34,28 +37,41 @@ func aufbauen(anzahl: int, freie_orte: Array[Vector3]) -> void:
 		for f in freie_orte: # xz = Mitte, y = Radius
 			frei = minf(frei, smoothstep(f.y * 0.8, f.y * 1.25, Vector2(x - f.x, z - f.z).length()))
 		# am Nabelrand wird das Haar kürzer
-		var lang := zufall.randf_range(0.28, 0.62) * smoothstep(Gelaende.INNEN, Gelaende.INNEN + 7.0, r) * frei
-		if lang < 0.12:
-			continue
-		var kippe := atan2(x, z) + zufall.randfn(0.0, 0.7)
-		var b := Basis(Vector3.UP, kippe)
-		b = Basis(b.x, zufall.randf_range(-0.25, 0.35)) * b
-		b = b.scaled_local(Vector3(1.0, lang, lang))
-		var t := Transform3D(b, Vector3(x, gelaende.hoehe(x, z) - 0.03, z))
-		var c := Vector2i(floori(x / FELD), floori(z / FELD))
-		if not felder.has(c):
-			felder[c] = []
-		felder[c].append([t, zufall.randf()])
+		var kuerzer := smoothstep(Gelaende.INNEN, Gelaende.INNEN + 7.0, r) * frei
+		# teils einzelne Halme, teils Büschel mit fast gleicher Neigung; jedes siebte Büschel ist viel länger
+		var halme: int = [1, 1, 1, 1, 2, 3, 7][zufall.randi() % 7]
+		var lang_b := zufall.randf_range(0.5, 1.1) * (1.9 if zufall.randf() < 0.14 else 1.0) * kuerzer
+		# gleiche Wuchsrichtung wie die großen Haare: vom Nabel weg und im Wirbel zur Seite
+		var wuchs_b := atan2(z, x) - 0.95 + zufall.randf_range(-0.7, 0.7)
+		var krumm_b := zufall.randf_range(0.5, 1.5)
+		var dreh := Basis(Quaternion(Vector3.UP, gelaende.normale(x, z)))
+		for j in halme:
+			var lang := lang_b * zufall.randf_range(0.55, 1.25)
+			if lang < 0.16:
+				continue
+			gesetzt += 1
+			var wuchs := wuchs_b + zufall.randfn(0.0, 0.28)
+			var krumm := krumm_b * zufall.randf_range(0.7, 1.3)
+			var hx := x + zufall.randfn(0.0, 0.1)
+			var hz := z + zufall.randfn(0.0, 0.1)
+			var t := Transform3D(dreh.scaled(Vector3.ONE * lang), Vector3(hx, gelaende.hoehe(hx, hz) - 0.02, hz))
+			var eigen := Color(cos(wuchs) * krumm, sin(wuchs) * krumm, zufall.randf(), 1.0)
+			var c := Vector2i(floori(x / FELD), floori(z / FELD))
+			if not felder.has(c):
+				felder[c] = []
+			felder[c].append([t, eigen, zufall.randf_range(0.7, 1.3) / clampf(lang, 0.7, 1.6)])
 	for c: Vector2i in felder:
 		var liste: Array = felder[c]
 		var m := MultiMesh.new()
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.use_custom_data = true
+		m.use_colors = true
 		m.mesh = netz
 		m.instance_count = liste.size()
 		for i in liste.size():
 			m.set_instance_transform(i, liste[i][0])
-			m.set_instance_custom_data(i, Color(liste[i][1], 0, 0, 0))
+			m.set_instance_custom_data(i, liste[i][1])
+			m.set_instance_color(i, Color(1, 1, 1, liste[i][2]))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = m
 		mi.material_override = _mat
@@ -63,30 +79,6 @@ func aufbauen(anzahl: int, freie_orte: Array[Vector3]) -> void:
 		var y := gelaende.hoehe((c.x + 0.5) * FELD, (c.y + 0.5) * FELD)
 		mi.custom_aabb = AABB(Vector3(c.x * FELD - 1, y - 4, c.y * FELD - 1), Vector3(FELD + 2, 9, FELD + 2))
 		add_child(mi)
-
-## Gebogener Halm aus zwei gekreuzten, spitz zulaufenden Streifen: 12 Dreiecke.
-static func _halm() -> Mesh:
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
-	for s in 2:
-		var quer := Vector3(1, 0, 0) if s == 0 else Vector3(0.25, 0, 0.97)
-		var b := v.size()
-		for r in 4:
-			var t := r / 3.0
-			var mitte := Vector3(0, t * (1.0 - 0.18 * t), 0.62 * t * t)
-			var breit := 0.03 * (1.0 - 0.8 * t)
-			v.append(mitte - quer * breit); v.append(mitte + quer * breit)
-			var nr := Vector3(0, 0.3, -1).normalized() if s == 0 else Vector3(1, 0.3, 0).normalized()
-			n.append(nr); n.append(nr)
-			uv.append(Vector2(0, t)); uv.append(Vector2(1, t))
-			if r > 0:
-				var a := b + (r - 1) * 2
-				ix.append_array([a, a + 2, a + 1, a + 1, a + 2, a + 3])
-	var a2 := []
-	a2.resize(Mesh.ARRAY_MAX)
-	a2[Mesh.ARRAY_VERTEX] = v; a2[Mesh.ARRAY_NORMAL] = n; a2[Mesh.ARRAY_TEX_UV] = uv; a2[Mesh.ARRAY_INDEX] = ix
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
-	return m
 
 ## Mäht einen Kreis. Gibt zurück, wie viel dabei gefallen ist (0 bis 1), für Schnipsel und Klang.
 func maehen(ort: Vector3, radius: float) -> float:
