@@ -46,6 +46,8 @@ class Stadtbau extends Moebelform.Bau:
 		teil(9.0)
 		for i in v.size():
 			v[i].y -= mitte
+		for i in f.size(): # die Farben oben sind so aufgeschrieben, wie man sie sieht, der Shader rechnet mit Licht
+			f[i] = Color(pow(f[i].r, 2.2), pow(f[i].g, 2.2), pow(f[i].b, 2.2), f[i].a)
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = v

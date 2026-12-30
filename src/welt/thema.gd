@@ -244,7 +244,7 @@ static func fuer(nr_: int) -> Thema:
 			for k in Stadtnetz.FORMEN:
 				t.grosse.append(_sorte("stadtnetz", ["Haus%d" % k, "HausFern%d" % k, "HausFern%d" % k], "stadthaus", "stadthaus", 1.0))
 				t.grosse[-1].dicke = Stadtnetz.HOEHE
-			t.stoff_boden = "fussel_boden"
+			t.stoff_boden = "stadt_boden"
 			t.je_m2 = 1.35
 			t.groesse = Vector2(0.4, 0.75)
 			t.groesse_mittel = Vector2(1.0, 1.4)
