@@ -418,7 +418,7 @@ func _aufforderung_zeigen() -> void:
 			t = ""
 		elif welt.blickwahl.ist("keks"):
 			t = "E: Glückskeks knacken"
-		elif welt.blickwahl.ist("fahrzeug"):
+		elif welt.blickwahl.ist("fahrzeug") and sw.fahrzeug_nah(welt.ich.ort):
 			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"

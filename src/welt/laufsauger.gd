@@ -300,7 +300,7 @@ func _treiben(dt: float) -> void:
 	if not haltung in [H.SCHLOT, H.GEPUSTET]:
 		super(dt)
 
-func _abstand_frei(p: Vector3) -> bool:
+func _frei(p: Vector3, luft := 0.4) -> bool:
 	if Vector2(p.x, p.z).length() > Gelaende.WAND - 4.0:
 		return false
 	for m in welt.schichtwelt.schlote.muendung:
@@ -309,7 +309,7 @@ func _abstand_frei(p: Vector3) -> bool:
 	for t in welt.schichtwelt.trichter.liste:
 		if Vector2(p.x - t.x, p.z - t.z).length() < 5.5:
 			return false
-	return true
+	return super(p, luft)
 
 func _eingestiegen(platz: int) -> void:
 	super(platz)

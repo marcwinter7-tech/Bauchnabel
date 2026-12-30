@@ -189,6 +189,8 @@ func _process(dt: float) -> void:
 			if neu0:
 				_k = _voller()
 				_ks().liste[_k].arbeit = 0.9
+				ich.tank.inhalt.clear()
+				ich.tank.menge = 0.0
 				ich.ort = _vor(_k, 2.0)
 				st.werkzeug = 1
 				_m = Spiel.wert("tank")
