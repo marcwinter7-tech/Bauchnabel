@@ -76,6 +76,7 @@ func _ready() -> void:
 	_z_hinweis = Stil.schrift("", 20, Color("6f4a34"))
 	for l: Label in [_z_name, _z_text, _z_preis, _z_hinweis]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 350      # sonst ist der Zettel beim ersten Zeigen riesig
 		z.add_child(l)
 	_zettel.visible = false
 	var zahl := {"wurzel": 0, "bluete": 0, "samen": 0}
@@ -125,7 +126,7 @@ func _exit_tree() -> void:
 func _auffrischen() -> void:
 	var st := Spiel.stand
 	_kopf.text = "%d Hatschi%s" % [st.hatschi_frei, "" if st.hatschi_frei == 1 else "s"]
-	_unter.text = "Für immer +%d %% Geld, auch für ausgegebene" % roundi((Nieser.geldbonus(Spiel.bal, st) - 1.0) * 100.0)
+	_unter.text = "Für immer +%d %% Geld. Ausgeben kostet davon nichts" % roundi((Nieser.geldbonus(Spiel.bal, st) - 1.0) * 100.0)
 	_bild.queue_redraw()
 
 func _process(dt: float) -> void:

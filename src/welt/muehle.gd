@@ -81,7 +81,7 @@ func zahl_im_bild() -> Rect2:
 	var k := get_viewport().get_camera_3d()
 	if not _zahl.visible or k == null or k.is_position_behind(_zahl.global_position):
 		return Rect2()
-	var gr := _zahl.get_aabb().size * _zahl.scale
+	var gr := Vector2(_zahl.get_aabb().size.x, _zahl.font_size * _zahl.pixel_size) * _zahl.scale.x # die Hülle ist würfelförmig, weil sich das Schild dreht
 	var ecke := (k.global_basis.x * gr.x + k.global_basis.y * gr.y) * 0.5
 	var a := k.unproject_position(_zahl.global_position - ecke)
 	return Rect2(a, k.unproject_position(_zahl.global_position + ecke) - a).abs()

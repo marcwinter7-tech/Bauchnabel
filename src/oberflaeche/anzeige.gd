@@ -91,7 +91,7 @@ var _oben: VBoxContainer
 func _oben_mitte() -> void:
 	var v := VBoxContainer.new()
 	_oben = v
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN # sonst springt der Name, sobald das Band darunter dazukommt
 	v.add_theme_constant_override("separation", 2)
 	_titel = Stil.schrift("", 27, Stil.CREME, true, 9)
 	_titel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

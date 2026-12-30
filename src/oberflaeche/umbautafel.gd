@@ -66,6 +66,7 @@ func _ready() -> void:
 	_z_hinweis = Stil.schrift("", 20, Color("6f4a34"))
 	for l: Label in [_z_name, _z_text, _z_preis, _z_hinweis]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 350      # sonst ist der Zettel beim ersten Zeigen riesig
 		z.add_child(l)
 	_zettel.visible = false
 	Spiel.umgebaut.connect(func(id: String) -> void:
