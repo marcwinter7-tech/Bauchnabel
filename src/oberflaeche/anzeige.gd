@@ -590,14 +590,14 @@ func _lehre_schlote(s: Spieler) -> String:
 	var schnur := sw.gas.an_der_schnur(s.id)
 	for d: Array in [
 		["gasballon", s.ballon.gefuellt_s > 2.0 and s.ballon.ladung <= 0.0, "2 drücken: Gasballon nehmen" if s.werkzeug != "gasballon" else "Auf einen puffenden Schlot oder eine Gaswolke zielen und linke Maustaste halten" if s.ballon.ladung <= 0.0 else "Loslassen: Er treibt mit dem Wind. Die Bänder zeigen, wohin"],
-		["zuender", sw.gas.ketten.size() > 0, "2 drücken: Gasballon nehmen" if not s.werkzeug in ["gasballon", "zuender"] else "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
+		["zuender", sw.gas.ketten.size() > 0, "" if not s.werkzeug in ["gasballon", "zuender"] else "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
 		["schlotsurfen", sw.schlote.luftzeit > 2.0, "Auf einen Schlot klettern und beim Puff Leertaste drücken"],
 		["laufsauger", s.sitzt, "Am Trichter steht der Laufsauger. E: hinaufklettern"],
 		["bohnenkanone", sw.bohnen.schuesse > 0, "Am Trichter: Schießt Bruno eine Bohne in den Mund"],
 	]:
 		if d[1]:
 			_schon[d[0]] = true
-		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and d[2] != "" and not s.sitzt:
 			return d[2]
 	if Umbau.hat(Spiel.stand, "blubberbombe") and not _schon.has("blubberbombe"):
 		if s.blubber.laedt():
@@ -656,6 +656,9 @@ var _neben_uhr := 0.0
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
+	if _schon.size() != st.gelernt.size(): # was einmal sitzt, wird auch nach dem Laden nicht wieder erklärt
+		_schon.merge(st.gelernt)
+		st.gelernt.merge(_schon)
 	var s := welt.ich
 	var t := ""
 	if st.stufen.is_empty() and st.verdient < 40.0:
