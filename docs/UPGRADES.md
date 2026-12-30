@@ -88,20 +88,20 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Frostsprüher | Werkzeuge | Neues Können | 520 Mio. € | 1 | Friert zähe Fäden ein. Gefroren zerspringen sie beim kleinsten Stoß. |
-| Kaugummi-Trampolin | Bewegung | Neues Können | 1,1 Mrd. € | 1 | Ungefrorene Fäden federn euch bis unter die Decke. |
-| Antihaft-Düse | Sauger | Andere Spielweise | 1,6 Mrd. € | 1 | Klebriges bleibt nicht mehr hängen, der Sauger verstopft nie wieder. |
-| Splitterkette | Werkzeuge | Andere Spielweise | 3,2 Mrd. € | 1 | Ein zerspringender Faden reißt alle verbundenen Fäden mit. |
-| Superpresse | Mühle und Fusion | Neues Können | 6,2 Mrd. € | 1 | 100 Knäuel werden ein Superfussel, noch einmal 2,5-mal so viel wert. |
-| Eisnebel (Entweder-oder) | Werkzeuge | Andere Spielweise | 16 Mrd. € | 1 | Friert ganze Höhlenwände auf einmal ein, aber dünn. |
-| Eislanze (Entweder-oder) | Werkzeuge | Andere Spielweise | 16 Mrd. € | 1 | Friert einen Punkt so tief, dass der ganze Klumpen bricht. |
-| Rückspülung | Sauger | Neues Können | 23 Mrd. € | 1 | Bläst statt zu saugen: Kaugummiblasen aufpumpen, Haufen zusammentreiben, Freunde wegpusten. |
-| Überraschungskugel | Glück und Funde | Neues Können | 26 Mrd. € | 1 | Bunte Kugeln im Kaugummi enthalten Zufallsspielzeug für eine Minute, etwa ein Riesenmaul. |
-| Umbaubank | Werkzeuge | Neues Können | 28 Mrd. € | 1 | Verbindet zwei Werkzeuge zu einem neuen. Erster Umbau: Eislawine aus Schaum und Frost. |
-| Blasenflug | Bewegung | Neues Können | 31 Mrd. € | 1 | Pustet eine Kaugummiblase auf und schwebt daran davon. |
-| Selbstpresser | Mühle und Fusion | Andere Spielweise | 33 Mrd. € | 1 | Die Presse arbeitet von allein, während ihr weitersaugt. |
-| Längeres Lachen | Der Riese | Mehr Kraft | 35 Mrd. € | 1 | Der Kitzelrausch dauert 10 Sekunden länger. |
-| Eiskratzer für Schrubbi | Helfer und Milben | Andere Spielweise | 37 Mrd. € | 1 | Roboter lösen jetzt auch festes Zeug, statt nur aufzusammeln. |
+| Frostsprüher | Werkzeuge | Neues Können | 470 Mio. € | 1 | Friert zähe Fäden ein. Gefroren zerspringen sie beim kleinsten Stoß. |
+| Kaugummi-Trampolin | Bewegung | Neues Können | 660 Mio. € | 1 | Ungefrorene Fäden federn euch bis unter die Decke. |
+| Antihaft-Düse | Sauger | Andere Spielweise | 960 Mio. € | 1 | Klebriges bleibt nicht mehr hängen, der Sauger verstopft nie wieder. |
+| Splitterkette | Werkzeuge | Andere Spielweise | 1,9 Mrd. € | 1 | Ein zerspringender Faden reißt alle verbundenen Fäden mit. |
+| Superpresse | Mühle und Fusion | Neues Können | 3,7 Mrd. € | 1 | 100 Knäuel werden ein Superfussel, noch einmal 2,5-mal so viel wert. |
+| Eisnebel (Entweder-oder) | Werkzeuge | Andere Spielweise | 9,6 Mrd. € | 1 | Friert ganze Höhlenwände auf einmal ein, aber dünn. |
+| Eislanze (Entweder-oder) | Werkzeuge | Andere Spielweise | 9,6 Mrd. € | 1 | Friert einen Punkt so tief, dass der ganze Klumpen bricht. |
+| Rückspülung | Sauger | Neues Können | 14 Mrd. € | 1 | Bläst statt zu saugen: Kaugummiblasen aufpumpen, Haufen zusammentreiben, Freunde wegpusten. |
+| Überraschungskugel | Glück und Funde | Neues Können | 16 Mrd. € | 1 | Bunte Kugeln im Kaugummi enthalten Zufallsspielzeug für eine Minute, etwa ein Riesenmaul. |
+| Umbaubank | Werkzeuge | Neues Können | 17 Mrd. € | 1 | Verbindet zwei Werkzeuge zu einem neuen. Erster Umbau: Eislawine aus Schaum und Frost. |
+| Blasenflug | Bewegung | Neues Können | 19 Mrd. € | 1 | Pustet eine Kaugummiblase auf und schwebt daran davon. |
+| Selbstpresser | Mühle und Fusion | Andere Spielweise | 20 Mrd. € | 1 | Die Presse arbeitet von allein, während ihr weitersaugt. |
+| Längeres Lachen | Der Riese | Mehr Kraft | 21 Mrd. € | 1 | Der Kitzelrausch dauert 10 Sekunden länger. |
+| Eiskratzer für Schrubbi | Helfer und Milben | Andere Spielweise | 22 Mrd. € | 1 | Roboter lösen jetzt auch festes Zeug, statt nur aufzusammeln. |
 | Zweiter Anlauf (nach dem 2. Nieser) | Werkzeuge | Andere Spielweise | 580 Mio. € | 1 | Wer eine alte Schicht schneller räumt als letztes Mal, bekommt einen Goldregen und schärfere Werkzeuge. |
 | Schleimrutsche (nach dem 2. Nieser) | Bewegung | Neues Können | 120 Mrd. € | 1 | Zieht eine Rutsche von Falte zu Falte. Auch Knäuel rutschen darauf bis vor die Mühle. |
 
@@ -109,7 +109,7 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Magnet | Werkzeuge | Neues Können | 78 Mrd. € | 1 | Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her. |
+| Magnet | Werkzeuge | Neues Können | 12 Mrd. € | 1 | Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her. |
 | Röntgenbrille | Werkzeuge | Neues Können | 240 Mrd. € | 1 | Schaut durch den Haufen und zeigt, wo sich das Graben lohnt. |
 | Angelhaken | Bewegung | Neues Können | 470 Mrd. € | 1 | Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch. |
 | Münzkanone | Mühle und Fusion | Neues Können | 540 Mrd. € | 1 | Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus. |

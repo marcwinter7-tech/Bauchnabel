@@ -40,6 +40,7 @@ func _haengen() -> void:
 		m.add_child(t)
 		var s := t.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if s:
+			s.get_animation("wehen").loop_mode = Animation.LOOP_LINEAR
 			s.play("wehen")
 			s.seek(k * 1.1)
 		_tuecher.append(t)
@@ -98,6 +99,9 @@ func benutzen() -> void:
 	if s and Netz.mitspieler.size() == 1:
 		s.play("abnehmen")
 		await s.animation_finished
+		if n < _tuecher.size(): # die Klammern bleiben hängen
+			for g in Look.netze(_tuecher[n]):
+				g.visible = "Klammer" in g.name
 	if n < Spiel.stand.nachwirkung_wahl.size():
 		Spiel.nachwirkung_stimmen(Spiel.stand.nachwirkung_wahl[n])
 

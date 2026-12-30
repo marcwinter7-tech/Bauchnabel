@@ -2019,7 +2019,7 @@
    "art": "neu",
    "text": "Friert zähe Fäden ein. Gefroren zerspringen sie beim kleinsten Stoß.",
    "schicht": 5,
-   "preis": 520000000,
+   "preis": 470000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2052,7 +2052,7 @@
    "art": "neu",
    "text": "Ungefrorene Fäden federn euch bis unter die Decke.",
    "schicht": 5,
-   "preis": 1100000000,
+   "preis": 660000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2086,7 +2086,7 @@
    "art": "verhalten",
    "text": "Klebriges bleibt nicht mehr hängen, der Sauger verstopft nie wieder.",
    "schicht": 5,
-   "preis": 1600000000,
+   "preis": 960000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2118,7 +2118,7 @@
    "art": "verhalten",
    "text": "Ein zerspringender Faden reißt alle verbundenen Fäden mit.",
    "schicht": 5,
-   "preis": 3200000000,
+   "preis": 1900000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2150,7 +2150,7 @@
    "art": "neu",
    "text": "100 Knäuel werden ein Superfussel, noch einmal 2,5-mal so viel wert.",
    "schicht": 5,
-   "preis": 6200000000,
+   "preis": 3700000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2178,7 +2178,7 @@
    "art": "verhalten",
    "text": "Friert ganze Höhlenwände auf einmal ein, aber dünn.",
    "schicht": 5,
-   "preis": 16000000000,
+   "preis": 9600000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2211,7 +2211,7 @@
    "art": "verhalten",
    "text": "Friert einen Punkt so tief, dass der ganze Klumpen bricht.",
    "schicht": 5,
-   "preis": 16000000000,
+   "preis": 9600000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2244,7 +2244,7 @@
    "art": "neu",
    "text": "Bläst statt zu saugen: Kaugummiblasen aufpumpen, Haufen zusammentreiben, Freunde wegpusten.",
    "schicht": 5,
-   "preis": 23000000000,
+   "preis": 14000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2278,7 +2278,7 @@
    "art": "neu",
    "text": "Bunte Kugeln im Kaugummi enthalten Zufallsspielzeug für eine Minute, etwa ein Riesenmaul.",
    "schicht": 5,
-   "preis": 26000000000,
+   "preis": 16000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2310,7 +2310,7 @@
    "art": "neu",
    "text": "Verbindet zwei Werkzeuge zu einem neuen. Erster Umbau: Eislawine aus Schaum und Frost.",
    "schicht": 5,
-   "preis": 28000000000,
+   "preis": 17000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2344,7 +2344,7 @@
    "art": "neu",
    "text": "Pustet eine Kaugummiblase auf und schwebt daran davon.",
    "schicht": 5,
-   "preis": 31000000000,
+   "preis": 19000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2378,7 +2378,7 @@
    "art": "verhalten",
    "text": "Die Presse arbeitet von allein, während ihr weitersaugt.",
    "schicht": 5,
-   "preis": 33000000000,
+   "preis": 20000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2405,7 +2405,7 @@
    "art": "zahl",
    "text": "Der Kitzelrausch dauert 10 Sekunden länger.",
    "schicht": 5,
-   "preis": 35000000000,
+   "preis": 21000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2437,7 +2437,7 @@
    "art": "verhalten",
    "text": "Roboter lösen jetzt auch festes Zeug, statt nur aufzusammeln.",
    "schicht": 5,
-   "preis": 37000000000,
+   "preis": 22000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2537,7 +2537,7 @@
    "art": "neu",
    "text": "Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her.",
    "schicht": 6,
-   "preis": 78000000000,
+   "preis": 12000000000.0,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9430,7 +9430,7 @@
    "id": "kaugummihoehle",
    "name": "Kaugummihöhle",
    "riese": 1,
-   "masse": 380000000,
+   "masse": 240000000,
    "wert": 2.15,
    "fest_anteil": 0.8,
    "haerte": 220.0,
@@ -9460,7 +9460,9 @@
      "schluckgroesse": 4,
      "fest": true
     }
-   ]
+   ],
+   "gemessen": "30.12.2026, automatischer Spieler vorher 48 min, danach angepasst",
+   "modell_tempo": 0.4
   },
   {
    "nr": 6,

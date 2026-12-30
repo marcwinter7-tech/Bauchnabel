@@ -1,7 +1,7 @@
 # Schicht 6: Die Fundgrube
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 6, Upgrades mit `"schicht": 6`, Blöcke `fundgrube`, `beifussel` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **40 Minuten**, Beginn bei etwa **2:40 Stunden**, Ende bei **3:21 Stunden**. Nach dieser Schicht gibt es keinen Großen Nieser.
+Gerechnete Dauer: **42 Minuten**, Beginn bei etwa **2:40 Stunden**, Ende bei **3:21 Stunden**. Nach dieser Schicht gibt es keinen Großen Nieser.
 
 **Was der Spieler sagen soll:** "Ich hab mit der Pappbrille durch den ganzen Berg geguckt, und als ich den Magneten angemacht hab, sind tausend Münzen aufgestanden und mir hinterhergeflogen!"
 
@@ -109,7 +109,7 @@ Im Schnitt ist die Arbeit genau gleich wie ohne Inhalte.
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Magnet | Werkzeuge | Neues Können | 78 Mrd. € | 1 | Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her. |
+| Magnet | Werkzeuge | Neues Können | 12 Mrd. € | 1 | Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her. |
 | Röntgenbrille | Werkzeuge | Neues Können | 240 Mrd. € | 1 | Schaut durch den Haufen und zeigt, wo sich das Graben lohnt. |
 | Angelhaken | Bewegung | Neues Können | 470 Mrd. € | 1 | Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch. |
 | Münzkanone | Mühle und Fusion | Neues Können | 540 Mrd. € | 1 | Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus. |
@@ -129,22 +129,22 @@ Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war in Schich
 
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
-| Magnet | 0:20 | unter 1 min |
-| Röntgenbrille | 3:10 | 2 bis 4 min |
-| Angelhaken | 5:25 | 3 bis 6 min |
-| Münzkanone | 8:00 | 5 bis 9 min |
-| Walfischmaul | 10:45 | 7 bis 12 min |
-| Greifstrahl oder Magnetsturm | 13:30 | 9 bis 15 min |
-| Schatzkarte | 16:35 | 11 bis 18 min |
-| Deo-Rakete | 19:40 | 14 bis 21 min |
-| Schwungspeicher | 22:55 | 16 bis 25 min |
-| Doppelter Boden | 26:15 | 19 bis 28 min |
-| Bauchtrommel | 29:35 | 21 bis 31 min |
-| Versteigerung | 32:50 | 24 bis 35 min |
-| Schrubbis Spürnase | 36:10 | 26 bis 38 min |
-| **Durchbruch** | **40:30** | **28 bis 36 min, längste Pause ohne Kauf unter 5 min** |
+| Magnet | 0:40 | unter 1 min |
+| Röntgenbrille | 3:55 | 2 bis 4 min |
+| Angelhaken | 6:15 | 3 bis 6 min |
+| Münzkanone | 8:55 | 5 bis 9 min |
+| Walfischmaul | 11:45 | 7 bis 12 min |
+| Greifstrahl oder Magnetsturm | 14:40 | 9 bis 15 min |
+| Schatzkarte | 17:45 | 11 bis 18 min |
+| Deo-Rakete | 21:00 | 14 bis 21 min |
+| Schwungspeicher | 24:20 | 16 bis 25 min |
+| Doppelter Boden | 27:40 | 19 bis 28 min |
+| Bauchtrommel | 31:10 | 21 bis 31 min |
+| Versteigerung | 34:40 | 24 bis 35 min |
+| Schrubbis Spürnase | 38:10 | 26 bis 38 min |
+| **Durchbruch** | **41:40** | **28 bis 36 min, längste Pause ohne Kauf unter 5 min** |
 
-Dazu 14 Stufenkäufe. Außerdem messen und melden:
+Dazu 17 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|

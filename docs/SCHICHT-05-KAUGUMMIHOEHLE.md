@@ -1,7 +1,7 @@
 # Schicht 5: Die Kaugummihöhle, mit dem zweiten Großen Nieser
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 5, Upgrades mit `"schicht": 5`, Blöcke `kaugummihoehle` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **37 Minuten**, Beginn bei etwa **1:57 Stunden**, danach der zweite Große Nieser bei etwa **2:35 Stunden**.
+Gerechnete Dauer: **36 Minuten**, Beginn bei etwa **1:54 Stunden**, danach der zweite Große Nieser bei etwa **2:33 Stunden**.
 
 **Was der Spieler sagen soll:** "Ich bin am Kaugummi bis unter die Decke gesprungen, hab von oben ALLES eingefroren, und dann hat ein einziger Schuss die halbe Höhle zerlegt!"
 
@@ -38,7 +38,7 @@ Drei Regeln, die das tragen:
 | Batzen | 200 | 12 Teile | Lose, zieht beim Ansaugen einen Faden hinter sich her |
 | Klumpen | 145 | 110 Teile | Fest. Erst einfrieren, dann zerschlagen |
 
-Ein Teil zählt hier 35.500 Fusseln. Nötig sind 390 Mio. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 34.500 Fusseln. Nötig sind 240 Mio. Fusseln, rund 7.000 sichtbare Teile. Das sind weniger als in den anderen Schichten, weil die erste Messung im Spiel (30.12.) 48 statt 30 Minuten ergab. Klumpen bleiben trotzdem alle 145 stehen. Wirkt der Boden zu leer, darf der Spiel-Thread mehr Loses hinlegen, das ändert am Tempo nichts.
 
 **Gegen das Licht gehalten** sieht man in manchen Klumpen etwas stecken: Funde und Überraschungskugeln.
 
@@ -95,20 +95,20 @@ Ein Teil zählt hier 35.500 Fusseln. Nötig sind 390 Mio. Fusseln (55 %), rund 1
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Frostsprüher | Werkzeuge | Neues Können | 520 Mio. € | 1 | Friert zähe Fäden ein. Gefroren zerspringen sie beim kleinsten Stoß. |
-| Kaugummi-Trampolin | Bewegung | Neues Können | 1,1 Mrd. € | 1 | Ungefrorene Fäden federn euch bis unter die Decke. |
-| Antihaft-Düse | Sauger | Andere Spielweise | 1,6 Mrd. € | 1 | Klebriges bleibt nicht mehr hängen, der Sauger verstopft nie wieder. |
-| Splitterkette | Werkzeuge | Andere Spielweise | 3,2 Mrd. € | 1 | Ein zerspringender Faden reißt alle verbundenen Fäden mit. |
-| Superpresse | Mühle und Fusion | Neues Können | 6,2 Mrd. € | 1 | 100 Knäuel werden ein Superfussel, noch einmal 2,5-mal so viel wert. |
-| Eisnebel (Entweder-oder) | Werkzeuge | Andere Spielweise | 16 Mrd. € | 1 | Friert ganze Höhlenwände auf einmal ein, aber dünn. |
-| Eislanze (Entweder-oder) | Werkzeuge | Andere Spielweise | 16 Mrd. € | 1 | Friert einen Punkt so tief, dass der ganze Klumpen bricht. |
-| Rückspülung | Sauger | Neues Können | 23 Mrd. € | 1 | Bläst statt zu saugen: Kaugummiblasen aufpumpen, Haufen zusammentreiben, Freunde wegpusten. |
-| Überraschungskugel | Glück und Funde | Neues Können | 26 Mrd. € | 1 | Bunte Kugeln im Kaugummi enthalten Zufallsspielzeug für eine Minute, etwa ein Riesenmaul. |
-| Umbaubank | Werkzeuge | Neues Können | 28 Mrd. € | 1 | Verbindet zwei Werkzeuge zu einem neuen. Erster Umbau: Eislawine aus Schaum und Frost. |
-| Blasenflug | Bewegung | Neues Können | 31 Mrd. € | 1 | Pustet eine Kaugummiblase auf und schwebt daran davon. |
-| Selbstpresser | Mühle und Fusion | Andere Spielweise | 33 Mrd. € | 1 | Die Presse arbeitet von allein, während ihr weitersaugt. |
-| Längeres Lachen | Der Riese | Mehr Kraft | 35 Mrd. € | 1 | Der Kitzelrausch dauert 10 Sekunden länger. |
-| Eiskratzer für Schrubbi | Helfer und Milben | Andere Spielweise | 37 Mrd. € | 1 | Roboter lösen jetzt auch festes Zeug, statt nur aufzusammeln. |
+| Frostsprüher | Werkzeuge | Neues Können | 470 Mio. € | 1 | Friert zähe Fäden ein. Gefroren zerspringen sie beim kleinsten Stoß. |
+| Kaugummi-Trampolin | Bewegung | Neues Können | 660 Mio. € | 1 | Ungefrorene Fäden federn euch bis unter die Decke. |
+| Antihaft-Düse | Sauger | Andere Spielweise | 960 Mio. € | 1 | Klebriges bleibt nicht mehr hängen, der Sauger verstopft nie wieder. |
+| Splitterkette | Werkzeuge | Andere Spielweise | 1,9 Mrd. € | 1 | Ein zerspringender Faden reißt alle verbundenen Fäden mit. |
+| Superpresse | Mühle und Fusion | Neues Können | 3,7 Mrd. € | 1 | 100 Knäuel werden ein Superfussel, noch einmal 2,5-mal so viel wert. |
+| Eisnebel (Entweder-oder) | Werkzeuge | Andere Spielweise | 9,6 Mrd. € | 1 | Friert ganze Höhlenwände auf einmal ein, aber dünn. |
+| Eislanze (Entweder-oder) | Werkzeuge | Andere Spielweise | 9,6 Mrd. € | 1 | Friert einen Punkt so tief, dass der ganze Klumpen bricht. |
+| Rückspülung | Sauger | Neues Können | 14 Mrd. € | 1 | Bläst statt zu saugen: Kaugummiblasen aufpumpen, Haufen zusammentreiben, Freunde wegpusten. |
+| Überraschungskugel | Glück und Funde | Neues Können | 16 Mrd. € | 1 | Bunte Kugeln im Kaugummi enthalten Zufallsspielzeug für eine Minute, etwa ein Riesenmaul. |
+| Umbaubank | Werkzeuge | Neues Können | 17 Mrd. € | 1 | Verbindet zwei Werkzeuge zu einem neuen. Erster Umbau: Eislawine aus Schaum und Frost. |
+| Blasenflug | Bewegung | Neues Können | 19 Mrd. € | 1 | Pustet eine Kaugummiblase auf und schwebt daran davon. |
+| Selbstpresser | Mühle und Fusion | Andere Spielweise | 20 Mrd. € | 1 | Die Presse arbeitet von allein, während ihr weitersaugt. |
+| Längeres Lachen | Der Riese | Mehr Kraft | 21 Mrd. € | 1 | Der Kitzelrausch dauert 10 Sekunden länger. |
+| Eiskratzer für Schrubbi | Helfer und Milben | Andere Spielweise | 22 Mrd. € | 1 | Roboter lösen jetzt auch festes Zeug, statt nur aufzusammeln. |
 | Zweiter Anlauf (nach dem 2. Nieser) | Werkzeuge | Andere Spielweise | 580 Mio. € | 1 | Wer eine alte Schicht schneller räumt als letztes Mal, bekommt einen Goldregen und schärfere Werkzeuge. |
 | Schleimrutsche (nach dem 2. Nieser) | Bewegung | Neues Können | 120 Mrd. € | 1 | Zieht eine Rutsche von Falte zu Falte. Auch Knäuel rutschen darauf bis vor die Mühle. |
 
@@ -118,29 +118,29 @@ Wie in Schicht 4: Gerechnet ist ein Mensch beim ersten Mal, der automatische Spi
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
 | Frostsprüher | 0:20 | unter 1 min |
-| Kaugummi-Trampolin | 3:00 | 2 bis 4 min |
-| Antihaft-Düse | 5:05 | 4 bis 6 min |
-| Splitterkette | 7:25 | 5 bis 8 min |
-| Superpresse | 9:50 | 7 bis 11 min |
-| Frostwahl | 12:30 | 9 bis 14 min |
-| Rückspülung | 15:15 | 11 bis 17 min |
-| Überraschungskugel | 18:05 | 13 bis 20 min |
-| Umbaubank | 20:55 | 15 bis 23 min |
-| Blasenflug | 24:00 | 18 bis 26 min |
-| Selbstpresser | 27:10 | 20 bis 29 min |
-| Längeres Lachen | 30:15 | 22 bis 32 min |
-| Eiskratzer für Schrubbi | 33:20 | 25 bis 35 min |
-| **Durchbruch** | **37:25** | **26 bis 34 min, längste Pause ohne Kauf unter 5 min** |
+| Kaugummi-Trampolin | 2:55 | 2 bis 5 min |
+| Antihaft-Düse | 4:55 | 4 bis 7 min |
+| Splitterkette | 7:30 | 6 bis 9 min |
+| Superpresse | 10:15 | 8 bis 12 min |
+| Frostwahl | 13:15 | 10 bis 15 min |
+| Rückspülung | 16:10 | 13 bis 17 min |
+| Überraschungskugel | 19:20 | 15 bis 20 min |
+| Umbaubank | 22:05 | 17 bis 23 min |
+| Blasenflug | 25:10 | 20 bis 26 min |
+| Selbstpresser | 28:25 | 22 bis 28 min |
+| Längeres Lachen | 31:30 | 25 bis 31 min |
+| Eiskratzer für Schrubbi | 34:35 | 27 bis 33 min |
+| **Durchbruch** | **35:45** | **28 bis 35 min, längste Pause ohne Kauf unter 5 min** |
 
 Dazu 18 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
-| Eine Runde (saugen, lösen, schießen) | 12 bis 16 s, in der ersten Minute bis 40 s |
+| Eine Runde (saugen, lösen, schießen) | 12 bis 16 s waren geplant, der automatische Spieler braucht laut Menge eher 20 bis 25 s. Bitte messen, wo die Zeit bleibt |
 | Zeit für einen Klumpen | 1:30 min neu, 16 s nach 9 min, 8 s am Ende |
 | Klumpen je Kette mit Splitterkette | im Schnitt 2 bis 4 |
-| Helfer | knapp die Hälfte der Menge, 20 bis 30 % des Geldes |
-| Geld je Minute | etwa 2,6 Mrd. nach 9 min, 10 Mrd. nach 18 min, 13 Mrd. am Ende |
+| Helfer | rund 60 % der Menge, 40 bis 45 % des Geldes (im Spiel gemessen: 100.000 von 165.000 Fusseln je Sekunde) |
+| Geld je Minute | etwa 1,4 Mrd. nach 9 min, 6 Mrd. nach 18 min, 8 Mrd. am Ende |
 | Zeit in der Luft | nach dem Trampolin mindestens 10 % |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.

@@ -326,6 +326,9 @@ var _brause_benutzt := false
 var _pumpe_benutzt := false
 var _feder_benutzt := false
 var _angel_benutzt := false
+var _umbau_benutzt := false
+var _spuelung_benutzt := false
+var _rutsche_benutzt := false
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
@@ -368,6 +371,12 @@ func _lehre_zeigen() -> void:
 			t = "2 drücken: Frostsprüher nehmen" if s.werkzeug != "frost" else "Einen Klumpen einfrieren: linke Maustaste halten"
 		elif Spiel.frei("frost") and s.werkzeug == "frost" and not _wurf_benutzt and s.frost.klumpen() and s.frost.glas_im_blick(s.frost.klumpen()) >= 0:
 			t = "Voll gefroren! Rechte Maustaste: Eiswürfel hinschnippen"
+		elif not st.umbauten.is_empty() and not _umbau_benutzt:
+			t = "5 drücken: Eislawine nehmen" if s.werkzeug != "umbau" else "Linke Maustaste halten: Schaum, der sofort gefriert. Danach auf der Eisbahn rutschen"
+		elif Spiel.frei("rueckspuelung") and not _spuelung_benutzt:
+			t = "C halten: in einen weichen Klumpen pusten, bis er aufsteigt"
+		elif Spiel.frei("schleimrutsche") and welt.schichtwelt.rutschen.liste.is_empty() and not _rutsche_benutzt:
+			t = "Umschalt und T: Schleimrutsche dorthin spannen, wo du hinschaust"
 		elif not _geklettert and float(st.lage()["zeit"]) > 60.0:
 			t = "Umschalt halten: an Fäden und Klumpen kleben und klettern"
 	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
@@ -381,6 +390,9 @@ func _lehre_zeigen() -> void:
 	_frost_benutzt = _frost_benutzt or (s.frost.an and s.frost.gemerkt > 0.3)
 	_wurf_benutzt = _wurf_benutzt or (s.steuerung.schiessen and s.werkzeug == "frost")
 	_geklettert = _geklettert or s.kleben.haelt
+	_umbau_benutzt = _umbau_benutzt or s.lawine.an
+	_spuelung_benutzt = _spuelung_benutzt or s.steuerung.blasen
+	_rutsche_benutzt = _rutsche_benutzt or (welt.schichtwelt != null and welt.schichtwelt.rutschen != null and not welt.schichtwelt.rutschen.liste.is_empty())
 	_harke_benutzt = _harke_benutzt or s.harke.an
 	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)
 	_brause_benutzt = _brause_benutzt or s.steuerung.werfen_neu

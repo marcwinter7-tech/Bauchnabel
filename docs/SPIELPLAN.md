@@ -57,25 +57,25 @@ Geld reicht von 1 € bis in die Sextilliarden (eine 1 mit 39 Nullen). Anzeige: 
 | 2 | Fusseltal | 0:10 | 27 min | Rucksacksauger, Fusion | 67.366 € |
 | 3 | Krümelbruch | 0:37 | 30 min | Hammer, Sprengbrause, Nieser | 1,42 Mio. € |
 | 4 | Schlammsee | 1:15 | 39 min | Schaumkanone, Saugmobil, Kitzelrausch | 297 Mio. € |
-| 5 | Kaugummihöhle | 1:54 | 37 min | Frost, Umbauten | 13 Mrd. € |
-| 6 | Fundgrube | 2:40 | 41 min | Magnet, Röntgenbrille | 795 Mrd. € |
-| 7 | Milbenstadt | 3:21 | 42 min | Milben | 7,76 Bio. € |
+| 5 | Kaugummihöhle | 1:54 | 36 min | Frost, Umbauten | 7,93 Mrd. € |
+| 6 | Fundgrube | 2:39 | 42 min | Magnet, Röntgenbrille | 773 Mrd. € |
+| 7 | Milbenstadt | 3:21 | 43 min | Milben | 7,46 Bio. € |
 | 8 | Pupsschlote | 4:13 | 41 min | Gas, Laufsauger | 4,25 Brd. € |
-| 9 | Salzkristalle | 4:53 | 41 min | Laser und Spiegel | 97,5 Brd. € |
+| 9 | Salzkristalle | 4:54 | 41 min | Laser und Spiegel | 97,5 Brd. € |
 | 10 | Nest des Urfussels | 5:46 | 49 min | Wirbelsturm, Finale | 10,2 Trio. € |
-| 11 | Haarspraywald | 6:36 | 32 min | Haarspray-Fackel | 426 Trio. € |
-| 12 | Glitzermoor | 7:08 | 35 min | Discokugel | 11,7 Trd. € |
-| 13 | Piercingring | 7:51 | 40 min | Stimmgabel | 1,25 Quadrio. € |
-| 14 | Boxengraben | 8:31 | 42 min | Basskanone, Taktmühle | 16,6 Quadrio. € |
-| 15 | Milben-Festival | 9:22 | 44 min | Mottenlampe, Fanclub | 5,51 Quadrd. € |
+| 11 | Haarspraywald | 6:37 | 32 min | Haarspray-Fackel | 426 Trio. € |
+| 12 | Glitzermoor | 7:09 | 35 min | Discokugel | 11,7 Trd. € |
+| 13 | Piercingring | 7:52 | 40 min | Stimmgabel | 1,25 Quadrio. € |
+| 14 | Boxengraben | 8:32 | 42 min | Basskanone, Taktmühle | 16,6 Quadrio. € |
+| 15 | Milben-Festival | 9:23 | 44 min | Mottenlampe, Fanclub | 5,51 Quadrd. € |
 | 16 | Höhle des Ohrwurms | 10:06 | 49 min | Gegenmelodie, Finale | 288 Quadrd. € |
-| 17 | Brunos Schlafzimmer | 10:56 | 38 min | Schwarzes Loch | 371 Quintio. € |
-| 18 | Kleinstadt | 11:34 | 45 min | Riesenhand, Fusselstern | 8,99 Quintrd. € |
-| 19 | Wolkenwolle | 12:27 | 44 min | Blitze, Fliegen | 4,32 Sextio. € |
+| 17 | Brunos Schlafzimmer | 10:57 | 38 min | Schwarzes Loch | 371 Quintio. € |
+| 18 | Kleinstadt | 11:35 | 45 min | Riesenhand, Fusselstern | 8,99 Quintrd. € |
+| 19 | Wolkenwolle | 12:28 | 44 min | Blitze, Fliegen | 4,32 Sextio. € |
 | 20 | Sternstaub | 13:12 | 49 min | Schwerkraftlasso | 273 Sextio. € |
 | 21 | Der Ur-Knoten | 14:09 | 51 min | Goldene Nagelschere, Ende | 1,01 Septio. € |
 
-Große Nieser bei 1:09, 2:33, 4:04, 5:36, 6:36, 7:45, 9:15, 10:56, 12:20, 14:02. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 15:00. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
+Große Nieser bei 1:09, 2:31, 4:05, 5:37, 6:37, 7:45, 9:16, 10:57, 12:21, 14:03. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 15:01. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
 
 ### Riese 1: Bruno, der Bräutigam (6,7 Stunden)
 Rote Haare, Bart, schläft im Bett. Seine Hochzeit ist heute. Gemütlich und warm.
@@ -325,16 +325,17 @@ Hingehen lohnt sich, ist aber nie Pflicht: Am Feuer zu sitzen zeigt das nächste
 | Spielertyp | Gesamt | Bruno + Rocko + letzter Riese | Erster Nieser |
 |---|---|---|---|
 | Normal, allein | **15,0 h** | 6,6 + 4,3 + 4,1 | 1:09 |
-| Geübt | 11,7 h | 5,2 + 3,4 + 3,1 | 0:51 |
-| Langsam | 19,3 h | 9,1 + 5,3 + 4,9 | 1:58 |
-| Zu zweit / dritt / viert | 14,7 / 14,6 / 14,6 h | 6,4 + 4,2 + 4,0 | 1:03 bis 1:05 |
+| Geübt | 11,8 h | 5,3 + 3,4 + 3,1 | 0:51 |
+| Langsam | 19,4 h | 9,1 + 5,3 + 4,9 | 1:58 |
+| Zu zweit / dritt / viert | 14,8 / 14,7 / 14,7 h | 6,4 + 4,2 + 4,0 | 1:03 bis 1:05 |
 | Kauft immer zuerst nur einen Zweig | 14,3 bis 15,9 h | je nach Zweig | 1:15 bis 1:25 |
 
-- Neuer Knopf im Schnitt alle 3,8 Minuten. Die längste Pause ohne neuen Knopf dauert 7,5 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 10 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 18 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
+- Neuer Knopf im Schnitt alle 3,8 Minuten. Die längste Pause ohne neuen Knopf dauert 7,4 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 10 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 18 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
 - **Kein Zweig ist eine Falle:** Wer einen Zweig immer zuerst kauft, braucht 14 bis 16 Stunden. Einen Zweig ganz wegzulassen lohnt sich nie.
 - **Niesen lohnt sich:** Wer den ersten Nieser auslässt, braucht gut 3 Stunden länger. Öfter als vorgesehen geht nicht, denn sonst wäre das Spiel in 9 Stunden vorbei.
 - **Niemand steckt fest:** Nach 5 Minuten ohne neuen Knopf werden alle offenen Knöpfe jede Minute halb so teuer (`angebot`). Sind schon alle angenäht, wird die Schicht nach 3 Minuten mürbe und bricht immer schneller durch (`muerbe`).
 - Im echten Spiel gemessen, mit einem automatischen Spieler: Schicht 1 in 7:46 min (gerechnet 9,9), Schicht 2 in 21:35 min (gerechnet 27), Schicht 3 in 23:23 min (gerechnet 30). Zusammen 53 statt 68 min. Er schaut sich nie um und zögert nie, so schnell ist in der Rechnung ein geübter Spieler (51 min, ganzes Spiel 11,5 Stunden). Für einen Menschen beim ersten Mal bleibt es bei 15 Stunden, das ist aber noch mit niemandem gemessen.
+- Schicht 5 lief beim automatischen Spieler zuerst 48 min (Ziel um 32). Danach nötige Menge von 380 auf 240 Mio. und die Knöpfe um rund 40 % gesenkt, dazu der Magnet in Schicht 6. Das ganze Spiel bleibt gerechnet bei 15 Stunden. Die zweite Messung steht noch aus.
 - **Falls es zu schnell geht:** Der beste Messwert ist die Zeit bis zum ersten Großen Nieser. Gerechnet sind 1:09 Stunden. Braucht ein Mensch weniger als eine Stunde, `python3 tests/strecken.py daten/balancing.json 1.4 4 neu.json`: Ab Schicht 4 wird alles länger, ein geübter Spieler landet bei 14,8 statt 11,5 Stunden, die Preise bleiben.
 
 ## 15. Stil und Ton

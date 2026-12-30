@@ -6,6 +6,13 @@ extends Fahrzeug
 const RAD := 0.44
 const RUESSEL_WEIT := 1.25            # so viel weiter als der Sauger zu Fuß
 
+const NEIGT_HOECHSTENS := 0.28        # rund 16 Grad, sonst sieht er umgekippt aus
+
+var _steil := 0.0                     # so steil ist der Hang wirklich
+var _hebt := 0.0
+var _rad_hub: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _rad_ruhe: Array[Vector3] = []
+var _fahrer: Node3D
 var _raeder: Array[Node3D] = []
 var _rollt := 0.0
 var _fuellung: Array[Node3D] = []
@@ -29,6 +36,7 @@ func _gebaut() -> void:
 		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	for k in 4:
 		_raeder.append(bild.find_child("Rad_%d" % (k + 1), true, false))
+		_rad_ruhe.append(_im_modell(_raeder[k]))
 	for i in 24:
 		var f := bild.find_child("Fuellung_%02d" % i, true, false) as Node3D
 		if f:
@@ -46,11 +54,41 @@ func _gebaut() -> void:
 		(bild.find_child(n, true, false) as Node3D).add_child(l)
 	ap.play("ruhe")
 
+## Wer selbst lenkt, sieht sich von hinten am Steuer sitzen.
+func _fahrer_zeigen() -> void:
+	var ich := welt.ich
+	var zeigen := mein_platz() == 0 and ich.werkzeug == "sauger"
+	if zeigen != ich.verfolger:
+		ich.verfolger = zeigen
+	if zeigen and _fahrer == null:
+		_fahrer = Modelle.laden("mitspieler")
+		(_fahrer.find_child("Helm", true, false) as MeshInstance3D).material_override = Look.stoff(Mitspieler.HELME[maxi(0, Netz.mitspieler.find(ich.id)) % Mitspieler.HELME.size()])
+		bild.add_child(_fahrer)
+		_fahrer.position = _im_modell(_sitzorte[0]) - Vector3.UP * SITZHOEHE
+		var fa := _fahrer.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		fa.get_animation("ruhe").loop_mode = Animation.LOOP_LINEAR
+		fa.play("ruhe")
+	if _fahrer:
+		_fahrer.visible = zeigen
+
+## Jedes Rad federt auf seinen eigenen Boden, denn der Wagen selbst neigt sich nur leicht.
+func _federn(dt: float) -> void:
+	var f := 1.0 - exp(-dt * 16.0)
+	var hoch := 0.0
+	var steht := 1.0 - _luft
+	for k in _raeder.size():
+		var am_ort := neigung * Vector3(_rad_ruhe[k].x, 0, _rad_ruhe[k].z)
+		var luecke := _hoehe(ort + am_ort) - (ort.y + am_ort.y)
+		hoch = maxf(hoch, luecke - 0.12)
+		_rad_hub[k] = lerpf(_rad_hub[k], clampf(luecke - _hebt, -0.5, 0.16) * steht, f)
+		_raeder[k].position = _raeder[k].get_parent_node_3d().global_transform.affine_inverse() * (bild.global_transform * (_rad_ruhe[k] + Vector3.UP * _rad_hub[k]))
+	_hebt = lerpf(_hebt, minf(hoch, 0.7) * steht, f)
+
 func _schwimmt(p: Vector3) -> bool:
 	return welt.schichtwelt.see != null and welt.schichtwelt.see.masse.im_schlamm(p.x, p.z)
 
 func _tief() -> float:
-	return -0.3 * _luft
+	return -0.3 * _luft + _hebt
 
 func _fahren(dt: float) -> void:
 	var st := welt.ich.steuerung
@@ -68,7 +106,7 @@ func _fahren(dt: float) -> void:
 	gier = wrapf(gier + _dreh * dt, -PI, PI)
 	var hang := g.normale(ort.x, ort.z)
 	if not nass:
-		tempo += Vector3(hang.x, 0, hang.z) * 5.0 * dt
+		tempo += Vector3(hang.x, 0, hang.z) * (5.0 + 30.0 * smoothstep(0.45, 0.9, _steil)) * dt # wo es zu steil wird, rutscht er wieder hinunter
 	var neu := _gleiten(dt, gas * (17.0 if gas > 0.0 else 12.0), 2.2 if nass else 6.0, 0.9 if absf(gas) > 0.1 else 2.2, hoechst)
 	var boden := _hoehe(neu)
 	if neu.y > boden + 0.05: # über eine Kante gesprungen
@@ -81,6 +119,9 @@ func _fahren(dt: float) -> void:
 		tempo.y = 0.0
 	ort = neu
 	var n := _mittlere_normale(vorn) if not nass else Vector3.UP
+	_steil = lerpf(_steil, n.angle_to(Vector3.UP), 1.0 - exp(-dt * 8.0))
+	if n.angle_to(Vector3.UP) > NEIGT_HOECHSTENS:
+		n = Vector3.UP.slerp(n, NEIGT_HOECHSTENS / n.angle_to(Vector3.UP))
 	var soll := Basis.looking_at((vorn - n * vorn.dot(n)).normalized(), n) * Basis(Vector3.BACK, _dreh * minf(absf(fahrt), 8.0) * -0.012) * Basis(Vector3.RIGHT, clampf(gas * 0.04, -0.05, 0.05))
 	neigung = neigung.orthonormalized().slerp(soll.orthonormalized(), 1.0 - exp(-dt * 8.0))
 
@@ -100,6 +141,8 @@ func _bewegt(dt: float) -> void:
 	_rollt += tempo.dot(vorn) * dt / RAD
 	for r in _raeder:
 		r.rotation.x = -_rollt
+	_federn(dt)
+	_fahrer_zeigen()
 	_rad.rotation.z = lerpf(_rad.rotation.z, _lenkt * 1.6, minf(1.0, dt * 8.0))
 	var nass := _schwimmt(ort)
 	if nass != _reifen_auf:

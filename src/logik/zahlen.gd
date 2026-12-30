@@ -23,6 +23,10 @@ static func kurz(x: float) -> String:
 	y = floorf(y * f + 1e-6) / f
 	return ("%.*f" % [stellen, y]).replace(".", ",") + " " + NAMEN[stufe]
 
+## Für enge Stellen: schon ab 10.000 gekürzt, höchstens drei Ziffern
+static func knapp(x: float) -> String:
+	return mit_punkten(floorf(x / 1000.0 + 1e-9)) + " Tsd." if x >= 10000.0 and x < 1e6 else kurz(x)
+
 static func geld(x: float) -> String:
 	return kurz(x) + " €"
 

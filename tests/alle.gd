@@ -36,6 +36,9 @@ func test_zahlen() -> void:
 	gleich(Zahlen.kurz(4.69e38), "469 Sext.", "spät")
 	gleich(Zahlen.kurz(2.5e12), "2,50 Bio.", "billion")
 	gleich(Zahlen.kurz(1e60), "1,00e60", "riesig")
+	gleich(Zahlen.knapp(9999.0), "9.999", "knapp ausgeschrieben")
+	gleich(Zahlen.knapp(62285.0), "62 Tsd.", "knapp Tausender")
+	gleich(Zahlen.knapp(885427.0), "885 Tsd.", "knapp Hunderttausender")
 	gleich(Zahlen.zeit(3725), "1:02:05", "zeit")
 
 func test_balancing_vollstaendig() -> void:
@@ -479,3 +482,11 @@ func test_knopftafel_regeln() -> void:
 	k.auffrischen()
 	gleich([k.ist_abgefallen(), k.ist_rueckkauf()], [false, true], "erste Stufe zurück, Rest weiter billig")
 	Spiel.stand = merk
+
+## Grellrosa heißt: Dem Modell fehlt ein Stoff.
+func test_stoffe() -> void:
+	gleich(Stoffpruefung.programm(), [] as Array[String], "alle Stoffe im Programm bekannt")
+	var fehlt := Stoffpruefung.modelle()
+	for m: String in fehlt:
+		if m not in Stoffpruefung.UMGEBUNG and not m.begins_with("gestein_"): # die kleidet look.gd selbst ein
+			gleich(fehlt[m], [], "alle Stoffe bekannt in " + m)

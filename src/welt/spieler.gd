@@ -399,9 +399,30 @@ func _kamera_stellen(dt: float) -> void:
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
 	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012)
+	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
 	_schub = maxf(0.0, _schub - dt / 1.6)
 	kamera.fov = float(Einstellungen.hole("sichtfeld")) + _fov_plus + 11.0 * sin(_schub * PI) * _schub
+
+const HINTER := Vector3(0, 2.4, 6.6)     # Verfolgerblick: so weit über und hinter dem Kopf
+var verfolger := false                 # am Lenkrad schaut man von hinten auf den Wagen
+var _verfolgt := 0.0
+var _hinter_weit := 1.0                # kürzer, wenn hinter einem gleich die Wand kommt
+
+func _verfolgen(dt: float) -> void:
+	_verfolgt = move_toward(_verfolgt, 1.0 if verfolger and sitzt else 0.0, dt / 0.55)
+	if _verfolgt <= 0.0:
+		return
+	var weg := Basis.from_euler(Vector3(nick * 0.6, gier, 0)) * HINTER
+	var frei := 1.0
+	for k in range(1, 9): # nicht durch Wand oder Hang schauen
+		var p := auge() + weg * (k / 8.0)
+		if Vector2(p.x, p.z).length() > Gelaende.WAND - 0.7 or p.y < welt.gelaende.hoehe(p.x, p.z) + 0.6:
+			frei = (k - 1) / 8.0
+			break
+	_hinter_weit = lerpf(_hinter_weit, frei, 1.0 - exp(-dt * (10.0 if frei < _hinter_weit else 2.5)))
+	var t := smoothstep(0.0, 1.0, _verfolgt)
+	kamera.position += weg * _hinter_weit * t + Vector3.UP * (1.0 - _hinter_weit) * 1.6 * t
 
 ## Düse in Ruhehöhe: Ort und Richtung. Davon hängen Sog, Schuss und Flugbahnen ab.
 func muendung() -> Dictionary:

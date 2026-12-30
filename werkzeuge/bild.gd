@@ -89,6 +89,9 @@ func knips(name := "") -> void:
 	print("Bild: %s (%d ms, %.1f Mio. Dreiecke, %d Aufrufe)" % [pfad, Time.get_ticks_msec() - t,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	var ohne := Stoffpruefung.szene(get_child(0))
+	if not ohne.is_empty():
+		print("STOFF FEHLT: ", ohne.slice(0, 12))
 
 func kaufen(ids: Array) -> void:
 	for id: String in ids:
