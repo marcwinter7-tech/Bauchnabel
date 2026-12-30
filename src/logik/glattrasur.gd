@@ -18,6 +18,7 @@ var felder := PackedByteArray()
 var gesamt := 0                       # Felder, die zählen
 var glatt := 0                        # davon glatt
 var runde := 0                        # davon in dieser Runde geglättet
+var schaum := 0                       # Felder, auf denen gerade Schaum liegt
 var offen := 0                        # geglättet, aber noch nicht zu einem Röllchen geworden
 
 func _init() -> void:
@@ -56,7 +57,10 @@ static func felder_in(rahmen: Rect2, form: Callable) -> PackedInt32Array:
 func zaehlen() -> void:
 	gesamt = 0
 	glatt = 0
+	schaum = 0
 	for f in felder:
+		if f & SCHAUM:
+			schaum += 1
 		if f & ZAEHLT:
 			gesamt += 1
 			if f & GLATT:
@@ -65,8 +69,9 @@ func zaehlen() -> void:
 ## Schaum haftet nur, wo noch etwas zu rasieren ist.
 func schaeumen(liste: PackedInt32Array) -> void:
 	for i in liste:
-		if felder[i] & GEHT and not felder[i] & GLATT:
+		if felder[i] & (GEHT | GLATT | SCHAUM) == GEHT:
 			felder[i] |= SCHAUM
+			schaum += 1
 
 ## Macht Felder glatt und sagt, wie viele davon neu sind und zählen. Zweimal über dieselbe Stelle bringt nichts.
 func glaetten(liste: PackedInt32Array) -> int:
@@ -75,6 +80,8 @@ func glaetten(liste: PackedInt32Array) -> int:
 		var f := felder[i]
 		if not f & GEHT or f & GLATT:
 			continue
+		if f & SCHAUM:
+			schaum -= 1
 		felder[i] = (f | GLATT) & ~SCHAUM
 		if f & ZAEHLT:
 			neu += 1

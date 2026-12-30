@@ -58,7 +58,8 @@ var _rest: PackedInt32Array = []      # Felder, die noch fehlen, wenn es nur noc
 var _rest_uhr := 0.0
 var _sog_uhr := 0.0
 var _strahlen: Dictionary = {}        # Spieler -> Schaumstrahl, falls kein Schlammsee da ist, der ihn zeigt
-var _look: Script = load("res://assets/look.gd")
+var _decke: MeshInstance3D             # der Schaum auf der Haut
+var _an := false                      # die Oberflächen kennen das Bild
 
 func _init() -> void:
 	name = "Glatthaut"
@@ -136,7 +137,9 @@ func _maske_laden(text: String) -> void:
 		k.resize(B, T, Image.INTERPOLATE_CUBIC)
 		_maske = k.get_data()
 	_textur = ImageTexture.create_from_image(Image.create_from_data(B, T, false, Image.FORMAT_RG8, _maske))
-	_schmutzig = true
+	_an = false
+	Look.glatt_maske_setzen(null) # die Oberflächen gehören allen Welten, auch der vorigen
+	_schmutzig = da or regel.felder.has(Glattrasur.GEHT | Glattrasur.GLATT) or regel.glatt > 0 or regel.schaum > 0
 
 func als_daten() -> Dictionary:
 	var d := regel.als_daten()
@@ -215,7 +218,7 @@ func _glatt_malen(p: PackedVector2Array) -> PackedInt32Array:
 					var q := mitte + Vector2(a - 1.5, b - 1.5) * PX
 					if (q - p[2]).dot(nv) < -0.12 or (q - p[0]).dot(nh) < -0.12:
 						continue
-					var deckt := clampf(0.5 + minf((q - p[0]).dot(nl), (q - p[1]).dot(nr)) / PX, 0.0, 1.0)
+					var deckt := clampf(0.5 + minf((q - p[0]).dot(nl), (q - p[1]).dot(nr)) / (2.0 * PX), 0.0, 1.0) # weich über zwei Punkte, das gibt die sauberste Kante
 					if deckt <= 0.0:
 						continue
 					var k := ((fz * JE_FELD + b) * B + fx * JE_FELD + a) * 2
@@ -358,7 +361,7 @@ func _welle_schritt(dt: float) -> void:
 	if _welle < 1.4 and Einstellungen.hole("atmen"): # ein tiefer Seufzer hebt den Boden
 		welt.gelaende.atem_hub = move_toward(welt.gelaende.atem_hub, 0.8, dt * 0.6)
 	var t := clampf(_welle / WELLE_S, 0.0, 1.0)
-	_look_rufen("glanzlauf_setzen", t if t < 1.0 else 0.0)
+	Look.glanzlauf_setzen(t if t < 1.0 else 0.0)
 	var bis := int(t * Glattrasur.BREIT)
 	while _spalte < bis:
 		_spalte_glaetten(_spalte)
@@ -399,9 +402,18 @@ func _auf(p: Vector2, plus: float) -> Vector3:
 
 # ---------- Anzeige ----------
 
-func _look_rufen(was: StringName, wert: Variant) -> void:
-	if _look.has_method(was):
-		_look.call(was, wert)
+## Gibt das Bild an die Haut, den Flaum, die Stoppeln und den Schaum. Solange nichts glatt und nichts eingeschäumt ist, rechnet niemand damit.
+func _zeigen() -> void:
+	_textur.update(Image.create_from_data(B, T, false, Image.FORMAT_RG8, _maske))
+	if not _an:
+		_an = true
+		Look.glatt_maske_setzen(_textur)
+	if regel.schaum > 0:
+		if not _decke:
+			_decke = Look.schaumdecke_bauen(self)
+		_decke.visible = true
+	elif _decke and _welle < 0.0:
+		_decke.visible = false
 
 ## Kleine Zeile, solange man oben Hobel oder Schaum in der Hand hat
 func zeile() -> String:
@@ -441,8 +453,7 @@ func _process(dt: float) -> void:
 	if _schmutzig and _bild_uhr <= 0.0:
 		_schmutzig = false
 		_bild_uhr = 0.03
-		_textur.update(Image.create_from_data(B, T, false, Image.FORMAT_RG8, _maske))
-		_look_rufen("glatt_maske_setzen", _textur)
+		_zeigen()
 	for r: Roellchen in _teile.values():
 		_bewegen(r, dt)
 	_heimschicken(dt)
@@ -490,7 +501,7 @@ func _rollen(nrs: PackedInt64Array, von: PackedVector2Array, nach: PackedVector2
 		var r := _neues(nrs[k], wert)
 		r.ort = _auf(von[k], RADIUS)
 		_los(r, nach[k], 0.75)
-	Klang.spiele("roellchen", _auf(von[0], 0.3), randf_range(0.92, 1.1))
+	Klang.spiele("roellchen", _auf(von[0], 0.3)) # die Töne steigen von selbst, wenn es schnell geht
 
 func _los(r: Roellchen, nach: Vector2, dauer: float) -> void:
 	r.z = Z.ROLLT
@@ -550,7 +561,7 @@ func _bewegen(r: Roellchen, dt: float) -> void:
 
 func _verschluckt(r: Roellchen) -> void:
 	welt.ich.saugen.angekommen({"menge": anteil_am_tank(), "wert": r.wert, "farbe": Color("f6ece0"), "art": Tank.ROELLCHEN})
-	Klang.spiele_flach("roellchen", 0.9 + 0.5 * welt.ich.saugen.fuellung(), 0.8)
+	Klang.spiele_flach("roellchen", 1.0, 0.8)
 	welt.ich.ansicht.rueckstoss(Vector3(0, 0.05, 0.3))
 
 ## 80 Röllchen füllen jeden Tank.

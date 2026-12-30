@@ -1,7 +1,7 @@
 # Schicht 8: Die Pupsschlote
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 8, Upgrades mit `"schicht": 8`, Blöcke `pupsschlote`, `beifussel` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **41 Minuten**, Beginn bei etwa **4:13 Stunden**, Ende bei **4:53 Stunden**. Danach kommt kein Nieser.
+Gerechnete Dauer: **40 Minuten**, Beginn bei etwa **4:07 Stunden**, Ende bei **4:48 Stunden**. Danach kommt kein Nieser.
 
 **Was der Spieler sagen soll:** "Ich hab den Ballon losgelassen, bin weggerannt, und dann ist ALLES hochgegangen, eins nach dem anderen, bis ganz hinten!"
 
@@ -41,7 +41,7 @@ Unterschied zu Schicht 5: Dort hängt alles an festen Fäden und klirrt. Hier sc
 | Rußklumpen | 200 | 12 Teile | Lose, leicht, rollen im Wind |
 | Krustenplatte | 145 | 110 Teile | Fest, liegt wie eine Scholle auf der Haut. Nur Gas von unten hebt sie |
 
-Ein Teil zählt hier 127 Mio. Fusseln. Nötig sind 1,4 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 31 Mio. Fusseln. Nötig sind 340 Mrd. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **Gas:** Jeder Schlot pufft alle 14 bis 29 s für 3 s. Eine Wolke treibt los, sinkt in eine Mulde und bleibt dort liegen, höchstens 14 zugleich. Gas geht nie aus.
 
@@ -53,7 +53,7 @@ Ein Teil zählt hier 127 Mio. Fusseln. Nötig sind 1,4 Bio. Fusseln (55 %), rund
 
 **Vor dem Zünder** sickert das Gas aus dem abgesetzten Ballon unter die Platte und hebt sie knackend an. Das geht, ist aber zweieinhalbmal so langsam. Damit trotzdem ständig etwas passiert, brechen Platten in acht Schüben vom Rand her.
 
-**So schnell ist eine Platte weg:** in den ersten drei Minuten mehrere Minuten, also viele kleine Schübe, mit dem Zünder 75 s, mit dem Laufsauger daneben 50 s, nach zwanzig Minuten 12 s, am Ende unter 10 s.
+**So schnell ist eine Platte weg:** in den ersten drei Minuten mehrere Minuten, also viele kleine Schübe, mit dem Zünder 95 s, mit dem Laufsauger daneben 64 s, nach zwanzig Minuten 16 s, am Ende 8 s.
 
 **Kettenreaktion** (Knopf): Springt der Knall in 7 m Umkreis auf eine Wolke oder einen Ballon, geht auch der hoch, 0,18 s später, jeder tiefer und größer, höchstens acht. Von der Kraft × 1,8 wirkt 1,0 am ersten Knall, 0,8 verteilt sich auf die Kette. Gibt es keine, wirkt alles am ersten.
 
@@ -90,7 +90,7 @@ Ein Teil zählt hier 127 Mio. Fusseln. Nötig sind 1,4 Bio. Fusseln (55 %), rund
 ## 7. Helfer neu geregelt (gilt ab Schicht 7 für alle)
 Ab der Milbenpfeife gilt eine Formel für alle Helfer zusammen:
 
-`Fusseln je Sekunde = 0,6 × Tank^0,8 × Milben^0,1926 × milben_leistung^0,5 × (1 + helfer_anteil × helfer_tempo)`
+`Fusseln je Sekunde = 0,33 × Tank^0,8 × Milben^0,1926 × milben_leistung^0,5 × (1 + helfer_anteil × helfer_tempo)`
 
 Tank ist die volle Größe (`tank × groesse`). Das Volk wächst mit euch, aber etwas langsamer. Wer Zünfte, Masken und Häuser kauft, holt es wieder heran. So räumen alle Helfer zusammen ungefähr so viel weg wie ein Spieler, bringen aber nur 15 bis 30 % des Geldes, weil sie ohne Presse und Schwung arbeiten. Zu mehreren zählt der Tank eines Spielers.
 
@@ -98,19 +98,19 @@ Tank ist die volle Größe (`tank × groesse`). Das Volk wächst mit euch, aber 
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Gasballon | Werkzeuge | Neues Können | 74 Bio. € | 1 | Fangt Gas an den Schloten ein und lasst den Ballon dorthin treiben, wo es knallen soll. |
-| Zünder | Werkzeuge | Neues Können | 150 Bio. € | 1 | Ein Funke genügt. Bitte Abstand halten. |
-| Schlotsurfen | Bewegung | Neues Können | 200 Bio. € | 1 | Stellt euch auf einen Schlot und reitet die nächste Böe nach oben. |
-| Laufsauger | Sauger | Neues Können | 220 Bio. € | 1 | Ein laufender Saugroboter, so groß wie ein Haus. Ihr sitzt im Kopf. |
-| Kettenreaktion | Werkzeuge | Andere Spielweise | 840 Bio. € | 1 | Explosionen zünden benachbarte Gaswolken, jede stärker als die vorige. |
-| Glutpresse | Mühle und Fusion | Neues Können | 1,3 Brd. € | 1 | 100 Superfussel werden ein Megafussel. Er raucht ein wenig. |
-| Der große Rums (Entweder-oder) | Werkzeuge | Andere Spielweise | 3,5 Brd. € | 1 | Ein einziger gewaltiger Knall, der lange auflädt. |
-| Knallfrösche (Entweder-oder) | Werkzeuge | Andere Spielweise | 3,5 Brd. € | 1 | Hundert kleine Knaller hüpfen in jede Ritze. |
-| Bohnenkanone | Der Riese | Neues Können | 5,9 Brd. € | 1 | Schießt Bohnen in Brunos Mund. Kurz darauf haben alle Schlote Hochdruck. |
-| Nachbrenner | Sauger | Andere Spielweise | 6,6 Brd. € | 1 | Verbrennt Gas im Sauger: doppelter Sog, solange der Ballon reicht. |
-| Gasmasken | Helfer und Milben | Andere Spielweise | 11 Brd. € | 1 | Milben trauen sich an die Schlote und sammeln Gas für euch. |
-| Lachgas | Der Riese | Neues Können | 12 Brd. € | 1 | Zündet ihr Gas im Kitzelrausch, beginnt der Rausch von vorn. |
-| Rußdiamanten | Glück und Funde | Neues Können | 13 Brd. € | 1 | Große Explosionen pressen manchmal Ruß zu Diamanten. |
+| Gasballon | Werkzeuge | Neues Können | 26 Bio. € | 1 | Fangt Gas an den Schloten ein und lasst den Ballon dorthin treiben, wo es knallen soll. |
+| Zünder | Werkzeuge | Neues Können | 54 Bio. € | 1 | Ein Funke genügt. Bitte Abstand halten. |
+| Schlotsurfen | Bewegung | Neues Können | 72 Bio. € | 1 | Stellt euch auf einen Schlot und reitet die nächste Böe nach oben. |
+| Laufsauger | Sauger | Neues Können | 79 Bio. € | 1 | Ein laufender Saugroboter, so groß wie ein Haus. Ihr sitzt im Kopf. |
+| Kettenreaktion | Werkzeuge | Andere Spielweise | 300 Bio. € | 1 | Explosionen zünden benachbarte Gaswolken, jede stärker als die vorige. |
+| Glutpresse | Mühle und Fusion | Neues Können | 470 Bio. € | 1 | 100 Superfussel werden ein Megafussel. Er raucht ein wenig. |
+| Der große Rums (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,3 Brd. € | 1 | Ein einziger gewaltiger Knall, der lange auflädt. |
+| Knallfrösche (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,3 Brd. € | 1 | Hundert kleine Knaller hüpfen in jede Ritze. |
+| Bohnenkanone | Der Riese | Neues Können | 2,1 Brd. € | 1 | Schießt Bohnen in Brunos Mund. Kurz darauf haben alle Schlote Hochdruck. |
+| Nachbrenner | Sauger | Andere Spielweise | 2,4 Brd. € | 1 | Verbrennt Gas im Sauger: doppelter Sog, solange der Ballon reicht. |
+| Gasmasken | Helfer und Milben | Andere Spielweise | 3,9 Brd. € | 1 | Milben trauen sich an die Schlote und sammeln Gas für euch. |
+| Lachgas | Der Riese | Neues Können | 4,3 Brd. € | 1 | Zündet ihr Gas im Kitzelrausch, beginnt der Rausch von vorn. |
+| Rußdiamanten | Glück und Funde | Neues Können | 4,7 Brd. € | 1 | Große Explosionen pressen manchmal Ruß zu Diamanten. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war bisher rund ein Viertel schneller, das ist hier eingerechnet.
@@ -118,29 +118,29 @@ Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war bisher ru
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
 | Gasballon | 0:20 | unter 1 min |
-| Zünder | 3:25 | 2 bis 5 min |
-| Schlotsurfen | 5:55 | 4 bis 7 min |
-| Laufsauger | 8:45 | 6 bis 10 min |
-| Kettenreaktion | 11:45 | 8 bis 13 min |
-| Glutpresse | 14:45 | 10 bis 16 min |
-| Der große Rums oder Knallfrösche | 18:05 | 13 bis 20 min |
-| Bohnenkanone | 21:30 | 15 bis 23 min |
-| Nachbrenner | 25:05 | 18 bis 27 min |
-| Gasmasken | 28:45 | 20 bis 31 min |
-| Lachgas | 32:35 | 23 bis 35 min |
-| Rußdiamanten | 36:35 | 26 bis 39 min |
-| **Durchbruch** | **40:40** | **28 bis 36 min, längste Pause ohne Kauf unter 5 min** |
+| Zünder | 3:20 | 2 bis 5 min |
+| Schlotsurfen | 6:00 | 4 bis 7 min |
+| Laufsauger | 8:55 | 6 bis 10 min |
+| Kettenreaktion | 12:10 | 8 bis 13 min |
+| Glutpresse | 15:05 | 10 bis 16 min |
+| Der große Rums oder Knallfrösche | 18:00 | 13 bis 20 min |
+| Bohnenkanone | 22:20 | 15 bis 23 min |
+| Nachbrenner | 25:55 | 18 bis 27 min |
+| Gasmasken | 29:40 | 20 bis 31 min |
+| Lachgas | 33:05 | 23 bis 35 min |
+| Rußdiamanten | 36:45 | 26 bis 39 min |
+| **Durchbruch** | **40:20** | **28 bis 36 min, längste Pause ohne Kauf unter 5 min** |
 
-Dazu 22 Stufenkäufe. Außerdem messen und melden:
+Dazu 25 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
-| Eine Runde | 9 bis 14 s, in der ersten Minute bis 25 s |
-| Zeit für eine Platte | 75 s nach 4 min, 50 s nach 10 min, 12 s nach 20 min, unter 10 s am Ende |
+| Eine Runde | 25 bis 35 s, in der ersten Minute bis 55 s |
+| Zeit für eine Platte | 95 s nach 4 min, 64 s nach 10 min, 16 s nach 20 min, 8 s am Ende |
 | Länge der Ketten | nach dem Knopf im Schnitt 3 bis 5 |
 | Zeit in der Luft | mindestens 15 % |
-| Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
-| Geld je Minute | etwa 80 Bio. nach 4 min, 1,8 Brd. nach 20 min, 4,3 Brd. am Ende |
+| Helfer | 50 bis 65 % der Menge, 30 bis 40 % des Geldes |
+| Geld je Minute | etwa 28 Bio. nach 4 min, 600 Bio. nach 20 min, 1,6 Brd. am Ende |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
 

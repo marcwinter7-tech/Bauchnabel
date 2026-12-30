@@ -57,6 +57,7 @@ var _textur: ImageTexture
 var _geaendert := false
 var _mm: Array[MultiMesh] = []
 var _mm_stoppel: MultiMesh
+static var _stoppelstoff: ShaderMaterial
 var _stehend: Dictionary = {}    # Zelle -> Array[Haar] der dünnen
 var _liegend: Dictionary = {}    # Zelle -> Array[Haar], ein liegendes Haar steht in mehreren Zellen
 var _matte: Dictionary = {}      # Zelle -> wie viele Haare dort schon liegen
@@ -221,12 +222,14 @@ func fertigstellen() -> void:
 	zyl.top_radius = 0.86; zyl.bottom_radius = 1.3; zyl.height = 1.0; zyl.radial_segments = 7; zyl.rings = 1
 	_mm_stoppel.mesh = zyl
 	_mm_stoppel.instance_count = haare.size()
-	var sm := ShaderMaterial.new()
-	sm.shader = load("res://src/welt/stoppel.gdshader")
-	_licht(sm)
+	if not _stoppelstoff: # einmal für alle Welten, look.gd merkt ihn sich für die Glattrasur
+		_stoppelstoff = ShaderMaterial.new()
+		_stoppelstoff.shader = load("res://src/welt/stoppel.gdshader")
+		Look.glatt_anmelden(_stoppelstoff)
+	_licht(_stoppelstoff)
 	var si := MultiMeshInstance3D.new()
 	si.multimesh = _mm_stoppel
-	si.material_override = sm
+	si.material_override = _stoppelstoff
 	si.custom_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 40, 120))
 	si.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(si)
@@ -456,10 +459,19 @@ func hinlegen(h: Haar) -> void:
 ## Hier wird gebaut: Haare im Umkreis verschwinden, ohne gemäht zu sein.
 func raeumen(ort: Vector3, radius: float) -> void:
 	for h in haare:
-		if h.zustand == Z.STEHT and Vector2(h.wurzel.x - ort.x, h.wurzel.z - ort.z).length() < radius:
+		if h.zustand == Z.STEHT and _ragt_hinein(h, ort, radius):
 			if not h.dick:
 				(_stehend[_zelle(h.wurzel)] as Array[Haar]).erase(h)
 			ausblenden(h)
+
+## Wurzelt hier oder hängt in Kopfhöhe quer durch den Platz.
+static func _ragt_hinein(h: Haar, ort: Vector3, radius: float) -> bool:
+	if Vector2(h.wurzel.x - ort.x, h.wurzel.z - ort.z).length() < radius:
+		return true
+	for p in h.ruhe:
+		if p.y < h.wurzel.y + 4.0 and Vector2(p.x - ort.x, p.z - ort.z).length() < radius * 0.85:
+			return true
+	return false
 
 func entfernen(h: Haar) -> void:
 	if not h.dick:

@@ -133,6 +133,7 @@ static func material(name: String) -> Material:
 		"haar": m = shader_material("haar", _licht_werte())
 		"haar_dick": m = shader_material("haar", _licht_werte().merged({"steif": 0.45}))
 		"flaum": m = shader_material("flaum", _licht_werte())
+		"schaumdecke": m = shader_material("schaumdecke", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
 		"haar_band": m = shader_material("flaum", _licht_werte().merged({"breite": 0.0172, "laengs_ab": 0.0, "wurzel_licht": 0.25, "glanz": 1.0}))
 		"haar_band_schatten": m = shader_material("flaum", _licht_werte().merged({"breite": 0.031, "laengs_ab": 0.0})) # halb so viele, dafür fast doppelt so breit
 		"fell": m = shader_material("fell", _licht_werte())
@@ -369,6 +370,21 @@ static func bueschel(art: String) -> ArrayMesh:
 
 # Wo Fell steht, ist die Haut darunter dunkler und stoppelig. maske: 1 Bildpunkt = 0,25 m, Rot = 1 dicht, 0 frei; Fläche 100 x 100 m um den Nabel
 static func fell_maske_setzen(maske: Texture2D) -> void: material("haut").set_shader_parameter("fell_maske", maske)
+
+# ---------- Glattrasur (docs/GLATTE-HAUT.md) ----------
+# Maske: RG8, 576 x 288, 0,125 m je Punkt, Rot = glatt, Gruen = Schaum, deckt x -36..36 und z 10..46 ab. null schaltet alles wieder ab, dann rechnet auch nichts mit
+static var _glatt_mehr: Array[ShaderMaterial] = []
+static func glatt_maske_setzen(maske: Texture2D) -> void:
+	var alle: Array[ShaderMaterial] = [material("haut"), material("flaum"), material("schaumdecke")]; alle.append_array(_glatt_mehr)
+	for m in alle: m.set_shader_parameter("glatt_maske", maske); m.set_shader_parameter("glatt_an", maske != null)
+# Eigene Materialien mit glatthaut.gdshaderinc (zum Beispiel die Stoppeln) bekommen die Maske mit
+static func glatt_anmelden(m: ShaderMaterial) -> void: _glatt_mehr.append(m)
+# Lichtstreifen ueber den ganzen Bauch, 0 bis 1 in etwa 1,6 s. 0 und 1 sind aus
+static func glanzlauf_setzen(wert: float) -> void: material("haut").set_shader_parameter("glanzlauf", clampf(wert, 0.0, 1.0))
+# Schaumdecke 16 cm dick, liegt auf der Haut. Nur sichtbar lassen, solange Schaum da ist: visible = false spart alles
+static func schaumdecke_bauen(eltern: Node) -> MeshInstance3D:
+	var n := MeshInstance3D.new(); n.name = "Schaumdecke"; n.mesh = netz("schaumdecke", "Schaumdecke"); n.material_override = material("schaumdecke"); n.custom_aabb = AABB(Vector3(-37, -30, 9), Vector3(74, 40, 38)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(n); return n
+
 
 # ---------- Tiefe Schichten ----------
 static var _tiefe := {}

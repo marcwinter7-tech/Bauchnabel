@@ -1,6 +1,7 @@
 extends Node
 ## Spielt Schicht 1 mit dem automatischen Spieler durch und schreibt, wann was passiert.
-## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80] [nieser=1 vor_nieser=81] [stand=81]
+## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80] [nieser=1 vor_nieser=81] [stand=81] [glatt=1]
+## glatt=1: Runde nach einem Nieser, vor dem der ganze Bauch glatt rasiert war, es wachsen nur Inseln nach
 
 var auto := Autospieler.new()
 var welt: Welt
@@ -31,6 +32,15 @@ func _ready() -> void:
 		assert(Spiel.spiel_laden(int(_arg["stand"])))
 		Spiel.speichern_erlaubt = false
 	_szene_bauen()
+	if _arg.has("glatt"):
+		var r := welt.glatthaut.regel
+		for i in r.felder.size():
+			r.felder[i] |= Glattrasur.GLATT
+		Spiel.stand.nieser = 1
+		Spiel.stand.glattrasur = r.als_daten()
+		Glattrasur.neue_runde(Spiel.bal, Spiel.stand)
+		_szene.free()
+		_szene_bauen()
 	_echt = Time.get_ticks_msec()
 	auto.kauf.connect(_kauf_schreiben)
 	Spiel.runde_neu.connect(func(h: int) -> void:
