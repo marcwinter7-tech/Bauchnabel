@@ -7135,7 +7135,7 @@
    "art": "neu",
    "text": "Stellt Brunos Wecker. Beim Klingeln hüpfen alle Möbel durchs Zimmer und brechen auf.",
    "schicht": 17,
-   "preis": 5.2e+29,
+   "preis": 6.2e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7167,7 +7167,7 @@
    "art": "neu",
    "text": "Das ganze Volk zieht um und packt vorher alles in Kartons.",
    "schicht": 17,
-   "preis": 6e+29,
+   "preis": 7.5e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7199,7 +7199,7 @@
    "art": "neu",
    "text": "In Brunos Zimmer liegen Dinge aus dem ersten Riesen. Sie erinnern sich an euch.",
    "schicht": 17,
-   "preis": 7e+29,
+   "preis": 9e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7231,7 +7231,7 @@
    "art": "neu",
    "text": "Der Riese träumt lebhaft und dreht sich auf Zuruf um. Alles rutscht auf eine Seite.",
    "schicht": 17,
-   "preis": 8e+29,
+   "preis": 1.1e+30,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7268,7 +7268,7 @@
    "art": "verhalten",
    "text": "Presst Möbel zu Paketen, die in der Mühle eine Kettenreaktion auslösen.",
    "schicht": 17,
-   "preis": 1.1e+30,
+   "preis": 1.5e+30,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9889,14 +9889,14 @@
    "id": "brunos_schlafzimmer",
    "name": "Brunos Schlafzimmer",
    "riese": 3,
-   "masse": 1.21e+21,
+   "masse": 1.55e+21,
    "wert": 10.6,
    "fest_anteil": 0.6,
-   "haerte": 2000000000.0,
+   "haerte": 1600000000.0,
    "weg_m": 45,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 38.6,
-   "flocke_fussel": 1.1e+17,
+   "flocke_fussel": 1.41e+17,
    "brocken": [
     {
      "art": "klein",
@@ -9923,7 +9923,7 @@
    "modell_tempo": 0.4,
    "modell_leistung": 0.28,
    "modell_geld": 0.06,
-   "gemessen": "30.12.2026, automatischer Spieler 25:41 min, danach ein Zehntel mehr Menge und spaete Preise etwas hoeher"
+   "gemessen": "30.12.2026, automatischer Spieler 25:41 (Menge 1,1 Trd.) und 22:10 min (1,21 Trd.), danach Menge auf 1,55 Trd. und spaete Preise hoeher"
   },
   {
    "nr": 18,
