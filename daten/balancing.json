@@ -7048,9 +7048,7 @@
      "wert": "schluckgroesse",
      "op": "plus",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "groesse",
      "op": "mal",
@@ -7249,9 +7247,7 @@
      "wert": "rausch_bonus",
      "op": "plus",
      "je_stufe": 0.2
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "loesekraft",
      "op": "mal",
@@ -7283,9 +7279,7 @@
      "wert": "moebelpresse",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "preis",
      "op": "mal",
@@ -7306,7 +7300,7 @@
    "art": "neu",
    "text": "Ihr steuert den Finger, der euch früher gejagt hat.",
    "schicht": 18,
-   "preis": 330000000000000000000000000000000,
+   "preis": 1.5e+32,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7692,7 +7686,7 @@
    "art": "neu",
    "text": "Wolken lassen sich wie Zuckerwatte aufwickeln.",
    "schicht": 19,
-   "preis": 27000000000000000000000000000000000,
+   "preis": 1.5e+34,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7730,7 +7724,7 @@
    "art": "neu",
    "text": "Fangt Blitze, tragt sie im Tank, lasst sie anderswo los.",
    "schicht": 19,
-   "preis": 600000000000000000000000000000000000,
+   "preis": 4.3e+35,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7863,7 +7857,7 @@
    "name": "Regenmühle",
    "zweig": "muehle",
    "art": "verhalten",
-   "text": "Regen treibt die Mühle an. Bei Sturm dreht sie durch.",
+   "text": "Regen treibt die Mühle an. Solange es regnet, zahlt sie das Doppelte.",
    "schicht": 19,
    "preis": 3100000000000000000000000000000000000,
    "stufen": 1,
@@ -7995,7 +7989,7 @@
    "art": "neu",
    "text": "Fangt einen Planeten und zieht ihn hinter euch her.",
    "schicht": 20,
-   "preis": 4600000000000000000000000000000000000,
+   "preis": 2e+36,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8028,7 +8022,7 @@
    "art": "verhalten",
    "text": "Planeten kreisen um euch und zermahlen alles auf ihrem Weg.",
    "schicht": 20,
-   "preis": 21000000000000000000000000000000000000,
+   "preis": 7e+37,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8061,7 +8055,7 @@
    "art": "verhalten",
    "text": "Loslassen im richtigen Moment, und zwei Welten werden Staub.",
    "schicht": 20,
-   "preis": 21000000000000000000000000000000000000,
+   "preis": 7e+37,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8094,7 +8088,7 @@
    "art": "neu",
    "text": "Von Planet zu Planet springen. Jeder hat seine eigene Schwerkraft.",
    "schicht": 20,
-   "preis": 25000000000000000000000000000000000000,
+   "preis": 2.9e+37,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8128,7 +8122,7 @@
    "art": "zahl",
    "text": "Das Loch ist erwachsen: fünffach stärker, tiefer und schneller.",
    "schicht": 20,
-   "preis": 29000000000000000000000000000000000000,
+   "preis": 2.1e+37,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8155,7 +8149,7 @@
    "art": "neu",
    "text": "Zieht einen Mond näher, und der Bauch des Riesen hebt sich wie eine Flutwelle.",
    "schicht": 20,
-   "preis": 83000000000000000000000000000000000000,
+   "preis": 9.7e+37,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8185,9 +8179,9 @@
    "name": "Supernova",
    "zweig": "muehle",
    "art": "neu",
-   "text": "Schießt einen Fusselstern in die Mühle, und eine Minute lang ist alles Licht und Geld.",
+   "text": "Schießt einen Fusselstern in die Mühle, und eine Minute lang ist alles zweieinhalbmal so viel wert.",
    "schicht": 20,
-   "preis": 110000000000000000000000000000000000000,
+   "preis": 1.3e+38,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8221,7 +8215,7 @@
    "art": "neu",
    "text": "Milben verlegen Schienen von Planet zu Planet und fahren die Fusseln im Fahrplan ab.",
    "schicht": 20,
-   "preis": 200000000000000000000000000000000000000,
+   "preis": 2.3e+38,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8253,7 +8247,7 @@
    "art": "neu",
    "text": "Kleine Raketen aus Hustensaftkappen holen Fusseln von anderen Planeten.",
    "schicht": 20,
-   "preis": 220000000000000000000000000000000000000,
+   "preis": 2.6e+38,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8285,7 +8279,7 @@
    "art": "neu",
    "text": "Eine kleine Sonne brennt unter der Mühle und schmilzt Fusselsterne zu Sternbildern.",
    "schicht": 20,
-   "preis": 230000000000000000000000000000000000000,
+   "preis": 2.7e+38,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8296,9 +8290,7 @@
      "wert": "sonnenofen",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "preis",
      "op": "mal",
@@ -8319,7 +8311,7 @@
    "art": "neu",
    "text": "Kometen ziehen einen Schweif aus Goldfusseln hinter sich her.",
    "schicht": 20,
-   "preis": 310000000000000000000000000000000000000,
+   "preis": 3.6e+38,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8362,9 +8354,7 @@
      "wert": "sternschnuppennetz",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "preis",
      "op": "mal",
@@ -8452,7 +8442,7 @@
    "art": "neu",
    "text": "Es gibt nichts mehr, was zu groß ist.",
    "schicht": 21,
-   "preis": 19000000000000000000000000000000000000000,
+   "preis": 3e+39,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8463,9 +8453,7 @@
      "wert": "schluckgroesse",
      "op": "plus",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "groesse",
      "op": "mal",
@@ -8486,7 +8474,7 @@
    "art": "neu",
    "text": "Dreht die Zeit einer Stelle zurück, und der Knoten löst sich so, wie er entstanden ist.",
    "schicht": 21,
-   "preis": 68000000000000000000000000000000000000000,
+   "preis": 7.9e+40,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8518,7 +8506,7 @@
    "art": "verhalten",
    "text": "Die Mühle spielt eure Melodie von der ersten Minute an, mit allen Stimmen.",
    "schicht": 21,
-   "preis": 140000000000000000000000000000000000000000,
+   "preis": 1.7e+41,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8529,9 +8517,7 @@
      "wert": "letzte_umdrehung",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "preis",
      "op": "mal",
@@ -8552,7 +8538,7 @@
    "art": "neu",
    "text": "Milben, Schrubbi, Ohrwurm und Urfussel ziehen gemeinsam am Faden.",
    "schicht": 21,
-   "preis": 310000000000000000000000000000000000000000,
+   "preis": 3.6e+41,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8584,7 +8570,7 @@
    "art": "neu",
    "text": "Kitzelt den Riesen aller Riesen. Sein Lachen hört man in allen Schichten.",
    "schicht": 21,
-   "preis": 340000000000000000000000000000000000000000,
+   "preis": 4e+41,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8616,7 +8602,7 @@
    "art": "neu",
    "text": "Ganz innen liegt ein roter Knopf. Ihr kennt ihn.",
    "schicht": 21,
-   "preis": 370000000000000000000000000000000000000000,
+   "preis": 4.3e+41,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8646,9 +8632,9 @@
    "name": "Heimweg",
    "zweig": "bewegung",
    "art": "neu",
-   "text": "Ein Sprung bringt euch in jede Schicht, die ihr je geräumt habt.",
+   "text": "Ein Sprung, und ihr steht an der Mühle. Oder in jeder Schicht, die ihr je geräumt habt.",
    "schicht": 21,
-   "preis": 430000000000000000000000000000000000000000,
+   "preis": 5.1e+41,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8682,7 +8668,7 @@
    "art": "neu",
    "text": "Haltet den Atem an, und alles außer euch wird langsam. Springt von Faden zu Faden.",
    "schicht": 21,
-   "preis": 710000000000000000000000000000000000000000,
+   "preis": 8.3e+41,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8716,7 +8702,7 @@
    "art": "verhalten",
    "text": "Zeigt, welcher Faden als nächster gelöst werden will. Wer der Karte folgt, löst Ketten von zehn.",
    "schicht": 21,
-   "preis": 770000000000000000000000000000000000000000,
+   "preis": 9e+41,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8748,7 +8734,7 @@
    "art": "neu",
    "text": "Aus allem, was ihr löst, wächst neben der Mühle ein Knäuel, das irgendwann größer ist als das Lager.",
    "schicht": 21,
-   "preis": 860000000000000000000000000000000000000000,
+   "preis": 1e+42,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8759,9 +8745,7 @@
      "wert": "wollknaeuelriese",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "preis",
      "op": "mal",
@@ -8799,27 +8783,26 @@
   "basis_s_je_funde_bonus": 18,
   "verteilung": [
    [
-    0.5,
-    1
-   ],
-   [
-    0.3,
+    0.4,
     3
    ],
    [
-    0.15,
-    10
+    0.35,
+    6
    ],
    [
-    0.045,
-    40
+    0.2,
+    9.5
    ],
    [
-    0.005,
-    300
+    0.05,
+    20
    ]
   ],
-  "hinweis": "Fundwert = basis_s_je_funde_bonus x funde_bonus x Einnahmen je Sekunde x Zufall"
+  "hinweis": "Fundwert = basis_s_je_funde_bonus x funde_bonus x Einnahmen je Sekunde x Zufall. Einnahmen = Mittel der letzten 60 s, aber hoechstens spitze_mal x Mittel der letzten spitze_fenster_s. Zufall samt aller Zuschlaege (Grossfund, Autogramm, Russdiamant) hoechstens hoechstens_mal. Mittelwert der Verteilung bleibt 6,2, sonst verschiebt sich das ganze Spiel.",
+  "hoechstens_mal": 20,
+  "spitze_mal": 1.5,
+  "spitze_fenster_s": 300
  },
  "fusion": {
   "stueck_je_stufe": 100,
@@ -9999,14 +9982,14 @@
    "id": "sternstaub",
    "name": "Sternstaub",
    "riese": 3,
-   "masse": 56000000000000000000000000,
+   "masse": 6.6e+25,
    "wert": 17.5,
    "fest_anteil": 0.7,
    "haerte": 900000000000.0,
    "weg_m": 80,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 49.1,
-   "flocke_fussel": 5.09e+21,
+   "flocke_fussel": 6e+21,
    "brocken": [
     {
      "art": "klein",
@@ -10037,14 +10020,14 @@
    "id": "der_ur_knoten",
    "name": "Der Ur-Knoten",
    "riese": 3,
-   "masse": 5000000000000000000000000000,
+   "masse": 6e+27,
    "wert": 19.2,
    "fest_anteil": 0.8,
    "haerte": 3200000000000.0,
    "weg_m": 80,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 51.5,
-   "flocke_fussel": 4.55e+23,
+   "flocke_fussel": 5.45e+23,
    "brocken": [
     {
      "art": "klein",
@@ -10268,7 +10251,7 @@
    "id": "eigener_helm",
    "name": "Eigener Helm",
    "riese": "Riese aller Riesen",
-   "text": "Endlosmodus: Jede Runde wird größer, zahlt mehr und mischt Schichten neu."
+   "text": "Im Endlosmodus zahlt jede Runde das Anderthalbfache, und ihr sucht euch ihre Regeln selbst aus."
   },
   {
    "id": "erster_fussel",
@@ -11152,6 +11135,7 @@
   "hobel_breite_m": 3,
   "hobel_tempo_m_s": 7,
   "trocken_tempo_mal": 0.5,
+  "trocken_wert_mal": 0.6,
   "roellchen_m2": 4,
   "roellchen_je_tank": 80,
   "arbeit_s": 180,
@@ -11610,5 +11594,324 @@
    "hilfe_nach_s": 90,
    "hoechstens_s": 180
   }
+ },
+ "traeume": {
+  "hinweis": "Gilt in allen Schichten beim dritten Riesen, statt Takt und Finger. Regeln in docs/SCHICHT-17-BRUNOS-SCHLAFZIMMER.md, Abschnitt 5.",
+  "alle_s": 300,
+  "dauer_s": 40,
+  "liste": [
+   {
+    "id": "schweben",
+    "schwerkraft": 0.35
+   },
+   {
+    "id": "wind",
+    "zug_m_s": 1.5
+   },
+   {
+    "id": "schnee",
+    "klumpt": 12
+   },
+   {
+    "id": "seifenblasen",
+    "hebt_m": 3
+   }
+  ],
+  "metronom_bpm": 100
+ },
+ "schlafzimmer": {
+  "hinweis": "Bauvorlage docs/SCHICHT-17-BRUNOS-SCHLAFZIMMER.md.",
+  "tiefe_m": 24,
+  "reserve_fuer": "schwarzes_loch_im_beutel",
+  "beutel": {
+   "schnur_m": 18,
+   "greift_m": 4,
+   "falten_m": 6,
+   "rueckholen_m_s": 25
+  },
+  "wecker": {
+   "alle_s": 180,
+   "dauer_s": 8
+  },
+  "kissen": {
+   "feder_m": 9,
+   "dauer_s": 6
+  },
+  "umdrehen": {
+   "pause_s": 240,
+   "dauer_s": 6,
+   "grad": 15
+  },
+  "postkarte_ab": 0.05,
+  "blume_ab": 0.12,
+  "anruf_ab": 0.35,
+  "auszug": {
+   "schalter_hilfe_nach_s": 90,
+   "hoechstens_s": 180
+  }
+ },
+ "kleinstadt": {
+  "hinweis": "Bauvorlage docs/SCHICHT-18-KLEINSTADT.md.",
+  "tiefe_m": 50,
+  "juckpulver": {
+   "reichweite_m": 24,
+   "streifen_m": 10,
+   "hand_wartet_s": 0.8,
+   "hand_arbeitet_s": 4,
+   "breite_m": 4
+  },
+  "kirchturmuhr": {
+   "alle_s": 240
+  },
+  "fenster": {
+   "funde_vorrang": true,
+   "szenen": 12
+  },
+  "milbenstaat": {
+   "gesetze": [
+    "arbeit",
+    "kinder",
+    "feste"
+   ],
+   "wahl_alle_s": 600,
+   "kraft_gleich": true
+  },
+  "achterbahn": {
+   "tempo_m_s": 24,
+   "schienen_m": 160
+  },
+  "dachlawine": {
+   "je_strasse_s": 60
+  },
+  "echoantwort": {
+   "alle_s": 120
+  },
+  "baustelle_ab": 0.06,
+  "parade_ab": 0.18,
+  "licht_ab": 0.35,
+  "rathaus": {
+   "seile": 6,
+   "hilfe_nach_s": 90,
+   "hoechstens_s": 180
+  }
+ },
+ "wolkenwolle": {
+  "hinweis": "Bauvorlage docs/SCHICHT-19-WOLKENWOLLE.md.",
+  "tiefe_m": 90,
+  "wickeln": {
+   "runde_s": 1.6
+  },
+  "blitz": {
+   "ladungen": 3,
+   "fangen_s": 0.8,
+   "kette_wolken": 4,
+   "kette_m": 12,
+   "ohne_ladung_m": 5
+  },
+  "fliegen": {
+   "tempo_m_s": 18,
+   "schnell_m_s": 30
+  },
+  "windhose": {
+   "radius_m": 9
+  },
+  "regen": {
+   "an_s": 45,
+   "aus_s": 45,
+   "mal": 2.0
+  },
+  "wetter": {
+   "wahl": [
+    "gewitter",
+    "watteschnee",
+    "goldregen"
+   ],
+   "kraft_gleich": true
+  },
+  "sternschnuppen": {
+   "wuensche": 8,
+   "gold_je_wunsch": 0.05,
+   "alle_s": 90
+  },
+  "regenbogen_ab": 0.1,
+  "flugzeug_ab": 0.22,
+  "schaf_ab": 0.35,
+  "amboss": {
+   "ladungen": 12,
+   "hilfe_nach_s": 90,
+   "hoechstens_s": 180
+  }
+ },
+ "sternstaub": {
+  "hinweis": "Bauvorlage docs/SCHICHT-20-STERNSTAUB.md.",
+  "tiefe_m": 0,
+  "feld_radius_m": 60,
+  "lasso": {
+   "reichweite_m": 25,
+   "seil_m": 14,
+   "planet_m": [
+    3,
+    10
+   ]
+  },
+  "umlaufbahn": {
+   "planeten": 3,
+   "radius_m": 9
+  },
+  "schleuder": {
+   "reichweite_m": 50,
+   "zielhilfe_grad": 12
+  },
+  "mond": {
+   "schwerkraft": 0.4,
+   "haftet_m": 6
+  },
+  "supernova": {
+   "mal": 2.5,
+   "dauer_s": 60,
+   "alle_s": 150
+  },
+  "gezeiten": {
+   "dauer_s": 12
+  },
+  "komet": {
+   "alle_s": 240
+  },
+  "erster_ab": 0.06,
+  "brief_ab": 0.18,
+  "finsternis_ab": 0.35,
+  "finsternis_s": 40,
+  "parade": {
+   "planeten": 7,
+   "hilfe_nach_s": 90,
+   "hoechstens_s": 180
+  }
+ },
+ "urknoten": {
+  "hinweis": "Bauvorlage docs/SCHICHT-21-UR-KNOTEN.md.",
+  "tiefe_m": 0,
+  "knoten_radius_m": 26,
+  "straenge": 21,
+  "schere": {
+   "reichweite_m": 16,
+   "bogen_m": 9
+  },
+  "faden": {
+   "folgen_m_s": 16
+  },
+  "rueckspulen": {
+   "radius_m": 7,
+   "dauer_s": 3
+  },
+  "knotenkarte": {
+   "kette": 10
+  },
+  "zeitlupe": {
+   "dauer_s": 4,
+   "pause_s": 12,
+   "tempo": 0.3
+  },
+  "heimweg": {
+   "dauer_s": 0.8
+  },
+  "atemzug": {
+   "alle_s": 60,
+   "dauer_s": 4
+  },
+  "finale": {
+   "faden_s": 60,
+   "nase_halten_s": 12,
+   "nase_hilfe_nach_s": 20,
+   "stiche": 4
+  }
+ },
+ "endlos": {
+  "hinweis": "Endlosmodus nach dem Ende. Die Menge richtet sich nach eurer eigenen Leistung, deshalb wird er nie zu leicht und nie unmoeglich.",
+  "schichten_je_runde": 5,
+  "minuten_je_schicht": 12,
+  "helm_mal": 1.5,
+  "hatschi_mal_je_runde": 1.6,
+  "regeln_je_runde": 2,
+  "brocken_s": 40,
+  "hatschi_start": 26000,
+  "letzte_schicht_aus": [
+   10,
+   16,
+   21
+  ],
+  "regeln": [
+   {
+    "id": "zahltag",
+    "art": "hilft",
+    "text": "Loses zahlt doppelt.",
+    "wert": "wert_lose",
+    "mal": 2
+   },
+   {
+    "id": "fusionswetter",
+    "art": "hilft",
+    "text": "Fusseln verschmelzen eine Stufe höher.",
+    "wert": "fusionsstufe",
+    "plus": 1
+   },
+   {
+    "id": "volksfest",
+    "art": "hilft",
+    "text": "Doppelt so viele Milben.",
+    "wert": "milben",
+    "mal": 2
+   },
+   {
+    "id": "goldader",
+    "art": "hilft",
+    "text": "Goldfusseln dreimal so oft.",
+    "wert": "gold_bonus",
+    "mal": 3
+   },
+   {
+    "id": "kicherig",
+    "art": "hilft",
+    "text": "Die Kitzelanzeige füllt sich doppelt so schnell.",
+    "wert": "kitzel_tempo",
+    "mal": 2
+   },
+   {
+    "id": "rueckenwind",
+    "art": "hilft",
+    "text": "Alle laufen und fliegen anderthalbmal so schnell.",
+    "wert": "lauftempo",
+    "mal": 1.5
+   },
+   {
+    "id": "mondtag",
+    "art": "verrueckt",
+    "text": "Nur ein Drittel der Schwere."
+   },
+   {
+    "id": "rockos_rache",
+    "art": "verrueckt",
+    "text": "Überall gilt Rockos Takt."
+   },
+   {
+    "id": "kleinkram",
+    "art": "verrueckt",
+    "text": "Alles Feste ist halb so groß, dafür doppelt so viel."
+   },
+   {
+    "id": "riesenkram",
+    "art": "verrueckt",
+    "text": "Alles Feste ist doppelt so groß, dafür halb so viel."
+   },
+   {
+    "id": "nachtschicht",
+    "art": "verrueckt",
+    "text": "Dunkel, alles Wertvolle leuchtet."
+   },
+   {
+    "id": "vertauscht",
+    "art": "verrueckt",
+    "text": "Jede Schicht hat das Material einer anderen."
+   }
+  ]
  }
 }

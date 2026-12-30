@@ -851,6 +851,20 @@ func test_glattgeld() -> void:
 	gleich(Spiel.stand.geraeumt, vorher[1], "keine Fusseln für Schicht 1")
 	gleich(Spiel.muehlenwerk.schwung, vorher[2], "kein Schwung")
 	gleich(Spiel.euro_pro_minute(), vorher[3], "zählt nicht als Einnahme")
+	Spiel.neues_spiel(9)
+	for s in 600:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 4.0)
+	var ruhig := Spiel.fund_einnahmen()
+	wahr(absf(ruhig - Spiel.euro_pro_minute() / 60.0) < 0.2, "Funde richten sich nach dem Mittel der letzten Minute (%.2f)" % ruhig)
+	for s in 60:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 400.0)
+	var spitze := Spiel.euro_pro_minute() / 60.0
+	wahr(Spiel.fund_einnahmen() < spitze * 0.5 and Spiel.fund_einnahmen() > ruhig, "eine kurze Spitze zählt nur gedämpft (%.0f statt %.0f)" % [Spiel.fund_einnahmen(), spitze])
+	var deckel := float(Spiel.bal.roh["funde"]["hoechstens_mal"])
+	var eins := Fundstuecke.wert(1.0)
+	gleich(roundf(Fundstuecke.wert(500.0) / eins), deckel, "Zufall und Zuschläge haben einen Deckel")
 	var t := Tank.new()
 	for k in 200:
 		t.fuellen({"menge": 1.0, "wert": 1.0, "farbe": Color.RED, "art": 0})

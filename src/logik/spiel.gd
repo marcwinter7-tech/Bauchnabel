@@ -42,6 +42,7 @@ var _werte_puffer: Dictionary = {}
 var _wuensche: Array = []          # [Werte und Faktoren, Restzeit]
 var _seit_speichern := 0.0
 var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
+var _sekunden: Array[Vector2] = []  # dasselbe je Sekunde zusammengezählt, für die letzten Minuten
 var _ruhige: Array[Vector2] = []    # dasselbe ohne Kitzelrausch und Geldwunsch, misst die besten Einnahmen für die Glattrasur
 var _gemessen_ab := 0.0
 var _war_kaufbar: Dictionary = {}
@@ -81,6 +82,7 @@ func _zuruecksetzen() -> void:
 	_werte_puffer.clear()
 	_wuensche.clear()
 	_einnahmen.clear()
+	_sekunden.clear()
 	_ruhige.clear()
 	_gemessen_ab = stand.spielzeit
 	_war_kaufbar.clear()
@@ -185,8 +187,25 @@ func euro_pro_minute() -> float:
 		summe += e.y
 	return summe * 60.0 / clampf(stand.spielzeit, 10.0, 60.0)
 
+## Euro je Sekunde, nach denen sich ein Fund richtet: das Mittel der letzten Minute, aber eine kurze Spitze
+## (Kitzelrausch, Schwungfeder) zählt nur bis zum Anderthalbfachen des längeren Mittels.
+func fund_einnahmen() -> float:
+	var f: Dictionary = bal.roh["funde"]
+	var fenster := clampf(minf(stand.schichtzeit(), stand.spielzeit - _gemessen_ab), 60.0, float(f["spitze_fenster_s"]))
+	var summe := 0.0
+	for e in _sekunden:
+		if e.x >= stand.spielzeit - fenster:
+			summe += e.y
+	return minf(euro_pro_minute() / 60.0, summe / fenster * float(f["spitze_mal"]))
+
 func _einnahme_merken(betrag: float) -> void:
 	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	if not _sekunden.is_empty() and stand.spielzeit - _sekunden[-1].x < 1.0:
+		_sekunden[-1].y += betrag
+	else:
+		_sekunden.append(Vector2(stand.spielzeit, betrag))
+		while _sekunden[0].x < stand.spielzeit - float(bal.roh["funde"]["spitze_fenster_s"]):
+			_sekunden.pop_front()
 	if not _wuensche.any(func(w: Array) -> bool: return w[0].has("preis")):
 		_ruhige.append(_einnahmen[-1])
 
