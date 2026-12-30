@@ -302,6 +302,16 @@ func test_grosser_nieser() -> void:
 	wahr(Kaeufe.status(b, s, "presslufthammer") == Kaeufe.Status.FERTIG, "Tafel bleibt offen")
 	wahr(s.funde.size() == 1 and s.perlmutt == 6 and s.knopf_rot, "Funde und Knöpfe bleiben")
 	wahr(s.gesamt < gesamt * 0.36 and s.gesamt > gesamt * 0.25, "Schicht 1 nur dünn eingestaubt")
+	wahr(Speicher.probe_hinlegen("nieser"), "Probestand liegt bei")
+	var probe := Speicher.laden(Speicher.PROBE_PLATZ)
+	wahr(probe != null and Nieser.bereit(b, probe) and Kaeufe.stufe(probe, "pfefferkanone") == 1, "Probestand steht kurz vor dem Nieser")
+	var alt_stand := Spiel.stand
+	Spiel.stand = s
+	s.geld = 0.0
+	Spiel.durchbruch_ausloesen()
+	wahr(s.geld < 1000.0, "Belohnung für Schicht 1 zählt nur das Geld dieser Runde")
+	Spiel.stand = alt_stand
+	s.schicht_nr = 1; s.durchbruch = false
 	s.lage_beginnen(b, 2)
 	gleich(s.lagen[2]["noetig"], float(b.schicht(2)["masse"]) * 0.3, "Schicht 2 auch")
 	gleich(Kaeufe.werte(b, s, "gastgeber")["preis"] / (1.0 + float(b.start()["knopf_rot"]["bonus_preis"])) / b.grundwerte()["preis"], 1.9, "neun Hatschis: +90 Prozent")

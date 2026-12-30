@@ -20,8 +20,13 @@ Linke Maustaste: aufheben, saugen, schneiden
 Rechte Maustaste: in die Mühle werfen oder schießen
 1 Sauger, 2 Schere, Rasierer, Harke oder Hammer (je nach Schicht), E benutzen
 Tab Werkstatt (oder zur Tafel im Lager laufen), Esc Pause
+R alles zurückkaufen (nach dem Großen Nieser), Q halten und loslassen: klebriges Seil (Rotzrakete)
 F Fusseln pressen, T Fangtrichter versetzen, G Sprengbrause werfen, Umschalt auf Wollsocken rutschen
 Alles nach und nach: Das Spiel sagt dir, wenn etwas Neues dazukommt.
+DEN GROSSEN NIESER GLEICH ANSEHEN
+Grosser-Nieser-ausprobieren.bat doppelklicken. Das Spiel startet kurz davor, dein eigener Spielstand bleibt unberührt.
+Die Pfefferkanone steht am Nabelrand: E laden, E zielen, linke Maustaste auf Brunos Nase. Dann E festhalten!
+
 F3 zeigt die Bilder je Sekunde
 
 ZU ZWEIT BIS VIERT
@@ -30,6 +35,7 @@ Einer startet das Spiel, öffnet mit Esc das Menü und gibt die Partie frei. Die
 RUCKELT ES?
 Einstellungen, Grafik auf "Mittel" oder "Niedrig".
 T
+printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" Nabelschau.exe -- probe=nieser\r\n' > bau/Nabelschau/Grosser-Nieser-ausprobieren.bat
 cp bau/Nabelschau/LIES-MICH.txt $Z/
 (cd bau && rm -f Nabelschau-Windows.zip && python3 -c "import shutil;shutil.make_archive('Nabelschau-Windows','zip','.','Nabelschau')")
 cp bau/Nabelschau-Windows.zip $Z/

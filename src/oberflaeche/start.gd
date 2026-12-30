@@ -89,6 +89,18 @@ func _ready() -> void:
 	Netz.getrennt.connect(func(grund: String) -> void: _meldung.text = grund)
 	Spiel.stand_ersetzt.connect(func() -> void:
 		if Netz.verbunden and not Spiel.bin_gastgeber(): _los())
+	_probe()
+
+## Startet gleich mit einem mitgelieferten Stand: Nabelschau.exe -- probe=nieser. Nur beim ersten Öffnen des Menüs.
+static var _probe_war := false
+
+func _probe() -> void:
+	if _probe_war:
+		return
+	_probe_war = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("probe=") and Speicher.probe_hinlegen(a.substr(6)) and Spiel.spiel_laden(Speicher.PROBE_PLATZ):
+			_los.call_deferred()
 
 func _los() -> void:
 	_hintergrund.beenden()

@@ -337,7 +337,7 @@ func durchbruch_ausloesen() -> void:
 	if not bin_gastgeber() or stand.unten_offen():
 		return
 	var p: Dictionary = bal.start()["haarpfropf"]
-	var verdient: float = stand.verdient if stand.schicht_nr == 1 else float(stand.lage()["verdient"])
+	var verdient: float = stand.verdient - stand.runde_ab if stand.schicht_nr == 1 else float(stand.lage()["verdient"])
 	var lohn := maxf(float(p["belohnung_min"]), verdient * float(p["belohnung_geld_anteil"]))
 	# Nach der Schicht, auf die der Nieser folgt, reicht es immer für die Pfefferkanone
 	if stand.schicht_nr >= Nieser.noetige_schicht(bal, stand) and Kaeufe.stufe(stand, "pfefferkanone") == 0:

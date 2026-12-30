@@ -34,6 +34,20 @@ static func laden(platz: int) -> Spielstand:
 				return Spielstand.aus_daten(neu)
 	return null
 
+## Mitgelieferte Stände zum Ausprobieren (Start mit "-- probe=nieser") liegen auf einem eigenen Platz, der echte Stand bleibt unberührt.
+const PROBE_PLATZ := 90
+
+static func probe_hinlegen(name: String) -> bool:
+	var von := "res://daten/probe_%s.json" % name
+	if not FileAccess.file_exists(von):
+		return false
+	DirAccess.make_dir_recursive_absolute(ORDNER)
+	var f := FileAccess.open(pfad(PROBE_PLATZ), FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(FileAccess.get_file_as_string(von))
+	return true
+
 static func vorhanden(platz: int) -> bool:
 	return FileAccess.file_exists(pfad(platz)) or FileAccess.file_exists(pfad(platz) + ".alt")
 
