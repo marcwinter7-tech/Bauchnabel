@@ -117,6 +117,9 @@ func _augen_bewegen(dt: float, m: ShaderMaterial) -> void:
 	m.set_shader_parameter("augen", _augen * _augen * (3.0 - 2.0 * _augen) * lid if _augen < 1.0 else lid)
 	# Lachen: Überblendung, Beben in Lachstößen, Blinzeln mit eigenem Bild. Wach ist Brunos Haut matt
 	_lachen = move_toward(_lachen, float(_soll.get("lachen", 0.0)), dt / LACHEN_DAUER)
+	if _lachen > 0.0 and _lachen < 1.0: # beim Losprusten kneift er kurz die Augen zu, dahinter wechselt das Bild
+		lid = minf(lid, smoothstep(0.10, 0.46, absf(_lachen - 0.5)))
+		m.set_shader_parameter("augen", (_augen * _augen * (3.0 - 2.0 * _augen) if _augen < 1.0 else 1.0) * lid)
 	_beben = lerpf(_beben, float(_soll.get("beben", 0.0)), 1.0 - exp(-dt * 4.0))
 	_matt = move_toward(_matt, 1.0 if _augen > 0.0 or _lachen > 0.0 else 0.0, dt / 0.6)
 	var stoss := maxf(0.0, sin(_uhr * 1.9)) # Lachstöße mit Atempausen

@@ -177,10 +177,10 @@ func _hammer_schlag(_ort: Vector3, trifft: bool) -> void:
 	ich.wackeln(0.16)
 	if schichtwelt and schichtwelt.thema.schlote: # ohne Gas ist die Kruste zu zäh: "dong", und der Boden ist beleidigt
 		if _schlag_nr % 6 == 0:
-			Klang.spiele("kruste_klopf", ort)
+			Klang.spiele("kruste_klopf", _ort)
 		if _schlag_nr % 24 == 0:
-			Klang.spiele("schlot_piep", Vector3(ort.x, gelaende.hoehe(ort.x, ort.z), ort.z), 0.55, 0.7)
-			effekte.zeigen("gaswoelkchen", ort)
+			Klang.spiele("schlot_piep", Vector3(_ort.x, gelaende.hoehe(_ort.x, _ort.z), _ort.z), 0.55, 0.7)
+			effekte.zeigen("gaswoelkchen", _ort)
 	# Nur ein paar Krümel und ein Hauch Staub, genau an der Spitze: Die Wucht kommt aus Bewegung und Ton, die Sicht bleibt frei
 	var spitze := ich.muendung()["ort"] as Vector3
 	if _schlag_nr % 4 == 0:
