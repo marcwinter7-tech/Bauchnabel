@@ -586,6 +586,8 @@ func lager_wachsen() -> void:
 
 func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
+	if ich.steuerung.klatschen_neu and Spiel.frei("zunft_haendler") and not Spiel.stand.angebote.is_empty():
+		Spiel.einschlagen()
 	if ich.steuerung.hammer_neu:
 		Spiel.versteigern()
 	if ich.steuerung.feder_neu and Spiel.stand.feder > 0.0:

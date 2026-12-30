@@ -364,6 +364,8 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Durch den Halm nach oben"
 	if t == "" and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
+	if t == "" and not welt.ich.sitzt and welt.volk.basar.nah(welt.ich.ort):
+		t = "E: Basar ansehen"
 	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
 	if zeigt_reitmilbe:
 		t = welt.reitmilbe.aufforderung()

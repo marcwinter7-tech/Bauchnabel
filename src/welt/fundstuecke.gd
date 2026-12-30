@@ -8,6 +8,7 @@ const ARTEN := {
 	5: [["papierwitz", "Kaugummipapier mit Witz", "papier"], ["milchzahn", "Milchzahn", "milchzahn"], ["automatenring", "Spielzeugring aus dem Automaten", "ring"], ["dino", "Plastikdino", "dino"], ["murmel", "Murmel", "murmel"], ["zahnspange", "Brunos Zahnspange", "zahnspange"]],
 	6: [["zinnsoldat", "Zinnsoldat", "zinnsoldat"], ["sechserwuerfel", "Würfel mit lauter Sechsen", "wuerfel"], ["medaille", "Medaille fürs Seepferdchen", "medaille"], ["schluessel", "Schlüssel, der nirgends passt", "schluessel"], ["kirmeskarte", "Freikarte für die Kirmes", "kirmeskarte"], ["matroschka", "Matroschka", "matroschka"]],
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
+	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
 }
 
 var welt: Welt

@@ -15,7 +15,7 @@ func _ready() -> void:
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
 	Ausgangsstand.setzen(7)
-	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht"]:
+	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler"]:
 		Spiel.stand.stufen[id] = 1
 	Spiel.stand.milben = 60.0
 	Spiel.stand.umbauten.append("milben_mineure")
@@ -112,6 +112,26 @@ func _process(dt: float) -> void:
 		9:
 			if _seit > 3.0:
 				_wahr(welt.volk.find_children("*", "Mineurtrupp", true, false).is_empty() and ich.mineure.bereit(), "danach ist alles aufgeräumt und neu geladen")
+		10: # Basar am Markt: tauschen, kaufen, anziehen
+			var karte := (welt.get_parent() as Node).get("basarkarte") as Basarkarte
+			if _seit < 0.1:
+				ich.ort = Vector3(sin(1.0), 0, cos(1.0)) * 3.6 + Vector3.UP * -96.0
+				Spiel.stand.funde = {"wuerfel": 12, "hemdknopf": 3}
+				Spiel.stand.basar = {"nr": 0, "rest": 600.0, "angebot": {"art": "hut", "id": "zylinder"}}
+			elif _seit > 0.6 and not karte.visible and _seit < 0.7:
+				karte.oeffnen()
+			elif _seit > 1.0:
+				var vorher := Spiel.stand.perlmutt
+				karte._tauschen.pressed.emit()
+				karte._kaufen.pressed.emit()
+				var nah := welt.volk.basar.nah(ich.ort)
+				karte.schliessen()
+				_wahr(nah and Spiel.stand.perlmutt == vorher + 1 and Spiel.stand.basar.get("hut", "") == "zylinder" and Basar.doppelte(Spiel.stand) == 8, "Basar: ein Knopf getauscht, Zylinder gekauft (nah %s, übrig %d)" % [nah, Basar.doppelte(Spiel.stand)])
+		11: # im Lager steht er noch einmal, Schrubbi trägt den Hut
+			if _seit < 0.1:
+				ich.ort = Vector3(-6.4, welt.gelaende.hoehe(-6.4, 29.8), 29.8)
+			elif _seit > 1.0:
+				_wahr(welt.volk.basar.nah(ich.ort) and welt.hindernisse_weg(Vector3(-8.5, 0, 29.8), 0.3).distance_to(Vector3(-8.5, 0, 29.8)) > 0.5, "Basar im Lager")
 		_:
 			print("STADTLEBEN fertig, %d Fehler" % _fehler)
 			get_tree().quit()

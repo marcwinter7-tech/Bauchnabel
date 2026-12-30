@@ -364,6 +364,55 @@ func test_doppelter_boden() -> void:
 	wahr(not Fundgrube.noch_einer(Spiel.bal, w, 4, 0.0), "höchstens vier ineinander")
 	wahr(not Fundgrube.noch_einer(Spiel.bal, {}, 1, 0.0), "nur mit Knopf")
 
+func test_basar() -> void:
+	var b := Spiel.bal
+	var vorher := Spiel.stand
+	Spiel.stand = _frisch()
+	var s := Spiel.stand
+	s.tiefste = 3
+	s.funde = {"wuerfel": 4, "hemdknopf": 2, "murmel": 1}
+	gleich(Basar.doppelte(s), 4, "vier Doppelte")
+	wahr(Basar.tauschen(b, s) and s.perlmutt == 1, "drei Doppelte geben einen Knopf")
+	gleich([s.funde.size(), Basar.doppelte(s)], [3, 1], "das Album bleibt voll")
+	wahr(not Basar.tauschen(b, s) and s.perlmutt == 1, "mit einem Doppelten geht nichts")
+	Basar.wechseln(b, s, 0.5)
+	gleich(s.basar["angebot"]["art"], "fund", "zuerst ein Fund")
+	wahr(not s.funde.has(s.basar["angebot"]["id"]), "einer, der noch fehlt")
+	wahr(Basar.kaufen(b, s).is_empty(), "zu wenig Doppelte, kein Kauf")
+	s.funde["wuerfel"] = 9
+	var neu := Basar.kaufen(b, s)
+	wahr(s.funde.get(neu["id"], 0) == 1 and s.basar["angebot"].is_empty(), "gekauft und im Album")
+	Basar.wechseln(b, s, 0.0)
+	Basar.kaufen(b, s)
+	gleich(s.basar["hut"], "erbse", "dann ein Hut, er sitzt sofort")
+	wahr(Basar.waehlen(s, "hut", "") and not Basar.waehlen(s, "hut", "party"), "abnehmen geht, fremde Hüte nicht")
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich([t.basar["huete"], int(t.basar["nr"])], [["erbse"], 1], "übersteht das Laden")
+	s.basar["huete"] = Basar.HUETE.keys()
+	s.basar["farben"] = Basar.FARBEN.keys()
+	for id in Basar.fehlende(s):
+		s.funde[id] = 1
+	wahr(Basar.ziehen(s, 5, 0.9).is_empty(), "alles da: ausverkauft")
+	# Feilschen
+	s.stufen["zunft_der_haendler"] = 1
+	Spiel._werte_puffer.clear()
+	var geld := s.geld
+	Spiel.fund_auszahlen(1000.0, "wuerfel")
+	gleich([s.geld, s.angebote.size()], [geld, 1], "die Zunft legt jeden Fund auf den Tisch")
+	Spiel._einschlag_anfragen("wuerfel", 1000.0, true)
+	gleich(s.geld - geld, 1250.0, "im grünen Feld ein Viertel mehr")
+	Spiel.fund_auszahlen(1000.0, "wuerfel")
+	Spiel._einschlag_anfragen("wuerfel", 1000.0, false)
+	gleich(s.geld - geld, 2100.0, "daneben 15 % weniger")
+	Spiel._einschlag_anfragen("wuerfel", 1000.0, true)
+	gleich(s.geld - geld, 2100.0, "ein zweiter Handschlag zahlt nichts")
+	var trifft := 0
+	for k in 700:
+		trifft += int(Feilschen.trifft(b, "wuerfel", 1234.0, k * 0.01))
+	wahr(trifft > 60 and trifft < 200, "das Feld ist zu treffen, aber nicht blind")
+	Spiel.stand = vorher
+	Spiel._werte_puffer.clear()
+
 func test_versteigerung() -> void:
 	var b := Spiel.bal
 	var summe := 0.0

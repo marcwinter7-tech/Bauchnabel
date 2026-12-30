@@ -71,6 +71,7 @@ var sturm := 0.0                      # Bruno seufzt: alle halten sich fest
 var chor := Kitzelchor.new()
 var kleine_muehle := Milbenmuehle.new()
 var kinder := Milbenkinder.new()
+var basar := Basarstand.new()
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
 var _figuren: Array[Figur] = []
@@ -92,7 +93,7 @@ var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
 var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
-	for n: Node in [chor, kleine_muehle, kinder]:
+	for n: Node in [chor, kleine_muehle, kinder, basar]:
 		n.set("welt", welt)
 		add_child(n)
 	for k in TRUPPS:

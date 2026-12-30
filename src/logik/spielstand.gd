@@ -32,6 +32,7 @@ var feder := 0.0                    # Geld in der Uhrfeder (Schwungspeicher)
 var feder_zeit := 0.0               # so lange spannt sie sich schon
 var angebote: Array = []             # frische Funde, die noch auf ein H warten: [Kennung, Betrag, Restzeit]
 var auktionen: Array = []            # laufende Versteigerungen: [Kennung, Betrag, Restzeit, Ausgang]
+var basar: Dictionary = {}           # Angebot, Restzeit, Hüte für Schrubbi, Farben der Hütte, siehe basar.gd
 var klammer := false                 # an Brunos Finger klebt eine Büroklammer, für immer
 var milben := 0.0                    # so viele sind im Volk, wächst bis zur Zahl der Plätze (siehe milben.gd)
 var haus_licht: Array[int] = []      # Häuser der Milbenstadt, die je befreit wurden. Jedes gibt für immer Platz
@@ -154,7 +155,7 @@ func als_daten() -> Dictionary:
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
 		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
 		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
-		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "lagen": _lagen_text(),
+		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "lagen": _lagen_text(),
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
 			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
@@ -209,6 +210,7 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.feder_zeit = float(d.get("feder_zeit", 0.0))
 	s.angebote = (d.get("angebote", []) as Array).duplicate(true)
 	s.auktionen = (d.get("auktionen", []) as Array).duplicate(true)
+	s.basar = (d.get("basar", {}) as Dictionary).duplicate(true)
 	s.klammer = bool(d.get("klammer", false))
 	s.milben = float(d.get("milben", 0.0))
 	for nr: Variant in d.get("haus_licht", []):

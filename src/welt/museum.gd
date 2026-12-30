@@ -28,6 +28,7 @@ func _ready() -> void:
 		if _hammer:
 			_hammer.stop()
 			_hammer.play("zuschlag"))
+	Spiel.basar_geaendert.connect(func(_neu: Dictionary) -> void: regal_fuellen())
 	Spiel.fund_gemacht.connect(func(_id: String, _b: float) -> void: regal_fuellen())
 
 func dazu(name: String, n: Node3D) -> void:

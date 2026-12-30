@@ -1059,7 +1059,7 @@ func szene_stadt() -> void:
 			kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte, 1.0, ich.ort)
 	match was:
 		"leben": # Laufrad, Chor, Kinder. sicht=chor|kinder|laufrad|nacht
-			kaufen(["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht"])
+			kaufen(["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler", "umbaubank", "sprengbrause"])
 			Spiel.stand.milben = 120.0
 			await warte(1.0)
 			var sicht := str(_arg.get("sicht", "chor"))
@@ -1074,6 +1074,26 @@ func szene_stadt() -> void:
 					i.ort = vor
 			elif sicht == "nacht":
 				welt.nacht._los()
+			elif sicht in ["basar", "basarlager", "karte", "feilschen"]:
+				Spiel.stand.funde = {"wuerfel": 12, "hemdknopf": 3}
+				Spiel.stand.basar = {"nr": 0, "rest": 431.0, "huete": ["party"], "hut": "party", "farben": ["PappeRot"], "farbe": "PappeRot", "angebot": {"art": str(_arg.get("ware", "fund")), "id": str(_arg.get("id", "geige"))}}
+				var t: Transform3D = welt.volk.basar._orte()[0 if sicht == "basarlager" else 1]
+				var o := t * Vector3(0.9, 0, float(_arg.get("weit", "3.2")))
+				stelle(o.x, o.z, t * Vector3(0, 1.2, 0))
+				if sicht == "karte":
+					(welt.get_parent().get("basarkarte") as Basarkarte).oeffnen()
+				elif sicht == "feilschen":
+					Spiel.fund_auszahlen(5.2e12, "geige")
+			elif sicht == "mineure":
+				Spiel.stand.umbauten.append("milben_mineure")
+				await warte(0.3)
+				ich.werkzeug_waehlen(7)
+				await warte(1.0)
+				ich.mineure.ziel = ich.mineure.zeigt_auf()
+				welt.volk.mineure_los(ich.auge() + ich.blick(), ich.mineure.ziel)
+			elif sicht == "muehle":
+				var o := Milbenmuehle.ORT
+				stelle(o.x + 2.6, o.y + 2.8, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 0.9, o.y))
 		"seufzer", "glocke", "finger":
 			sw.ereignisse._starten(["seufzer", "glocke", "finger"].find(was) + 1, sw.ereignisse._haus_fuer_finger())
 			if was == "finger":
