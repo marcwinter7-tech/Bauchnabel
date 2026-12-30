@@ -9,9 +9,8 @@ const SCHEINE := 26
 
 var welt: Welt
 var _brief: Node3D
-var _lasche: Node3D
+var _ap: AnimationPlayer
 var _uhr := 0.0
-var _auf := Feder.new(90.0, 9.0)
 var _scheine: MultiMeshInstance3D
 var _flug := -1.0
 
@@ -22,11 +21,11 @@ func aufbauen() -> void:
 		RockoPlatzhalter.teil(self, RockoPlatzhalter.rolle(0.05, 0.07, TISCH_HOCH), "HolzDunkel", Vector3(cos(w) * 0.55, TISCH_HOCH * 0.5 - 0.06, sin(w) * 0.55))
 	RockoPlatzhalter.teil(self, RockoPlatzhalter.rolle(0.92, 0.92, 0.09, 28), "HolzHell", Vector3(0, TISCH_HOCH, 0))
 	RockoPlatzhalter.teil(self, RockoPlatzhalter.rolle(0.62, 0.62, 0.02, 28), "Koralle", Vector3(0, TISCH_HOCH + 0.05, 0))
-	_brief = RockoPlatzhalter.modell("umschlag")
+	_brief = Modelle.laden("umschlag")
 	_brief.position.y = TISCH_HOCH + 0.09
 	_brief.rotation.y = 0.35
 	add_child(_brief)
-	_lasche = _brief.find_child("Lasche", true, false)
+	_ap = _brief.find_child("AnimationPlayer", true, false)
 	_brief.visible = Spiel.stand.umschlag > 0.0
 	Spiel.umschlag_offen.connect(_geoeffnet)
 
@@ -40,7 +39,7 @@ func aufforderung() -> String:
 	return "E: Umschlag öffnen. „Für euren Neuanfang. Euer Bruno.“"
 
 func _geoeffnet(betrag: float) -> void:
-	_auf.ziel.x = -2.5
+	_ap.play("oeffnen")
 	_flug = 0.0
 	Klang.spiele("brief_landet", global_position)
 	Klang.spiele("muenze", global_position, 0.8)
@@ -68,8 +67,6 @@ func _process(dt: float) -> void:
 		_brief.position.y = TISCH_HOCH + 0.09 + (sin(h / 0.4 * PI) * 0.16 if h < 0.4 else 0.0)
 	else:
 		_brief.position.y = TISCH_HOCH + 0.09
-	if _lasche:
-		_lasche.rotation.x = _auf.schritt(dt).x
 	if _flug >= 0.0:
 		_flug += dt
 		for k in SCHEINE:

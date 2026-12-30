@@ -116,6 +116,9 @@ func _abdruck() -> Dictionary:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
 		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen(), "brett": sw.brett.packen()})
+	if sw and sw.haarspray:
+		var w := sw.brocken as Stachelwald
+		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -173,6 +176,8 @@ func _process(dt: float) -> void:
 	if Spiel.stand.fussel_gesamt != _haenger_menge:
 		_haenger_menge = Spiel.stand.fussel_gesamt; _haenger_zeit = z
 	if (_fertig > 0.0 and z > _fertig + 8.0) or z > float(_arg["sekunden"]):
+		if not Klang.vergessen.is_empty():
+			print("VERGESSENE DAUERGERÄUSCHE ", Klang.vergessen)
 		print("ERGEBNIS Durchbruch %s, längste Kaufpause %d s, Rechenzeit %d s, Käufe %s" % [_uhr(_fertig) if _fertig > 0 else "nie", _laengste, (Time.get_ticks_msec() - _echt) / 1000, Spiel.stand.stufen])
 		if _arg.has("ablegen"):
 			_ablegen(int(_arg["ablegen"]))

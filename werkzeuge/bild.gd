@@ -520,6 +520,24 @@ func szene_hammer() -> void:
 	await warte(0.4)
 	await knips("hammer_c")
 
+## Presslufthammer im Dauerlauf, Bild für Bild: was=keks|kristall|zwieback|chips (art=)
+func szene_hammerfolge() -> void:
+	kaufen(["presslufthammer", "breitmeissel"])
+	await warte(6.0) # bis die Begrüßung verschwunden ist
+	var b := welt.schichtwelt.brocken
+	var k := -1
+	for i in b.liste.size():
+		if b.liste[i].frei and b.liste[i].sorte.art == _arg.get("art", "keks") and (k < 0 or b.liste[i].x * 0.3 + b.liste[i].z < b.liste[k].x * 0.3 + b.liste[k].z):
+			k = i
+	var o := b.ort(k)
+	var von := o + (Vector3(0, 0, 0) - o * Vector3(1, 0, 1)).normalized() * (b.groesse(b.liste[k]) + 2.2)
+	stelle(von.x, von.z, o)
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(3.0)
+	await reihe("hammerfolge_" + str(_arg.get("art", "keks")))
+
 ## Feuerring, Glückskeks mit Wahl, Schlitten
 func szene_kram() -> void:
 	kaufen(["presslufthammer", "feuerring", "glueckskeks", "chips_schlitten", "sprengbrause", "doppelsprung"])
@@ -1651,6 +1669,7 @@ func szene_rocko() -> void:
 	kaufen(["scheitelschlag", "haarspray_fackel"])
 	if _arg.has("kasse"): # alles zurückgekauft, wie im echten Spiel nach dem Umschlag
 		Spiel.alles_zurueckkaufen()
+		await warte(6.0) # bis die Einblendungen weg sind
 	await warte(1.0)
 	for f: Node3D in [welt.schichtwelt.boot, welt.schichtwelt.mobil, welt.schichtwelt.schlitten]:
 		f.set_process(false) # stehen sonst vor der Kamera
@@ -1722,11 +1741,16 @@ func szene_rocko() -> void:
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
 				stelle(13.6, 27.4, Vector3(17.2, 2.0, 25.6))
 				await warte(1.2)
+			"hand":
+				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
+				welt.schichtwelt.haarspray._nachspruehen()
+				await warte(4.2)
 			"box":
 				kaufen(["verstaerker", "lockenwickler"])
 				Spiel.muehlenwerk.schwung = 1.0
 				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
-				stelle(-4.6, 33.6, Vector3(-1.8, 3.2, 27.6))
+				welt.box._hinstellen()
+				stelle(-3.0, 31.6, Vector3(-3.4, welt.gelaende.hoehe(-3.7, 28.3) + 1.0, 28.3))
 				await warte(1.0)
 			"foen":
 				kaufen(["foenwind", "stachelschlucker"])
@@ -1755,7 +1779,7 @@ func szene_rocko() -> void:
 				stelle(-3.0, 23.0, Vector3(-3.0, 11.0, -60.0))
 				await warte(1.0)
 			"brief":
-				stelle(-2.6, 36.0, Vector3(-1.2, 1.6, 32.0))
+				stelle(-2.1, 35.3, Vector3(-1.2, welt.gelaende.hoehe(-1.3, 33.4) + 0.9, 33.3))
 				await warte(1.0)
 			"dunkel", "reisst", "danach":
 				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))
@@ -1826,3 +1850,37 @@ func szene_moor() -> void:
 		if _arg.has("zaehl"):
 			print("Bild Lichtpunkte ", m.kugeln._nr, " hell ", m.kugeln.liste[welt.ich.id].hell if m.kugeln.liste.has(welt.ich.id) else -1.0, " ", m.kugeln._flecken.slice(0, 3).map(func(d: Decal) -> Array: return [d.visible, d.global_transform, d.modulate, d.emission_energy]))
 		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
+func szene_bauch() -> void:
+	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
+	var von: PackedFloat64Array = zahlen.call("von", "-2,37")
+	var hin: PackedFloat64Array = zahlen.call("hin", "-9,28")
+	welt.haare_gesaugt = 1
+	if _arg.has("gemaeht"):
+		var m: PackedFloat64Array = zahlen.call("gemaeht", "")
+		welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
+		for k in 500:
+			var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
+			welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
+	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
+	await warte(0.8)
+	await knips("bauch_" + str(_arg.get("name", "1")))
+
+## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
+func szene_fall() -> void:
+	var f := welt.fusselfeld
+	var nr := Spiel.stand.schicht_nr
+	for k in 150:
+		var w := k * 2.4
+		var p := Vector3(sin(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)), 0, cos(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)))
+		p.y = welt.gelaende.hoehe(p.x, p.z) + 1.0
+		f.anlegen(p, Vector3.ZERO, Spiel.bal.flocke(nr), 1.0, Color.TRANSPARENT, Tank.art_fuer(0, nr))
+	await warte(3.0)
+	Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+	welt.durchbruch()
+	for t: String in str(_arg.get("t", "2,14")).split(","):
+		await warte(float(t))
+		Engine.time_scale = 1.0
+		var o := Vector2(3.0, 7.0)
+		stelle(o.x, o.y, Vector3(-6.0, welt.gelaende.hoehe(o.x, o.y) + 9.0, -14.0))
+		await knips("fall_%s_%s" % [nr, t])

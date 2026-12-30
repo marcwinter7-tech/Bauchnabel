@@ -7,7 +7,7 @@ var _uhr := 0.0
 var _teil := 0
 var _seit := 0.0
 var _fehler := 0
-var _hoechste := 0.0
+var _zuletzt := Vector3.INF
 var _voll := 0.0
 var _drehung := 0.0
 
@@ -54,16 +54,16 @@ func _process(dt: float) -> void:
 				_teil = 3; _seit = 0.0
 				_voll = ich.tank.menge
 		3: # im Kreis über den Platz
-			ich.gier += dt * 0.7
+			ich.gier += dt * 0.7 # stößt sie an Haus oder Bühne, schiebt sie sich daran entlang
 			st.laufen = Vector2(0, 1)
-			if _seit > 9.0: _wahr(r.reitet and ich.sitzt and r.geritten_m > 40.0, "reitet, %.0f m in 9 s, gefressen %.0f" % [r.geritten_m, ich.tank.menge - _voll])
+			if _seit > 9.0: _wahr(r.reitet and ich.sitzt and r.geritten_m > 30.0, "reitet, %.0f m in 9 s, gefressen %.0f" % [r.geritten_m, ich.tank.menge - _voll])
 		4: # die Terrassen und die Schachtwand hinauf
 			var hin := Vector3(ich.ort.x, 0, ich.ort.z).normalized() if Vector2(ich.ort.x, ich.ort.z).length() > 1.0 else Vector3.RIGHT
 			ich.gier = lerp_angle(ich.gier, atan2(-hin.x, -hin.z) + _drehung, minf(1.0, dt * 6.0))
 			st.laufen = Vector2(0, 1)
-			if int(_seit) % 6 == 5 and _hoechste > t.ort.y - 0.5: _drehung = 0.9 * sin(_uhr) # um ein Haus herum
-			else: _drehung = 0.0
-			if Engine.get_process_frames() % 30 == 0: _hoechste = t.ort.y
+			if fmod(_seit, 2.0) < dt: # steckt sie zwischen zwei Häusern, erst zurück und dann ein Stück am Ring entlang
+				_drehung = 0.0 if r.an_wand or t.ort.distance_to(_zuletzt) > 1.5 else 2.2 if _drehung != 2.2 else 1.4
+				_zuletzt = t.ort
 			if fmod(_seit, 3.0) < dt: print("       %s Wand %s Tat %s hoch %s" % [t.ort.snappedf(0.1), r.an_wand, Reitmilbe.Tat.keys()[t.tat], t.hoch.snappedf(0.1)])
 			if not r.an_wand and t.ort.y > -4.0 and Vector2(t.ort.x, t.ort.z).length() > 20.5: _wahr(true, "klettert aus dem Nabel")
 			elif _seit > 60.0: _wahr(false, "klettert aus dem Nabel")

@@ -320,19 +320,12 @@ func _masten() -> Array[Vector3]:
 func nah(p: Vector3, plus := 0.0) -> bool:
 	return steht and _baut >= 1.0 and faehrt < 0 and _masten().any(func(m: Vector3) -> bool: return m.distance_to(p) < NAH + plus)
 
-## Steht noch etwas anderes zum Einsteigen herum, gilt das, was näher ist.
-func naeher(p: Vector3, als: Vector3) -> bool:
-	return nah(p) and _mast_weit(p) <= p.distance_to(als)
-
-func _mast_weit(p: Vector3) -> float:
-	return _masten().reduce(func(d: float, m: Vector3) -> float: return minf(d, m.distance_to(p)), INF)
+## Der Mast, der am nächsten steht
+func mast(p: Vector3) -> Vector3:
+	return _masten().reduce(func(a: Vector3, m: Vector3) -> Vector3: return m if m.distance_to(p) < a.distance_to(p) else a)
 
 func _frei_fuer_mich() -> bool:
-	var ich := welt.ich
-	if not nah(ich.ort) or ich.sitzt or ich.gebunden:
-		return false
-	var s := welt.schichtwelt.schlitten
-	return not s.nah(ich.ort) and welt.schichtwelt.fahrzeug_nah(ich.ort) == null
+	return welt.blickwahl.ist("bahn")
 
 func aufforderung() -> String:
 	if not _frei_fuer_mich():

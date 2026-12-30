@@ -13,6 +13,7 @@ var _naechst := 10.0
 var _ruhe := false
 var _schicht := 1
 var _kram := false                # kram=1: Schlitten und Glückskeks zu zweit
+var _bruch := false               # bruch=1: Bei Sekunde 14 bricht die Schicht durch, am Ende darf bei beiden nichts schweben
 var _nies := false                # nieser=1: Großer Nieser zu zweit, danach neue Welt und Hatschis
 var _stufe := 0
 var _weg := ""
@@ -31,6 +32,7 @@ func _ready() -> void:
 		if a.begins_with("weg="): _weg = a.substr(4)
 		if a.begins_with("weg_t="): _weg_t = float(a.substr(6))
 		if a == "kram=1": _kram = true
+		if a == "bruch=1": _bruch = true
 		if a == "nieser=1": _nies = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
@@ -38,6 +40,7 @@ func _ready() -> void:
 		Spiel.neues_spiel(97 if _weg == "" else Speicher.PROBE_PLATZ)
 		if _schicht > 1:
 			Ausgangsstand.setzen(_schicht)
+			Spiel.stand.spielzeit = 0.0
 		assert(rolle == "allein" or Netz.gastgeber_werden() == OK)
 		_los()
 	else:
@@ -69,6 +72,7 @@ func _process(dt: float) -> void:
 	_t = Spiel.stand.spielzeit - _t0
 	if _kram and _t < dauer:
 		if _schicht == 12: _kram12_schritt(dt)
+		elif _schicht == 11: _kram11_schritt(dt)
 		elif _schicht == 7: _kram7_schritt(dt)
 		elif _schicht == 6: _kram6_schritt(dt)
 		elif _schicht == 5: _kram5(dt)
@@ -80,6 +84,11 @@ func _process(dt: float) -> void:
 		_ruhe = true
 		var st := welt.ich.steuerung
 		st.laufen = Vector2.ZERO; st.saugen = false; st.schiessen = false; st.dreh = Vector2.ZERO
+	if _bruch and _t > 14.0 and rolle == "gastgeber":
+		_bruch = false
+		if _schicht > 1:
+			Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+		welt.durchbruch()
 	if _t > _naechst:
 		_naechst += 10.0
 		_schreiben("Stand")
@@ -104,6 +113,13 @@ func _schreiben(was: String) -> void:
 		for b in sw.brocken.liste:
 			rest += b.rest
 			arbeit += b.arbeit
+		var luft := 0
+		for i in Fusselfeld.MAX:
+			if welt.fusselfeld._z[i] == Fusselfeld.Z.LIEGT and not welt.fusselfeld.hat_halt(i): luft += 1
+		var wand := 0
+		if sw.raum.kram:
+			for w in sw.raum.kram.liste: if w.z != Wandkram.Z.WEG: wand += 1
+		print("%s %-9s ohne Halt %d, in den Wandfalten %d" % [was, rolle, luft, wand])
 		print("%s %-9s Schicht %d: Masse %.0f Flocken, Brocken Rest %.0f, Arbeit %.2f, Trichter %d, geräumt %.0f" % [was, rolle, s.schicht_nr, sw.masse.flocken(), rest, arbeit, sw.trichter.liste.size(), s.lage()["geraeumt"]])
 
 ## Beide steigen zugleich in den Schlitten, der eine lenkt, der andere fährt mit. Danach knackt der Gast den Glückskeks.
@@ -162,7 +178,7 @@ func _kram_schritt(dt: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _kram_kaufen() -> void:
-	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KoopKram12.KNOEPFE if _schicht == 12 else KoopKram7.KNOEPFE if _schicht == 7 else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
+	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KoopKram11.KNOEPFE if _schicht == 11 else KoopKram12.KNOEPFE if _schicht == 12 else KoopKram7.KNOEPFE if _schicht == 7 else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
@@ -397,6 +413,18 @@ func _kram7_schritt(dt: float) -> void:
 		_kram7.welt = welt
 		_kram7.chef = rolle == "gastgeber"
 	if _kram7.schritt(dt):
+		_kram_kaufen()
+
+var _kram11: KoopKram11
+
+func _kram11_schritt(dt: float) -> void:
+	if welt.spieler.size() < 2 or welt.schichtwelt == null:
+		return
+	if _kram11 == null:
+		_kram11 = KoopKram11.new()
+		_kram11.welt = welt
+		_kram11.chef = rolle == "gastgeber"
+	if _kram11.schritt(dt):
 		_kram_kaufen()
 
 func _kram6_schritt(dt: float) -> void:

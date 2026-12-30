@@ -41,7 +41,7 @@ func besetzt() -> bool:
 	return sitze.max() > 0
 
 func nah(p: Vector3) -> bool:
-	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0) and not welt.seilbahn.naeher(p, ort)
+	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0)
 
 func _process(dt: float) -> void:
 	if not Spiel.frei("schlitten") or welt.schichtwelt == null:
@@ -56,7 +56,7 @@ func _process(dt: float) -> void:
 		_abgleich = ABGLEICH_S
 		_plaetze.rpc(sitze, -1)
 	var platz := mein_platz()
-	if platz < 0 and nah(welt.ich.ort) and welt.ich.steuerung.benutzen_neu and not welt.ich.gebunden:
+	if platz < 0 and welt.ich.steuerung.benutzen_neu and welt.blickwahl.ist("schlitten"):
 		_platz_bitte.rpc_id(1, true)
 	elif platz >= 0 and (welt.ich.steuerung.benutzen_neu or welt.ich.steuerung.springen):
 		_platz_bitte.rpc_id(1, false)

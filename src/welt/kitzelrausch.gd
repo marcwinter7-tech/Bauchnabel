@@ -122,7 +122,8 @@ func _los(pause: float, saat: int) -> void:
 	_t = 0.0
 	var z := zahlen()
 	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, dauer(), "Bruno lacht! Alles zählt dreifach, noch")
-	Klang.spiele_flach("bruno_lacht")
+	if not Riese.bei_rocko(): # Rocko lacht als Schleife, siehe _lachen
+		Klang.spiele_flach("bruno_lacht")
 	welt.gelacht.emit()
 	welt.einblendung.emit("Bruno lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
 	welt._knurr_soll = 0.5
@@ -137,6 +138,8 @@ func _lachen(dt: float) -> void:
 	_schunkeln(dt)
 	schweben = minf(1.0, schweben + dt * 1.2) if _t < lang - 0.8 else maxf(0.0, schweben - dt * 1.3)
 	welt._knurr_soll = 0.5 if _t < lang - 1.0 else 0.0
+	if Riese.bei_rocko():
+		Klang.schleife("rocko_lacht", schweben)
 	# Jedes "Ha" ist ein Stoß in den Bauch
 	var takt := fmod(_t, ZUG_S)
 	if _t < lang - 1.0 and takt < HA_JE_ZUG * HA_S and int(fmod(vorher, ZUG_S) / HA_S) != int(takt / HA_S) or vorher == 0.0:
@@ -169,7 +172,8 @@ func _lachen(dt: float) -> void:
 		Klang.schleife("schunkeln", 0.0)
 		welt._knurr_soll = 0.0
 		_schnauft = SCHWER_S
-		Klang.spiele_flach("bruno_erschoepft")
+		Klang.schleife("rocko_lacht", 0.0)
+		Klang.spiele_flach("rocko_schnarcht" if Riese.bei_rocko() else "bruno_erschoepft")
 		welt.hinweis.emit("Bruno schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % roundi(regel.pause / 60.0))
 		if see:
 			see.beben = 0.0

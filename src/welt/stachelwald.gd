@@ -5,6 +5,9 @@ extends Brocken
 
 const DICKE := 0.5                    # halber Durchmesser am Boden
 const FEUER_S := 1.6                  # so lange brennt ein Haar nach
+const FORMEN := 4                     # gerade, gebogen, doppelspitzig, gedreht
+const FEINHEITEN := ["Nah", "Mittel", "Fern"]
+const AB_M: Array[float] = [9.0, 30.0] # ab hier reicht die nächstgröbere
 
 var reihen := PackedInt32Array()      # Haar -> Nummer seiner Reihe, -1 gehört zu keiner mehr
 var gruppe := 5                       # Haare je Reihe, mit Stylisten acht
@@ -14,9 +17,11 @@ var schuebe := 4
 var bestes_leuchten := 0.0
 var _hoch := PackedFloat32Array()
 var _form := PackedInt32Array()
-var _platz := PackedInt32Array()      # Haar -> Platz in seinem MultiMesh
+var _farbe := PackedFloat32Array()    # Farbe der Spitze: 0 Pink, 0,33 Petrol, 0,66 Gelb. Eine Reihe hat immer dieselbe
+var _zufall := PackedFloat32Array()
+var _lage: Array[Transform3D] = []
 var _zeigt := PackedFloat32Array()    # so viel ist noch zu sehen, läuft dem echten Rest hinterher
-var _mm: Array[MultiMesh] = []
+var _mm: Array[MultiMesh] = []        # je Form drei Feinheiten, am Ende noch einmal drei für das graue Haar
 var _blitz := PackedFloat32Array()    # leuchtet nach einem Treffer
 var _regen: Array = []                # abgeplatzte Spitzen, die gerade kippen
 
@@ -48,7 +53,7 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 		b.frei = b.rest > 0.0
 		reihen.append(int(gesichert[k][3]) if k < gesichert.size() and (gesichert[k] as Array).size() > 3 else int(p[1]))
 		_hoch.append(Haarspray.hoehe(Spiel.bal, wo[k], p[0]))
-		_form.append((wo[k] * 7 + wo[k] / 5) % RockoPlatzhalter.FORMEN)
+		_form.append((wo[k] * 7 + wo[k] / 5) % FORMEN)
 		_zeigt.append(b.rest / voll)
 		glut.append(0.0)
 		_blitz.append(0.0)
@@ -70,35 +75,47 @@ func _auswahl(zahl: int) -> PackedInt32Array:
 func _bilder_bauen(wo: PackedInt32Array) -> void:
 	var z := RandomNumberGenerator.new()
 	z.seed = 1111
-	var je: Array[PackedInt32Array] = []
-	for f in RockoPlatzhalter.FORMEN:
-		je.append(PackedInt32Array())
-	_platz.resize(liste.size())
 	for k in liste.size():
-		_platz[k] = je[_form[k]].size()
-		je[_form[k]].append(k)
-	for f in RockoPlatzhalter.FORMEN:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.use_custom_data = true
-		mm.mesh = RockoPlatzhalter.haar(f)
-		mm.instance_count = je[f].size()
-		for i in je[f].size():
-			var k := je[f][i]
-			var b := liste[k]
-			var aussen := Vector2(b.x, b.z).angle()
-			var neigen := Basis(Vector3(-sin(aussen), 0, cos(aussen)), z.randf_range(-0.02, 0.05)) # die Krone neigt sich leicht nach außen
-			var o := Transform3D((neigen * Basis(Vector3.UP, z.randf() * TAU)).scaled_local(Vector3(1, _hoch[k], 1)), Vector3(b.x, b.y0 - 0.3, b.z))
-			mm.set_instance_transform(i, o)
-			mm.set_instance_custom_data(i, Color(0, 0, fmod(reihen[k] * 0.618034 + 0.1, 1.0), fmod(wo[k] * 0.754877, 1.0)))
-			mm.set_instance_color(i, Color(_zeigt[k], 0, 0))
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = RockoPlatzhalter.haarstoff()
-		mi.custom_aabb = AABB(Vector3(-20, -25, -20), Vector3(40, 32, 40))
-		add_child(mi)
-		_mm.append(mm)
+		var b := liste[k]
+		var aussen := Vector2(b.x, b.z).angle()
+		var neigen := Basis(Vector3(-sin(aussen), 0, cos(aussen)), z.randf_range(-0.02, 0.05)) # die Krone neigt sich leicht nach außen
+		_lage.append(Transform3D((neigen * Basis(Vector3.UP, z.randf() * TAU)).scaled_local(Vector3(1, _hoch[k], 1)), Vector3(b.x, b.y0 - 0.3, b.z)))
+		_farbe.append(_reihenfarbe(k))
+		_zufall.append(fmod(wo[k] * 0.754877, 1.0))
+	for f in FORMEN:
+		for stufe in 3:
+			_mm.append(_mm_bauen(f, stufe, liste.size(), Look.material("stachelhaar")))
+	for stufe in 3:
+		_mm.append(_mm_bauen(0, stufe, 1, _graustoff()))
+
+func _mm_bauen(form: int, stufe: int, anzahl: int, stoff: Material) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = Look.netz("gestein_stachelhaar", "Stachelhaar%s%d" % [FEINHEITEN[stufe], form])
+	mm.instance_count = anzahl
+	mm.visible_instance_count = 0
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = stoff
+	mi.custom_aabb = AABB(Vector3(-20, -60, -20), Vector3(40, 67, 40))
+	add_child(mi)
+	return mm
+
+func _reihenfarbe(k: int) -> float:
+	return posmod(reihen[k] * 2 + reihen[k] / 3, 3) * 0.33 if reihen[k] >= 0 else fmod(k * 0.33, 0.99)
+
+## Das eine graue Haar: derselbe Lack, aber silbern
+static func _graustoff() -> ShaderMaterial:
+	if not Look._mat.has("stachelhaar_grau"):
+		var m := (Look.material("stachelhaar") as ShaderMaterial).duplicate() as ShaderMaterial
+		for name: String in ["pink", "petrol", "gelb"]:
+			m.set_shader_parameter(name, Color("f2f2f6"))
+		m.set_shader_parameter("schwarz", Color("6d6a75"))
+		m.set_shader_parameter("braun", Color("a9a6b2"))
+		Look._mat["stachelhaar_grau"] = m # so folgen Licht und Tiefe wie bei allen anderen
+	return Look._mat["stachelhaar_grau"]
 
 # ---------- Fragen ----------
 
@@ -270,8 +287,7 @@ func _platzen(k: int, nr: int, weg: float, flocken: float, basis: int, teile: in
 func spitzenfarbe(k: int) -> Color:
 	if k == grau:
 		return Color(1.4, 1.4, 1.5)
-	var x := _mm[_form[k]].get_instance_custom_data(_platz[k]).b
-	return Color(2.0, 0.25, 0.8) if x < 0.34 else Color(0.15, 1.1, 1.2) if x < 0.67 else Color(2.0, 1.2, 0.15)
+	return [Color(2.0, 0.25, 0.8), Color(0.15, 1.1, 1.2), Color(2.0, 1.2, 0.15)][clampi(roundi(_farbe[k] * 3.0), 0, 2)]
 
 func schub(k: int, _flocken: float, _letzter: bool, _von: Vector3, basis: int, teile: int) -> void:
 	brechen(PackedInt32Array([k]), PackedInt32Array([liste[k].schuebe + 1]), basis, maxi(teile, 1))
@@ -287,8 +303,6 @@ func ergrauen(k: int) -> void:
 		return
 	grau = k
 	_blitz[k] = 1.0
-	var c := _mm[_form[k]].get_instance_custom_data(_platz[k])
-	_mm[_form[k]].set_instance_custom_data(_platz[k], Color(c.r, c.g, 2.0, c.a))
 
 func brennen(k: int, wie: float) -> void:
 	glut[k] = maxf(glut[k], wie)
@@ -300,8 +314,7 @@ func umkaemmen() -> void:
 	for k in liste.size():
 		if reihen[k] >= 0 and k != grau:
 			_blitz[k] = 0.7
-			var c := _mm[_form[k]].get_instance_custom_data(_platz[k])
-			_mm[_form[k]].set_instance_custom_data(_platz[k], Color(c.r, c.g, fmod(reihen[k] * 0.618034 + 0.1, 1.0), c.a))
+			_farbe[k] = _reihenfarbe(k)
 
 func schluckbar(k: int) -> bool:
 	return liste[k].frei and (Ueberraschung.hat("maul") or (liste[k].arbeit >= 0.75 and Spiel.wert("schluckgroesse") >= 6.0))
@@ -332,21 +345,29 @@ func _process(dt: float) -> void:
 	var jeder := welt.schichtwelt != null and welt.schichtwelt.haarspray != null and welt.schichtwelt.haarspray.jeder_schlag()
 	var lauf := Haarspray.glanz(t.schlag(), jeder) if t.laeuft() else 0.0
 	bestes_leuchten = Haarspray.leuchten(t.schlag(), jeder) if t.laeuft() else 0.0
+	var kamera := get_viewport().get_camera_3d()
+	var auge := (kamera.global_position if kamera else Vector3.ZERO) - position
+	for mm in _mm:
+		mm.visible_instance_count = 0
 	for k in liste.size():
-		if _zeigt[k] <= 0.0 and _blitz[k] <= 0.0:
-			if not liste[k].frei and liste[k].stufe != -2:
-				liste[k].stufe = -2
-				_mm[_form[k]].set_instance_color(_platz[k], Color(0, 0, 0))
-				_mm[_form[k]].set_instance_transform(_platz[k], Transform3D(Basis().scaled(Vector3.ONE * 0.0001), Vector3(0, -60, 0)))
-			continue
 		var b := liste[k]
 		b.zug_uhr -= dt
 		_blitz[k] = maxf(0.0, _blitz[k] - dt * 2.2)
 		glut[k] = maxf(0.0, glut[k] - dt / FEUER_S)
-		var c := _mm[_form[k]].get_instance_custom_data(_platz[k])
+		if _zeigt[k] <= 0.0:
+			continue
 		var riss := clampf(fmod(minf(b.arbeit, 0.9999) * schuebe, 1.0) * 0.8 + 0.2 * b.arbeit, 0.0, 1.0) if b.arbeit > 0.0 else 0.0
-		_mm[_form[k]].set_instance_custom_data(_platz[k], Color(riss, lauf * maxf(_zeigt[k], 0.05) if reihen[k] >= 0 else -1.0, c.b, c.a))
-		_mm[_form[k]].set_instance_color(_platz[k], Color(_zeigt[k], maxf(bestes_leuchten * 0.8, _blitz[k] * 1.6), glut[k]))
+		# Unter 0,9 läuft der Glanzstreifen von der Wurzel zur Spitze, darüber leuchtet das ganze Haar auf
+		var hell := maxf(maxf(bestes_leuchten if reihen[k] >= 0 else 0.0, _blitz[k]), glut[k] * 0.8)
+		var glanz := 0.9 + 0.1 * minf(1.0, hell) if hell > 0.06 else lauf * 0.9 * maxf(_zeigt[k], 0.05) if reihen[k] >= 0 else 0.0
+		var weit := auge.distance_to(Vector3(b.x, clampf(auge.y, b.y0, b.y0 + spitze_hoehe(k)), b.z))
+		var stufe := 0 if weit < AB_M[0] else 1 if weit < AB_M[1] else 2
+		var mm := _mm[(FORMEN if k == grau else _form[k]) * 3 + stufe]
+		var i := mm.visible_instance_count
+		mm.visible_instance_count = i + 1
+		mm.set_instance_transform(i, _lage[k])
+		mm.set_instance_custom_data(i, Color(riss, glanz, _farbe[k], _zufall[k]))
+		mm.set_instance_color(i, Color(1.0 + glut[k] * 2.0, 1.0, _zeigt[k]))
 
 func abstuerzen() -> void:
 	pass # Stehen gebliebene Reihen bleiben für später

@@ -38,6 +38,9 @@ R alles zurückkaufen (nach dem Großen Nieser), Q halten und loslassen: klebrig
 F Fusseln pressen, T Fangtrichter versetzen, G Sprengbrause werfen, Umschalt auf Wollsocken rutschen
 V Tauchpumpe setzen, C kitzeln, 3 Kitzelfeder, 4 Fusselangel (alles ab dem Schlammsee)
 C halten: Luft in Klumpen pusten, Umschalt halten: klettern, Umschalt und T: Schleimrutsche, 5 Eislawine (ab der Kaugummihöhle)
+X Röntgenbrille, Y halten: Angelhaken, B Schwungfeder, H Fund versteigern (ab der Fundgrube)
+6 Milbenpfeife, N Reitmilbe rufen und aufsteigen, K beim Feilschen einschlagen (ab der Milbenstadt)
+5 umgebautes Werkzeug (Umbaubank im Lager), mittlere Maustaste: Überdruck am Sauger
 Alles nach und nach: Das Spiel sagt dir, wenn etwas Neues dazukommt.
 DEN GROSSEN NIESER GLEICH ANSEHEN
 Grosser-Nieser-ausprobieren.bat doppelklicken. Das Spiel startet kurz davor, dein eigener Spielstand bleibt unberührt.

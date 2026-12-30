@@ -27,7 +27,7 @@ func aufbauen() -> void:
 func _hinstellen() -> void:
 	if _bild:
 		return
-	_bild = RockoPlatzhalter.modell("verstaerkerbox")
+	_bild = Modelle.laden("verstaerkerbox")
 	_membran = _bild.find_child("Membran", true, false)
 	_zeiger = _bild.find_child("Zeiger", true, false)
 	add_child(_bild)

@@ -11,6 +11,7 @@ signal bassdrop                       # bei allen genau auf dem Schlag
 const RINGE := 6
 const RING_M := 7.0                   # so weit läuft er, bevor er verblasst
 const RING_S := 0.85
+const WELLE_S := 2.5                  # so lange sieht man ihn im Lackboden
 const ECKEN := 40
 const BEBEN_M := 0.09
 const LAGER_KLAR := 0.62              # oben im Lager klingt die Musik wie durch die Wand
@@ -250,8 +251,16 @@ func _process(dt: float) -> void:
 	else:
 		Klang.takt.spuren([1.0, (0.25 + 0.75 * schwung) * unten * (1.0 - leer), smoothstep(2.0, 6.0, serie) * (1.0 - leer), maxf(leer, 1.0 if _klatscht > 0.0 else 0.0)])
 	Klang.takt.klar(LAGER_KLAR if not welt.ich.im_nabel() else welt.schichtwelt.moor.klar() if welt.schichtwelt.moor else 1.0)
+	var im_lack := welt.schichtwelt != null and welt.schichtwelt.thema.lack and welt.ich.im_nabel()
 	for r: Array in _ringe:
 		_ring_zeigen(r, dt)
+		if im_lack: # dort läuft er im Lackboden selbst und spiegelt sich
+			(r[2] as Node3D).visible = false
+	if im_lack:
+		var wellen := PackedVector4Array()
+		for r: Array in _ringe:
+			wellen.append(Vector4(r[0].x, r[0].y, r[0].z, r[1] if r[1] < WELLE_S else -1.0))
+		(Look.material("lack_boden") as ShaderMaterial).set_shader_parameter("welle", wellen)
 
 ## Der Ring schmiegt sich an den Boden, deshalb wird er bei jedem Bild neu gelegt.
 func _ring_zeigen(r: Array, dt: float) -> void:
