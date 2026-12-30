@@ -73,7 +73,9 @@ func _knipsen(f: Vector2) -> void:
 	Engine.time_scale = 0.0
 	for k in 2:
 		await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/finale_%d_%04.1f.png" % [_aus, int(f.x), f.y])
+	var bild := get_viewport().get_texture().get_image()
+	bild.save_png("%s/finale_%d_%04.1f.png" % [_aus, int(f.x), f.y])
+	await Fleckfinder.suchen(_szene, bild)
 	print("Foto %d bei %.1f s: %s" % [int(f.x), f.y, Stoffpruefung.szene(_szene).slice(0, 8)])
 	Engine.time_scale = 1.0
 	get_viewport().disable_3d = true

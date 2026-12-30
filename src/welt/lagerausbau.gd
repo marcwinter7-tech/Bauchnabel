@@ -11,7 +11,7 @@ const TEILE := {
 	"trampolin": [Vector2(-10.2, 38.4), 3.0, 5, 0.0],
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
-	"fundregal_2": [Vector2(21.8, 36.6), 4.6, 7, 1.7],
+	"fundregal_2": [Vector2(-21.6, 31.2), 4.6, 7, 1.7],
 	"gasometer": [Vector2(19.6, 25.4), 4.7, 8, 2.1],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],

@@ -28,6 +28,17 @@ uniform vec2 blick = vec2(0.); // wohin er schaut, Grad: x nach rechts, y nach o
 uniform float pupille = .5;   // Radius in Grad
 uniform float unterlid = 0.;  // Unterlid hebt sich wie beim Lachen
 uniform float traenen = 0.;   // feuchte Augen, ab .4 rollt links und rechts eine Traene
+// Bruno lacht (Finale): eigenes Bild mit offenem Mund, hohen Wangen und zugekniffenen Augen (Blender). Alpha = Augapfel, Iris zeichnet das Spiel
+uniform sampler2D lachen_auf : filter_linear_mipmap, repeat_disable, hint_default_black;
+uniform sampler2D lachen_zu : filter_linear_mipmap, repeat_disable, hint_default_black; // dasselbe mit geschlossenen Augen, fuers Blinzeln
+uniform sampler2D lachen_fluss : filter_linear, repeat_disable, hint_default_black; // wohin die Punkte des ruhigen Gesichts beim Lachen wandern, 128 = bleibt, Spanne 6 Grad
+uniform sampler2D ruhe_matt : filter_linear_mipmap, repeat_disable, hint_default_black; // das ruhige Gesicht mit matter Haut, sobald Bruno wach ist
+const vec4 LACHEN = vec4(-17., 2., 34., 32.); const vec4 LACHEN_ZU = vec4(-17., 14., 34., 16.);
+uniform float lachen = 0.;   // 0..1
+uniform float lachen_lid = 0.; // 1 = Augen beim Lachen zu
+uniform float beben = 0.;    // Lachen schuettelt Wangen und Bart, -1..1
+uniform float matt = 0.;
+const vec2 LACHAUGE = vec2(5.38, 22.62); // Mitte der Iris im lachenden Gesicht
 const vec2 NASE = vec2(-.27, 16.4);
 const vec2 LIPPEN = vec2(.2, 9.6);
 
@@ -35,16 +46,18 @@ float hof(vec2 g, vec2 c, vec2 r) { vec2 d = (g - c) / r; float q = clamp(1. - d
 // vergrössert um c, am Rand r unverändert
 vec2 blaehen(vec2 g, vec2 c, vec2 r, float k) { return g - (g - c) * hof(g, c, r) * k; }
 
-vec3 bild(vec2 g) { vec2 u = vec2(g.x / 360. + .5, clamp((bereich.w - g.y) / (bereich.w - bereich.y), .001, .999)); vec3 c = textureLod(zimmer, u, 0.).rgb; return c * c * 4.; }
+vec3 bild(vec2 g) { vec2 u = vec2(g.x / 360. + .5, clamp((bereich.w - g.y) / (bereich.w - bereich.y), .001, .999)); vec3 c = textureLod(zimmer, u, 0.).rgb;
+	if (matt > 0.) { vec2 q = (g - LACHEN.xy) / LACHEN.zw; if (all(greaterThan(q, vec2(0.))) && all(lessThan(q, vec2(1.)))) { vec2 ra = min(q, 1. - q); c = mix(c, textureLod(ruhe_matt, vec2(q.x, 1. - q.y), 0.).rgb, matt * smoothstep(0., .06, min(ra.x, ra.y))); } }
+	return c * c * 4.; }
 // Rundbild samt Laecheln, das schlafende Gesicht
 vec3 schlaf(vec2 g) {
 	vec3 c = bild(g);
-	if (laecheln > 0.) {
+	if (laecheln > 0. && matt < 1.) {
 		vec2 u = vec2(g.x / 360. + .5, clamp((bereich.w - g.y) / (bereich.w - bereich.y), .001, .999)), lp = u * RUNDBILD - LAECHELN.xy, lu = lp / LAECHELN.zw;
 		if (all(greaterThan(lu, vec2(0.))) && all(lessThan(lu, vec2(1.)))) {
 			float l = clamp(laecheln, 0., 1.); vec2 f = (textureLod(laecheln_fluss, lu, 0.).rg * 255. - 128.) / 127. * 60.; vec2 ra = min(lu, 1. - lu) * LAECHELN.zw; float rand = smoothstep(4., 50., min(ra.x, ra.y)); f *= rand;
 			vec3 c0 = textureLod(zimmer, (lp - f * l + LAECHELN.xy) / RUNDBILD, 0.).rgb, c1 = textureLod(laecheln_auf, (lp + f * (1. - l)) / LAECHELN.zw, 0.).rgb;
-			c0 *= c0 * 4.; c1 *= c1 * 4.; c = mix(c0, c1, smoothstep(.25, .75, l) * rand);
+			c0 *= c0 * 4.; c1 *= c1 * 4.; c = mix(c, mix(c0, c1, smoothstep(.25, .75, l) * rand), 1. - matt);
 		}
 	}
 	return c;
@@ -81,6 +94,36 @@ vec3 auge_malen(vec2 g, float s, vec3 c) {
 	return mix(c, aus, maske * smoothstep(0., .04, a));
 }
 
+vec3 slachen_alt(vec2 g) { vec3 c = schlaf(g); return augen > 0. ? auge_malen(g, g.x < 0. ? -1. : 1., c) : c; }
+// Iris samt Pupille und Fenster, das sich spiegelt. d = Abstand zur Mitte in Grad, hell = Licht auf dem Augapfel
+vec3 lachauge(vec2 g, float s, vec3 weiss) {
+	float hell = dot(weiss, vec3(.35, .45, .2)); vec2 m = vec2(LACHAUGE.x * s, LACHAUGE.y) + blick * .8, d = g - m; float r = length(d), w = atan(d.y, d.x), ri = 1.40, pu = clamp(pupille, .3, .8), kr = smoothstep(pu, ri, r), faser = rausch1(w * 21. + 3. * s) * .5 + rausch1(w * 47. + 40. + r * 2.) * .5;
+	vec3 iris = mix(vec3(.52, .40, .17), mix(vec3(.27, .35, .20), vec3(.50, .56, .36), faser), smoothstep(.0, .38, kr + (faser - .5) * .22)); iris *= (.86 + .35 * faser) * (1. - .70 * smoothstep(ri - .28, ri - .02, r)) * (.80 + .60 * smoothstep(ri * .6, -ri, d.y)); iris = mix(iris, vec3(.012, .010, .012), 1. - smoothstep(pu - .06, pu + .05, r));
+	vec3 b = mix(weiss * mix(vec3(1.12), vec3(1.16, .92, .88), traenen * .6), iris * (hell * 2.0 + .06), 1. - smoothstep(ri - .05, ri + .07, r));
+	vec2 f = d - vec2(-.44, .44); f.x += .10 * f.y; vec2 q = abs(f) - vec2(.27, .30); float fe = 1. - smoothstep(-.05, .05, length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .05); fe *= smoothstep(.02, .05, abs(f.x)) * smoothstep(.02, .05, abs(f.y)); b += vec3(2.0, 1.75, 1.40) * fe; b += vec3(.70, .62, .54) * (1. - smoothstep(.10, .26, length((d - vec2(.52, -.10)) * vec2(1., 1.2))));
+	// nasse Augen: mehr Glanzpunkte, die zittern, und ein Traenensee auf dem Unterlid
+	if (traenen > 0.) { float zi = .05 * sin(TIME * 9. + s); b += vec3(1.7, 1.65, 1.6) * traenen * (1. - smoothstep(.07, .15, length(d - vec2(.80 + zi, .36)))) + vec3(1.3, 1.25, 1.2) * traenen * (1. - smoothstep(.05, .13, length(d - vec2(-1.30, -.02 + zi)))); }
+	return b; }
+vec3 lachbild(vec2 g) { vec2 q = (g - LACHEN.xy) / LACHEN.zw; vec4 t = textureLod(lachen_auf, vec2(q.x, 1. - q.y), 0.); t.rgb *= t.rgb * 4.; vec3 c = t.rgb; float s = g.x < 0. ? -1. : 1.; if (t.a > .01) c = mix(c, lachauge(g, s, t.rgb), t.a);
+	if (lachen_lid > 0.) { vec2 u = (g - LACHEN_ZU.xy) / LACHEN_ZU.zw; float ma = 1. - smoothstep(.62, 1., length((g - vec2(LACHAUGE.x * s, LACHAUGE.y + .4)) / vec2(5.4, 4.6))); if (ma > 0.) { vec3 z = textureLod(lachen_zu, vec2(u.x, 1. - u.y), 0.).rgb; c = mix(c, z * z * 4., ma * lachen_lid); } }
+	return c; }
+// Bahn einer Traene: vom Unterlid ueber die Wange in den Bart. l = Weg in Grad
+float traenenort(int k) { return k == 0 ? 1.35 : k == 1 ? -1.0 : 2.5; }
+vec2 traenenbahn(float s, int k, float l) { float a = traenenort(k); float x = LACHAUGE.x + a + (k == 1 ? .10 : .22) * l + (k == 2 ? .035 : .012) * l * l * (k == 1 ? -.4 : 1.); return vec2((x + .10 * sin(l * 1.7 + float(k) * 2.)) * s, LACHAUGE.y - .55 - .085 * a * a - l); }
+vec3 freudentraenen(vec2 g, vec3 c) {
+	float s = g.x < 0. ? -1. : 1.; float st = smoothstep(.25, .8, traenen); vec3 licht = vec3(2.3, 2.2, 2.05);
+	// Traenensee: eine dicke, glaenzende Woelbung auf dem Unterlid
+	{ float x = (g.x * s - LACHAUGE.x), y = g.y - (LACHAUGE.y - .42 - .085 * x * x + .05 * sin(TIME * 5. + x * 2.)); float h = .36 * st * (1. - smoothstep(1.5, 2.35, abs(x))); float d = abs(y) - h; float drin = 1. - smoothstep(-.05, .04, d); if (h > .02 && drin > 0.) { float n = y / max(h, .01); vec3 w = lachbild(vec2(g.x + x * .02, g.y - y * .22)) * mix(.95, 1.30, smoothstep(.4, -.9, n)) + vec3(.035, .034, .032) * smoothstep(.5, -.6, n); w += licht * .75 * (1. - smoothstep(.05, .30, length(vec2((x + .75) * .55, n - .30)))) + licht * .35 * (1. - smoothstep(.03, .20, length(vec2((x - 1.0) * .6, n - .15)))) + vec3(.35, .34, .32) * smoothstep(-.35, -.85, n); c = mix(c, w, drin); } }
+	for (int k = 0; k < 3; k++) {
+		// nasse Spur
+		float l = LACHAUGE.y - .55 - .085 * traenenort(k) * traenenort(k) - g.y; float ende = k == 0 ? 6.3 : k == 1 ? 5.4 : 6.8; if (l < -1.6 || l > ende + 1.) continue; vec2 b = traenenbahn(s, k, l); float q = (g.x - b.x) * s / (k == 1 ? .30 : .44); float an = st * smoothstep(-.1, .5, l) * (1. - smoothstep(ende - 1.4, ende, l)); float sp = (1. - smoothstep(.75, 1.05, abs(q))) * an; if (sp > 0.) { c = mix(c, lachbild(g - vec2(q * .22 * s, 0.)) * mix(.90, 1.16, smoothstep(-.8, .8, -q)) + vec3(.022, .024, .026), sp * .8); c += licht * .07 * sp * smoothstep(.40, .0, abs(q + .35)) * (.35 + .65 * smoothstep(-.2, .9, sin(l * 2.3 + 1.7 * float(k) + s))); }
+		// zwei dicke Tropfen je Spur, versetzt
+		for (int j = 0; j < 2; j++) { float z = fract(TIME * (.21 + .03 * float(k)) + .5 * float(j) + .31 * float(k) + (s > 0. ? .17 : 0.)); float lauf = (z < .22 ? 0. : pow((z - .22) / .78, 1.7)) * ende; float gr = (k == 1 ? .66 : .92) * smoothstep(0., .22, z) * (1. - smoothstep(.93, 1., z)) * st; if (gr < .03) continue; vec2 o = traenenbahn(s, k, lauf), e = (g - o) / gr; float zug = 1. + .9 * smoothstep(.22, .5, z); if (e.y > 0.) { e.y /= zug; e.x *= 1. + .55 * e.y * e.y * (zug - 1.); } else e.y *= 1.08; float d = length(e); if (d > 1.15) continue; float drin = 1. - smoothstep(.93, 1.03, d);
+			vec3 w = lachbild(o - e * gr * .8) * mix(.88, 1.70, smoothstep(.55, -.85, e.y - .25 * e.x)) + vec3(.085, .085, .085) * (1.2 - d); w *= 1. - .22 * smoothstep(.80, 1., d) * smoothstep(-.3, .5, e.y); w += licht * (1. - smoothstep(.10, .20, length((e - vec2(-.36, .22)) * vec2(1., .8)))) + licht * .5 * (1. - smoothstep(.04, .11, length(e - vec2(-.16, .52)))) + vec3(.62, .60, .56) * smoothstep(.16, .02, abs(d - .80)) * smoothstep(.45, .9, dot(normalize(e + 1e-4), normalize(vec2(.6, -.8)))); // Lichtpunkt oben links, heller Saum unten rechts
+			c *= 1. - .30 * (1. - smoothstep(1., 1.15, d)) * step(e.y, 0.); c = mix(c, w, drin); }
+	}
+	return c; }
+
 void fragment() {
 	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz - CAMERA_POSITION_WORLD; w = normalize(w);
 	vec2 g = vec2(atan(w.x, -w.z), asin(w.y)) * 180. / PI; vec2 ziel = g;
@@ -109,7 +152,7 @@ void fragment() {
 		g.y += kneifen * 1.7 * hof(g, vec2(4.4 * s, 25.4), vec2(5.6, 4.2));
 	}
 	vec3 c = schlaf(g);
-	if (augen > 0.) c = auge_malen(g, g.x < 0. ? -1. : 1., c);
+	if (augen > 0. && lachen < 1.) c = auge_malen(g, g.x < 0. ? -1. : 1., c);
 	// Nasenloecher gehen auf: weich in das Bild mit den echten Vertiefungen ueberblenden, erst die Loecher, dann die ganze Nase
 	float auf = clamp((fluegel - .12) / .55, 0., 1.);
 	if (auf > 0.) {
@@ -126,6 +169,14 @@ void fragment() {
 		float bogen = offen.y * (.60 + .16 * pow(md.x / max(offen.x, .01), 2.)); float zahn = smoothstep(bogen - .10, bogen + .10, md.y) * (1. - .45 * smoothstep(.10, .0, abs(fract(md.x / .95 + .5) - .5) * .95));
 		rachen = mix(rachen, vec3(.30, .25, .17) * (.35 + .65 * smoothstep(offen.y, offen.y * .55, md.y)) * (1. - .5 * abs(md.x) / max(offen.x, .01)), zahn);
 		c = mix(c, rachen, innen);
+	}
+	if (lachen > 0.) { // beide Gesichter werden aufeinander zu verformt, das lachende bebt
+		vec2 h = ziel; h.y -= beben * .16 * smoothstep(23., 8., h.y) * kopf; h = blaehen(h, vec2(-9., 17.), vec2(6., 5.), beben * .03); h = blaehen(h, vec2(9., 17.), vec2(6., 5.), beben * .03);
+		for (int k = 0; k < 2; k++) h.y -= brauen[k] * 1.5 * hof(h, vec2((k == 0 ? -3.6 : 3.6), 27.0), vec2(4.6, 3.6)); // Brauen innen hoch: geruehrt
+		for (int k = 0; k < 2; k++) { vec2 au = vec2(LACHAUGE.x * (k == 0 ? -1. : 1.), LACHAUGE.y - .15); h.y += (h.y - au.y) * hof(h, au, vec2(4.6, 3.0)) * kneifen; }
+		vec2 q = (h - LACHEN.xy) / LACHEN.zw; if (all(greaterThan(q, vec2(0.))) && all(lessThan(q, vec2(1.)))) {
+			vec2 ra = min(q, 1. - q); float rand = smoothstep(0., .07, min(ra.x, ra.y)); float l = clamp(lachen, 0., 1.), ls = l * l * (3. - 2. * l); vec2 f = (textureLod(lachen_fluss, vec2(q.x, 1. - q.y), 0.).rg * 255. - 128.) / 127. * 6. * rand;
+			vec3 n = lachbild(h + f * (1. - ls)); if (l < 1.) { vec3 alt = slachen_alt(h - f * ls); n = mix(alt, n, smoothstep(.30, .70, l)); } if (traenen > .25) n = freudentraenen(h, n); c = mix(c, n, rand); }
 	}
 	ALBEDO = c;
 }

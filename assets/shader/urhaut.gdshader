@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode ambient_light_disabled;
 #include "gemeinsam.gdshaderinc"
 uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
-uniform vec3 haut : source_color = vec3(.80, .575, .535); uniform vec3 hell : source_color = vec3(.88, .715, .665); uniform vec3 rosig : source_color = vec3(.80, .39, .38); uniform vec3 rachen : source_color = vec3(.34, .07, .08);
+uniform vec3 haut : source_color = vec3(.76, .655, .625); uniform vec3 hell : source_color = vec3(.86, .77, .73); uniform vec3 rosig : source_color = vec3(.80, .50, .49); uniform vec3 rachen : source_color = vec3(.34, .07, .08);
 uniform float skala = 1.; uniform float falten = .42; instance uniform float leuchten : hint_range(0., 1.) = 0.;
 varying float lid; varying vec3 op; varying vec3 wp; varying vec3 wn; varying float ao;
 float fbm(vec3 p) { return texture(rausch, p).r * .6 + texture(rausch, p * 2.13 + .3).r * .4; }
@@ -19,7 +19,7 @@ void fragment() {
 	EMISSION = a * irr * ao + mix(a, vec3(1., .9, .82), .5) * rand * .30 * irr * ao + mix(a, vec3(1., .62, .30), .4) * leuchten * (.4 + rand); 
 }
 void light() {
-	vec3 lk = LIGHT_COLOR / PI; lk /= 1. + .16 * ATTENUATION * max(lk.r, max(lk.g, lk.b)); // sehr nahe Lampen ueberstrahlen nicht
+	vec3 lk = LIGHT_COLOR / PI; lk /= 1. + .40 * ATTENUATION * max(lk.r, max(lk.g, lk.b)); // sehr nahe Lampen ueberstrahlen nicht
 	float n = dot(NORMAL, LIGHT); vec3 wr = vec3(.36, .22, .19); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); float r = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 3.) * (1. - lid);
 	vec3 sch = vec3(pow(ATTENUATION, .7), pow(ATTENUATION, .95), ATTENUATION); DIFFUSE_LIGHT += (d + r * .35 * max(n + .4, 0.)) * sch * lk * mix(.5, 1., ao);
 	vec3 H = normalize(VIEW + LIGHT); float nh = max(dot(NORMAL, H), 0.), a2 = pow(ROUGHNESS, 4.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += lk * ATTENUATION * max(n, 0.) * a2 / (4. * q * q * mix(.25, 1., ROUGHNESS * ROUGHNESS)) * (.035 + .965 * pow(1. - max(dot(VIEW, H), 0.), 5.));

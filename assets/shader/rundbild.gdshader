@@ -9,7 +9,7 @@ uniform float nah = 0.; // 0..1 vordere Ebene kommt naeher (Umarmung, Sprung)
 uniform float takt = 0.; // Buehnenlicht pumpt im Takt
 uniform vec2 mitte_ort = vec2(.5, .5); varying vec3 op;
 void vertex() { op = VERTEX; }
-vec4 bild(sampler2D b, vec2 u) { vec4 c = texture(b, u); c.rgb = c.rgb * c.rgb * 4.; float r = step(0., u.x) * step(u.x, 1.) * step(0., u.y) * step(u.y, 1.); return c * vec4(vec3(1.), r); }
+vec4 bild(sampler2D b, vec2 u) { vec4 c = texture(b, u); c.rgb = c.rgb * c.rgb * 4.; float r = step(0., u.x) * step(u.x, 1.) * step(0., u.y); return c * vec4(vec3(1.), r); }
 void fragment() {
 	vec3 k = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.)).xyz; vec2 v = vec2(-k.x, k.y); float t = TIME * leben; vec2 u = UV;
 	vec3 c = bild(hinten, u + v * tiefen.x).rgb * (1. + takt * .5);

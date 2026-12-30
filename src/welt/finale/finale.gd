@@ -83,12 +83,15 @@ func _neues(nr: int) -> Finalebild:
 		7: return BildAndenken.new()
 	return BildSprung.new()
 
-## Ab der Fahrt nach oben rechnet und zeichnet die Schicht nicht mehr mit.
+## Nach der Fahrt nach oben rechnet und zeichnet die Schicht nicht mehr mit.
 func _nest_schlafen() -> void:
 	var sw := welt.schichtwelt
-	if sw and sw.visible:
-		sw.visible = false
+	if sw and sw.process_mode != Node.PROCESS_MODE_DISABLED:
 		sw.process_mode = Node.PROCESS_MODE_DISABLED
+		for n in sw.get_children(): # nur die Nabelwand bleibt, in die sieht man von oben hinein
+			if n != sw.raum and "visible" in n:
+				n.visible = false
+		sw.raum.process_mode = Node.PROCESS_MODE_ALWAYS
 		welt.fusselfeld.leeren()
 
 @rpc("authority", "call_local", "reliable")

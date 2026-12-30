@@ -8,7 +8,7 @@ const WERKZEUGE := ["haende", "sauger", "rucksacksauger", "schere", "rasierer", 
 ## Alles, was sonst erst mitten im Spiel von der Platte käme, 5 bis 50 ms je Stück
 const UNTERWEGS := [
 	"angelhaken", "angelhaken_fern", "assel", "aufziehmaus", "auktionspult", "badeente", "badeteich", "bauchtrommel", "deo_rakete", "eislawine", "federspeicher",
-	"feuer", "finger", "frostsprueher", "fundbuero", "funde_2", "funde_3", "funde_4", "funde_5", "funde_6", "funde_7", "fundregal", "fusselballen", "garage",
+	"feuer", "finger", "frostsprueher", "fundbuero", "funde_2", "funde_3", "funde_4", "funde_5", "funde_6", "funde_7", "fundregal", "fundregal_2", "fusselballen", "garage",
 	"glueckskeks", "grosser_knoten", "grossfund_kreisel", "grossfund_ritter", "grossfund_uhr", "haarpfropf", "handpumpe", "hatschi", "hundehuette", "kaugummi_decke",
 	"keks_boden", "kellerluke", "kellerschluessel", "kette", "kettenglied", "kicherpunkt", "klavier", "knopf_rot", "koenigin", "lampions", "laufrad", "magnet",
 	"magnet_fern", "milbe", "milbe_mittel", "milbenarche", "milbenbahn", "milbenkind", "milbenmuehle", "milben_mineure_welt", "milbe_fern", "milbenpfeife", "milbenpfeife_fern", "mitspieler", "muenzboden", "muenze", "muenzpraege", "nieswurz", "papierschirm", "reitmilbe",
@@ -96,7 +96,8 @@ static func alles(baum: SceneTree, melden := Callable()) -> void:
 	Look.licht_aufbauen(bild)
 	await baum.process_frame
 	var stoffe := liste()
-	_halten.append(load("res://assets/texturen/nase_auf.webp"))
+	for name: String in ["nase_auf.webp", "augen_auf.webp", "lachen_auf.webp", "lachen_zu.webp", "lachen_fluss.png", "ruhe_matt.webp"]:
+		_halten.append(load("res://assets/texturen/" + name))
 	modelle_holen()
 	_halten.append_array(stoffe)
 	var verschieden := {}

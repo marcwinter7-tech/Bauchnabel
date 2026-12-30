@@ -7,6 +7,7 @@ const WAS := 9.6
 const KIPPT := 12.8
 const HEMD := 24.5
 const DAUER := 31.5
+const PLATZ := Vector2(0.0, 23.2)       # vorn am Nabelrand, da steht nichts zwischen uns und Brunos Gesicht
 ## Beginn, Neigung in Grad (seitlich, nach vorn), Klang
 const STATIONEN := [[12.8, 25.0, -6.0, "rums"], [15.2, -14.0, 4.0, "buersten"], [17.6, 18.0, 9.0, "stampfer"], [19.6, -22.0, -8.0, "rums"], [21.6, 12.0, 6.0, "mobil_hupe"], [23.6, 0.0, 0.0, ""]]
 const RUTSCHER := ["fass", "zelt", "badeente", "kernseife"]
@@ -20,14 +21,13 @@ var klein := KleinerFussel.new()
 
 func beginnen() -> void:
 	f.blende.farbe(Color.BLACK, 0.0, 0.1)
-	var o := Gelaende.START
-	if welt.ich.ort.y < -4.0 or Vector2(welt.ich.ort.x, welt.ich.ort.z).distance_to(Gelaende.LAGER) > 14.0:
-		var p := o + Vector2(1.6, -0.6) * mein_platz()
-		hinsetzen(Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y), Vector3.INF)
+	var o := PLATZ
+	var p := o + Vector2(1.3, 0.3) * (mein_platz() - 1.5)
+	hinsetzen(Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y), Vector3.INF)
 	welt.ich.sitzt = false
 	add_child(klein)
 	klein.muetze_auf(true)
-	klein.position = _boden(o + Vector2(1.4, -2.2))
+	klein.position = _boden(o + Vector2(2.2, -2.4))
 	klein.rotation.y = PI
 	klein.ruhe("stehen", 0.0)
 	welt.anfall.gesicht.pose("ruhe")
@@ -50,9 +50,9 @@ func schritt(dt: float) -> void:
 		g.blinzeln()
 		Klang.spiele_flach("bruno_schnieft", 0.95, 0.7)
 	if jetzt(5.4):
-		g.blick = Vector2(-14.0, -16.0) # auf die Hand, da steckt der Ring
+		g.blick = Vector2(-0.9, -1.0) # auf die Hand, da steckt der Ring
 	if jetzt(7.0):
-		g.blick = Vector2(20.0, -4.0) # zum Wecker
+		g.blick = Vector2(1.3, -0.1) # zum Wecker
 		Klang.schleife("feder_tickt", 0.8, 0.9)
 	if jetzt(8.6):
 		g.pose("staunt", 40.0)
@@ -130,6 +130,8 @@ func _werfen() -> void:
 	if name == "":
 		return
 	var n := Modelle.laden(name)
+	var fest := n.find_child("Kollision")
+	if fest: fest.queue_free()
 	add_child(n)
 	var gross := (randf_range(0.10, 0.2) if name == "badeente" else randf_range(0.5, 1.0))
 	var seite := signf(_neig.ziel.z) if _neig.ziel.z != 0.0 else 1.0

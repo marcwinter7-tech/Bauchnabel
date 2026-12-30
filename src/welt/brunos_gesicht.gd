@@ -17,8 +17,9 @@ const POSEN := {
 	"auge_auf": {"augen": 0.62, "braue_l": 0.55, "braue_r": 0.1},
 	"staunt": {"augen": 1.0, "braue_l": 1.0, "braue_r": 1.0, "mund": 0.62, "pupille": 0.66},
 	"ruft": {"augen": 0.86, "braue_l": 0.7, "braue_r": 0.7, "mund": 0.95, "nacken": 1.4, "backen": 0.25},
-	"gluecklich": {"augen": 0.74, "laecheln": 1.0, "unterlid": 1.15, "backen": 0.30, "braue_l": 0.55, "braue_r": 0.55, "pupille": 0.62},
-	"weint": {"augen": 0.68, "laecheln": 1.0, "unterlid": 0.95, "backen": 0.25, "braue_l": 0.85, "braue_r": 0.85, "pupille": 0.60, "traenen": 1.0},
+	# lachen: eigenes Bild mit offenem Mund. beben: wie stark das Lachen Wangen und Bart schüttelt
+	"gluecklich": {"augen": 0.9, "lachen": 1.0, "beben": 1.0, "kneifen": 0.42, "pupille": 0.60},
+	"weint": {"augen": 0.9, "lachen": 1.0, "beben": 0.55, "kneifen": 0.12, "braue_l": 1.0, "braue_r": 1.0, "pupille": 0.66, "traenen": 1.0},
 }
 ## Richtung zur Nase, wie das Rundbild sie zeigt
 const NASE_HOEHE := deg_to_rad(15.4)
@@ -38,7 +39,14 @@ const LID_DAUER := 0.55
 ## Wohin Bruno schaut, in Grad (x rechts, y oben). 0, 0 = genau zu den Spielern. Von aussen setzbar, der Blick wandert in kleinen Spruengen hin
 var blick := Vector2.ZERO
 var blinzeln_an := true
+## 0..1: beim Lachen (Posen gluecklich und weint) die Augen ganz zukneifen. Von aussen setzbar
+var augen_zu := 0.0
 var _augen := 0.0
+## Vom wachen ins lachende Gesicht in dieser Zeit
+const LACHEN_DAUER := 0.7
+var _lachen := 0.0
+var _beben := 0.0
+var _matt := 0.0
 var _pupille := 0.5
 var _traenen := 0.0
 var _blick := Vector2.ZERO
@@ -57,6 +65,10 @@ func _ready() -> void:
 	m.set_shader_parameter("augen_auf", load("res://assets/texturen/augen_auf.webp"))
 	m.set_shader_parameter("laecheln_auf", load("res://assets/texturen/laecheln_auf.webp"))
 	m.set_shader_parameter("laecheln_fluss", load("res://assets/texturen/laecheln_fluss.png"))
+	m.set_shader_parameter("lachen_auf", load("res://assets/texturen/lachen_auf.webp"))
+	m.set_shader_parameter("lachen_zu", load("res://assets/texturen/lachen_zu.webp"))
+	m.set_shader_parameter("lachen_fluss", load("res://assets/texturen/lachen_fluss.png"))
+	m.set_shader_parameter("ruhe_matt", load("res://assets/texturen/ruhe_matt.webp"))
 	material_override = m
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 400.0
@@ -103,6 +115,15 @@ func _augen_bewegen(dt: float, m: ShaderMaterial) -> void:
 	var klein := Vector2(sin(floorf(_uhr * 1.3) * 7.1), sin(floorf(_uhr * 0.9) * 3.7)) * 0.07 # Augen stehen nie ganz still
 	_blick = _blick.lerp(blick + klein, 1.0 - exp(-dt * 22.0))
 	m.set_shader_parameter("augen", _augen * _augen * (3.0 - 2.0 * _augen) * lid if _augen < 1.0 else lid)
+	# Lachen: Überblendung, Beben in Lachstößen, Blinzeln mit eigenem Bild. Wach ist Brunos Haut matt
+	_lachen = move_toward(_lachen, float(_soll.get("lachen", 0.0)), dt / LACHEN_DAUER)
+	_beben = lerpf(_beben, float(_soll.get("beben", 0.0)), 1.0 - exp(-dt * 4.0))
+	_matt = move_toward(_matt, 1.0 if _augen > 0.0 or _lachen > 0.0 else 0.0, dt / 0.6)
+	var stoss := maxf(0.0, sin(_uhr * 1.9)) # Lachstöße mit Atempausen
+	m.set_shader_parameter("lachen", _lachen)
+	m.set_shader_parameter("lachen_lid", maxf(1.0 - lid, augen_zu))
+	m.set_shader_parameter("beben", _beben * stoss * sin(_uhr * 27.0))
+	m.set_shader_parameter("matt", _matt)
 	m.set_shader_parameter("pupille", _pupille)
 	m.set_shader_parameter("traenen", _traenen)
 	m.set_shader_parameter("blick", _blick)

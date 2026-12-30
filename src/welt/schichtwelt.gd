@@ -115,6 +115,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	masse.beruhigen(60)
 	g.masse = masse
 	bild.aufbauen(masse, thema)
+	raum.name = "Raum"
 	add_child(raum)
 	raum.aufbauen(w, thema)
 	if thema.schlamm:
