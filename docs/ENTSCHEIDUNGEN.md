@@ -32,3 +32,7 @@
 - 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
 - 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.
 - 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.
+- 30.12.2026 Nabelrand: Die Haut endet genau an der Naht zur Wand, dahinter steht ein Kragen aus Wand. Vorher sah man nach dem großen Knoten durch Löcher ins Freie. `tests/nabelrand.tscn` prüft das mit Strahlen, `bild.sh szene=wand loch=1` in Bildern.
+- 30.12.2026 Schicht 13: Am Ring läuft man ohne Physik in zwei Winkeln (um den Ring, um das Rohr). Die Kamera dreht weich mit, höchstens 3 Grad je Bild, damit kopfüber niemandem schlecht wird.
+- 30.12.2026 Schicht 13: Helfer nehmen einen Teil ihrer Menge sichtbar von den Platten am Ring, sonst bliebe er rostig, bis die Menge der Schicht schon voll ist.
+- 30.12.2026 Der Glockenturm im Lager läutet dreimal bei einem Durchbruch, siebenmal bei neuer Bestzeit und einmal bei jedem neuen einmaligen Knopf.

@@ -28,3 +28,4 @@ Stolperfallen
 - Jedes sichtbare Haar muss abzuschneiden sein: `haarsuche.tscn -- mit=schere|rasierer`, `halb=1`, `platz=NN`, `nieser=1`. Nichts Unsichtbares darf im Weg stehen: `hindernissuche.tscn` (`--headless --fixed-fps 60`). Hindernisse erst mit `hindernis_dazu()` anmelden, wenn das Ding zu sehen ist.
 - Glattrasur prüfen: `rasur.tscn -- schnell=1 runden=2` (Geld, Nieser), `rasur.tscn -- tempo=1` (Rechenzeit, Laden), `koop.sh rasur schnell=1 bis=78`, Schicht 1 danach `durchspielen.tscn -- sekunden=2400 glatt=1 geduld=150`.
 - Nichts Einsaugbares darf ohne Halt schweben: `schwebesuche.tscn -- ab=1 bis=6`, `platz=NN` (`--headless --fixed-fps 60`), Bilder `bild.sh szene=fall schicht=2 t=1.2,11`. Was in den Wandfalten steckt, verwaltet `src/welt/wandkram.gd`.
+- Nabelrand geändert: `tests/nabelrand.tscn`. Schicht 13: `tests/ringprobe.tscn` immer mit `--fixed-fps 60`.
