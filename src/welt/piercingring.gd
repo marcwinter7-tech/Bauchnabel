@@ -137,7 +137,7 @@ func _bauen() -> void:
 		var p := rost.ring[b[q]]
 		var norm := Piercing.normale(p.x, p.y)
 		l.position = Piercing.punkt(Spiel.bal, p.x, p.y, 0.06) - m
-		l.basis = Basis(norm.cross(Vector3.BACK).normalized() * -1.0, Vector3.FORWARD, norm).orthonormalized() # von innen zu lesen
+		l.basis = Basis(norm.cross(Vector3.FORWARD).normalized() * -1.0, Vector3.BACK, norm).orthonormalized() # von innen zu lesen, wenn man vom Trichter her schaut
 		l.visible = not rost.sitzt(b[q])
 		_bild.add_child(l)
 		_buchstaben.append(l)
