@@ -2504,13 +2504,18 @@ func szene_moor() -> void:
 				s.figur.empfangen(o, float(_arg.get("dreh", "2.6")), -0.1, k == 1)
 			welt.ich.ansicht.visible = false
 		"zelt":
-			welt.lager.zuwachs._stellen("discozelt")
-			stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "1.5")), float(zu[1])))
+			if not welt.lager.zuwachs._da.has("discozelt"):
+				welt.lager.zuwachs._stellen("discozelt")
+			stelle(-5.0, 46.0, Vector3(-6, 1, 51)) # erst nach oben, vorher steht das Lager still
 			welt._spieler_anlegen(20, false)
 			var gast: Spieler = welt.spieler[20]
 			var z: Discozelt = welt.lager.zuwachs._da["discozelt"][0]
-			for k in 8:
-				z.schritt(k)
+			await warte(0.3)
+			var auge := z.to_global(Vector3(0.7, 0, 1.9) if _arg.has("innen") else Vector3(1.6, 0, 5.3))
+			stelle(auge.x, auge.z, z.to_global(Vector3(-0.2, 1.3, -1.5) if _arg.has("innen") else Vector3(0, 1.9, 0)))
+			for k in ([0, 3, 5, 7] as Array[int]):
+				z.schritt.call_deferred(k)
+			get_tree().create_timer(0.8).timeout.connect(func() -> void: for k in ([1, 3, 6] as Array[int]): z.schritt(k))
 			gast.werkzeug = "hand"
 			gast.ort = z.to_global(Vector3(0.2, 0.15, -1.2))
 			gast.figur.empfangen(gast.ort, 2.6, 0.0, false)

@@ -1635,6 +1635,20 @@ func test_moor_ring_passt_zu_schicht_13() -> void:
 	gleich(Moor.BOGEN_DICK, float(r["rohr_radius_m"]), "gleich dick")
 	gleich(Moor.bogen_hoehe(0.0, 0.0), -36.0, "der Scheitel ragt zwei Meter aus dem Moor")
 	gleich(Moor.bogen_hoehe(0.0, 3.0), -INF, "daneben ist kein Ring")
+	var gl := Gelaende.new()
+	var hin := Vector3(-6.0, 0, 51.5)
+	wahr(gl.begrenzen(hin, 0.7).distance_to(hin) > 5.0, "ohne Zelt endet die Spielfläche vorher")
+	gl.vorplatz = Discozelt.VORPLATZ
+	gleich(gl.begrenzen(hin, 0.7), hin, "ins Discozelt kommt man hinein")
+	wahr(gl.begrenzen(Vector3(-6.0, 0, 57.0), 0.7).distance_to(Vector3(-6.0, 0, 55.5)) < 0.01, "dahinter hält einen der Rand des Vorplatzes, nicht der ferne Ring")
+	var weg := Vector3(-11.5, 0, 42.0)
+	for ecke: Vector3 in [Vector3(-9.6, 0, 45.6), Vector3(-7.0, 0, 47.0), hin]: # am Fundregal vorbei, ohne irgendwo hängen zu bleiben
+		for q in 40:
+			weg = weg.move_toward(ecke, 0.4)
+			wahr(gl.begrenzen(weg, 0.7).distance_to(weg) < 0.01 and Vector2(weg.x + 7.7, weg.z - 42.9).length() > 2.0, "der Weg zum Zelt ist frei") if q == 39 or gl.begrenzen(weg, 0.7).distance_to(weg) > 0.01 else null
+	for k in 8:
+		gleich(Discozelt.platte(Vector3(sin(k * TAU / 8.0), 0, cos(k * TAU / 8.0)) * 1.4), k, "Tanzplatte %d" % k)
+	gleich(Discozelt.platte(Vector3(0.1, 0, 0.1)), -1, "in der Mitte liegt keine Platte")
 
 # ---------- Schicht 15: Milben-Festival ----------
 

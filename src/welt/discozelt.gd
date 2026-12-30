@@ -5,11 +5,15 @@ extends Node3D
 
 const INNEN := 2.35                   # bis hier steht man drin
 const PLATTEN := Vector2(0.55, 2.3)   # die acht Tortenstücke liegen in diesem Ring
+const PLATTE_HOCH := 0.12
 const PUNKTE := 14
 const SCHRITTE := 8
 const PAUSE_S := 2.2                  # so lange tanzt niemand, dann tanzt der Boden vor
 const LANG_S := 0.42                  # je Schritt, wenn keine Musik läuft
 const TOENE := [Color("#ff4fae"), Color("#34c8dc"), Color("#ffc64a"), Color("#9a5cff"), Color("#ff7a5c"), Color("#34c8dc"), Color("#ff4fae"), Color("#ffc64a")]
+
+## Es steht jenseits des Rings, auf dem man sonst läuft: ein Weg am Fundregal vorbei und der Platz rund ums Zelt
+const VORPLATZ: Array[Vector3] = [Vector3(-6.0, 6.2, 50.0), Vector3(-9.0, 3.8, 45.4)]
 
 var welt: Welt
 var _kugel: Node3D
@@ -26,6 +30,7 @@ var _uhr := 0.0
 
 func aufbauen() -> void:
 	name = "Discozelt"
+	welt.gelaende.vorplatz = VORPLATZ
 	var zelt := Modelle.laden("discozelt")
 	add_child(zelt)
 	_kugel = Modelle.laden("discokugel_welt")
@@ -34,7 +39,12 @@ func aufbauen() -> void:
 	for k in 8:
 		var p := zelt.find_child("Platte_%d" % k, true, false) as GeometryInstance3D
 		p.set_instance_shader_parameter("ton", TOENE[k])
+		p.position.y += PLATTE_HOCH
 		_platten.append(p)
+	(zelt.find_child("Stern", true, false) as Node3D).position.y += PLATTE_HOCH
+	# Unter dem Zelt wölbt sich die Haut. Die groben Flicken darüber hätten Zacken und leuchteten nicht mit, deshalb liegen die Platten höher.
+	for f: MeshInstance3D in zelt.find_children("Bodenflicken*", "MeshInstance3D", true, false):
+		f.visible = f.get_aabb().size.x > 4.0 or f.get_aabb().position.z > 2.5
 	_hell.resize(8)
 	for k in PUNKTE:
 		var f := Discokugeln.fleck(0.4)

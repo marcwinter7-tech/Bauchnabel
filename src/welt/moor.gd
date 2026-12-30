@@ -259,7 +259,7 @@ func _bombe(von: Vector3, tempo: Vector3) -> void:
 ## Jemand ist im Takt gesprungen oder gelandet. Der Gastgeber macht daraus einen Stampfer.
 func _im_takt(wer: int, _gelandet: bool) -> void:
 	var s: Spieler = welt.spieler.get(wer)
-	if not Spiel.bin_gastgeber() or s == null or not s.im_nabel() or Spiel.stand.unten_offen():
+	if not Spiel.bin_gastgeber() or s == null or not s.im_nabel() or Spiel.stand.unten_offen() or welt.schichtwelt == null or welt.schichtwelt.moor != self:
 		return
 	var o := s.ort
 	if not karte.traegt(o.x, o.z) or o.y > standhoehe(o.x, o.z) + 3.0:
