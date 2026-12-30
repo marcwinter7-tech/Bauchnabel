@@ -1307,7 +1307,7 @@ func test_groesster_umzug() -> void:
 		Ausgangsstand.groesster(mit)
 		var s := Spiel.stand
 		gleich(s.schicht_nr, 17, "die Runde beginnt in Schicht 17")
-		wahr(Riese.bei_groesstem() and Riese.glatt() and Riese.gebaut(b, 17) and not Riese.gebaut(b, 20), "beim dritten Riesen, bis Schicht 19 gebaut")
+		wahr(Riese.bei_groesstem() and Riese.glatt() and Riese.gebaut(b, 17) and Riese.gebaut(b, 20) and not Riese.gebaut(b, 21), "beim dritten Riesen, bis Schicht 20 gebaut")
 		gleich(Nieser.reserve(b, s), float(b.nach_id["schwarzes_loch_im_beutel"]["preis"]) if Kaeufe.voraussetzung_ok(s, b.nach_id["schwarzes_loch_im_beutel"]) else 0.0, "Preis des Lochs bleibt liegen")
 		gleich(s.umschlag, float(b.roh["nieswurz"]["umzugsgeld"]["3"]), "Umschlag von Rockos Mutter")
 		var kopie := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
@@ -1802,6 +1802,92 @@ func test_bassdrop_endet_mit_der_schicht() -> void:
 	t.free()
 
 ## Schicht 19: Ein Blitz bündelt nur, wo die Kraft arbeitet. Regen und Wetter bringen genau, was die Datei verspricht.
+func test_sterne_kraft() -> void:
+	var b := Spiel.bal
+	var fehlt := {}
+	for k in 12:
+		fehlt[k] = 100.0
+	for gehalten: int in [0, 1, 2, 3]: # beide Bauarten: einer an der Leine oder drei auf der Umlaufbahn
+		for daneben: int in [0, 1, 2]:
+			var summe := 0.0
+			var t := Sternstaub.verteilen(10.0, PackedInt32Array(range(gehalten)), PackedInt32Array(range(4, 4 + daneben)) if gehalten else PackedInt32Array(), 9, fehlt)
+			for k: int in t:
+				summe += t[k]
+			gleich(snappedf(summe, 0.0001), 10.0, "Kraft bleibt gleich: %d am Seil, %d berührt" % [gehalten, daneben])
+	var t := Sternstaub.verteilen(12.0, PackedInt32Array([0]), PackedInt32Array([1, 0]), -1, fehlt)
+	gleich(t[0], t[1], "wer berührt wird, bekommt genauso viel")
+	t = Sternstaub.verteilen(30.0, PackedInt32Array([0]), PackedInt32Array(), 3, {0: 2.0, 3: 100.0})
+	gleich(t[0], 2.0, "nie mehr, als noch fehlt")
+	gleich(t[3], 28.0, "der Rest geht an den nächsten")
+	gleich(Sternstaub.verteilen(4.0, PackedInt32Array([0]), PackedInt32Array(), -1, {0: 0.0}).size(), 0, "nichts mehr da")
+	gleich(Sternstaub.hoechstens(b, false), 1, "ohne Umlaufbahn einer")
+	gleich(Sternstaub.hoechstens(b, true), 3, "mit Umlaufbahn drei")
+	gleich(Sternstaub.geloest(1.0), 1.0, "am Ende ist alles Staub")
+
+func test_sterne_bewegung() -> void:
+	var b := Spiel.bal
+	gleich(Sternstaub.seilzug(Vector3.ZERO, Vector3.ZERO, Vector3(5, 0, 0), Vector3.ZERO, 8.0), Vector3.ZERO, "schlaffes Seil zieht nicht")
+	wahr(Sternstaub.seilzug(Vector3.ZERO, Vector3.ZERO, Vector3(12, 0, 0), Vector3.ZERO, 8.0).x > 0.0, "straffes Seil zieht her")
+	var v := Sternstaub.stoss(Vector3.ZERO, Vector3(4, 0, 0), 2.0, Vector3(3, 0, 0), Vector3.ZERO, 1.0)
+	gleich(snappedf(v[0].x * 2.0 + v[1].x, 0.0001), 8.0, "beim Stoß geht kein Schwung verloren")
+	wahr(v[1].x > v[0].x, "der Gestoßene fliegt voraus")
+	gleich(Sternstaub.stoss(Vector3.ZERO, Vector3(-1, 0, 0), 1.0, Vector3(3, 0, 0), Vector3.ZERO, 1.0)[0], Vector3(-1, 0, 0), "wer sich entfernt, stößt nicht")
+	var r := Sternstaub.rand_prall(Vector3(70, 0, 0), Vector3(6, 2, 0), 60.0)
+	wahr(r[0].length() <= 60.001 and r[1].x < 0.0 and r[1].y == 2.0, "am Rand prallt es nach innen")
+	var ort := 0.0
+	var tempo := Vector3(100, 0, 0)
+	for k in 600:
+		tempo = Sternstaub.treiben(tempo, 1.0 / 60.0)
+		ort += tempo.x / 60.0
+	wahr(ort < 6.2 and ort > 4.0, "Loses bleibt nach höchstens sechs Metern stehen (%.1f m)" % ort)
+	var orte := PackedVector3Array([Vector3(0, 0, -20), Vector3(1.5, 0, -20), Vector3(0, 0, -90)])
+	gleich(Sternstaub.schleuderziel(b, Vector3.ZERO, Vector3(0.02, 0, -1).normalized(), orte, -1), 0, "die Schleuder nimmt den im Blick")
+	gleich(Sternstaub.schleuderziel(b, Vector3.ZERO, Vector3(0.02, 0, -1).normalized(), orte, 0), 1, "nie den am Seil")
+	gleich(Sternstaub.schleuderziel(b, Vector3.ZERO, Vector3.UP, orte, -1), -1, "ins Leere")
+
+func test_sterne_orte() -> void:
+	var b := Spiel.bal
+	var n := int(b.schicht(20)["brocken"][2]["anzahl"])
+	var m: Array = Sternstaub.zahlen(b)["lasso"]["planet_m"]
+	var l := Sternstaub.planeten_legen(n, Sternstaub.radius(b), Vector2(m[0], m[1]))
+	gleich(l.size(), n, "alle Planeten haben einen Platz")
+	gleich(l, Sternstaub.planeten_legen(n, Sternstaub.radius(b), Vector2(m[0], m[1])), "bei allen dieselben Plätze")
+	var eng := 0
+	var draussen := 0
+	for k in n:
+		draussen += int((l[k][0] as Vector3).length() + float(l[k][1]) > Sternstaub.radius(b))
+		for j in k:
+			eng += int((l[k][0] as Vector3).distance_to(l[j][0]) < float(l[k][1]) + float(l[j][1]))
+	gleich(eng, 0, "keiner steckt in einem anderen")
+	gleich(draussen, 0, "keiner ragt aus dem Raum")
+	for nr in Staubdecke.STROEME:
+		var weit := 0.0
+		for q in 50:
+			weit = maxf(weit, Sternstaub.strom(nr, q / 50.0, Gelaende.ALL_R).length())
+		wahr(weit < Gelaende.ALL_R, "Strom %d bleibt im Raum" % nr)
+		wahr(Sternstaub.strom(nr, 0.0, 60.0).distance_to(Sternstaub.strom(nr, 1.0, 60.0)) < 0.01, "Strom %d ist geschlossen" % nr)
+
+func test_sterne_supernova_und_parade() -> void:
+	var b := Spiel.bal
+	var s := _frisch()
+	s.spielzeit = 1000.0
+	var z: Dictionary = Sternstaub.zahlen(b)["supernova"]
+	gleich(Sternstaub.supernova_mal(b, s), 1.0, "ohne Supernova zählt alles einfach")
+	gleich(Sternstaub.supernova_wartet(b, s), 0.0, "die erste geht sofort")
+	s.sterne["supernova"] = 1000.0
+	gleich(Sternstaub.supernova_mal(b, s), float(z["mal"]), "gezündet")
+	s.spielzeit = 1000.0 + float(z["dauer_s"]) + 2.0
+	gleich(Sternstaub.supernova_mal(b, s), 1.0, "nach einer Minute vorbei")
+	gleich(Sternstaub.supernova_mal(b, s, 3.0), float(z["mal"]), "was vorher geschossen wurde, zählt noch")
+	wahr(Sternstaub.supernova_wartet(b, s) > 0.0, "die nächste braucht Pause")
+	s.spielzeit = 1000.0 + float(z["alle_s"])
+	gleich(Sternstaub.supernova_wartet(b, s), 0.0, "danach geht sie wieder")
+	gleich(snappedf(1.0 + (float(z["mal"]) - 1.0) * float(z["dauer_s"]) / float(z["alle_s"]), 0.01), 1.6, "im Schnitt das 1,6-Fache")
+	var kopie := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich(kopie.sterne["supernova"], 1000.0, "überlebt das Speichern")
+	gleich(Sternstaub.parade_hilfe(b, 0.0), 0, "am Anfang zieht man selbst")
+	gleich(Sternstaub.parade_hilfe(b, 9999.0), 7, "wer wartet, dem helfen die Milben")
+
 func test_wolken_blitze() -> void:
 	var b := Spiel.bal
 	var orte := PackedVector3Array([Vector3.ZERO, Vector3(5, 0, 0), Vector3(9, 0, 0), Vector3(11.5, 0, 0), Vector3(0, 0, 8), Vector3(30, 0, 0)])

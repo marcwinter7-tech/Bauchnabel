@@ -116,7 +116,7 @@ func _grund() -> void:
 	wahr(welt.gelaende.im_all(welt.ich.ort) and raum().drin, "durch die Pfütze ins All: %s" % welt.ich.ort)
 	var war := welt.ich.ort
 	for q in 4:
-		print("    ", welt.ich.ort, " Tempo ", welt.ich.tempo, " Flug ", welt.ich.flug.an, " Abstand Planet ", raum().planeten.abstand(raum().planeten.naechster(welt.ich.ort), welt.ich.ort))
+		pass #, welt.ich.tempo, " Flug ", welt.ich.flug.an, " Abstand Planet ", raum().planeten.abstand(raum().planeten.naechster(welt.ich.ort), welt.ich.ort))
 		await warte(0.5)
 	wahr(welt.ich.ort.distance_to(war) < 4.0, "man treibt, statt zu fallen")
 	wahr(Spiel.stand.tiefste >= 20, "die Schicht ist betreten")
@@ -360,12 +360,23 @@ func _treiben() -> void:
 		await warte(0.4)
 	await warte(15.0)
 	var menge := func() -> float:
-		var s := 0.0
+		var s := _summe() * Spiel.bal.flocke(20) # was noch fest ist, dazu alles Lose
 		for i in Fusselfeld.MAX:
 			if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT] and welt.gelaende.im_all(feld._ort[i]): s += feld._menge[i]
 		return s
 	var war: float = menge.call()
-	await warte(600.0 if "treiben" in _nur else 60.0)
+	var lage := func() -> void:
+		var d := {}
+		for i in Fusselfeld.MAX:
+			if feld._z[i] > 0:
+				var k := "%s %s" % [Fusselfeld.Z.keys()[feld._z[i]], welt.gelaende.im_all(feld._ort[i])]
+				d[k] = float(d.get(k, 0.0)) + snappedf(feld._menge[i] / Spiel.bal.flocke(20), 0.1)
+		print("  fest %.0f, %s, geräumt %s" % [_summe(), d, Zahlen.kurz(Spiel.stand.lage()["geraeumt"] / Spiel.bal.flocke(20))])
+	lage.call()
+	for q in (10 if "lange" in _nur else 1):
+		await warte(60.0)
+		lage.call()
+	lage.call()
 	var weit := 0.0
 	for i in Fusselfeld.MAX:
 		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT] and welt.gelaende.im_all(feld._ort[i]):

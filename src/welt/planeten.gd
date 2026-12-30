@@ -33,6 +33,10 @@ class Planet extends Brocken.Berg:
 	var kern_uhr := -1.0
 	var stampft := 0.0                # jemand rennt darauf
 	var parade := -1                  # Platz in der Reihe
+	var g := 0.0                      # Halbmesser, passend zu g_rest
+	var g_rest := -1.0
+	var im_netz := Vector3.INF        # hier ist er im Suchnetz eingetragen
+	var zellen: Array[Vector3i] = []
 
 signal gestossen(a: int, b: int, ort: Vector3, wucht: float, werfer: int)
 signal zerfallen(k: int, ort: Vector3)
@@ -79,6 +83,7 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 		add_child(b.bild)
 		liste.append(b)
 		_stellen(b)
+		_eintragen(b, k)
 
 func _planet_bauen(b: Planet, k: int, z: RandomNumberGenerator) -> Node3D:
 	var n := Node3D.new()
@@ -112,7 +117,50 @@ func _riss_zeigen(b: Planet) -> void:
 		m.set_instance_shader_parameter("gross", groesse(b))
 
 func groesse(b: Brocken.Berg) -> float:
-	return b.radius * pow(clampf(b.rest / voll, 0.14, 1.0), 0.33)
+	var q := b as Planet
+	if q.g_rest != q.rest:
+		q.g_rest = q.rest
+		q.g = q.radius * pow(clampf(q.rest / voll, 0.14, 1.0), 0.33)
+	return q.g
+
+# ---------- Suchnetz: Welche Planeten sind hier in der Nähe? ----------
+
+const ZELLE_M := 6.0
+const RESERVE_M := 2.6                # so viel weiter als der Planet selbst reicht sein Eintrag
+var _netz: Dictionary = {}
+
+func _eintragen(b: Planet, k: int) -> void:
+	for c in b.zellen:
+		(_netz[c] as PackedInt32Array).erase(k)
+	b.zellen.clear()
+	if not b.frei:
+		b.im_netz = Vector3.INF
+		return
+	b.im_netz = ort_von(b)
+	var r := Vector3.ONE * (b.radius + RESERVE_M)
+	var a := Vector3i(((b.im_netz - r) / ZELLE_M).floor())
+	var z := Vector3i(((b.im_netz + r) / ZELLE_M).floor())
+	for x in range(a.x, z.x + 1):
+		for y in range(a.y, z.y + 1):
+			for q in range(a.z, z.z + 1):
+				var c := Vector3i(x, y, q)
+				if not _netz.has(c):
+					_netz[c] = PackedInt32Array()
+				_netz[c].append(k)
+				b.zellen.append(c)
+
+func _netz_pflegen(b: Planet, k: int) -> void:
+	if b.frei and (b.im_netz == Vector3.INF or b.im_netz.distance_squared_to(ort_von(b)) > 0.36) or not b.frei and b.im_netz != Vector3.INF:
+		_eintragen(b, k)
+
+## Alle, die diesem auf weniger als zwei Meter nahe sein können
+func nachbarn(k: int) -> PackedInt32Array:
+	var aus := PackedInt32Array()
+	for c in planet(k).zellen:
+		for j in _netz[c]:
+			if j != k and j not in aus:
+				aus.append(j)
+	return aus
 
 func _soll(b: Brocken.Berg) -> float:
 	return b.y
@@ -145,6 +193,8 @@ func _process(dt: float) -> void:
 		var b := planet(k)
 		if b.kern_uhr >= 0.0:
 			_kern_glueht(b, k, dt)
+		if b.frei or b.im_netz != Vector3.INF:
+			_netz_pflegen(b, k)
 		if not b.frei:
 			continue
 		if gast and b.wach:
@@ -253,9 +303,7 @@ func _stossen_lassen(k: int) -> void:
 		return
 	var ga := groesse(a)
 	var oa := ort_von(a)
-	for j in liste.size():
-		if j == k:
-			continue
+	for j in nachbarn(k):
 		var c := planet(j)
 		if not c.frei or c.parade >= 0:
 			continue
@@ -297,8 +345,11 @@ var _pruef := 0
 
 ## Wer berührt wen? Reihum, nur am Abstand, darum bei allen gleich.
 func _beruehrungen() -> void:
-	for q in 24:
-		_pruef = (_pruef + 1) % maxi(1, liste.size())
+	for q in 6: # die bewegten oft, die ruhenden selten
+		for w in 20:
+			_pruef = (_pruef + 1) % maxi(1, liste.size())
+			if planet(_pruef).wach or w == 19:
+				break
 		beruehrt_pruefen(_pruef)
 
 func beruehrt_pruefen(k: int) -> void:
@@ -309,8 +360,8 @@ func beruehrt_pruefen(k: int) -> void:
 	if not a.frei:
 		a.beruehrt.clear()
 		return
-	for j in liste.size():
-		if j != k and liste[j].frei and ort_von(a).distance_to(ort_von(liste[j])) < groesse(a) + groesse(liste[j]) + NAH_M:
+	for j in nachbarn(k):
+		if liste[j].frei and ort_von(a).distance_to(ort_von(liste[j])) < groesse(a) + groesse(liste[j]) + NAH_M:
 			a.beruehrt[j] = _uhr + HAFTET_S
 			planet(j).beruehrt[k] = _uhr + HAFTET_S
 
@@ -574,7 +625,11 @@ func trifft(p: Vector3, r := 0.0) -> bool:
 
 ## Loses steckt nie in einem Planeten.
 func schieben(p: Vector3, r: float) -> Vector3:
-	for b in liste:
+	var z: Variant = _netz.get(Vector3i((p / ZELLE_M).floor()))
+	if z == null:
+		return p
+	for k: int in z:
+		var b := liste[k]
 		if b.frei:
 			var eng := groesse(b) * 1.04 + r
 			var d := p - ort_von(b)

@@ -137,6 +137,8 @@ func _abdruck() -> Dictionary:
 		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
 	if sw and sw.wolken:
 		z.merge({"wolken": JSON.stringify(JSON.parse_string(JSON.stringify(sw.wolken.packen())), "", true), "himmel": JSON.stringify(JSON.parse_string(JSON.stringify(Spiel.stand.himmel)), "", true), "türme": hash(sw.wolken.berge.liste.map(func(b: Brocken.Berg) -> Array: return [roundf(b.rest * 100.0), roundf(b.arbeit * 1000.0)]))})
+	if sw and sw.sterne:
+		z.merge({"sterne": JSON.stringify(JSON.parse_string(JSON.stringify(sw.sterne.packen())), "", true), "planeten": hash(sw.sterne.planeten.liste.map(func(b: Brocken.Berg) -> Array: return [roundf(b.rest * 100.0), roundf(b.arbeit * 1000.0)]))})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -253,6 +255,8 @@ func _zeiten() -> String:
 		var flocke := Spiel.bal.flocke(17)
 		t.append("Möbel weg %d von %d, eines allein %.0f s, Beutel draußen %.0f s, Tank %.0f Teile, lose %.0f" % [mb.liste.filter(func(b: Brocken.Berg) -> bool: return not b.frei).size(), mb.liste.size(), mb.voll * flocke * mb.haerte / Schlafzimmer.beutel_kraft(Spiel.bal, Spiel.wert("loesekraft")), welt.ich.beutel.draussen_s, welt.ich.saugen.tankgroesse() / flocke, welt.schichtwelt.masse.flocken()])
 		welt.ich.beutel.draussen_s = 0.0
+	if auto.stern and welt.schichtwelt and welt.schichtwelt.sterne:
+		t.append(auto.stern.bericht())
 	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
 	if mo:
 		var kn := mo.kugeln

@@ -8,6 +8,7 @@ const NACH_S := 20.0
 const ZIEHT := 0.0012                 # Anteil der Bahn je Sekunde
 const JE_BILD := 260
 const NAH := 20.0
+const GANZ_NAH := 7.0                 # diese rücken jedes Bild, die übrigen nahen jedes vierte
 
 var runden := PackedByteArray()       # so oft gibt es auf diesem Platz etwas
 var flut := 0.0                       # Gezeiten: 0 bis 1
@@ -16,6 +17,9 @@ var _staub := 0
 var _dreh_uhr := 0.0
 var _reihum := 0
 var _nah: PackedInt32Array = []
+var _vorn := 0                        # so viele davon sind ganz nah
+var _viertel := 0
+var _in_nah := {}
 var _nah_uhr := 0.0
 var _versatz := PackedVector3Array()
 var _groessen := PackedFloat32Array()
@@ -131,20 +135,27 @@ func _process(dt: float) -> void:
 	if _nah_uhr <= 0.0:
 		_nah_uhr = 0.35
 		_nah.clear()
+		_in_nah.clear()
+		_vorn = 0
 		if _feld.gelaende.im_all(auge):
 			for i in _feld.im_kegel(auge, Vector3.UP, NAH, -1.0):
 				if _feld._z[i] == Fusselfeld.Z.DECKE:
 					_nah.append(i)
+					_in_nah[i] = true
+					if _feld._ort[i].distance_to(auge) < GANZ_NAH:
+						_vorn = _nah.size()
 				if _nah.size() >= JE_BILD:
 					break
-	for i in _nah:
-		_treiben(i, dt)
+	_viertel = (_viertel + 1) % 4
+	for q in _nah.size():
+		if q < _vorn or q % 4 == _viertel:
+			_treiben(_nah[q], dt if q < _vorn else dt * 4.0)
 	for q in JE_BILD / 4: # die fernen reihum, dort sieht man das Rücken nicht
 		_reihum = (_reihum + 1) % teil.size()
 		if teil[_reihum] >= 0:
 			_treiben(teil[_reihum], 0.0)
 	for i: int in _bewegt.keys():
-		if i not in _nah:
+		if not _in_nah.has(i):
 			_treiben(i, dt)
 
 func _treiben(i: int, dt: float) -> void:

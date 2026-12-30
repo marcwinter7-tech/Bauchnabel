@@ -14,6 +14,7 @@ var pause_je_kauf := 1.6
 var bedenkzeit := 0.25
 
 var modus := M.DENKEN
+var stern: Sternspieler              # Schicht 20
 var wuensche: Wunschspieler       # null: Das Schwarze Brett bleibt links liegen
 var zeiten: Dictionary = {}       # Modus -> Sekunden
 var _uhr := 0.0
@@ -41,6 +42,11 @@ func schritt(dt: float) -> void:
 		_pause -= dt
 		return
 	if kauft and _einkaufen(dt):
+		return
+	if welt.schichtwelt and welt.schichtwelt.sterne and not Spiel.stand.unten_offen() and welt.gelaende.im_all(sp.ort):
+		if stern == null:
+			stern = Sternspieler.new(self)
+		stern.schritt(dt)
 		return
 	if Spiel.stand.schicht_nr >= 2 and not Spiel.stand.unten_offen():
 		if not sp.im_nabel():
