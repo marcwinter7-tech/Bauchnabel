@@ -1,0 +1,234 @@
+class_name Anzeige
+extends CanvasLayer
+## Alles, was beim Spielen auf dem Bildschirm steht.
+
+var welt: Welt
+
+var _wurzel: Control
+var _geld: Label
+var _je_minute: Label
+var _ziel: Label
+var _hinweis: Label
+var _hinweis_kasten: PanelContainer
+var _hinweis_uhr := 0.0
+var _aufforderung: PanelContainer
+var _aufforderung_text: Label
+var _tank: Tankglas
+var _kreuz: Fadenkreuz
+var _band: Fortschrittsband
+var _titel: Label
+var _knopf_ecke: PanelContainer
+var _wackeln := 0.0
+var _geld_zeigt := 0.0
+var _geld_feder := Feder.new(320.0, 17.0)
+var _banner: Control
+var _lehre: Label
+var _lehre_kasten: PanelContainer
+var _uhr := 0.0
+var _zieh_ring: Control
+
+func _ready() -> void:
+	layer = 5
+	_wurzel = Control.new()
+	_wurzel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wurzel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_wurzel)
+	_oben_links()
+	_oben_mitte()
+	_unten_rechts()
+	_mitte()
+	_geld_zeigt = Spiel.stand.geld
+	Spiel.geld_geaendert.connect(func(_n: float, d: float) -> void: _geld_feder.stoss(Vector3(0, clampf(absf(d) * 0.05 + 1.0, 1.0, 3.2), 0)))
+	Spiel.kaufbar_geworden.connect(func(_id: String) -> void: _wackeln = 1.0)
+	Spiel.gekauft.connect(_gekauft)
+	welt.hinweis.connect(hinweis)
+	welt.einblendung.connect(einblenden)
+	welt.ich.saugen.geschluckt.connect(func(_t: Dictionary) -> void: _tank.huepfen())
+	welt.ich.saugen.tank_voll.connect(func() -> void:
+		_tank.warnen()
+		_kreuz.warnen())
+
+func _setzen(c: Control, preset: Control.LayoutPreset, versatz: Vector2) -> void:
+	_wurzel.add_child(c)
+	c.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE)
+	c.position += versatz
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _oben_links() -> void:
+	var k := Stil.kasten(Stil.FILZ)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -4)
+	k.add_child(v)
+	_geld = Stil.schrift("0 €", 54, Stil.GARN, true, 10)
+	_geld.custom_minimum_size = Vector2(250, 0)
+	v.add_child(_geld)
+	_je_minute = Stil.schrift("0 € pro Minute", 21, Color(Stil.CREME, 0.85))
+	v.add_child(_je_minute)
+	k.position = Vector2(34, 30)
+	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wurzel.add_child(k)
+	_ziel = Stil.schrift("", 24, Stil.CREME, false, 8)
+	_ziel.position = Vector2(44, 174)
+	_wurzel.add_child(_ziel)
+
+func _oben_mitte() -> void:
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 2)
+	_titel = Stil.schrift("", 27, Stil.CREME, true, 9)
+	_titel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_titel)
+	_band = Fortschrittsband.new()
+	v.add_child(_band)
+	_setzen(v, Control.PRESET_CENTER_TOP, Vector2(0, 26))
+
+func _unten_rechts() -> void:
+	_tank = Tankglas.new()
+	_tank.spieler = welt.ich
+	_setzen(_tank, Control.PRESET_BOTTOM_RIGHT, Vector2(-36, -30))
+	_knopf_ecke = Stil.kasten(Stil.KORALLE, 20.0)
+	var t := Stil.schrift("Tab  Etwas ist kaufbar!", 24, Stil.CREME, true)
+	_knopf_ecke.add_child(t)
+	_setzen(_knopf_ecke, Control.PRESET_TOP_RIGHT, Vector2(-36, 34))
+	_knopf_ecke.visible = false
+
+func _mitte() -> void:
+	_kreuz = Fadenkreuz.new()
+	_kreuz.spieler = welt.ich
+	_kreuz.custom_minimum_size = Vector2(60, 60)
+	_setzen(_kreuz, Control.PRESET_CENTER, Vector2.ZERO)
+	_aufforderung = Stil.kasten(Color(Stil.FILZ, 0.94), 18.0)
+	_aufforderung_text = Stil.schrift("", 25, Stil.CREME, true)
+	_aufforderung.add_child(_aufforderung_text)
+	_setzen(_aufforderung, Control.PRESET_CENTER, Vector2(0, 120))
+	_aufforderung.visible = false
+	_hinweis_kasten = Stil.kasten(Color(Stil.FILZ, 0.94), 22.0)
+	_hinweis = Stil.schrift("", 27, Stil.CREME, true)
+	_hinweis_kasten.add_child(_hinweis)
+	_setzen(_hinweis_kasten, Control.PRESET_CENTER_TOP, Vector2(0, 150))
+	_hinweis_kasten.visible = false
+	_lehre_kasten = Stil.kasten(Color("7a2f1c"), 22.0)
+	_lehre = Stil.schrift("", 27, Stil.CREME, true)
+	_lehre_kasten.add_child(_lehre)
+	_setzen(_lehre_kasten, Control.PRESET_CENTER_BOTTOM, Vector2(0, -70))
+	_lehre_kasten.visible = false
+
+func hinweis(text: String) -> void:
+	_hinweis.text = text
+	_hinweis_uhr = 4.5
+	_hinweis_kasten.visible = true
+	_mittig(_hinweis_kasten, 0.0)
+
+func _mittig(c: Control, plus: float) -> void:
+	c.reset_size()
+	c.position.x = (_wurzel.size.x - c.size.x) * 0.5 + plus
+
+func einblenden(titel: String, unter: String) -> void:
+	if is_instance_valid(_banner):
+		_banner.queue_free()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	var a := Stil.schrift(titel, 78, Stil.GARN, true, 22)
+	var b := Stil.schrift(unter, 32, Stil.CREME, false, 12)
+	for l: Label in [a, b]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	_wurzel.add_child(v)
+	_banner = v
+	v.reset_size()
+	v.position = Vector2((_wurzel.size.x - v.size.x) * 0.5, _wurzel.size.y * 0.24)
+	v.pivot_offset = v.size * 0.5
+	v.scale = Vector2.ONE * 0.6
+	v.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(v, "modulate:a", 1.0, 0.18)
+	tw.parallel().tween_property(v, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(3.4)
+	tw.tween_property(v, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(v.queue_free)
+
+func _gekauft(id: String, stufe: int) -> void:
+	var u: Dictionary = Spiel.bal.nach_id[id]
+	if u["art"] == "zahl":
+		hinweis("%s %d" % [u["name"], stufe] if int(u["stufen"]) > 1 else str(u["name"]))
+	else:
+		einblenden(u["name"], u["text"])
+
+func _process(dt: float) -> void:
+	_uhr += dt
+	var st := Spiel.stand
+	# Die Zahl läuft schnell nach, bleibt aber nie hinter dem echten Stand zurück
+	_geld_zeigt = lerpf(_geld_zeigt, st.geld, 1.0 - exp(-dt * 14.0))
+	if absf(_geld_zeigt - st.geld) < 0.5:
+		_geld_zeigt = st.geld
+	_geld.text = Zahlen.geld(_geld_zeigt)
+	_geld.pivot_offset = Vector2(0, _geld.size.y * 0.5)
+	_geld.scale = Vector2.ONE * (1.0 + _geld_feder.schritt(dt).y * 0.12)
+	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
+	_titel.text = "Schicht 1: Haardschungel" if not st.durchbruch else "Schicht 2: Fusseltal"
+	_band.setzen(st.anteil(Spiel.bal) if not st.durchbruch else float(st.tal_geraeumt) / float(Spiel.bal.start()["kostprobe_fusseltal"]["fussel"]))
+	_ziel_zeigen()
+	_hinweis_uhr -= dt
+	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
+	if _hinweis_uhr <= 0.0:
+		_hinweis_kasten.visible = false
+	_aufforderung_zeigen()
+	_lehre_zeigen()
+	var kaufbar := false
+	for u in Spiel.bal.upgrades:
+		if Kaeufe.status(Spiel.bal, st, u["id"]) == Kaeufe.Status.KAUFBAR:
+			kaufbar = true
+			break
+	_knopf_ecke.visible = kaufbar
+	_wackeln = maxf(0.0, _wackeln - dt * 0.9)
+	_knopf_ecke.pivot_offset = _knopf_ecke.size * 0.5
+	_knopf_ecke.rotation = sin(_uhr * 26.0) * 0.07 * _wackeln
+
+func _ziel_zeigen() -> void:
+	var st := Spiel.stand
+	if Spiel.ist_bereit():
+		_ziel.text = "Zieht am leuchtenden Wurzelhaar!"
+		return
+	var id := Kaeufe.naechstes_ziel(Spiel.bal, st)
+	if id == "":
+		_ziel.text = ""
+		return
+	var fehlt := Kaeufe.preis(Spiel.bal, st, id) - st.geld
+	var name: String = Spiel.bal.nach_id[id]["name"]
+	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
+
+func _aufforderung_zeigen() -> void:
+	var t := ""
+	if welt.pfropf.kann_ziehen(welt.ich.ort):
+		t = "E halten: Am Wurzelhaar ziehen" if welt.pfropf.zug < 0.02 else "Zieh!  %d %%" % int(welt.pfropf.zug * 100.0)
+	elif welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
+		t = "E: Werkstatt öffnen"
+	_aufforderung.visible = t != ""
+	if t != "" and t != _aufforderung_text.text:
+		_aufforderung_text.text = t
+		_mittig(_aufforderung, 0.0)
+
+## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt.
+func _lehre_zeigen() -> void:
+	var st := Spiel.stand
+	var s := welt.ich
+	var t := ""
+	if st.stufen.is_empty() and st.verdient < 40.0:
+		if st.geld >= Kaeufe.preis(Spiel.bal, st, "handsauger"):
+			t = "Tab drücken und den Handsauger kaufen"
+		elif s.tank.menge >= Spiel.wert("hand_tragen") or (s.tank.menge > 0.0 and st.verdient > 0.0 and s.saugen.fuellung() > 0.7):
+			t = "Zur Mühle schauen und rechte Maustaste halten: werfen"
+		elif s.tank.menge > 0.0 and st.verdient == 0.0:
+			t = "Rechte Maustaste: in die Mühle werfen"
+		else:
+			t = "Linke Maustaste halten: Fusseln aufheben"
+	elif Spiel.frei("handsauger") and st.zeit_seit_sauger >= 0.0 and st.zeit_seit_sauger < 14.0:
+		t = "Linke Maustaste halten: saugen.  Rechte: in die Mühle schießen"
+	elif Spiel.frei("handsauger") and not Spiel.frei("rasierer") and welt.haare_gefaellt == 0 and st.zeit_seit_sauger > 25.0:
+		t = "2 drücken: Schere nehmen und Haare schneiden"
+	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0:
+		t = "1 drücken: Sauger nehmen und die Haare einsaugen"
+	_lehre_kasten.visible = t != ""
+	if t != "" and t != _lehre.text:
+		_lehre.text = t
+		_mittig(_lehre_kasten, 0.0)

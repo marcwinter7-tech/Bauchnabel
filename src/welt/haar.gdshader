@@ -48,6 +48,9 @@ void vertex() {
 	vec3 seite = abs(r.y) < 0.98 ? normalize(cross(r, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0);
 	vec3 vorn = cross(seite, r);
 	float eng = mix(1.0, smoothstep(-0.02, 0.08, t), einzug);
+	// direkt vor den Augen werden stehende Haare dünn, sonst verdecken sie alles
+	float auge = length(mitte + vec3(0.0, boden_versatz(mitte.xz), 0.0) - CAMERA_POSITION_WORLD);
+	dicke *= mix(1.0, smoothstep(0.5, 2.6, auge), step(0.01, wind));
 	vec3 v = mitte + (seite * VERTEX.x + vorn * VERTEX.z) * dicke * eng;
 	// Wind: durchlaufende Böen, dazu feines Zittern
 	float g = t * t * wind;

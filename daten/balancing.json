@@ -35,11 +35,12 @@
  "start": {
   "feld": {
    "innen_radius": 20,
-   "aussen_radius": 38,
-   "haare_je_m2": 0.73,
+   "aussen_radius": 45,
+   "sektor_grad": 100,
+   "haare_je_m2": 1.7,
    "haar_laenge_m": [
-    8,
-    14
+    4.5,
+    7.5
    ]
   },
   "objekte": {
@@ -157,7 +158,9 @@
      "op": "mal",
      "je_stufe": 1.3
     }
-   ]
+   ],
+   "stufen_je_schicht": 3,
+   "bleibt_nach_nieser": false
   },
   {
    "id": "tank",
@@ -178,7 +181,9 @@
      "op": "mal",
      "je_stufe": 1.4
     }
-   ]
+   ],
+   "stufen_je_schicht": 3,
+   "bleibt_nach_nieser": false
   },
   {
    "id": "grosses_maul",
@@ -300,7 +305,9 @@
      "op": "mal",
      "je_stufe": 1.2
     }
-   ]
+   ],
+   "stufen_je_schicht": 3,
+   "bleibt_nach_nieser": false
   },
   {
    "id": "mahlwerk",
@@ -321,7 +328,9 @@
      "op": "mal",
      "je_stufe": 1.15
     }
-   ]
+   ],
+   "stufen_je_schicht": 3,
+   "bleibt_nach_nieser": false
   },
   {
    "id": "schwung",
@@ -363,7 +372,9 @@
      "op": "plus",
      "je_stufe": 0.25
     }
-   ]
+   ],
+   "stufen_je_schicht": 0,
+   "bleibt_nach_nieser": false
   },
   {
    "id": "schuhe",
@@ -384,7 +395,9 @@
      "op": "mal",
      "je_stufe": 1.12
     }
-   ]
+   ],
+   "stufen_je_schicht": 0,
+   "bleibt_nach_nieser": false
   },
   {
    "id": "haarkatapult",

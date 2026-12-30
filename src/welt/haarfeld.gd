@@ -117,7 +117,7 @@ func pflanzen(wurzel: Vector3, dick: bool, platz: int, zufall: RandomNumberGener
 	var q := wurzel + Vector3.DOWN * 0.15
 	var schritt := h.laenge / (PUNKTE - 1)
 	var steil := zufall.randf_range(1.05, 1.4) if not dick else zufall.randf_range(1.2, 1.5)
-	var legen := zufall.randf_range(3.6, 6.5)
+	var legen := zufall.randf_range(2.4, 4.4)
 	var haengen := zufall.randf_range(0.1, 0.32)
 	for i in PUNKTE:
 		h.ruhe[i] = q
@@ -519,9 +519,9 @@ func _kippen(h: Haar, dt: float) -> void:
 	# Knick, kurzes Zögern, dann fällt es immer schneller wie ein Baum
 	if h.uhr < 0.3:
 		h.neigung = 0.06 * sin(minf(h.uhr / 0.16, 1.0) * PI * 0.5) + 0.012 * sin(h.uhr * 60.0) * (0.3 - h.uhr) / 0.3
-		h.neig_tempo = 0.25
+		h.neig_tempo = 0.4
 	else:
-		h.neig_tempo += (13.0 / h.laenge) * sin(h.neigung + 0.12) * 1.5 * dt
+		h.neig_tempo += (13.0 / h.laenge) * sin(h.neigung + 0.16) * 3.4 * dt
 		h.neigung += h.neig_tempo * dt
 	h.wind = maxf(0.0, 0.6 - h.neigung)
 	var achse := Vector3.UP.cross(h.fall_richtung).normalized()

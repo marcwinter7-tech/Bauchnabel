@@ -39,6 +39,8 @@ var _plopp_uhr := 0.0
 var _knick_uhr := 0.0
 var _schluerf_uhr := 0.0
 var _fall_rest := 0.0
+var haare_gefaellt := 0            # zählt nur diese Sitzung, für die Erklärtexte
+var haare_gesaugt := 0
 
 func _ready() -> void:
 	fusselfeld.gelaende = gelaende
@@ -453,6 +455,7 @@ func _haar_merken(h: Haarfeld.Haar) -> void:
 		Spiel.stand.haare_duenn[h.platz] = h.rest
 
 func _haar_gefaellt(nr: int, dick: bool, ort: Vector3) -> void:
+	haare_gefaellt += 1
 	if dick or _knick_uhr <= 0.0:
 		_knick_uhr = 0.05
 		Klang.spiele("haar_knickt", ort, 0.6 if dick else 1.25, 1.0 if dick else 0.5)
@@ -510,6 +513,7 @@ func _haar_sog(nr: int, wer: int, dauer: float) -> void:
 func _haar_verschluckt(nr: int, wer: int) -> void:
 	if wer != ich.id:
 		return
+	haare_gesaugt += 1
 	var h := haarfeld.haare[nr]
 	var o := Spiel.bal.objekt("haar_dick" if h.dick else "haar_duenn")
 	ich.saugen.angekommen({"menge": float(o["fussel"]), "wert": float(o["wert"]), "farbe": Fusselfeld.HAARFARBE, "art": 2 if h.dick else 1})

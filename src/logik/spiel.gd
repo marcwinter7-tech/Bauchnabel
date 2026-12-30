@@ -280,6 +280,16 @@ func _durchbruch(belohnung: float) -> void:
 
 # ---------- Beitritt eines Mitspielers ----------
 
+func stand_erbitten() -> void:
+	_stand_anfragen.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _stand_anfragen() -> void:
+	if bin_gastgeber() and laeuft:
+		if flaum_abfragen.is_valid():
+			stand.flaum = flaum_abfragen.call()
+		stand_senden(multiplayer.get_remote_sender_id())
+
 ## Der Gastgeber schickt einem neuen Mitspieler den ganzen Stand.
 func stand_senden(an: int) -> void:
 	_stand_empfangen.rpc_id(an, stand.als_daten(), muehlenwerk.schwung)

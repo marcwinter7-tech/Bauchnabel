@@ -63,6 +63,14 @@ func szene_start() -> void:
 	await warte(0.8)
 	await knips()
 
+func szene_tafel() -> void:
+	kaufen(["handsauger", "motor", "tank", "schwung"])
+	Spiel.stand.geld = 140.0
+	await warte(0.5)
+	get_child(0).get("tafel").oeffnen()
+	await warte(0.6)
+	await knips()
+
 func szene_haar() -> void:
 	stelle(14.0, 35.0, Vector3(20, 1.0, 34))
 	welt.ich.werkzeug_waehlen(2)

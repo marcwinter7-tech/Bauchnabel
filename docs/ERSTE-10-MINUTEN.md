@@ -27,22 +27,22 @@ Nachrechnen: `python3 tests/simulation_start.py daten/balancing.json`
 | 6:10 | **Großes Maul**: Ganze Fusselnester (40 Fusseln) verschwinden mit einem Schluck. | Was groß war, ist jetzt klein. |
 | 6:20 | **Schnarcher**: Windstoß, 80 Fusseln rieseln herunter. | Geschenk. |
 | 8:00 | **Düsenwahl**: Trichter (breit) oder Rüssel (weit). | Erste echte Entscheidung. |
-| 10:10 | **Haarpfropf ziehen**, alles rutscht, Blick ins Fusseltal. | Gänsehaut. |
+| 9:50 | **Haarpfropf ziehen**, alles rutscht, Blick ins Fusseltal. | Gänsehaut. |
 | danach | Kostprobe: 1.800 Fusseln am Hang, frei wegsaugen. | Weiterspielen wollen. |
 
 | Spielertyp | Bis zum Durchbruch | Längste Kaufpause |
 |---|---|---|
-| Normal | 10,2 min | 55 s |
-| Langsam, zum ersten Mal | 14,6 min | 75 s |
-| Geübt | 8,0 min | 45 s |
-| Nur Sauger / nur Mühle / nur Werkzeuge zuerst | 10,5 / 10,8 / 9,9 min | 57 bis 80 s |
-| Zu viert | 8,7 min | 50 s |
+| Normal | 9,9 min | 55 s |
+| Langsam, zum ersten Mal | 13,9 min | 75 s |
+| Geübt | 7,8 min | 45 s |
+| Nur Sauger / nur Mühle / nur Werkzeuge zuerst | 10,3 / 10,4 / 9,5 min | 57 bis 80 s |
+| Zu viert | 8,4 min | 50 s |
 
 Keine Reihenfolge ist ein Fehler, keine macht die anderen sinnlos. Die Zeiten sind berechnet, nicht gespielt.
 
 ## 3. Ort
-- Spielerhöhe 1,7 m (Spielmaß). Nabelrand 40 m Durchmesser, rund und weich wie im gewählten Bild. Spielfläche: Hautring von 20 bis 38 m um die Mitte.
-- **Haare so dicht wie echte Haare:** 2.400 dünne Haare, etwa 0,7 je Quadratmeter, 8 bis 14 m lang, alle grob in Wuchsrichtung um den Nabel gelegt und übereinander. Man sieht am Anfang keine 10 m weit. Ohne Schneiden kommt man durch, aber gebremst (halbes Tempo). Jede Bahn legt sichtbar warme Haut frei, das ist der eigentliche Genuss dieser Schicht.
+- Spielerhöhe 1,7 m (Spielmaß). Nabelrand 40 m Durchmesser, rund und weich wie im gewählten Bild. Spielfläche: Ausschnitt von 100 Grad, 20 bis 45 m von der Mitte, mit dem Lager in der Mitte des Ausschnitts.
+- **Haare so dicht wie echte Haare:** 2.400 dünne Haare, etwa 1,7 je Quadratmeter, 4,5 bis 7,5 m lang (länger würde frisch gemähte Bahnen wieder zudecken), alle grob in Wuchsrichtung um den Nabel gelegt und übereinander. Man sieht am Anfang keine 10 m weit. Ohne Schneiden kommt man durch, aber gebremst (halbes Tempo). Jede Bahn legt sichtbar warme Haut frei, das ist der eigentliche Genuss dieser Schicht.
 - 40 dicke **Baumhaare** ragen darüber hinaus und dienen zur Orientierung.
 - Die Mitte ist mit dem **Haarpfropf** verschlossen, einem verfilzten Knäuel. Durch Ritzen sieht man es unten blau schimmern (Fernziel).
 - Die Mühle steht im Lager. Bei mehr als 14 m Abstand muss man näher heran; so entstehen kurze Laufwege.
