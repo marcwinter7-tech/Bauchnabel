@@ -5,10 +5,9 @@ extends Node3D
 
 const FANS := [40, 300]
 const HUETE := ["erbse", "nuss", "party", "zylinder"] # vier Gruppen, jede hüpft etwas anders
-const VORN := 0.5                     # Anteil der Fans, die ganz vorn am Gitter stehen
-const ECHTE := 7                      # Fans aus der Nähe sind richtige Milben
+const ECHTE := 12                     # Fans aus der Nähe sind richtige Milben
 const ECHT_M := 5.0
-const FREI_M := 1.5                   # so weit machen sie Platz
+const FREI_M := 1.7                   # so weit machen sie Platz
 const PEGEL_SCHRITT := 0.04           # so fein folgt das Licht der Lautstärke
 
 var welt: Welt
@@ -87,14 +86,9 @@ func fans_setzen(n: int) -> void:
 		mm.mesh = Look.netz("milbe_fern", "Fern_" + hut)
 		mm.instance_count = n / HUETE.size()
 		for k in mm.instance_count:
-			var vorn := z.randf() < (VORN if n > 100 else 0.8)
-			var x := 9.15 + (z.randf_range(0.0, 0.7) if vorn else 0.8 + pow(z.randf(), 1.3) * 5.6)
-			var l := sqrt(maxf(1.0, 16.4 * 16.4 - x * x))
-			var p := Vector3(x, Boxengraben.TRIBUENE, z.randf_range(-l, l) if n > 100 else z.randf_range(-6.5, 6.5) + 1.0)
-			if Vector2(p.x - Grabenereignisse.STECKER.x, p.z - Grabenereignisse.STECKER.z + 2.0).length() < 4.0: # da steht der Stecker
-				p.z = z.randf_range(-6.0, 12.0)
+			var p := _platz_suchen(z, n > 100)
 			var fell := z.randf()
-			_steht.append(Transform3D(Basis(Vector3.UP, -PI * 0.5 + z.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * z.randf_range(1.7, 2.3)), p))
+			_steht.append(Transform3D(Basis(Vector3.UP, -PI * 0.5 + z.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * z.randf_range(1.35, 1.8)), p))
 			_farbe.append(int(fell * 7.999))
 			mm.set_instance_transform(k, _steht.back())
 			mm.set_instance_color(k, Color.WHITE)
@@ -105,6 +99,24 @@ func fans_setzen(n: int) -> void:
 		mi.custom_aabb = AABB(Vector3(6, Boxengraben.TRIBUENE - 1.0, -17), Vector3(12, 5, 34))
 		add_child(mi)
 		_fans.append(mi)
+
+## Vorn am Gitter drängen sie sich, nach hinten wird es lockerer. Von einigen Plätzen gewinnt der luftigste, damit keine Milbe in der anderen steckt.
+func _platz_suchen(z: RandomNumberGenerator, voll: bool) -> Vector3:
+	var bester := Vector3.ZERO
+	var luft := -1.0
+	for versuch in 24:
+		var x := 9.15 + 6.4 * pow(z.randf(), 1.3)
+		var l := sqrt(maxf(1.0, 16.4 * 16.4 - x * x))
+		var p := Vector3(x, Boxengraben.TRIBUENE, z.randf_range(-l, l) if voll else z.randf_range(-6.5, 6.5) + 1.0)
+		if Vector2(p.x - Grabenereignisse.STECKER.x, p.z - Grabenereignisse.STECKER.z + 2.0).length() < 4.0: # da steht der Stecker
+			continue
+		var d := 99.0
+		for t in _steht:
+			d = minf(d, t.origin.distance_squared_to(p))
+		if d > luft:
+			luft = d
+			bester = p
+	return bester
 
 ## Steht man oben bei den Fans, werden die nächsten zu richtigen Milben und treten einen Schritt beiseite.
 func _echte_fans(dt: float) -> void:

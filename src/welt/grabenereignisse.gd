@@ -52,7 +52,9 @@ var _spricht := -1.0
 var _stecker: Node3D
 var _schiebt := 0.0
 var _helfer: Array[Node3D] = []
-var _finger: Array[Node3D] = []
+var _finger: Hand
+var _finger_ziel := Vector3.INF
+var _krumm := Feder.new(170.0, 11.0)   # bei jedem Schlag federt der Finger nach
 var _solo := PackedInt32Array()
 var _start := 0
 var _gehauen := 0
@@ -124,7 +126,7 @@ func _process(dt: float) -> void:
 		E.LIMO: _limo(dt)
 		E.HANDTUCH: _tuch_schritt(dt)
 		E.STROM: _strom(dt)
-		E.FINGER: _trommeln()
+		E.FINGER: _trommeln(dt)
 
 func _unten() -> bool:
 	return welt.ich.im_nabel() and welt.ich.am_boden and welt.ich.ort.y < -60.0
@@ -190,10 +192,9 @@ func _starten(was: E, start: int, folge: PackedInt32Array) -> void:
 			_gehauen = 0
 			welt.hinweis.emit("Rocko trommelt im Schlaf. Köpfe einziehen, Schlagzeugsolo!")
 			Klang.spiele_flach("finger_kommt", 1.0, 0.7)
-			while _finger.size() < 2:
-				var f := Modelle.laden("finger")
-				add_child(f)
-				_finger.append(f)
+			if _finger == null:
+				_finger = Hand.new(true)
+				add_child(_finger)
 
 # ---------- Ankunft ----------
 
@@ -304,8 +305,7 @@ func _limo(dt: float) -> void:
 		_tropfen.emitting = true
 		welt.effekte.zeigen("schlammspritzer", _dose.position + Vector3.UP, Color("ffb028"))
 		welt.hinweis.emit("Limodusche! Loser Kram klebt zu Klumpen zusammen.")
-	if _unten():
-		Klang.schleife("limo", 0.8)
+	Klang.schleife("limo", 0.8 if _unten() and uhr <= SCHUETTELT_S + dauer else 0.0)
 	_klumpt -= dt
 	if _klumpt <= 0.0 and Spiel.bin_gastgeber():
 		_klumpt = KLUMPT_ALLE_S
@@ -617,7 +617,8 @@ func _strom_da() -> void:
 func _solo_suchen() -> PackedInt32Array:
 	var da: Array[int] = []
 	for k in graben.tuerme.liste.size():
-		if graben.tuerme.liste[k].frei:
+		var t := graben.tuerme.liste[k]
+		if t.frei and not welt.spieler.values().any(func(s: Spieler) -> bool: return s.im_nabel() and Vector2(s.ort.x - t.x, s.ort.z - t.z).length() < 6.0): # niemandem auf den Kopf
 			da.append(k)
 	da.sort_custom(func(a: int, b: int) -> bool: return graben.tuerme.liste[a].z < graben.tuerme.liste[b].z)
 	var aus := PackedInt32Array()
@@ -625,7 +626,7 @@ func _solo_suchen() -> PackedInt32Array:
 		if da.is_empty():
 			aus.append(-1)
 		else:
-			aus.append(da[(k * maxi(1, da.size() / SOLO) + (k % 2) * da.size() / 2) % da.size()])
+			aus.append(da[mini(k * da.size() / SOLO, da.size() - 1)]) # von der Bühne nach hinten, wie ein Lauf über die Trommeln
 	return aus
 
 func _ziel_von(k: int) -> Vector3:
@@ -634,30 +635,36 @@ func _ziel_von(k: int) -> Vector3:
 		return Vector3(3.0 * sin(k * 2.1), welt.gelaende.hoehe(0, 0) + 1.0, k * 1.5 - 12.0)
 	return Vector3(graben.tuerme.liste[t].x, graben.tuerme.oben(t), graben.tuerme.liste[t].z)
 
-func _trommeln() -> void:
+func _trommeln(dt: float) -> void:
 	var seit := Klang.takt.schlag() - _start
 	if seit < 0.0 and _gehauen == 0 and Klang.takt.schlag() >= _start - 0.05:
 		seit = 0.0
 	if _gehauen < SOLO and seit >= _gehauen:
 		_hieb(_gehauen)
+		_krumm.stoss(Vector3(2.6, 5.5, 3.0))
 		_gehauen += 1
 	var weg := smoothstep(SOLO + 1.0, SOLO + 5.0, seit)
 	var da := smoothstep(-6.0, -1.0, seit)
 	graben.tuerme.bebt = 0.6 * exp(-fposmod(seit, 1.0) * 5.0) if seit > 0.0 and seit < SOLO else 0.0
-	for f in 2:
-		# jeder schlägt jeden zweiten Schlag, dazwischen hebt er ab und wandert zum nächsten
-		var n := clampi(int(floorf((seit - f + 1.0) / 2.0)) * 2 + f, f, SOLO - 2 + f)
-		var naechst := mini(n + 2, SOLO - 2 + f)
-		var fort := clampf((seit - n) / 2.0, 0.0, 1.0)
-		var o := _ziel_von(n).lerp(_ziel_von(naechst), smoothstep(0.1, 0.9, fort))
-		var hoch := 3.4 * sin(fort * PI) if seit >= n else 3.4 * clampf(n - seit, 0.0, 1.0)
-		_finger[f].visible = true
-		_finger[f].position = o + Vector3.UP * (hoch + 46.0 * pow(1.0 - da, 2.0) + 46.0 * weg * weg)
-		_finger[f].rotation = Vector3(0.25 + 0.12 * hoch, 0.35 - 0.7 * f, 0)
+	# Der Zeigefinger tippt sich von Turm zu Turm, die anderen Finger trommeln auf dem Schlag dazwischen in der Luft mit
+	var n := clampi(int(floorf(seit)), 0, SOLO - 1)
+	var fort := clampf(seit - n, 0.0, 1.0)
+	var spielt := seit >= 0.0 and seit < SOLO
+	var o := _ziel_von(n).lerp(_ziel_von(mini(n + 1, SOLO - 1)), smoothstep(0.15, 0.95, fort)) if seit >= 0.0 else _ziel_von(0)
+	_finger_ziel = o if _finger_ziel == Vector3.INF else _finger_ziel.lerp(o, 1.0 - exp(-dt * 25.0))
+	var hoch := 3.0 * sin(fort * PI) if spielt else 3.4 * clampf(-seit, 0.0, 1.0)
+	_krumm.ziel = Vector3(0.16, 0.50, 0.20) if spielt else Vector3(0.10, 0.36, 0.14)
+	_finger.visible = true
+	_finger.beuge = _krumm.schritt(dt)
+	_finger.faust = 0.05 + 0.13 * absf(sin(seit * PI)) * float(spielt)
+	_finger.daumen = -0.15 * (_finger.beuge.y - 0.4)
+	var spitze := _finger_ziel + Vector3.UP * (hoch + 60.0 * pow(1.0 - da, 2.0) + 70.0 * weg * weg)
+	_finger.greifen(spitze, Vector2(spitze.x, spitze.z) * 0.35 + Finger.ARM * maxf(0.0, spitze.y - Boxengraben.TRIBUENE) * 0.4, Finger.ARM)
+	_finger.arm_zur(Vector3(Finger.ARM.x * 75.0, 42.0, Finger.ARM.y * 75.0), dt)
 	if weg >= 1.0:
 		graben.tuerme.bebt = 0.0
-		for f in _finger:
-			f.visible = false
+		_finger.visible = false
+		_finger_ziel = Vector3.INF
 		art = E.NICHTS
 
 func _hieb(k: int) -> void:
