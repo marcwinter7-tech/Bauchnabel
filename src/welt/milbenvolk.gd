@@ -542,6 +542,7 @@ func _process(dt: float) -> void:
 	if liste.is_empty():
 		_zeichnen()
 		Klang.schleife("trappeln", 0.0)
+		Klang.schleife("trappeln_viele", 0.0)
 		return
 	_huch -= dt
 	_feier -= dt
