@@ -15,6 +15,7 @@ var _o := Vector3.ZERO
 var _k := -1
 var _stand := ""
 var _bis := 99
+var _wahr_merken := false
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
@@ -363,6 +364,26 @@ func _process(dt: float) -> void:
 				_wahr(not ich.gebunden and _n >= Regenbogenschnitt.P.AUGEN, "Schnitt: letzte Phase %d, gebunden %s, ich bei %s, Kristalle noch %d" % [_n, ich.gebunden, ich.ort.snappedf(0.1), _ks().offene()])
 			elif _seit > 120.0:
 				_wahr(false, "Schnitt hängt in Phase %d bei %.1f" % [sw.schnitt.phase, sw.schnitt.uhr])
+		23: # Lager: Sternwarte steht, Blick durchs Fernrohr, Wecker geht, Knopf zum Aufhören
+			if _n == 0 and _seit > 1.0:
+				_n = 1
+				Spiel.stand.geschafft = 9
+				welt.lager_wachsen()
+			var w := welt.lager.zuwachs.sternwarte
+			if _n == 1 and _seit > 1.3 and _seit < 1.5:
+				ich.ort = _boden(w._auge.global_position.x, w._auge.global_position.z)
+			if _seit > 2.0 and _n == 1:
+				_n = 2
+				_o = Vector3(ich.gier, ich.nick, 0)
+				st.benutzen_neu = true
+			elif _n == 2 and _seit > 2.1:
+				st.dreh = Vector2(0.01, 0.0)
+				if _seit > 5.0:
+					_n = 3
+					_wahr_merken = w.schaut and w._glas and w._auf > 0.99 and w._glas.visible and w._blick.x < 0.6 and ich.gebunden
+					st.benutzen_neu = true
+			elif (_n == 3 and _seit > 7.0 or _seit > 12.0):
+				_wahr(_wahr_merken and w._glas != null and not w.schaut and not w._glas.visible and not ich.gebunden and absf(ich.gier - _o.x) < 0.01, "Sternwarte: geschaut %s, wieder draußen %s, bei %s nah %s gebunden %s, Regenbogen %s, Uhr %.2f" % [_wahr_merken, not w.schaut, ich.ort, w.nah(ich.ort), ich.gebunden, w._bogen.visible, Sternwarte.uhrzeit(Spiel.stand.spielzeit)])
 		_:
 			print("SALZPROBE fertig, %d Fehler" % _fehler)
 			get_tree().quit()

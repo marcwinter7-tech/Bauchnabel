@@ -12,6 +12,7 @@ const TEILE := {
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
 	"gasometer": [Vector2(19.6, 25.4), 4.7, 8, 2.1],
+	"sternwarte": [Vector2(20.6, 38.9), 4.6, 9, 0.0],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
@@ -19,6 +20,7 @@ const TEILE := {
 }
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
+const STERNWAND: Array[Vector3] = [Vector3(-1.75, 0.7, 1.1), Vector3(-2.0, 0.7, 0.0), Vector3(-1.6, 0.7, -1.2), Vector3(-0.6, 0.7, -1.95), Vector3(0.6, 0.7, -1.95), Vector3(1.6, 0.7, -1.2), Vector3(2.0, 0.7, 0.0), Vector3(1.75, 0.7, 1.1), Vector3(0, 0.45, -0.4)] # ringsum Wand, vorn die Tür, in der Mitte das Stativ
 const TUCH_HOCH := 0.92                # Sprungtuch des Trampolins
 const TUCH_R := 1.65
 const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens und höchstens hoch
@@ -28,6 +30,7 @@ var _matte: Node3D
 var _da: Dictionary = {}               # Name -> [Node3D, Ruheort, Feder]
 var museum := Museum.new()
 var laternen: Gaslaternen              # nach Schicht 8
+var sternwarte: Sternwarte             # nach Schicht 9
 
 ## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
 static func _verdient(name: String, geschafft: int) -> bool:
@@ -62,10 +65,11 @@ func hindernisse() -> Array[Vector3]:
 	for name: String in _da:
 		if float(TEILE[name][3]) > 0.0:
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
-	if _da.has("milbenviertel"): # zwischen Zelten, Feuer und Bühne kann man herumlaufen
-		for h in VIERTEL:
-			var p := (_da["milbenviertel"][3] as Basis) * Vector3(h.x, 0, h.z)
-			l.append(Vector3(TEILE["milbenviertel"][0].x + p.x, h.y, TEILE["milbenviertel"][0].y + p.z))
+	for d: Array in [["milbenviertel", VIERTEL], ["sternwarte", STERNWAND]]: # zwischen Zelten, Feuer und Bühne kann man herumlaufen
+		if _da.has(d[0]):
+			for h: Vector3 in d[1]:
+				var p := (_da[d[0]][3] as Basis) * Vector3(h.x, 0, h.z)
+				l.append(Vector3(TEILE[d[0]][0].x + p.x, h.y, TEILE[d[0]][0].y + p.z))
 	return l
 
 func aufbauen() -> void:
@@ -142,6 +146,13 @@ func _stellen(name: String) -> void:
 			laternen.gasometer = n
 			laternen.name = "Gaslaternen"
 			add_child(laternen)
+		"sternwarte":
+			sternwarte = Sternwarte.new()
+			sternwarte.welt = welt
+			sternwarte.haus = n
+			sternwarte.name = "Sternwarte"
+			add_child(sternwarte)
+			sternwarte.aufbauen()
 		"garage":
 			if Kaeufe.stufe(Spiel.stand, "saugmobil") > 0 and Spiel.stand.schicht_nr != 4:
 				_bewohner(n, "Stellplatz", "saugmobil", 1.0)

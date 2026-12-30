@@ -1114,7 +1114,7 @@ func test_salz_strahlen() -> void:
 			gezielt += 1
 			getroffen += int(not l.treffer.is_empty())
 			var summe := 0.0
-			var arbeit := Salzkristalle.verteilen(1000.0, l.treffer.keys())
+			var arbeit := Salzkristalle.verteilen(1000.0, l.treffer.keys(), 0.4 * (i % 2), PackedFloat32Array([0.2, 0.9]))
 			for k: int in arbeit:
 				summe += arbeit[k]
 			falsch += int(absf(summe - 1000.0) > 0.01)

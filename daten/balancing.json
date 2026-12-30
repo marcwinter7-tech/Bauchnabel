@@ -10951,6 +10951,7 @@
    "teilungen_ohne_spiegel": 2,
    "teilungen": 6,
    "traegheit_s": 0.25,
+   "anteil_vorn": 0.4,
    "staender_kraft_mal": 0.5
   },
   "spiegel": {

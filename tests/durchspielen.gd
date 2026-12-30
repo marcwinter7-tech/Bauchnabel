@@ -201,6 +201,10 @@ func _zeiten() -> String:
 		var m: Dictionary = l.messung
 		var an := maxf(0.1, m["an"])
 		t.append("Licht an %d %%, Ständer %d %%, dabei im Schnitt %.1f Kristalle, gefallen %d Stücke, stehen %d von %d, lose %d, Leuchtmilben %d" % [100 * m["an"] / maxf(0.1, m["zeit"]), 100 * m["staender"] / maxf(0.1, m["zeit"]), m["treffer"] / an, ks.gefallen, ks.offene(), ks.liste.size(), welt.schichtwelt.masse.flocken(), l.milben.gefangen])
+		var am := 0.0
+		for b in ks.liste:
+			am = maxf(am, b.arbeit)
+		t.append("ein Kristall allein %.0f s, am weitesten %d %%" % [ks.noetig() / maxf(1.0, Lichtwerk.kraft_von(Spiel.profil)), 100 * am])
 		for w: String in m:
 			m[w] = 0.0
 	return ", ".join(t)

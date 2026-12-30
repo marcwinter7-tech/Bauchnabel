@@ -4,6 +4,7 @@ extends RefCounted
 ## Nur Rechnung, kein Bild. Zahlen stehen in balancing.json, Block "salzkristalle".
 
 const SCHUEBE := 4                    # ein Kristall fällt in vier Stücken von oben nach unten
+const SOG := 4.0                      # so viel mehr Licht bekommt ein fast durchgeschnittener Kristall
 const OHNE_LICHT := 4.0               # Hammer und Harke: viermal so zäh
 const WAND_M := 18.4                  # hier endet ein Strahl an der Wand
 const BODEN := -125.0
@@ -288,11 +289,18 @@ static func faecher(ort: Vector3, hin: Vector3, zahl: int, weit_rad := 0.5) -> A
 		l.append([ort, hin.rotated(oben, (float(i) / maxi(1, zahl - 1) - 0.5) * weit_rad), i % 7])
 	return l
 
-## Die Kraft eines Pointers, gleichmäßig auf alle Kristalle verteilt, die er trifft. Zusammen immer genau dieselbe.
-static func verteilen(kraft: float, treffer: Array) -> Dictionary:
+## Die Kraft eines Pointers, verteilt auf alle Kristalle, die er trifft. Zusammen immer genau dieselbe.
+## vorn: Anteil für den ersten Kristall im Strahl, denn auf den zielt man. weit[i] 0..1: So nah ist Treffer i am nächsten Schnitt.
+## Angeschnittenes Salz zieht das Licht an, sonst wären alle erst nach Minuten und dann auf einmal so weit.
+static func verteilen(kraft: float, treffer: Array, vorn := 0.0, weit := PackedFloat32Array()) -> Dictionary:
 	var aus := {}
-	for k: int in treffer:
-		aus[k] = kraft / treffer.size()
+	var summe := 0.0
+	for i in treffer.size():
+		summe += 1.0 + SOG * (weit[i] if i < weit.size() else 0.0)
+	for i in treffer.size():
+		aus[treffer[i]] = kraft * (1.0 - vorn) * (1.0 + SOG * (weit[i] if i < weit.size() else 0.0)) / summe
+	if not treffer.is_empty():
+		aus[treffer[0]] += kraft * vorn
 	return aus
 
 ## Gläserner Ton: Klingt die Farbe des Ziels nach, wirkt von 1 + a nur 1 am Ziel, a verteilt sich auf dieselbe Farbe.

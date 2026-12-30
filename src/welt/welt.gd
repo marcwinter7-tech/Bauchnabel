@@ -613,6 +613,8 @@ func _benutzen(dt: float) -> void:
 		lager.zuwachs.museum.aufsitzen()
 	elif ich.steuerung.benutzen_neu and not ich.gebunden and lager.zuwachs.laternen and lager.zuwachs.laternen.nah(ich.ort) >= 0:
 		lager.zuwachs.laternen.zupfen.rpc(lager.zuwachs.laternen.nah(ich.ort))
+	elif ich.steuerung.benutzen_neu and lager.zuwachs.sternwarte and (lager.zuwachs.sternwarte.schaut or not ich.gebunden and lager.zuwachs.sternwarte.nah(ich.ort)):
+		lager.zuwachs.sternwarte.benutzen()
 	elif ich.steuerung.benutzen_neu and seilbahn.benutzen():
 		pass
 	elif schichtwelt:
@@ -622,7 +624,7 @@ func _benutzen(dt: float) -> void:
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not kanone.zielt() and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
+	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()

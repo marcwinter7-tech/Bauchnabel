@@ -296,7 +296,7 @@ func _quellen(p: Pointer, visier: int) -> Array:
 func _anfang(p: Pointer) -> Vector3:
 	return p.ort + p.hin * MUENDUNG.z if p.bild else p.ort
 
-## Kraft je Pointer, gleichmäßig verteilt auf alles, was er trifft. Nur beim Gastgeber.
+## Kraft je Pointer, verteilt auf alles, was er trifft. Nur beim Gastgeber.
 func _arbeiten(dt: float) -> void:
 	var k := kristalle()
 	messung["zeit"] += dt
@@ -307,7 +307,11 @@ func _arbeiten(dt: float) -> void:
 		if p.lauf == null or p.lauf.treffer.is_empty():
 			continue
 		var kraft := kraft_von(p.profil) * dt * (float(_z["laser"]["staender_kraft_mal"]) if p.bild else 1.0)
-		var arbeit := Salzkristalle.verteilen(kraft, p.lauf.treffer.keys())
+		var weit := PackedFloat32Array()
+		for q: int in p.lauf.treffer:
+			weit.append(fmod(k.liste[q].arbeit * Salzkristalle.SCHUEBE, 1.0))
+		var prisma := Kaeufe.gewaehlt(Spiel.bal, Spiel.stand, p.profil, "laser") == "prisma"
+		var arbeit := Salzkristalle.verteilen(kraft, p.lauf.treffer.keys(), 0.0 if prisma else float(_z["laser"]["anteil_vorn"]), weit)
 		if Spiel.frei("glaston"):
 			arbeit = Salzkristalle.mitschwingen(arbeit, klingt, k.raum, float(_z["ton"]["anteil_gleiche_farbe"]))
 		_verteilen(arbeit, p.ort)

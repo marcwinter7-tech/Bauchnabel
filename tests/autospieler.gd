@@ -380,6 +380,10 @@ func _leuchten(dt: float) -> void:
 	var ks := welt.schichtwelt.brocken as Kristalle
 	var l := welt.schichtwelt.licht
 	var st := l.mein_staender()
+	if _uhr > 32.0: # irgendwo hängen geblieben: erst etwas anderes tun
+		print("LEUCHTEN HÄNGT bei %s, Ständer %s, Kristall %d, Werkzeug %s, geleuchtet %.0f s" % [sp.ort, st.ort if st else "keiner", _brocken, sp.werkzeug, _leuchtet])
+		_wechsel(M.SAMMELN)
+		return
 	if st: # erst zum Ständer und ihn holen
 		if _geradeaus(st.ort, dt, 1.7):
 			sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
@@ -403,6 +407,9 @@ func _leuchten(dt: float) -> void:
 	_schau(o, dt)
 	_leuchtet += dt
 	if _leuchtet > 14.0: # weiter zum Saugen, der Ständer übernimmt
+		if welt.schichtwelt.trichter.in_der_naehe(sp.ort) >= 0 or welt.schichtwelt.fahrzeug_nah(sp.ort): # hier ist E schon vergeben
+			_geradeaus(o, dt, 2.0)
+			return
 		sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
 		return
 	sp.steuerung.saugen = true

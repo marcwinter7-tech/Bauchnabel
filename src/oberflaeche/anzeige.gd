@@ -323,6 +323,8 @@ func _aufforderung_zeigen() -> void:
 		t = "E: Auf den Kreisel setzen"
 	elif welt.lager.zuwachs.laternen and welt.lager.zuwachs.laternen.nah(welt.ich.ort) >= 0:
 		t = "E: An der Laterne zupfen"
+	elif welt.lager.zuwachs.sternwarte and (welt.lager.zuwachs.sternwarte.schaut or welt.lager.zuwachs.sternwarte.nah(welt.ich.ort)):
+		t = welt.lager.zuwachs.sternwarte.aufforderung()
 	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):
 		var sw := welt.schichtwelt
 		var faden := sw.knoten.ende_nah(welt.ich.ort) if sw.knoten else -1

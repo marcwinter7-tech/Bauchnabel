@@ -949,6 +949,10 @@ func szene_lagerneu() -> void:
 		if _arg.has("wer"): # Fehlersuche: alles Sichtbare in der Bildmitte
 			_wer_ist_da(float(_arg["wer"]))
 		await knips("lager_" + w)
+		if w == "sternwarte": # und einmal hindurch
+			welt.lager.zuwachs.sternwarte.benutzen()
+			await warte(2.5)
+			await knips("lager_fernrohr")
 
 func _wer_ist_da(weit: float) -> void:
 	var auge := welt.ich.auge()
@@ -1828,6 +1832,10 @@ func szene_salz() -> void:
 		"peitsche":
 			ich.werkzeug_waehlen(12)
 	await warte(float(_arg.get("zeit", "2")))
+	if not _arg.has("banner"):
+		for n: Node in get_tree().root.find_children("*", "", true, false):
+			if n is Anzeige and is_instance_valid(n._banner):
+				n._banner.queue_free()
 	match was:
 		"faellt": # ein Kristall verliert sein oberstes Viertel
 			var k := kr.im_blick(ich.auge(), ich.blick(), 30.0)

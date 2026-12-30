@@ -97,6 +97,7 @@ static func alles(baum: SceneTree, melden := Callable()) -> void:
 	await baum.process_frame
 	var stoffe := liste()
 	_halten.append(load("res://assets/texturen/nase_auf.webp"))
+	_halten.append(load("res://assets/texturen/fernrohr.webp"))
 	modelle_holen()
 	_halten.append_array(stoffe)
 	var verschieden := {}
