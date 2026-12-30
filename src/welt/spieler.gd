@@ -155,7 +155,7 @@ func werkzeug_waehlen(platz: int) -> void:
 		if Spiel.frei("angel"): reihe.append(6)
 		if not Spiel.stand.umbauten.is_empty(): reihe.append(7)
 		if Spiel.frei("milben"): reihe.append(8)
-		var oben := Spiel.frei("glattrasur") and not im_nabel() and not Riese.bei_rocko()
+		var oben := Spiel.frei("glattrasur") and not im_nabel() and not Riese.glatt()
 		if oben: reihe.append_array([9, 10])
 		var salz := im_nabel() and welt.schichtwelt.thema.salz
 		if salz and Spiel.frei("spiegel"): reihe.append(11)

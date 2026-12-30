@@ -50,6 +50,7 @@ var dive := Stagedive.new()
 var foen := Foenwind.new()
 var kreisel := Wicklerkreisel.new()
 var box := Verstaerkerbox.new()
+var traeume := Traeume.new()       # nur beim dritten Riesen, statt Takt und Finger
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -84,7 +85,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -95,8 +96,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; traeume.name = "Traeume" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -117,6 +118,8 @@ func _ready() -> void:
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
 	box.aufbauen()
+	traeume.aufbauen()
+	fusselfeld.daneben.connect(func(menge: float, _wer: int) -> void: Spiel.daneben_zaehlen(menge))
 	if kanone.visible:
 		_hindernisse.append(kanone.hindernis())
 	if nieswurz.visible:
@@ -317,7 +320,7 @@ func _bepflanzen() -> void:
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
 	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
-	if Riese.bei_rocko():
+	if Riese.glatt():
 		kahl.append(Vector3(0, 500, 0)) # glatter Bauch
 	var kanonenplatz := Vector3(Pfefferkanone.ORT.x, Pfefferkanone.PLATZ_R, Pfefferkanone.ORT.y)
 	var ohne_kanone := kahl.duplicate()
@@ -597,7 +600,7 @@ func in_der_stadt() -> bool:
 	return schichtwelt != null and schichtwelt.stadt != null and ich.im_nabel() and ich.ort.y < -60.0
 
 func _umgebung(dt: float) -> void:
-	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / 5.0, TAU)
+	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / (18.0 if Riese.bei_groesstem() else 5.0), TAU)
 	gelaende.atem_hub = move_toward(gelaende.atem_hub, (0.05 if in_der_stadt() else 0.3) if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
 	if schichtwelt and schichtwelt.thema.fundgrube and (_knurr > 0.0 or _knurr_soll > 0.0):
 		Look.huepfen_setzen(clampf(_knurr * 2.2, 0.0, 1.0)) # die Münzen hüpfen, wenn der Magen knurrt
@@ -629,10 +632,13 @@ func _dauerklang() -> void:
 	if not lianen.haengt():
 		Klang.schleife("rutschen", clampf(ich.tempo.length() / 12.0, 0.0, 1.0) if ich.rutscht else 0.0, 0.8 + ich.tempo.length() * 0.03)
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
-	Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
+	if Riese.bei_groesstem():
+		Klang.schleife("riese3_atmet", 0.6 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 18.0)
+	else:
+		Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
 	Klang.schleife("knurren", _knurr * 2.2, 1.0)
 	# Beim Knurren und Schnarchen macht die Musik Platz
-	Klang.musik.stimmung(0.0 if takt.an else 1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
+	Klang.musik.stimmung(0.0 if Klang.takt.laeuft() or takt.an else 1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
 
 ## Nach einer Schicht, einem Großfund oder dem Kauf der Versteigerung: Oben kommt etwas dazu.
 func lager_wachsen() -> void:
@@ -659,6 +665,8 @@ func _benutzen(dt: float) -> void:
 		lager.zuwachs.laternen.zupfen.rpc(lager.zuwachs.laternen.nah(ich.ort))
 	elif ich.steuerung.benutzen_neu and lager.zuwachs.sternwarte and (lager.zuwachs.sternwarte.schaut or not ich.gebunden and lager.zuwachs.sternwarte.nah(ich.ort)):
 		lager.zuwachs.sternwarte.benutzen()
+	elif ich.steuerung.benutzen_neu and not ich.gebunden and lager.nachttisch and lager.nachttisch.nah(ich.ort):
+		lager.nachttisch.ziehen()
 	elif ich.steuerung.benutzen_neu and seilbahn.benutzen():
 		pass
 	elif schichtwelt:

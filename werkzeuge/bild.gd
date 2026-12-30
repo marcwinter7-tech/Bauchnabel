@@ -2107,10 +2107,41 @@ func szene_rocko() -> void:
 			"dunkel", "reisst", "danach":
 				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))
 				if not welt.get_parent().has_node("Rockoankunft"):
-					welt.get_parent()._ankommen()
+					welt.get_parent()._ankommen(Rockoankunft.new())
 				welt.get_parent().get_node("Rockoankunft").t = {"dunkel": 11.6, "reisst": 20.2, "danach": 28.3}[was]
 				await warte(1.4)
 		await knips("rocko_" + was)
+
+## Beim dritten Riesen, oben. was=haut,himmel,lampe,klingel,milbe,schweben,wind,schnee,blasen
+func szene_groesster() -> void:
+	var ich := welt.ich
+	for was: String in str(_arg.get("was", "himmel,lampe")).split(","):
+		await warte(0.8)
+		match was:
+			"haut":
+				stelle(-3.0, 24.0, Vector3(-3.0, 11.0, -60.0))
+			"himmel":
+				stelle(-3.0, 40.0, Vector3(0.0, 30.0, -60.0))
+			"lampe":
+				stelle(6.0, 34.0, Vector3(9.5, 11.0, 48.0))
+			"klingel", "milbe":
+				stelle(-3.2, 21.6, Vector3(-4.4, welt.gelaende.hoehe(-4.4, 25.2) + 0.6, 25.2))
+				if was == "milbe":
+					var a: Node = welt.get_parent().get_node_or_null("Riesenankunft")
+					if a == null:
+						welt.get_parent()._ankommen(Riesenankunft.new())
+						a = welt.get_parent().get_node("Riesenankunft")
+					a.t = 40.0
+					a._wisch = 0.99
+					await warte(6.6)
+			_:
+				welt.traeume.beginnen(was)
+				stelle(-3.0, 34.0, Vector3(0.0, 14.0, -40.0))
+				await warte(float(_arg.get("nach", "6")))
+				if was == "schweben":
+					ich.nick = -0.25
+		await warte(1.0)
+		await knips("groesster_" + was)
 
 ## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
 func szene_moor() -> void:

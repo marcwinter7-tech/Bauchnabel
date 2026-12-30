@@ -28,6 +28,11 @@ const MIT_8 := {"bohnenkanone": 1, "der_grosse_rums": 1, "druckkessel": 18, "gas
 
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
+	if nr >= 17:
+		groesster()
+		if geld >= 0.0:
+			st.geld = geld
+		return
 	if nr >= 11:
 		rocko()
 		if nr >= 12:
@@ -127,3 +132,34 @@ static func moor(geld := -1.0) -> void:
 	st.spielzeit = 7.03 * 3600.0
 	st.letzter_knopf = st.spielzeit
 	st.umschlag = 0.0
+
+## Stufenknöpfe vor dem achten Nieser, wie sie tests/simulation.py nach Schicht 16 rechnet
+const VOR_GROESSTEM := {"motor": 23, "tank": 23, "mahlwerk": 41, "schuhe": 2, "klinge": 57, "schwungmasse": 2, "saugerklasse": 101, "druckkessel": 38, "robotertakt": 15, "milbenhaeuser": 22}
+const NICHT_GEKAUFT_2 := ["duese_lang", "spitzmeissel", "flutschaum", "eislanze", "magnetsturm", "knallfroesche", "brennglas", "riesenruessel", "hoher_ton", "duett", "abschiedstour", "autogramm"]
+const NIESWURZ_2 := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis", "nachwirkung", "zweite_tasche", "goldener_staub", "fruehstart", "kitzelgedaechtnis", "ewiger_schwung", "treue_milben", "doppelte_nachwirkung", "zwillingsbrocken"]
+
+## Schicht 16 ist geschafft, der achte Nieser bringt alle zum dritten Riesen. Der Umschlag liegt noch zu, die Klingel hat schon geläutet.
+static func groesster(mit_nieswurz := true) -> void:
+	var st := Spiel.stand
+	rocko(false)
+	st.stufen.clear()
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) <= 16 and Kaeufe.ist_einmalig(u) and u["id"] not in NICHT_GEKAUFT_2:
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_GROESSTEM, true)
+	st.nieser = 7
+	st.geschafft = 16
+	st.tiefste = 16
+	st.schicht_nr = 16
+	st.lage_beginnen(Spiel.bal, 16)
+	st.hatschi_gesamt = 2740
+	st.milben = 4.07e7
+	st.nieswurz.clear()
+	if mit_nieswurz:
+		st.nieswurz.assign(NIESWURZ_2)
+	st.perlmutt = 14
+	st.daneben = 1234.0
+	st.spielzeit = 10.53 * 3600.0
+	Nieser.neue_runde(Spiel.bal, st)
+	st.groesster["angekommen"] = true
+	st.nachwirkung_wahl.clear()

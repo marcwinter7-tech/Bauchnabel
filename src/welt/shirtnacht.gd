@@ -53,7 +53,7 @@ func _process(dt: float) -> void:
 	if _immer(dt):
 		return
 	if _t < 0.0:
-		if Spiel.laeuft and Spiel.bin_gastgeber() and Spiel.stand.tiefste >= 5:
+		if Spiel.laeuft and Spiel.bin_gastgeber() and Spiel.stand.tiefste >= 5 and not Riese.bei_groesstem(): # der dritte Riese träumt stattdessen
 			bis -= dt
 			Spiel.stand.nacht_in = maxf(bis, 5.0)
 			if bis <= 0.0 and not _verhindert():
