@@ -326,6 +326,19 @@ func test_flocken_einsaugbar() -> void:
 	gleich(b._flug.size(), je, "die andere Fussel nimmt nur ihre eigenen mit")
 	b.queue_free()
 
+func test_doppelte_kennung() -> void:
+	var f := Fusselfeld.new()
+	f.gelaende = Gelaende.new()
+	add_child(f)
+	var alt := f.anlegen(Vector3(3, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.RED, 0, 1_005_000)
+	var neu := f.anlegen(Vector3(9, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.BLUE, 0, 1_005_000)
+	wahr(f.kennung(alt) != f.kennung(neu), "gleiche Nummer aus zwei Schichten: das alte Teil bekommt eine neue")
+	wahr(f.ist_lose(f.kennung(alt)) and f.ist_lose(f.kennung(neu)), "beide lassen sich einsaugen")
+	var k := f.kennung(neu)
+	f._entfernen(alt)
+	wahr(f.ist_lose(k), "ist das alte weg, bleibt das neue einsaugbar")
+	f.queue_free()
+
 func test_alter_spielstand() -> void:
 	var d := _frisch().als_daten()
 	d["version"] = 1

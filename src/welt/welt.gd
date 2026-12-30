@@ -582,13 +582,13 @@ func _sog_bestaetigen(kennung: int, wer: int) -> void:
 	if fusselfeld.ist_lose(kennung):
 		_sog.rpc(kennung, wer)
 	elif wer == ich.id:
-		ich.saugen.abgelehnt(1.0)
+		ich.saugen.abgelehnt(kennung)
 	else:
-		_sog_abgelehnt.rpc_id(wer)
+		_sog_abgelehnt.rpc_id(wer, kennung)
 
 @rpc("authority", "call_remote", "reliable")
-func _sog_abgelehnt() -> void:
-	ich.saugen.abgelehnt(1.0)
+func _sog_abgelehnt(kennung: int) -> void:
+	ich.saugen.abgelehnt(kennung)
 
 @rpc("authority", "call_local", "reliable")
 func _sog(kennung: int, wer: int) -> void:

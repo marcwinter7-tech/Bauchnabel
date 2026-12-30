@@ -10,6 +10,7 @@ signal nest_zittert(nr: int, anteil: float)
 
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
+const VERLOREN_S := 4.0         # länger fliegt nichts
 const FLOCKEN_JE_S := 40.0             # Flöckchen, die niemandem gehören, zählen nichts und gehen nebenbei mit
 
 var sp: Spieler
@@ -22,6 +23,8 @@ var _schuss_uhr := 0.0
 var _griff_uhr := 0.0
 var _unterwegs := 0.0           # Menge, die schon fliegt, aber noch nicht im Tank ist
 var _angefragt: Dictionary = {}
+var _wie_viel: Dictionary = {}   # Kennung -> Menge, solange die Antwort aussteht
+var _still := 0.0                # so lange kam nichts mehr an, obwohl noch etwas unterwegs sein soll
 var _nest_nr := -1
 var _fels_uhr := 0.0
 var _nest_uhr := 0.0
@@ -43,6 +46,11 @@ func schritt(dt: float) -> void:
 		_angefragt[k] -= dt
 		if _angefragt[k] <= 0.0:
 			_angefragt.erase(k)
+			_wie_viel.erase(k)
+	# Was unterwegs verloren geht (Schicht bricht durch, Mitspieler war schneller), darf den Tank nicht auf Dauer verstopfen
+	_still = _still + dt if _unterwegs > 0.0 and _angefragt.is_empty() else 0.0
+	if _still > VERLOREN_S:
+		_unterwegs = 0.0
 	an = st.saugen and sp.werkzeug == "sauger"
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
 	_schiessen(dt)
@@ -75,6 +83,7 @@ func _schweif(dt: float) -> void:
 		_schweif_vorrat -= teil["menge"]
 		_unterwegs += teil["menge"]
 		_angefragt[nr] = 0.8
+		_wie_viel[nr] = teil["menge"]
 		sp.welt.teil_ansaugen(nr)
 
 ## Ist gerade etwas auf dem Weg in die Düse?
@@ -131,6 +140,7 @@ func _sog(dt: float) -> void:
 			_vorrat -= teil["menge"]
 			_unterwegs += teil["menge"]
 			_angefragt[nr] = 0.6
+			_wie_viel[nr] = teil["menge"]
 			sp.welt.teil_ansaugen(nr)
 		else:
 			# Was noch nicht dran ist, zappelt schon in Richtung Düse
@@ -234,6 +244,7 @@ func _greifen(dt: float) -> void:
 		_griff_uhr = Spiel.wert("hand_aufheben_s")
 		_unterwegs += feld.teil(i)["menge"]
 		_angefragt[feld.kennung(i)] = 0.8
+		_wie_viel[feld.kennung(i)] = feld.teil(i)["menge"]
 		sp.ansicht.greifen()
 		sp.welt.teil_ansaugen(feld.kennung(i))
 		return
@@ -249,13 +260,15 @@ func _greifen(dt: float) -> void:
 
 ## Von der Welt gerufen, sobald ein Teil in der Düse verschwunden ist.
 func angekommen(teil: Dictionary) -> void:
+	_still = 0.0
 	_unterwegs = maxf(0.0, _unterwegs - teil["menge"])
 	sp.tank.fuellen(teil)
 	geschluckt.emit(teil)
 
 ## Anfrage wurde abgelehnt, weil jemand anders schneller war.
-func abgelehnt(menge: float) -> void:
-	_unterwegs = maxf(0.0, _unterwegs - menge)
+func abgelehnt(kennung: int) -> void:
+	_unterwegs = maxf(0.0, _unterwegs - float(_wie_viel.get(kennung, 0.0)))
+	_wie_viel.erase(kennung)
 
 func _schiessen(dt: float) -> void:
 	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
