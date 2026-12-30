@@ -8,12 +8,17 @@ const HOPSER_M := 2.1                 # so weit kommt ein Turm je Schlag
 const UMZUG_S := 14.0                 # danach steht er auf jeden Fall an seinem Platz
 const SCHIEBER := 2                   # Milben je Turm
 const SCHIEBEN_HOECHSTENS := 10       # Türme, bei denen man die Milben sieht
+const FEIN_M := [5.5, 13.0]           # bis hier die feinste und die mittlere Fassung einer Box
+const FEIN_LUFT := 1.0                # erst so viel weiter weg wird sie wieder gröber, sonst flackert es an der Grenze
 
 enum W {GRABEN, ZIEHT, SPIELT}
 
 class Turm:
 	var formen := PackedInt32Array()
 	var versatz := PackedVector3Array()   # Box: seitlicher Versatz x, z und Drehung y
+	var fuss := PackedFloat32Array()      # Box: Unterkante über dem Fuß des Turms, in Kanten
+	var hoehe := 0.0                      # alle Boxen zusammen, in Kanten
+	var fein := 2                         # 0 nah, 1 mittel, 2 fern
 	var neigung := Vector2.ZERO
 	var kante := 1.2
 	var wo := W.GRABEN
@@ -37,9 +42,12 @@ var plaetze: Array = Boxengraben.plaetze()
 var schon_laut := false               # Rocko steht schon auf elf (spätere Runde)
 var bebt := 0.0                       # Finger und Durchbruch
 var lautlos := 0.0                    # Stromausfall: Alle Membranen stehen still
-var _box_mm: Array[MultiMesh] = []
-var _mantel_mm: Array[MultiMesh] = []
-var _kaesten: Array = []              # je Box: [MultiMesh, Platz, Mantel-MultiMesh, Platz]
+var membran := 0.0                    # Durchbruch: So weit wölbt sich der Boden unter ihnen
+var _box_mm: Array[MultiMesh] = []    # Form * 3 + Feinheit
+var _belegt: Array[PackedInt32Array] = [] # je Netz: welche Box auf welchem Platz liegt
+var _in := PackedInt32Array()         # je Box: in welchem Netz, -1 = unter dem Staub
+var _an_platz := PackedInt32Array()
+var _form := PackedInt32Array()
 var _neu: Dictionary = {}
 var _melde_uhr := 0.0
 var _schieber: MultiMesh
@@ -74,9 +82,13 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 		tu.gier = [0.0, PI * 0.5, PI, -PI * 0.5][z.randi() % 4] + z.randf_range(-0.35, 0.35)
 		tu.neigung = Vector2(z.randf_range(-0.05, 0.05), z.randf_range(-0.05, 0.05))
 		tu.erste = kaesten
-		for i in int(lagen[k][1]):
-			tu.formen.append(z.randi() % BoxenPlatzhalter.FORMEN)
-			tu.versatz.append(Vector3(z.randf_range(-0.09, 0.09), z.randf_range(-0.28, 0.28), z.randf_range(-0.09, 0.09)) * (0.3 if i == 0 else 1.0))
+		while tu.hoehe < float(lagen[k][1]) - 0.35: # Radios sind flach, Kopfhörer hoch: gestapelt wird bis zur Höhe des Turms
+			var form := z.randi() % Grabenbau.BOX_MASS.size()
+			tu.versatz.append(Vector3(z.randf_range(-0.07, 0.07), z.randf_range(-0.26, 0.26), z.randf_range(-0.05, 0.05)) * (0.3 if tu.formen.is_empty() else 1.0))
+			tu.formen.append(form)
+			tu.fuss.append(tu.hoehe)
+			tu.hoehe += Grabenbau.hoch(form)
+			_form.append(form)
 			kaesten += 1
 		b.radius = tu.kante * 0.6
 		b.bild = Node3D.new() # gezeichnet wird gemeinsam, siehe _zeichnen
@@ -100,20 +112,15 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 		_turm_stellen(k)
 		_zeichnen(k)
 
-func _bauen(_kaesten_zahl: int) -> void:
-	var je := PackedInt32Array()
-	je.resize(BoxenPlatzhalter.FORMEN)
-	var maentel := PackedInt32Array([0, 0])
-	for tu in tuerme:
-		for i in tu.formen.size():
-			var o := int(i == tu.formen.size() - 1)
-			_kaesten.append([tu.formen[i], je[tu.formen[i]], o, maentel[o]])
-			je[tu.formen[i]] += 1
-			maentel[o] += 1
-	for f in BoxenPlatzhalter.FORMEN:
-		_box_mm.append(_viele(BoxenPlatzhalter.box(f), je[f]))
-	for o in 2:
-		_mantel_mm.append(_viele(BoxenPlatzhalter.mantel(o == 1), maentel[o]))
+func _bauen(kaesten: int) -> void:
+	_in.resize(kaesten)
+	_in.fill(-1)
+	_an_platz.resize(kaesten)
+	for f in Grabenbau.BOX_MASS.size():
+		for fein in 3:
+			_box_mm.append(_viele(Grabenbau.box(f, fein), _form.count(f), Look.material("box")))
+			_box_mm.back().visible_instance_count = 0
+			_belegt.append(PackedInt32Array())
 	_schieber = _viele(Look.netz("milbe_fern", "Fern_nuss"), SCHIEBER * SCHIEBEN_HOECHSTENS, Look.material("milbe"))
 	_schieber.visible_instance_count = 0
 	var weste := CylinderMesh.new()
@@ -149,7 +156,7 @@ func groesse(b: Berg) -> float:
 	return b.radius
 
 func hoch(k: int) -> float:
-	return tuerme[k].formen.size() * tuerme[k].kante
+	return tuerme[k].hoehe * tuerme[k].kante
 
 func oben(k: int) -> float:
 	return liste[k].y + tuerme[k].hoch + hoch(k)
@@ -288,7 +295,7 @@ func _platz_fuer(k: int) -> int:
 		if tu.platz >= 0:
 			belegt[tu.platz] = true
 	var best := INF
-	var wahl := 0
+	var wahl := k % plaetze.size()
 	for p in plaetze.size():
 		if belegt.has(p) or Grabenereignisse.reserviert(plaetze[p][0]):
 			continue
@@ -329,7 +336,10 @@ func _hinstellen(k: int) -> void:
 
 ## Worauf er steht: an seinem Platz auf dem Bretterboden oder, solange dort noch Staub liegt, oben darauf.
 func _fuss(k: int) -> float:
-	return maxf(Boxengraben.grund(liste[k].x, liste[k].z), masse.hoehe(liste[k].x, liste[k].z) - 0.12)
+	return maxf(Boxengraben.grund(liste[k].x, liste[k].z) + _beule(k), masse.hoehe(liste[k].x, liste[k].z) - 0.12)
+
+func _beule(k: int) -> float:
+	return Boxengraben.beule(liste[k].x, liste[k].z, membran) if membran > 0.0 and absf(liste[k].x) < Boxengraben.HALB else 0.0
 
 ## Jeder Schlag ein Hopser in Richtung Platz, um andere Türme herum.
 func geschlagen() -> void:
@@ -366,7 +376,10 @@ func _platz_da(k: int, p: Vector2) -> bool:
 func _process(dt: float) -> void:
 	_uhr += dt
 	_schlag = exp(-Klang.takt.phase() * 4.5) if Klang.takt.laeuft() and lautlos < 0.5 else 0.0
-	BoxenPlatzhalter.takt_setzen(_schlag, bebt)
+	var stoff := Look.material("box") as ShaderMaterial
+	stoff.set_shader_parameter("stoss", _schlag)
+	stoff.set_shader_parameter("bebt", bebt)
+	var auge := get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else welt.ich.ort
 	var schiebt := 0
 	for k in tuerme.size():
 		var tu := tuerme[k]
@@ -383,7 +396,7 @@ func _process(dt: float) -> void:
 		elif tu.wo == W.SPIELT:
 			var fuss := _fuss(k)
 			if absf(fuss - b.y) > 0.004:
-				b.y = move_toward(b.y, fuss, dt * 1.6)
+				b.y = fuss if membran > 0.0 else move_toward(b.y, fuss, dt * 1.6)
 				neu = true
 			if tu.spielt < 1.0:
 				tu.spielt = minf(1.0, tu.spielt + dt * 1.4)
@@ -395,7 +408,13 @@ func _process(dt: float) -> void:
 			neu = true
 		var war := b.frei
 		b.frei = tu.wo == W.GRABEN and b.rest > 0.0 and not b.stuerzt and oben(k) > masse.hoehe(b.x, b.z) + Boxengraben.HOCHSTAND
-		if neu or war != b.frei or (k + Engine.get_process_frames()) % 30 == 0:
+		var bild := k + Engine.get_process_frames()
+		if bild % 8 == 0:
+			var weit := Vector3(b.x, clampf(auge.y, b.y, oben(k)), b.z).distance_to(auge)
+			var fein := 0 if weit < FEIN_M[0] + (FEIN_LUFT if tu.fein < 1 else 0.0) else 1 if weit < FEIN_M[1] + (FEIN_LUFT if tu.fein < 2 else 0.0) else 2
+			neu = neu or fein != tu.fein
+			tu.fein = fein
+		if neu or war != b.frei or bild % 30 == 0:
 			_zeichnen(k)
 	_schieber.visible_instance_count = schiebt * SCHIEBER
 	_westen.visible_instance_count = schiebt * SCHIEBER
@@ -452,19 +471,43 @@ func _zeichnen(k: int) -> void:
 	var schief := tu.neigung + Vector2(sin(_uhr * 47.0 + k), cos(_uhr * 41.0)) * 0.035 * tu.wackelt
 	var turm := Transform3D(Basis(Vector3.RIGHT, schief.x) * Basis(Vector3.BACK, schief.y) * Basis(Vector3.UP, tu.gier), fuss)
 	for i in n:
-		var kasten: Array = _kaesten[tu.erste + i]
+		var form := tu.formen[i]
 		var v := tu.versatz[i]
-		var lage := turm * Transform3D(Basis(Vector3.UP, v.y).scaled(Vector3.ONE * tu.kante), Vector3(v.x, i, v.z) * tu.kante)
+		var unten := tu.fuss[i] * tu.kante
+		if fuss.y + unten + Grabenbau.hoch(form) * tu.kante < decke - 0.25: # ganz im Staub
+			_einordnen(tu.erste + i, -1)
+			continue
+		_einordnen(tu.erste + i, form * 3 + tu.fein)
+		var lage := turm * Transform3D(Basis(Vector3.UP, v.y).scaled(Vector3.ONE * tu.kante * Grabenbau.BOX_MASS[form]), Vector3(v.x * tu.kante, unten, v.z * tu.kante))
 		var blank := clampf(tu.gezeigt * n - i, 0.0, 1.0) if tu.wo == W.GRABEN else 1.0
-		var zufall := fmod((tu.erste + i) * 0.618, 1.0)
-		var versteckt := fuss.y + (i + 1.25) * tu.kante < decke - 0.25
-		var weg := Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -200, 0))
-		_box_mm[kasten[0]].set_instance_transform(kasten[1], weg if versteckt or blank < 0.02 else lage)
-		_mantel_mm[kasten[2]].set_instance_transform(kasten[3], weg if versteckt or blank >= 0.99 else lage)
-		if not versteckt:
-			var wert := Color(blank, tu.spielt * (1.0 - lautlos), tu.beult * maxf(0.0, 1.0 - absf(i + 0.5 - b.schuebe * n / 4.0)), zufall)
-			_box_mm[kasten[0]].set_instance_custom_data(kasten[1], wert)
-			_mantel_mm[kasten[2]].set_instance_custom_data(kasten[3], wert)
+		var beult := tu.beult * maxf(0.0, 1.0 - absf(i + 0.5 - b.schuebe * n / 4.0))
+		var mm := _box_mm[_in[tu.erste + i]]
+		mm.set_instance_transform(_an_platz[tu.erste + i], lage)
+		mm.set_instance_custom_data(_an_platz[tu.erste + i], Color(1.0 - blank, 0.5 + 0.5 * beult, tu.spielt * (1.0 - lautlos), fmod((tu.erste + i) * 0.618, 1.0)))
+
+## Nimmt eine Box aus ihrem Netz und legt sie in ein anderes. Die letzte im alten Netz rückt in die Lücke.
+func _einordnen(q: int, wohin: int) -> void:
+	var war := _in[q]
+	if war == wohin:
+		return
+	if war >= 0:
+		var l := _belegt[war]
+		var mm := _box_mm[war]
+		var letzte := l[l.size() - 1]
+		var p := _an_platz[q]
+		if letzte != q:
+			mm.set_instance_transform(p, mm.get_instance_transform(l.size() - 1))
+			mm.set_instance_custom_data(p, mm.get_instance_custom_data(l.size() - 1))
+			l[p] = letzte
+			_an_platz[letzte] = p
+		l.remove_at(l.size() - 1)
+		_belegt[war] = l
+		mm.visible_instance_count = l.size()
+	_in[q] = wohin
+	if wohin >= 0:
+		_an_platz[q] = _belegt[wohin].size()
+		_belegt[wohin].append(q)
+		_box_mm[wohin].visible_instance_count = _belegt[wohin].size()
 
 func _melden(dt: float) -> void:
 	_melde_uhr -= dt

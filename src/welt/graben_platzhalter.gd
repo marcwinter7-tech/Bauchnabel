@@ -3,7 +3,7 @@ extends BoxenPlatzhalter
 ## Einzelne Dinge für Schicht 14, solange es die Blender-Modelle nicht gibt: Basskanone, Monitorbox, Regler, Stecker, Koffer, Funde.
 ## Was im Graben steht, benutzt boxkram.gdshader. Was auch im Lager vorkommt, die üblichen Stoffe.
 
-const ALLE := ["funde_14", "monitorbox", "lautstaerkeregler", "riesenstecker", "mikrofonstaender", "tourkoffer", "chormuehle", "trommelsatz", "lagerbuehne"]
+const ALLE := ["funde_14", "monitorbox", "lautstaerkeregler", "riesenstecker", "mikrofonstaender", "tourkoffer", "chormuehle", "trommelsatz"]
 const KOFFER := ["Koralle", "Petrol"]
 const REGLER_R := 3.0
 
@@ -395,38 +395,6 @@ func _trommelsatz() -> Node3D:
 	n.add_child(k)
 	teil(k, rolle(0.012, 0.012, 0.62, 8), "Stahl", Vector3(0, 0.31, 0))
 	teil(k, rolle(0.21, 0.05, 0.05, 24), "Messing", Vector3(0, 0.63, 0), Vector3(0.12, 0, 0))
-	return n
-
-## Kleine Bühne aus Streichhölzern für die Milbenband, mit zwei Boxen als Bänken
-func _lagerbuehne() -> Node3D:
-	var n := Node3D.new()
-	for k in 14:
-		var x := -1.95 + k * 0.3
-		teil(n, kasten(0.27, 0.12, 2.3), "HolzHell" if k % 3 else "Holz", Vector3(x, 0.42, 0))
-		teil(n, kasten(0.29, 0.14, 0.22), "Koralle", Vector3(x, 0.42, 1.24 if k % 2 else -1.24))
-	for x: float in [-1.9, 1.9]:
-		for z: float in [-1.0, 1.0]:
-			teil(n, kasten(0.18, 0.40, 0.18), "HolzDunkel", Vector3(x, 0.19, z))
-		teil(n, kasten(0.14, 2.3, 0.14), "HolzHell", Vector3(x, 1.55, -1.1))
-		teil(n, kugel(0.15), "Koralle", Vector3(x, 2.75, -1.1))
-	teil(n, kasten(3.9, 0.12, 0.12), "HolzHell", Vector3(0, 2.6, -1.1))
-	teil(n, kasten(3.7, 1.6, 0.03), "StoffRot", Vector3(0, 1.72, -1.13))
-	for k in 9:
-		teil(n, kugel(0.07), ["LampionGelb", "LampionRosa", "LampionMint"][k % 3], Vector3(-1.7 + k * 0.425, 2.46 - 0.14 * sin(k * PI / 8.0), -1.02))
-	for k in 4:
-		var m := Marker3D.new()
-		m.name = "Musiker_%d" % (k + 1)
-		m.position = Vector3([-1.2, -0.4, 0.55, 1.45][k], 0.48, [0.25, -0.35, -0.45, 0.35][k])
-		n.add_child(m)
-	for k in 2:
-		var bank := Node3D.new()
-		bank.name = "Bank_%d" % (k + 1)
-		bank.position = Vector3(-1.2 + 2.4 * k, 0, 2.9)
-		n.add_child(bank)
-		teil(bank, kasten(1.5, 0.5, 0.6), "StoffSchwarz", Vector3(0, 0.27, 0))
-		for s: float in [-0.4, 0.4]:
-			teil(bank, reif(0.17, 0.025), "Messing", Vector3(s, 0.27, 0.30), Vector3(PI * 0.5, 0, 0))
-			teil(bank, kugel(0.11), "Gummi", Vector3(s, 0.27, 0.27), Vector3.ZERO, Vector3(1, 1, 0.5))
 	return n
 
 ## Rolle, die entlang der Blickrichtung liegt. mitte = Verschiebung nach hinten

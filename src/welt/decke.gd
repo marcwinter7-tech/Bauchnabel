@@ -109,7 +109,7 @@ static func gehoert(kennung: int) -> bool:
 func _setzen(p: int, wachsen: bool) -> bool:
 	var o := heim[p]
 	var dick := masse.dicke(o.x, o.y)
-	if dick < (0.02 if thema.salz else 0.35) or o.length() < _kahl or thema.salz and _im_kristall(o):
+	if dick < (0.02 if thema.salz else 0.35) or thema.boxen and absf(o.x) > Boxengraben.RAND or o.length() < _kahl or thema.salz and _im_kristall(o):
 		return false
 	_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
 	var klumpt := Nachwirkung.hat(Spiel.stand, "zuckerguss")

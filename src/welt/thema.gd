@@ -16,6 +16,7 @@ class Sorte:
 	func netz(stufe: int) -> Mesh:
 		return Thema._netz(datei, namen[stufe], mass)
 
+const PLEKTREN := [Color("ff5a4a"), Color("ffc93c"), Color("1fb5bd"), Color("ff4fa0"), Color("f3ead8")]
 const ROSTTOENE := [Color("6e2f14"), Color("9a4a1e"), Color("b9622a"), Color("4c2415"), Color("83401f")]
 
 var nr := 2
@@ -267,9 +268,9 @@ static func fuer(nr_: int) -> Thema:
 			t.unter = "Vierzig Fans und keine Musik. Noch nicht."
 			t.stein = true
 			t.boxen = true
-			BoxenPlatzhalter.boxstoff("kram") # legt den Stoff an, unter dem ihn Look.material findet
-			for k in 5: # Plektrum, Flocke, Kabelbinder, zweimal Kabelsalat
-				t.sorten.append(_sorte("boxen_platzhalter", ["%d0" % k, "%d1" % k, "%d2" % k], "boxkram_kram", "boxkram_kram", 1.0))
+			(Look.material("kabelkram") as ShaderMaterial).set_shader_parameter("kram", true)
+			for form: String in ["Kleinkram%s0", "Kleinkram%s1", "Kleinkram%s4", "Kabelsalat%s1", "Kabelsalat%s2"]: # Plektrum, Flocke, Kronkorken, zweimal Kabelsalat
+				t.sorten.append(_sorte("gestein_kabelkram", [form % "Nah", form % "Mittel", form % "Fern"], "kabelkram", "kabelkram", 1.0 if form.begins_with("Klein") else 1.6))
 			t.grosse.append(t.sorten[1])
 			t.stoff_boden = BoxenPlatzhalter.staubboden()
 			t.je_m2 = 1.9
@@ -377,21 +378,20 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	var m: Mesh
 	if datei == "moebelform": # Platzhalter aus dem Programm statt aus Blender
 		m = Moebelform.netz(name.get_slice("|", 0), not name.contains("|"))
-	elif datei == "boxen_platzhalter":
-		m = BoxenPlatzhalter.kram(int(name[0]), int(name[1]))
 	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
 	elif datei == "wolken":
 		m = WolkenPlatzhalter.netz(name)
 	else:
 		m = Look.netz(datei, name)
-		if mass != 1.0:
+		var mitte := m.get_aabb().get_center() if datei == "gestein_kabelkram" else Vector3.ZERO # diese stehen im Original auf dem Fuß
+		if mass != 1.0 or mitte != Vector3.ZERO:
 			var klein := ArrayMesh.new()
 			for f in m.get_surface_count():
 				var a := m.surface_get_arrays(f)
 				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				for i in v.size():
-					v[i] /= mass
+					v[i] = (v[i] - mitte) / mass
 				a[Mesh.ARRAY_VERTEX] = v
 				klein.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			m = klein
@@ -422,7 +422,7 @@ func farbe(z: RandomNumberGenerator) -> Color:
 	if rost:
 		return ROSTTOENE[mini(ROSTTOENE.size() - 1, int(z.randf() * ROSTTOENE.size()))]
 	if boxen:
-		return (BoxenPlatzhalter.PLEKTREN[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear()
+		return (PLEKTREN[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear()
 	if festival:
 		return (FESTMUELL[mini(4, int(pow(z.randf(), 1.3) * 5.0))] as Color).srgb_to_linear()
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)

@@ -16,7 +16,7 @@ const DROP_S := 6.6
 const WUMM_S := 0.12
 const REISST_S := 3.1
 const SINKT_S := 4.6
-const TIEF := 16.0
+const TIEF := 22.5                    # tiefer als die Festwiese, auf die man hinunterschaut
 const NAH := 2.3
 const LAUF_M := 3.95                  # so weit außen läuft man am Griff mit
 
@@ -39,6 +39,7 @@ var _boden0 := PackedFloat32Array()
 var _membran := 0.0
 var _sink_uhr := 0.0
 var _welle := 0
+var _blick: Node3D                    # das Festival unter dem Boden, unsichtbar vorbereitet
 
 func aufbauen(w: Welt, g: Graben, d: Dictionary) -> void:
 	welt = w
@@ -117,6 +118,8 @@ func _beginnt() -> void:
 	_winkel = _soll()
 	_knopf.rotation.y = _winkel
 	_ebnen()
+	_blick = Look.festivalblick(self)
+	_blick.visible = false
 	_bild.position = _ort() - Vector3.UP * 2.4
 	Klang.spiele_flach("hebebuehne", 1.0, 0.7)
 	welt.ich.wackeln(0.7)
@@ -358,11 +361,20 @@ func _drop(dt: float) -> void:
 	_sink_uhr -= dt
 	if uhr < REISST_S and _sink_uhr <= 0.0:
 		_sink_uhr = 0.06
-		_woelben(-1.5 * sin(clampf((uhr - WUMM_S) / 1.2, 0.0, 1.0) * PI) + 1.9 * sin(clampf((uhr - 1.3) / 1.8, 0.0, 1.0) * PI * 0.5))
+		_woelben()
+	_membran_setzen(remap(uhr, WUMM_S, REISST_S, 0.0, 0.8))
 	if uhr >= REISST_S:
 		_absenken()
 
-func _woelben(hoch: float) -> void:
+func _membran_setzen(m: float) -> void:
+	_membran = clampf(m, 0.0, 1.0)
+	graben.tuerme.membran = _membran
+	(graben.buehne.boden.material_override as ShaderMaterial).set_shader_parameter("membran", _membran)
+	if _membran > 0.7 and _blick:
+		_blick.visible = true
+
+## Der Staub macht die Bewegung des Bretterbodens mit.
+func _woelben() -> void:
 	var m := welt.schichtwelt.masse
 	if _boden0.size() != m.hoch.size():
 		return
@@ -370,7 +382,9 @@ func _woelben(hoch: float) -> void:
 		var x := (k % Masse.N) * Masse.M - Masse.HALB
 		var z := (k / Masse.N) * Masse.M - Masse.HALB
 		if absf(x) < Boxengraben.HALB and absf(z) < 16.0:
-			m.hoch[k] = maxf(m.boden[k], _boden0[k] + hoch * cos(x / Boxengraben.HALB * PI * 0.5) * cos(z / 16.0 * PI * 0.5))
+			var h := Boxengraben.beule(x, z, _membran)
+			m.boden[k] = Boxengraben.grund(x, z) + h
+			m.hoch[k] = maxf(m.boden[k], _boden0[k] + h)
 			m.geaendert[k] = true
 
 # ---------- Hinab ----------
@@ -379,6 +393,8 @@ func _absenken() -> void:
 	_weiter(P.SINKT)
 	var sw := welt.schichtwelt
 	graben.tuerme.bebt = 0.6
+	if _blick == null:
+		_blick = Look.festivalblick(self)
 	sw.decke.leeren()
 	sw.brocken.abstuerzen()
 	sw.raum.tiefer(-sw.thema.tiefe - TIEF - 8.0)
@@ -396,6 +412,7 @@ func _sinken(dt: float) -> void:
 	_sink_uhr -= dt
 	if _bild:
 		_hoehe -= dt * minf(uhr, 2.0) * 6.0
+	_membran_setzen(0.8 + 0.2 * smoothstep(0.0, 1.2, uhr))
 	if _sink_uhr <= 0.0 or uhr >= SINKT_S:
 		_sink_uhr = 0.08
 		var t := pow(clampf(uhr / SINKT_S, 0.0, 1.0), 1.6)
@@ -423,6 +440,9 @@ func _durch() -> void:
 	if _bild:
 		_bild.queue_free()
 		_bild = null
+	if _blick:
+		_blick.queue_free()
+		_blick = null
 	Klang.schleife("zugabe", 0.0)
 	if Spiel.bin_gastgeber():
 		welt.durchbruch()

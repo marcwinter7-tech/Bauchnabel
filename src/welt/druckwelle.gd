@@ -3,8 +3,9 @@ extends Node3D
 ## Alles, was die Basskanone und ihre Verwandten auslösen, in jeder Schicht: die sichtbare Welle, Loses im Bogen, Arbeit an allem,
 ## was im Weg steht, und die Gewitterwolken des Umbaus. Der Gastgeber rechnet einmal, jeder Rechner zeichnet selbst.
 
-const LAUF_S := 0.48                  # so lange läuft die Welle bis ans Ende des Kegels
-const WELLEN := 6
+const LAUF_S := 0.72                  # so lange läuft die Welle, das meiste davon ist sie schon am Verwehen
+const STAUB_S := 1.5                  # und so lange rollt ihr der Staub hinterher
+const WELLEN := {60: 5, 140: 3}       # Öffnung in Grad: so viele zugleich
 const VIEL_LOSES := 1500              # ab hier hebt die Welle immer weniger neuen Staub vom Boden
 const WOLKE_WEITER_M := 2.2
 const WOLKE_KEGEL_M := 5.0
@@ -12,7 +13,9 @@ const DIREKT := 0.6                   # so viel macht beim Umbau schon der Schus
 const MITSCHIEBEN := 7.0              # Mitspieler im Weg rutschen ein Stück mit
 
 class Welle:
+	var grad := 60
 	var bild: MeshInstance3D
+	var staub: MeshInstance3D
 	var uhr := 99.0
 	var weit := 10.0
 	var staerke := 1.0
@@ -37,17 +40,15 @@ var _wolken: Array[Wolke] = []
 var _dran := 0
 
 func _ready() -> void:
-	var netz := _segel()
-	for k in WELLEN:
-		var w := Welle.new()
-		w.bild = MeshInstance3D.new()
-		w.bild.mesh = netz
-		w.bild.material_override = stoff()
-		w.bild.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		w.bild.custom_aabb = AABB(Vector3(-12, -2, -12), Vector3(24, 6, 24))
-		w.bild.visible = false
-		add_child(w.bild)
-		_wellen.append(w)
+	for grad: int in WELLEN:
+		for k in WELLEN[grad]:
+			var w := Welle.new()
+			w.grad = grad
+			w.bild = Look.druckwelle_bauen(self, grad)
+			w.staub = Look.staubrolle_bauen(self, 1.0, grad, 0.16)
+			w.bild.visible = false
+			w.staub.visible = false
+			_wellen.append(w)
 	plektren.welt = welt
 	add_child(plektren)
 	boxen.name = "Monitorboxen"
@@ -55,34 +56,6 @@ func _ready() -> void:
 	boxen.welt = welt
 	add_child(boxen)
 	Klang.takt.geschlagen.connect(_schlag)
-
-static func stoff() -> ShaderMaterial:
-	if not Look._mat.has("luftwelle"):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://src/welt/luftwelle.gdshader")
-		m.set_shader_parameter("rausch", load("res://assets/texturen/rausch3d.res"))
-		Look._mat["luftwelle"] = m
-	return Look._mat["luftwelle"]
-
-static func _segel() -> ArrayMesh:
-	const N := 28
-	const H := 8
-	var v := PackedVector3Array()
-	var ix := PackedInt32Array()
-	for j in H + 1:
-		for i in N + 1:
-			v.append(Vector3(i * 2.0 / N - 1.0, float(j) / H, 0))
-	for j in H:
-		for i in N:
-			var a := j * (N + 1) + i
-			ix.append_array([a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1])
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_INDEX] = ix
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
 
 static func zahlen() -> Dictionary:
 	return Boxengraben.zahlen(Spiel.bal)
@@ -286,34 +259,30 @@ func darf_schieben(s: Spieler, hin: Vector3, weit: float) -> bool:
 
 func welle_zeigen(o: Vector3, hin: Vector3, weit: float, halb: float, staerke: float) -> void:
 	_dran += 1
-	var w := _wellen[_dran % WELLEN]
+	var grad := 60 if halb < 0.9 else 140
+	var w: Welle = null
+	for q in _wellen: # die älteste mit dieser Öffnung
+		if q.grad == grad and (w == null or q.uhr > w.uhr):
+			w = q
 	w.uhr = 0.0
 	w.weit = weit
 	w.staerke = staerke
-	var unten := minf(o.y - 1.1, welt.gelaende.hoehe(o.x + hin.x * 2.0, o.z + hin.z * 2.0) + 0.2)
-	w.bild.transform = Transform3D(Basis(Vector3.UP, atan2(-hin.x, -hin.z)), Vector3(o.x, unten - 0.3 + welt.gelaende.versatz(o.x, o.z), o.z))
-	w.bild.set_instance_shader_parameter("halb", halb)
-	w.bild.visible = true
+	var unten := welt.gelaende.hoehe(o.x + hin.x * 2.0, o.z + hin.z * 2.0) + welt.gelaende.versatz(o.x, o.z)
+	var dreh := Basis(Vector3.UP, atan2(-hin.x, -hin.z))
+	w.bild.transform = Transform3D(dreh, Vector3(o.x, minf(o.y - 1.1, unten + 0.2) - 0.3, o.z))
+	w.staub.transform = Transform3D(dreh, Vector3(o.x, unten - 0.1, o.z))
 	_welle_stellen(w)
-	for k: float in [-0.55, 0.0, 0.55]:
-		var r := hin.rotated(Vector3.UP, k * halb) * weit * 0.45
-		get_tree().create_timer(LAUF_S * 0.4 + absf(k) * 0.05, false).timeout.connect(func() -> void:
-			var p := o + r
-			p.y = welt.gelaende.hoehe(p.x, p.z) + 0.2
-			welt.effekte.zeigen("staubrolle", p))
 
 func _welle_stellen(w: Welle) -> void:
-	var t := w.uhr / LAUF_S
-	var weit := 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 1.7)
-	w.bild.set_instance_shader_parameter("radius", 0.9 + (w.weit - 0.9) * weit)
-	w.bild.set_instance_shader_parameter("hoch", (1.5 + 2.7 * weit) * (0.7 + 0.3 * w.staerke))
-	w.bild.set_instance_shader_parameter("kraft", w.staerke * (1.0 - smoothstep(0.75, 1.5, t)))
+	Look.druckwelle_setzen(w.bild, maxf(0.001, w.uhr / LAUF_S), w.weit, w.staerke)
+	var t := w.uhr / STAUB_S
+	Look.staubrolle_setzen(w.staub, maxf(0.001, t))
+	w.staub.scale = Vector3.ONE * (1.2 + w.weit * 0.8 * (1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 2.4))) # rollt nach außen und wird dabei breiter
 
 func _process(dt: float) -> void:
 	for w in _wellen:
-		if w.bild.visible:
+		if w.uhr < STAUB_S:
 			w.uhr += dt
-			w.bild.visible = w.uhr < LAUF_S * 1.5
 			_welle_stellen(w)
 	for w in _wolken:
 		_wolke_zeigen(w, dt)

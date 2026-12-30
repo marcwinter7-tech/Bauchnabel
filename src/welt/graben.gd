@@ -83,11 +83,11 @@ func hindernis_weg(p: Vector3, r: float) -> Vector3:
 		return p
 	if p.y < Boxengraben.BUEHNE - 0.45 and p.x < -Boxengraben.HALB + r and p.x > -Boxengraben.HALB - 1.5:
 		p.x = -Boxengraben.HALB + r
-	if p.y < Boxengraben.TRIBUENE + 0.85:
-		if p.x > Boxengraben.HALB - r and p.x < Boxengraben.HALB + 0.12:
-			p.x = Boxengraben.HALB - r
-		elif p.x >= Boxengraben.HALB + 0.12 and p.x < Boxengraben.HALB + 0.24 + r:
-			p.x = Boxengraben.HALB + 0.24 + r
+	if p.y < Boxengraben.TRIBUENE - 0.45 and p.x > Boxengraben.HALB - r:
+		p.x = Boxengraben.HALB - r
+	var g := Grabenbau.GITTER_X
+	if p.y < Boxengraben.TRIBUENE + 0.85 and p.x > g.x - r and p.x < g.y + r:
+		p.x = g.x - r if p.x < (g.x + g.y) * 0.5 else g.y + r
 	return aufelf.hindernis_weg(ereignisse.hindernis_weg(p, r), r)
 
 # ---------- Musik ----------

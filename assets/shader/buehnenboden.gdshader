@@ -1,9 +1,10 @@
 shader_type spatial;
 // Schicht 14: schwarzer, zerkratzter Buehnenboden aus Platten mit Klebebandkreuzen, in den Luecken schaut Haut hervor.
 // welle[i] = (Ort x, y, z, Alter in s, unter 0 = aus) wie in Schicht 11. membran 0..1 = Durchbruch: bis .4 woelbt er sich nach unten, bis .75 nach oben, danach reisst er sternfoermig auf. pegel 0..1 = Lautstaerke, die Lampen spiegeln sich staerker
+// folgen an: atmet mit dem Bauch, auch ohne Hoehenfeld
 render_mode ambient_light_disabled, cull_disabled;
 #include "gemeinsam.gdshaderinc"
-uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform sampler2D hoehen : filter_linear, repeat_disable; uniform float halb = 20.; uniform float schritt = .5; uniform bool hoehenfeld = true;
+uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform sampler2D hoehen : filter_linear, repeat_disable; uniform float halb = 20.; uniform float schritt = .5; uniform bool hoehenfeld = true; uniform bool folgen = false;
 uniform vec4 welle[6]; uniform float membran : hint_range(0., 1.) = 0.; uniform float membran_radius = 16.; uniform float pegel : hint_range(0., 1.) = 0.; uniform vec3 licht_a = vec3(1.5, .34, .82); uniform vec3 licht_b = vec3(.20, 1.15, 1.25);
 uniform vec3 haut_ : source_color = vec3(.66, .43, .47); uniform vec3 band_a : source_color = vec3(1., .22, .55); uniform vec3 band_b : source_color = vec3(.98, .84, .25); uniform vec3 band_c : source_color = vec3(.90, .90, .86);
 varying vec3 wp; varying vec3 wn; varying float wel;
@@ -12,7 +13,7 @@ float h(vec2 p) { return texture(hoehen, (p + halb + schritt * .5) / (2. * halb 
 float beule(vec2 p) { float r = clamp(length(p) / membran_radius, 0., 1.); float k = (1. - r * r) * (1. - r * r); return k * (-2.4 * smoothstep(0., .22, membran) * smoothstep(.62, .36, membran) + 3.4 * smoothstep(.42, .72, membran)); }
 float ho(vec2 p) { return (hoehenfeld ? h(p) : 0.) + beule(p); }
 void vertex() { vec2 p = VERTEX.xz; float g = VERTEX.y; VERTEX.y = ho(p) + (hoehenfeld ? 0. : g); NORMAL = normalize(vec3(ho(p - vec2(schritt, 0.)) - ho(p + vec2(schritt, 0.)), 2. * schritt, ho(p - vec2(0., schritt)) - ho(p + vec2(0., schritt)))); wel = 0.;
-	for (int i = 0; i < 6; i++) if (welle[i].w >= 0.) { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; float d = distance(w.xz, welle[i].xz) - welle[i].w * 9.; float a = exp(-d * d * 1.6) * exp(-welle[i].w * 1.6); VERTEX.y += .07 * a; wel += a; } wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); if (hoehenfeld) VERTEX.y += boden_versatz(wp.xz); }
+	for (int i = 0; i < 6; i++) if (welle[i].w >= 0.) { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; float d = distance(w.xz, welle[i].xz) - welle[i].w * 9.; float a = exp(-d * d * 1.6) * exp(-welle[i].w * 1.6); VERTEX.y += .07 * a; wel += a; } wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); if (hoehenfeld || folgen) VERTEX.y += boden_versatz(wp.xz); }
 float hs(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 vec3 lampen(vec3 r) { vec3 c = vec3(.035, .03, .05) * smoothstep(-.1, 1., r.y); float k = .35 + .9 * pegel; c += licht_a * k * smoothstep(.60, 1., dot(r, normalize(vec3(-.72, .60, -.36)))); c += licht_b * k * smoothstep(.60, 1., dot(r, normalize(vec3(.74, .60, .34)))); c += vec3(1., .75, .35) * k * .6 * smoothstep(.78, 1., dot(r, normalize(vec3(.25, .62, -.75)))); return c; }
 // Kreuz aus zwei Klebestreifen, ausgefranst. x = Deckung, y = Kante

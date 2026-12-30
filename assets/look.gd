@@ -1039,8 +1039,8 @@ static func hoehle_nacht(n: float, li := {}, orte := []) -> void:
 
 # Dunkel in einer Schicht ohne Hoehle (Stromausfall im Boxengraben). n = 0 hell bis 1 dunkel, li = Rueckgabe von nabel_licht
 static func raum_dunkel(schicht: int, n: float, li: Dictionary) -> void:
-	var e: Dictionary = TIEFEN[schicht]; var g := _v3(e.glut) * float(e.glut_kraft)
-	_tiefe.merge({"nabel_glut": g.lerp(Vector3(0.05, 0.055, 0.10), n), "nabel_rest": lerpf(e.rest, float(e.rest) * 0.35, n)}, true)
+	var e: Dictionary = TIEFEN[schicht]; var w := _graben_w if schicht == 14 else 0.0; var g := (_v3(e.glut) * float(e.glut_kraft)).lerp(_v3("#c24fd0") * 0.52, w); var re := lerpf(e.rest, 0.52, w)
+	_tiefe.merge({"nabel_glut": g.lerp(Vector3(0.05, 0.055, 0.10), n), "nabel_rest": lerpf(re, re * 0.35, n)}, true)
 	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest"]: m.set_shader_parameter(q, _tiefe[q])
 	if not li.has("tag"): li.tag = [li.strahl.light_energy, li.laternen.map(func(o): return o.light_energy)]
 	li.strahl.light_energy = li.tag[0] * lerpf(1.0, 0.08, n); li.kegel.visible = n < 0.5
@@ -1062,6 +1062,7 @@ static func abend_setzen(abend: float, aus := 0.0, li := {}) -> void:
 # Schicht 14: Boxengraben. Schlucht laeuft entlang x, Buehne bei -z, Gitter bei +z. Baut Buehne, Traverse, Gitter, Anzeige, vier Scheinwerfer mit Kegel. Danach graben_pegel(0..1) und jedes Bild graben_licht(Zeit)
 const GRABEN_FARBEN := ["#ff4f9e", "#3fd0e0", "#5f8cff", "#b46cff"]
 static var _graben: Node3D
+static var _graben_w := 0.0
 static func graben_bauen(eltern: Node, ort := Vector3(0, -76, 0)) -> Node3D:
 	var k: Node3D = load(M + "boxengraben.glb").instantiate(); k.name = "Boxengraben"; k.position = ort; eltern.add_child(k); einkleiden(k); _graben = k.get_node_or_null("Boxengraben") if k.has_node("Boxengraben") else k
 	var bp: ShaderMaterial = material("buehnen_boden").duplicate(); bp.set_shader_parameter("hoehenfeld", false); _mat["buehnen_platte"] = bp; for n in netze(_graben.get_node("Buehnenplatte")): (n as MeshInstance3D).set_surface_override_material(0, bp)
@@ -1080,9 +1081,9 @@ static func graben_licht(zeit: float) -> void:
 	for i in 4: var h: Node3D = _graben.get_node("Kopf_%d" % i); h.rotation = Vector3(-0.62 + 0.26 * sin(zeit * 0.21 + i * 1.9), 0, (0.30 if i < 2 else -0.30) + 0.34 * sin(zeit * 0.17 + i * 2.6))
 # Lautstaerke 0..1: Anzeige 0 bis 10, Farben satter, Kegel und Licht kraeftiger, Boxen und Boden glaenzen mit
 static func graben_pegel(wert: float) -> void:
-	var w := clampf(wert, 0.0, 1.0); var e: Dictionary = tiefe_von(14); _tiefe.merge({"nabel_glut": (_v3(e.glut) * float(e.glut_kraft)).lerp(_v3("#c24fd0") * 0.52, w), "nabel_rest": lerpf(e.rest, 0.52, w), "nabel_ton": _v3(e.ton).lerp(_v3("#f0c4ea"), w), "nabel_wandton": (e.wandton as Vector3).lerp(Vector3(1.06, 0.58, 1.10), w)}, true)
+	var w := clampf(wert, 0.0, 1.0); _graben_w = w; var e: Dictionary = tiefe_von(14); _tiefe.merge({"nabel_glut": (_v3(e.glut) * float(e.glut_kraft)).lerp(_v3("#c24fd0") * 0.52, w), "nabel_rest": lerpf(e.rest, 0.52, w), "nabel_ton": _v3(e.ton).lerp(_v3("#f0c4ea"), w), "nabel_wandton": (e.wandton as Vector3).lerp(Vector3(1.06, 0.58, 1.10), w)}, true)
 	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest", "nabel_ton", "nabel_wandton"]: m.set_shader_parameter(q, _tiefe[q])
-	for n in ["box", "buehnen_boden", "buehnen_platte"]: if _mat.has(n): (_mat[n] as ShaderMaterial).set_shader_parameter("pegel", w)
+	for n in ["box", "kabelkram", "buehnen_boden", "buehnen_platte"]: if _mat.has(n): (_mat[n] as ShaderMaterial).set_shader_parameter("pegel", w)
 	if not is_instance_valid(_graben): return
 	for i in 10: for n in netze(_graben.get_node("Stufe_%d" % (i + 1))): (n as MeshInstance3D).set_surface_override_material(0, stoff("AnzeigeGruen" if i < 5 else ("AnzeigeGelb" if i < 8 else "AnzeigeRot")) if i < roundi(w * 10.0) else stoff("DoseSchwarz"))
 	for i in 4: var h := _graben.get_node("Kopf_%d" % i); (h.get_node("Licht") as SpotLight3D).light_energy = lerpf(5.0, 17.0, w); ((h.get_node("Kegel") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("kraft", lerpf(0.10, 0.30, w))

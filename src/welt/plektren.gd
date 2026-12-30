@@ -22,12 +22,16 @@ func _ready() -> void:
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
 	_mm.use_custom_data = true
-	_mm.mesh = BoxenPlatzhalter.kram(0, 0)
+	_mm.mesh = Look.netz("gestein_kabelkram", "KleinkramNah0")
 	_mm.instance_count = GLEICHZEITIG
+	(Look.material("kabelkram") as ShaderMaterial).set_shader_parameter("kram", true)
+	for k in GLEICHZEITIG:
+		_mm.set_instance_color(k, Color.WHITE)
+		_mm.set_instance_custom_data(k, Color(0, 0.5, 0, fmod(k * 0.618, 1.0)))
 	_mm.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _mm
-	mi.material_override = BoxenPlatzhalter.boxstoff("kram")
+	mi.material_override = Look.material("kabelkram")
 	mi.custom_aabb = AABB(Vector3(-40, -140, -40), Vector3(80, 160, 80))
 	add_child(mi)
 
@@ -81,6 +85,5 @@ func _process(dt: float) -> void:
 		var weg := (_ort(f, minf(1.0, t + 0.02)) - p).normalized()
 		var b := Basis(Vector3.UP, f.uhr * 26.0).rotated(weg if weg.length_squared() > 0.5 else Vector3.RIGHT, 0.5 * f.seite)
 		_mm.set_instance_transform(n, Transform3D(b.scaled(Vector3.ONE * 0.55), p))
-		_mm.set_instance_color(n, (BoxenPlatzhalter.PLEKTREN[n % 3] as Color).srgb_to_linear())
 		n += 1
 	_mm.visible_instance_count = n

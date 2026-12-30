@@ -6,8 +6,9 @@ extends RefCounted
 ## Die Schlucht läuft entlang z. Links (x < 0) steht die Bühne, rechts das Absperrgitter mit den Fans.
 
 const HALB := 7.0                     # halbe Breite der Schlucht
+const RAND := 6.5                     # weiter außen liegt nichts: Dort steigt das Raster des Staubs schon zur Wand hoch
 const ENDE := 15.4                    # so weit läuft sie nach vorn und hinten
-const BUEHNE := -71.5                 # Höhe der Bühne
+const BUEHNE := -71.8                 # Höhe der Bühne
 const TRIBUENE := -72.4               # Höhe der Fläche hinter dem Gitter
 const RAMPE_X := -4.8                 # die Rampe liegt an der Bühnenwand, von hier bis zur Wand
 const RAMPE_Z := Vector2(3.6, 14.4)   # unten, oben
@@ -49,6 +50,11 @@ static func staub(x: float, z: float) -> float:
 		return g
 	var h := -76.0 + 3.35 + 0.28 * sin(z * 0.55 + 0.8 * sin(x * 0.4)) + 0.16 * sin(x * 1.1 + z * 0.35) - 0.25 * smoothstep(3.5, 7.0, absf(x))
 	return maxf(g, h)
+
+## Der Bretterboden beim Durchbruch: Er wölbt sich erst hinunter, dann hinauf. Muss zu beule() in buehnenboden.gdshader passen.
+static func beule(x: float, z: float, membran: float) -> float:
+	var r := minf(1.0, Vector2(x, z).length() / 16.0)
+	return pow(1.0 - r * r, 2.0) * (3.4 * smoothstep(0.42, 0.72, membran) - 2.4 * smoothstep(0.0, 0.22, membran) * (1.0 - smoothstep(0.36, 0.62, membran)))
 
 # ---------- Türme ----------
 
@@ -97,6 +103,9 @@ static func plaetze() -> Array:
 	reihe.call(-11.9, -10.6, 10.6, PI * 0.5, BUEHNE)
 	reihe.call(14.6, -5.2, 5.2, -PI * 0.5, TRIBUENE)
 	reihe.call(-13.7, -8.0, 8.0, PI * 0.5, BUEHNE)
+	for x: float in [-4.3, 4.3]: # zuletzt eine zweite Reihe vorn, weit weg vom Lautstärkeregler in der Mitte
+		reihe.call(x, -12.9, -7.0, -signf(x) * PI * 0.5, -76.0)
+	reihe.call(4.3, 7.0, 13.0, -PI * 0.5, -76.0)
 	return l
 
 ## In vier Schüben reißt der Mantel, jeder gleich groß: So viel ist bei dieser Arbeit (0 bis 1) schon ab.

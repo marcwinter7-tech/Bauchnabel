@@ -40,18 +40,24 @@ func _kreuzen(id: String, x: float, z: float) -> void:
 
 func _bauen() -> void:
 	for k in 4:
-		var kopf := BoxenPlatzhalter.scheinwerfer(Grabenbuehne.FARBEN[k])
+		var farbe := Color(Look.GRABEN_FARBEN[k])
+		var kopf := Node3D.new() # leuchtet nach -Z
+		var lampe := MeshInstance3D.new()
+		lampe.mesh = Look.netz("boxengraben", "Kopf_%d" % k)
+		lampe.rotation.x = PI * 0.5
+		kopf.add_child(lampe)
+		Look.einkleiden(kopf)
 		var s: SpotLight3D
 		if k < 2: # nur die beiden, die sich kreuzen, werfen wirklich Licht
 			s = SpotLight3D.new()
-			s.light_color = Grabenbuehne.FARBEN[k]
+			s.light_color = farbe
 			s.spot_range = 24.0
 			s.spot_angle = 13.0
 			s.spot_attenuation = 0.7
 			s.light_energy = 6.0
 			kopf.add_child(s)
 		var stoff := Look.material("lichtstrahl").duplicate() as ShaderMaterial
-		stoff.set_shader_parameter("farbe", Grabenbuehne.FARBEN[k])
+		stoff.set_shader_parameter("farbe", farbe)
 		var kegel := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.height = 17.0

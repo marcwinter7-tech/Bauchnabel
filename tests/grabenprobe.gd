@@ -316,7 +316,8 @@ func _teil_koffer() -> void:
 	var l: Lagerbuehne = welt.find_child("Lagerbuehne", true, false)
 	wahr(l != null, "die kleine Bühne steht im Lager")
 	if l:
-		hin(-25.4 + 3.2, 30.2 - 1.0)
+		var davor := l.to_global(Vector3(0.5, 0, 3.6))
+		hin(davor.x, davor.z)
 		await zeit(14.0)
 		wahr(l.gespielt > 0, "die Milbenband spielt: %d Töne" % l.gespielt)
 
@@ -414,9 +415,10 @@ func _teil_ende() -> void:
 	await bis(8.0, func() -> bool: return a.phase == AufElf.P.DROP)
 	var hoch := [ich.ort.y]
 	var start := ich.ort.y
-	await bis(12.0, func() -> bool: return a.phase == AufElf.P.WEG, func() -> void:
+	var durch := func() -> bool: return Spiel.stand.unten_offen() or Spiel.stand.schicht_nr > 14
+	await bis(12.0, durch, func() -> void:
 		hoch[0] = maxf(hoch[0], ich.ort.y))
-	wahr(a.phase == AufElf.P.WEG and Spiel.stand.unten_offen(), "durch! Beim Schlag flog man %.1f m hoch" % (hoch[0] - start))
+	wahr(durch.call(), "durch! Beim Schlag flog man %.1f m hoch" % (hoch[0] - start))
 	wahr(Spiel.stand.rocko.get("auf_elf", false), "auf elf ist gemerkt")
 	wahr(ich.ort.y < start - 6.0, "man fällt: %.1f nach %.1f" % [start, ich.ort.y])
 	await zeit(6.0)

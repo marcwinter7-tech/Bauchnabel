@@ -148,8 +148,6 @@ func _toenung(i: int) -> Color:
 		if i % FORMEN == 2: # Glasperlen von einer gerissenen Kette
 			return PERLEN[i / FORMEN % PERLEN.size()]
 		return (Color(1.7, 1.25, 0.5) if Tank.form_von(a) == 4 else Thema.muenzton(_farbe[i])) if i % FORMEN == 0 else Color.WHITE
-	if Tank.schicht_von(a) == 14 and Tank.stufe_von(a) == 0 and Tank.form_von(a) != 4:
-		return BoxenPlatzhalter.kramton(_form(i), i, _farbe[i])
 	return _farbe[i] if not Tank.schicht_von(a) in [3, 4, 8] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
 
 func _nachfaerben(i: int) -> void:
@@ -163,6 +161,9 @@ func _nachfaerben(i: int) -> void:
 	elif Tank.schicht_von(_art[i]) == 11 and m.use_custom_data: # Lacksplitter tragen eine der drei Farben ihrer Spitzen
 		m.set_instance_color(_platz[i], Color.WHITE * (1.0 + _glut[i]))
 		m.set_instance_custom_data(_platz[i], Color(0, 0, _spitzenton(_farbe[i]), fmod(i * 0.618, 1.0)))
+	elif Tank.schicht_von(_art[i]) == 14 and m.use_custom_data: # Farben im Stoff, r unter 0 = Gold, b = Glut
+		m.set_instance_color(_platz[i], Color.WHITE)
+		m.set_instance_custom_data(_platz[i], Color(-1.0 if Tank.form_von(_art[i]) == 4 else 0.0, 0.5, _glut[i], fmod(i * 0.618, 1.0)))
 	elif m.use_custom_data:
 		m.set_instance_custom_data(_platz[i], Color(0, 0.0 if Tank.schicht_von(_art[i]) == 5 else _glut[i], 0, fmod(i * 0.618, 1.0)))
 
@@ -873,7 +874,7 @@ func _rollen(i: int, dt: float) -> bool:
 	p += v * dt
 	var frei := gelaende.wand_weg(p, r)
 	if frei != p: # prallt an der Wand ab
-		v = v.bounce(Vector3(-p.x, 0, -p.z).normalized()) * 0.45
+		v = v.bounce(((frei - p) * Vector3(1, 0, 1)).normalized()) * 0.45
 		p = p.move_toward(frei, 0.4) # wer noch hinter den Falten steckt, kommt hervor, statt zu springen
 	var platt := _klatscht(_art[i])
 	var luft := _groesse[i] * 0.18 if platt else r
@@ -975,7 +976,7 @@ func _fliegen(i: int, dt: float) -> bool:
 	var q := p + v * dt
 	var frei := gelaende.wand_weg(q, 0.3)
 	if frei != q:
-		v = v.bounce(Vector3(-q.x, 0, -q.z).normalized()) * 0.4
+		v = v.bounce(((frei - q) * Vector3(1, 0, 1)).normalized()) * 0.4
 		q = frei
 	if _glut[i] <= 0.0:
 		for k in ringe.size():

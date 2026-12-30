@@ -15,6 +15,7 @@ const TUCH_FAELLT_S := 1.5
 const TUCH_ZUG_S := 2.6               # so lange zieht ein Einzelner
 const TUCH_HILFE_S := 9.0
 const TUCH_WEG_S := 1.8
+const KISTEN := [Vector3(-12.6, 10.3, 2.2), Vector3(-12.4, -10.8, 2.0), Vector3(-13.6, -7.9, 1.6), Vector3(-8.9, -14.4, 1.4), Vector3(-8.9, 14.4, 1.8)] # Ort x, z und Halbmesser: Transportkisten und die Füße der Traverse
 const MIKRO := Vector3(-7.9, 0, 0.4)
 const MIKRO_NAH := 2.4
 const STILLE_S := 2.2                 # so lange halten alle den Atem an, bevor etwas zählt
@@ -101,6 +102,9 @@ func _z() -> Dictionary:
 
 ## Hier steht gleich etwas oder schon, da wird keine Box hingestellt.
 static func reserviert(p: Vector2) -> bool:
+	for q: Vector3 in KISTEN:
+		if p.distance_to(Vector2(q.x, q.y)) < q.z:
+			return true
 	return p.distance_to(Vector2(MIKRO.x, MIKRO.z)) < 1.6 or p.distance_to(Vector2(STECKER.x, STECKER.z)) < 3.4
 
 # ---------- Was als Nächstes kommt ----------
