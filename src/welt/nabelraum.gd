@@ -84,7 +84,9 @@ func kragen(g: Gelaende) -> void:
 ## Baut die Wand nach unten weiter, bis sie den Boden erreicht.
 func tiefer(bis: float) -> void:
 	while _unten > bis:
-		kram.dazu(Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten)))
+		var wand := Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten))
+		if kram: # die Randprüfung baut nur die nackte Wand
+			kram.dazu(wand)
 		_unten -= 14.0
 	if bis < -60.0 and _nr == 3:
 		var see := MeshInstance3D.new()
