@@ -23,7 +23,7 @@ signal runde_neu(hatschis: int)                               # neuer Stand nach
 signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 6           # so weit ist das Spiel gebaut
+const LETZTE_SCHICHT := 7           # so weit ist das Spiel gebaut
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -134,7 +134,27 @@ func werte(wessen := "") -> Dictionary:
 		for w: Array in _wuensche:
 			for name: String in w[0]:
 				_werte_puffer[p][name] = float(_werte_puffer[p].get(name, 1.0)) * float(w[0][name])
+		_laufrad = Milben.laufrad(bal, _werte_puffer[p], stand.milben, stand.haus_licht.size())
+		for name: String in ["saugkraft", "tank", "schussrate"]:
+			_werte_puffer[p][name] *= _laufrad
 	return _werte_puffer[p]
+
+var _laufrad := 1.0
+
+## Das Volk wächst von selbst. Alle rechnen gleich, der Gastgeber gleicht ab und zu ab (milben_setzen).
+func _volk_wachsen(dt: float) -> void:
+	var w := werte("gastgeber")
+	if stand.milben <= 0.0 and float(w.get("milben", 0.0)) <= 0.0:
+		return
+	stand.milben = Milben.wachsen(bal, w, stand.milben, stand.haus_licht.size(), dt)
+	if absf(Milben.laufrad(bal, w, stand.milben, stand.haus_licht.size()) - _laufrad) > 0.01:
+		_werte_puffer.clear()
+		werte_geaendert.emit()
+
+## Bei allen gerufen, wenn die letzte Kruste fällt. Jedes Haus zählt nur einmal, dafür für immer.
+func haus_befreit(nr: int) -> void:
+	if not nr in stand.haus_licht:
+		stand.haus_licht.append(nr)
 
 func wert(name: String) -> float:
 	return float(werte().get(name, 0.0))
@@ -206,6 +226,7 @@ func _process(dt: float) -> void:
 	if stand.feder > 0.0:
 		stand.feder_zeit += dt
 	_auktionen_altern(dt)
+	_volk_wachsen(dt)
 	_wuensche_altern(dt)
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
 	if stand.schicht_nr >= 2:

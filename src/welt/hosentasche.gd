@@ -10,7 +10,7 @@ const FALL_S := 1.15
 const STEHT_S := 3.2
 const KIPPT_S := 1.5
 const LIEGT_S := 14.0
-const MASS := 15.0                    # die Münze im Modell ist gut 0,4 m groß
+const MASS := 23.0                    # die Münze im Modell ist gut 0,3 m groß, hier überragt sie jeden
 const HOCH := 55.0
 
 var welt: Welt

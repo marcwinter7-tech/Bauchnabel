@@ -224,11 +224,14 @@ func _punkte_zeigen(dt: float) -> void:
 			ap.play("ruhe")
 		if welt.schichtwelt: # der Boden sinkt, die Punkte bleiben in Greifhöhe
 			var o := _orte[k]
-			var soll := welt.gelaende.hoehe(o.x * 0.9, o.z * 0.9) + 1.7
+			var soll := _greifhoehe(o)
 			_orte[k].y = lerpf(o.y, soll, 1.0 - exp(-dt * 0.8))
 		n.position = _orte[k] + Vector3.UP * welt.gelaende.versatz(_orte[k].x, _orte[k].z)
 		var l := n.get_meta("licht") as OmniLight3D
 		l.light_energy = lerpf(l.light_energy, (0.55 + 0.3 * sin(_uhr * 3.0 + k)) if wach else 0.05, minf(1.0, dt * 3.0))
+
+func _greifhoehe(o: Vector3) -> float:
+	return welt.gelaende.hoehe(o.x * 0.9, o.z * 0.9) + 1.7
 
 func _verteilen() -> void:
 	var z := RandomNumberGenerator.new()
@@ -237,8 +240,14 @@ func _verteilen() -> void:
 	for k in PUNKTE:
 		if welt.schichtwelt:
 			var a := ab + (k + z.randf_range(-0.25, 0.25)) * TAU / PUNKTE
-			var p := Vector3(sin(a), 0, cos(a)) * (Gelaende.WAND - 0.1)
-			p.y = welt.gelaende.hoehe(p.x * 0.9, p.z * 0.9) + 1.7
+			if welt.gelaende.stadt: # an der untersten Stufe, neben Treppen und Trichter
+				for versuch in 12:
+					var frei := welt.schichtwelt.stadt.wand_frei(a)
+					if frei:
+						break
+					a += 0.17
+			var p := Vector3(sin(a), 0, cos(a)) * ((Gelaende.WAND if not welt.gelaende.stadt else 9.45) - 0.1)
+			p.y = _greifhoehe(p)
 			_orte[k] = p
 			var innen := Vector3(-sin(a), 0, -cos(a))
 			_punkte[k].basis = Basis(Vector3.UP.cross(innen).normalized(), innen, Vector3.UP.cross(innen).normalized().cross(innen))

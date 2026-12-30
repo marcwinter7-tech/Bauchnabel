@@ -102,7 +102,7 @@ func _anfangen(phase: int) -> void:
 	match phase:
 		1:
 			_weg = _boegen(SCHAUM_RINGE, 1.5)
-			welt.ich.werkzeug_waehlen(8)
+			welt.ich.werkzeug_waehlen(9)
 		2:
 			var ringe := []
 			var r := 43.6
@@ -110,7 +110,7 @@ func _anfangen(phase: int) -> void:
 				ringe.append(r)
 				r -= 2.75
 			_weg = _boegen(ringe, 0.2)
-			welt.ich.werkzeug_waehlen(9)
+			welt.ich.werkzeug_waehlen(10)
 		3:
 			_weg = _rest_weg()
 			if _weg.is_empty(): _weg = [Vector2(-8, 36), Vector2(8, 26), Vector2(-20, 30)] # anderer Anlauf
@@ -233,7 +233,7 @@ func _process(dt: float) -> void:
 				_k += 1
 		2, 3:
 			if ich.werkzeug != "hobel":
-				ich.werkzeug_waehlen(9)
+				ich.werkzeug_waehlen(10)
 			if rolle == "gastgeber" and _t < 16.0:
 				return
 			st.saugen = true

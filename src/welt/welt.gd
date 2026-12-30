@@ -36,6 +36,7 @@ var leine := Waescheleine.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
 var schrubbi := Schrubbi.new()
+var volk := Milbenvolk.new()
 var kitzel := Kitzelrausch.new()
 var nacht := Shirtnacht.new()
 var glatthaut := Glatthaut.new()
@@ -73,7 +74,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, kitzel, nacht, bank, stoppuhr, leine, glatthaut]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, glatthaut]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -84,8 +85,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, kitzel, nacht, bank, stoppuhr, leine, glatthaut]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, glatthaut]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -520,9 +521,13 @@ func _process(dt: float) -> void:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
 
+## Ganz unten atmet der Boden nur noch leise, sonst stünden Häuser und Leute nicht ruhig aufeinander.
+func in_der_stadt() -> bool:
+	return schichtwelt != null and schichtwelt.stadt != null and ich.im_nabel() and ich.ort.y < -60.0
+
 func _umgebung(dt: float) -> void:
 	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / 5.0, TAU)
-	gelaende.atem_hub = move_toward(gelaende.atem_hub, 0.3 if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
+	gelaende.atem_hub = move_toward(gelaende.atem_hub, (0.05 if in_der_stadt() else 0.3) if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
 	if schichtwelt and schichtwelt.thema.fundgrube and (_knurr > 0.0 or _knurr_soll > 0.0):
 		Look.huepfen_setzen(clampf(_knurr * 2.2, 0.0, 1.0)) # die Münzen hüpfen, wenn der Magen knurrt
 	_knurr = move_toward(_knurr, _knurr_soll, dt * 0.35)
@@ -616,6 +621,12 @@ func _benutzen_im_nabel() -> void:
 		schichtwelt.kreuz_graben.rpc()
 	elif schichtwelt.murmel and (schichtwelt.murmel.am_schieben(ich.ort, ich.laufwunsch) or st.benutzen and schichtwelt.murmel.nah(ich.ort)):
 		schichtwelt.murmel_schieben.rpc()
+	elif schichtwelt.fest and schichtwelt.fest.nah(ich.ort) and st.benutzen:
+		_am_faden = true
+		ich.gebunden = true
+		schichtwelt.fest.dreht.rpc()
+	elif st.benutzen_neu and schichtwelt.ereignisse and schichtwelt.ereignisse.tanz_nah(ich.ort):
+		schichtwelt.ereignisse.mittanzen()
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
 	elif st.benutzen_neu and not ich.gebunden and not ich.sitzt and schichtwelt.fahrzeug_nah(ich.ort) == null:
@@ -1108,6 +1119,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.blase.von_selbst = true
 	elif nr == 6 and schichtwelt.murmel:
 		schichtwelt.murmel.von_selbst = true
+	elif nr == 7 and schichtwelt.fest:
+		schichtwelt.fest.von_selbst = true
 
 # ---------- Mitspieler ----------
 

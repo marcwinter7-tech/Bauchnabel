@@ -116,6 +116,7 @@ Merksatz im Spiel: **"Angenäht ist angenäht. Nur die Stufen fallen ab."**
 - Die Obergrenze jeder Stufe steigt um 1.
 - Alte Schichten haben nur 30 % der Menge und kaum Festes (`alt_menge`, `alt_fest`). Man rast hindurch: Schicht 1 und 2 in je unter einer Minute, Schicht 3 in höchstens 5 Minuten, dann geht der Weg von selbst auf.
 - **Zwei Nieserknöpfe** fliegen aus der Nase und stecken im Boden des Lagers: Rotzrakete (nach knapp zwei Minuten bezahlbar) und Tröpfchenlupe (in Schicht 3). Feld `nach_nieser`: Der Knopf erscheint auf der Tafel erst, wenn die Zahl der Nieser erreicht ist. Vorher zeigt die Tafel an der Stelle nur ein Taschentuch.
+- **Kein Vorkaufen:** Die Knöpfe einer Schicht (auch ihre neue Stufengrenze) gibt es erst, wenn jemand die Schicht zum ersten Mal betreten hat, nicht schon beim Durchbruch darüber. So bleibt das neue Werkzeug ein Moment der Ankunft. Wer hineinfällt und dann zurückgeht und niest, behält sie.
 - Dann der **Nieswurz**: eine Pflanze im Lager, die mit Hatschis wächst. 24 Knoten in drei Ästen, alle in der Datei. Nach dem ersten Nieser reicht es für "Warm angezogen".
 
 `Hatschis insgesamt = 10 × (Rundengeld / geld_basis) ^ 0,105`, abgerundet. Gutgeschrieben wird nur der Unterschied zu dem, was man schon hat, mindestens 1. Dieselbe kurze Runde zu wiederholen bringt also nichts. Zu mehreren wird das Rundengeld vorher durch den Preisfaktor geteilt.

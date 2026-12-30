@@ -71,12 +71,12 @@ func _buero(n: Node3D) -> void:
 		papier.material_override = Look.stoff("PappeRot" if k % 2 == 0 else "PappeBlau")
 		var l := Label3D.new()
 		l.font = Stil.anzeige()
-		l.font_size = 44
+		l.font_size = 31
 		l.pixel_size = 0.0026
 		l.modulate = Stil.CREME
 		l.outline_size = 0
 		l.width = 220
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
 		l.position = Vector3(0, -0.25, 0.012)
 		papier.add_child(l)
 		(n.find_child("Zettel_%d" % k, true, false) as Node3D).add_child(papier)

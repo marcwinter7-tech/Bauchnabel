@@ -17,6 +17,9 @@ const MIT_4 := {"dicker_schaum": 1, "druckkessel": 10, "fusselangel": 1, "kicher
 ## nach dem zweiten Großen Nieser und noch einmal hinunter, wie der automatische Spieler in der Fundgrube ankommt
 const MIT_5 := {"antihaft_duese": 1, "blasenflug": 1, "druckkessel": 13, "eiskratzer_fuer_schrubbi": 1, "eisnebel": 1, "frostsprueher": 1, "kaugummi_trampolin": 1, "klinge": 19, "laengeres_lachen": 1, "magnet": 1, "mahlwerk": 15, "motor": 9, "robotertakt": 3, "rueckspuelung": 1, "saugerklasse": 32, "schlammkugeln": 1, "schrubbine": 1, "selbstpresser": 1, "splitterkette": 1, "superpresse": 1, "tank": 9, "ueberraschungskugel": 1, "umbaubank": 1, "zweiter_anlauf": 1}
 
+## nach der Fundgrube, wie der automatische Spieler in die Milbenstadt fällt
+const MIT_6 := {"angelhaken": 1, "bauchtrommel": 1, "deo_rakete": 1, "doppelter_boden": 1, "druckkessel": 15, "greifstrahl": 1, "klinge": 22, "mahlwerk": 17, "motor": 11, "muenzkanone": 1, "robotertakt": 4, "roentgenbrille": 1, "saugerklasse": 35, "schatzkarte": 1, "schleimrutsche": 1, "schrubbis_spuernase": 1, "schwungspeicher": 1, "tank": 11, "versteigerung": 1, "walfischmaul": 1}
+
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
 	for id: String in MIT_1:
@@ -35,11 +38,14 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		for id: String in MIT_5:
 			st.stufen[id] = MIT_5[id]
 		st.nieser = 2
+	if nr >= 7:
+		for id: String in MIT_6:
+			st.stufen[id] = MIT_6[id]
 	st.durchbruch = true
 	st.schicht_nr = nr
 	st.geschafft = nr - 1
 	st.tiefste = nr
-	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8, 6: 3.73e10}.get(nr, 0.0)
+	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8, 6: 3.73e10, 7: 1.57e11}.get(nr, 0.0)
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr

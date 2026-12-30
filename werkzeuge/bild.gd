@@ -936,7 +936,17 @@ func szene_lagerneu() -> void:
 		var hin := (Vector2(Gelaende.START.x, Gelaende.START.y) - o).normalized() * (float(Lagerausbau.TEILE[w][1]) + 2.5)
 		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
 		await warte(0.4)
+		if _arg.has("wer"): # Fehlersuche: alles Sichtbare in der Bildmitte
+			_wer_ist_da(float(_arg["wer"]))
 		await knips("lager_" + w)
+
+func _wer_ist_da(weit: float) -> void:
+	var auge := welt.ich.auge()
+	for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var o := n.global_transform * n.get_aabb().get_center()
+		var d := o - auge
+		if n.is_visible_in_tree() and d.length() < weit and d.normalized().dot(welt.ich.blick()) > 0.9:
+			print("DA %.1f m  dreh %.2f  groß %.2f  %s" % [d.length(), d.normalized().dot(welt.ich.kamera.global_basis.x), n.get_aabb().size.length() * n.global_basis.get_scale().x, n.get_path()])
 
 ## Kaugummihöhle. was=blick|frost|splitter|puste|kugel|lawine|rutsche|nacht|blase|spieler  von=x,z zu=x,z hoch=  zeiten=
 func szene_hoehle() -> void:
@@ -1015,6 +1025,69 @@ func szene_bank() -> void:
 			await knips("bank_baut_a")
 			await warte(2.2)
 		await knips("bank_" + was)
+
+## Milbenstadt. frei=Zahl befreiter Häuser  was=blick|haus|kruste  haus=Nummer  von=x,z zu=x,z hoch=  zeiten=
+func szene_stadt() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var kr := sw.brocken as Kruste
+	var ich := welt.ich
+	stadt_freilegen(int(_arg.get("frei", "0")))
+	var von: PackedStringArray = str(_arg.get("von", "1,6.4")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-1,-8")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1])))
+	ich.werkzeug_waehlen(int(_arg.get("werkzeug", "1")))
+	var k := -1
+	if was in ["haus", "kruste"]: # vor dieses Haus, von schräg vorn
+		var nr := int(_arg.get("haus", "3"))
+		k = kr._von_haus[nr]
+		var t: Transform3D = sw.stadt.plan[nr][0]
+		var o := t * Vector3(1.6, 0, 5.2)
+		stelle(o.x, o.z, t * Vector3(0, 1.7, 0))
+	await warte(1.0)
+	if k >= 0:
+		kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte * float(_arg.get("arbeit", "0.6")), 1.0, ich.ort)
+		if was == "haus":
+			await warte(1.2)
+			kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte, 1.0, ich.ort)
+	match was:
+		"seufzer", "glocke", "finger":
+			sw.ereignisse._starten(["seufzer", "glocke", "finger"].find(was) + 1, sw.ereignisse._haus_fuer_finger())
+			if was == "finger":
+				var f: Transform3D = sw.stadt.plan[sw.ereignisse._haus][0]
+				var o := f * Vector3(1.0, 0, 7.5)
+				stelle(o.x, o.z, f * Vector3(0, 3.0, 0))
+		"fest":
+			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+		"balkon", "tragen", "drehen", "auf": # gleich in diesen Abschnitt springen
+			sw.fest._beginnen()
+			for g in Strassenfest.GRUPPEN:
+				sw.fest._gruppe(g, ich.id)
+			sw.fest.uhr = 9.0
+			if was != "balkon":
+				sw.fest._phase(Strassenfest.P.SCHLUESSEL if was == "tragen" else Strassenfest.P.DREHEN)
+			if was == "drehen":
+				sw.fest.von_selbst = true
+			elif was == "auf":
+				sw.fest._phase(Strassenfest.P.AUF)
+	var t0 := 0.0
+	for s: String in str(_arg.get("zeiten", "0.3")).split(","):
+		await warte(float(s) - t0)
+		t0 = float(s)
+		await knips("%s_%05.1f" % [_arg.get("name", "stadt_" + was), t0])
+
+func stadt_freilegen(n: int) -> void:
+	var sw := welt.schichtwelt
+	var kr := sw.brocken as Kruste
+	for i in n:
+		var k := (i * 37 + 5) % kr.liste.size()
+		kr.liste[k].rest = 0.0
+		kr.liste[k].arbeit = 1.0
+		kr.liste[k].frei = false
+		Spiel.haus_befreit(kr.haus[k])
+		sw.masse.nehmen(kr.liste[k].x * 0.82, kr.liste[k].z * 0.82, 400.0, 2.6)
+	sw.stadt.einrichten(kr)
+	sw.stadt.unruhig = true
 
 ## Fundgrube: was = blick, magnet, schwarm, sauger, wurf, trichter
 func szene_grube() -> void:
@@ -1097,23 +1170,27 @@ func szene_grube() -> void:
 		kaufen(["magnet", "schrubbi"])
 		if was == "maus":
 			sw.gross._wegnehmen()
-			freiraeumen(Vector3(0, 0, 9), 9.0)
-			stelle(0.0, 12.0, Vector3(0, welt.gelaende.hoehe(0, 7) + 0.4, 7))
-			sw.maus._springt(-1.5, 8.0, PI * 0.5)
+			freiraeumen(Vector3(-9, 0, -5), 7.0)
+			stelle(-9.0, -2.5, Vector3(-9, welt.gelaende.hoehe(-9, -7) + 0.5, -7))
+			sw.maus._springt(-10.5, -6.5, PI * 0.5)
 		elif was == "tasche":
 			sw.tasche._starten(int(_arg.get("saat", "5")), welt.fusselfeld.kennungen_holen(54))
 			var o := sw.tasche._orte[0]
 			o.y = welt.gelaende.hoehe(o.x, o.z)
 			sw.gross._wegnehmen()
-			freiraeumen(o * 0.4, 8.0)
-			stelle(-o.x * 0.25, -o.z * 0.25, o + Vector3.UP * 2.0)
+			var seite := o.normalized().rotated(Vector3.UP, 1.15) * 9.5 # am Hang entlang, nicht über die Düne in der Mitte
+			seite.y = 0.0
+			freiraeumen((o + seite) * 0.5, 7.5)
+			stelle(seite.x, seite.z, o + Vector3.UP * 3.0)
 		elif was == "trommel":
 			kaufen(["bauchtrommel"])
 			sw.trommel._aufstellen()
 			await warte(0.5)
 			var o := sw.trommel._ort
 			freiraeumen(o, 5.0)
-			stelle(o.x - 2.4, o.z + 0.6, o + Vector3.UP * 0.7)
+			var tr := sw.trichter.liste[0]
+			var ab := Vector2(o.x - tr.x, o.z - tr.z).normalized() * 2.5
+			stelle(o.x + ab.x, o.z + ab.y, o + Vector3.UP * 0.7)
 			o.y = sw.trommel._ort.y
 			sw.trommel.wartet = 0.0
 			if not _arg.has("ruht"):

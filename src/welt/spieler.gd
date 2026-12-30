@@ -32,6 +32,7 @@ var hammer: Hammer
 var schaum: Schaum
 var hobel: Rasierhobel
 var feder: Kitzelfeder
+var pfeife: Pfeife
 var angel: Angel
 var frost: Frost
 var magnet: Magnet
@@ -75,6 +76,7 @@ func _ready() -> void:
 	schaum = Schaum.new(self)
 	hobel = Rasierhobel.new(self)
 	feder = Kitzelfeder.new(self)
+	pfeife = Pfeife.new(self)
 	angel = Angel.new(self)
 	frost = Frost.new(self)
 	magnet = Magnet.new(self)
@@ -127,9 +129,10 @@ func werkzeug_waehlen(platz: int) -> void:
 		if Spiel.frei("kitzelrausch"): reihe.append(5)
 		if Spiel.frei("angel"): reihe.append(6)
 		if not Spiel.stand.umbauten.is_empty(): reihe.append(7)
+		if Spiel.frei("milben"): reihe.append(8)
 		var oben := Spiel.frei("glattrasur") and not im_nabel()
-		if oben: reihe.append_array([8, 9])
-		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "schaum": 8 if oben else 2, "hobel": 9}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
+		if oben: reihe.append_array([9, 10])
+		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "pfeife": 8, "schaum": 9 if oben else 2, "hobel": 10}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
 		platz = reihe[posmod(jetzt + (1 if platz == 3 else -1), reihe.size())]
 	var neu := werkzeug
 	if platz == 1:
@@ -138,11 +141,13 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "feder"
 	elif platz == 6 and Spiel.frei("angel"):
 		neu = "angel"
+	elif platz == 8 and Spiel.frei("milben"):
+		neu = "pfeife"
 	elif platz == 7 and Umbau.getragen(Spiel.stand, Spiel.profil) != "":
 		neu = Umbau.getragen(Spiel.stand, Spiel.profil)
-	elif platz == 8:
-		neu = "schaum"
 	elif platz == 9:
+		neu = "schaum"
+	elif platz == 10:
 		neu = "hobel"
 	elif platz == 2:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
@@ -188,6 +193,7 @@ func _process(dt: float) -> void:
 			lawine.schritt(dt)
 			splitter.schritt(dt)
 			feder.schritt(dt)
+			pfeife.schritt(dt)
 			angel.schritt(dt)
 			if steuerung.werfen_neu and welt.schichtwelt:
 				welt.schichtwelt.brause.eigene_werfen()

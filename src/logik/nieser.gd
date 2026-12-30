@@ -110,6 +110,7 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	stand.hatschi_gesamt += plus
 	stand.hatschi_frei += plus
 	stand.nieser += 1
+	stand.milben = Milben.nach_nieser(stand.milben)
 	stand.runde_ab = stand.verdient
 	stand.geld = 0.0
 	stand.hoechste_merken(bal)

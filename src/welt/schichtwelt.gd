@@ -38,6 +38,9 @@ var mobil := Saugmobil.new()
 var kugel := Ueberraschung.new()
 var bahnen := Eisbahn.new()
 var rutschen := Schleimrutsche.new()
+var stadt: Stadt                  # Schicht 7
+var ereignisse: Stadtereignisse
+var fest: Strassenfest            # Ende von Schicht 7
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
 var karte: Schatzkarte
@@ -69,13 +72,19 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Klumpen.new()
 	elif thema.fundgrube:
 		brocken = Geruempel.new()
-	masse = SeeMasse.new() if thema.schlamm else Masse.new()
+	elif thema.milben:
+		brocken = Kruste.new()
+		stadt = Stadt.new()
+		Stadt.staub_stoff()
+	masse = SeeMasse.new() if thema.schlamm else StadtMasse.new() if thema.milben else Masse.new()
 	if thema.schlamm:
 		(masse as SeeMasse).grund_anlegen(thema.oberflaeche, lose * menge)
 	elif nr == 3:
 		chip = Chipboden.new()
 		var grund := Chipboden.grund_bauen()
 		masse.anlegen(func(x: float, z: float) -> float: return grund[masse._punkt(x, z)], thema.oberflaeche, lose * menge)
+	elif thema.milben:
+		(masse as StadtMasse).stadt_anlegen(lose * menge, stadt.plan)
 	elif nr >= 5:
 		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
 	else:
@@ -95,14 +104,22 @@ func aufbauen(w: Welt, nr: int) -> void:
 		see = Schlammsee.new()
 		add_child(see)
 		see.aufbauen(w, masse, d.get("see", {}))
+	if stadt:
+		(brocken as Kruste).stadt = stadt
+		add_child(stadt)
+		stadt.aufbauen(w, masse, raum.lichter())
+		bild.mithoerer = stadt.gekehrt
 	add_child(bild)
 	add_child(decke)
 	add_child(brocken)
 	add_child(trichter)
 	brocken.aufbauen(w, masse, thema, roundi(float(l["brocken"][2]["anzahl"]) * festes), d.get("brocken", []), d.get("adern", []))
+	if stadt:
+		stadt.einrichten(brocken as Kruste)
+		stadt.tuer_offen.connect(w.volk.aus_der_tuer)
 	decke.aufbauen(w, masse, thema)
 	decke.fuellen()
-	trichter.aufbauen(w, d.get("trichter", []))
+	trichter.aufbauen(w, d.get("trichter", [[thema.trichter.x, thema.trichter.y]]))
 	funde.welt = w
 	brause.welt = w
 	add_child(funde)
@@ -167,6 +184,13 @@ func aufbauen(w: Welt, nr: int) -> void:
 		blase = Riesenblase.new()
 		add_child(blase)
 		blase.aufbauen(w, float(d.get("blase", 0.0)))
+	if stadt:
+		fest = Strassenfest.new()
+		add_child(fest)
+		ereignisse = Stadtereignisse.new()
+		add_child(ereignisse)
+		ereignisse.aufbauen(w, stadt, d.get("ereignisse", {}))
+		fest.aufbauen(w, d.get("fest", {}))
 	trommel.wartet = float(d.get("trommel", trommel.wartet))
 	kugel.auspacken(d.get("kugel", {}))
 	rutschen.aufbauen(w, d.get("rutschen", []))
@@ -205,6 +229,9 @@ func packen() -> Dictionary:
 		d["karte"] = karte.packen()
 		d["maus"] = snappedf(maus.uhr, 1.0)
 		d["tasche"] = tasche.vorbei
+	if stadt:
+		d["ereignisse"] = ereignisse.packen()
+		d["fest"] = fest.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -232,7 +259,7 @@ func fahrzeug_nah(p: Vector3) -> Fahrzeug:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	if murmel:
@@ -288,7 +315,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -311,8 +338,7 @@ func splittern(o: Vector3, wucht: float) -> void:
 	if not o.is_finite():
 		return
 	wucht = clampf(wucht, 0.0, 1.0)
-	Klang.spiele("splitter_kette", o, 1.0, 0.5 + 0.5 * wucht)
-	Klang.spiele("trommel_schlag", o, 0.75, wucht)
+	Klang.spiele("splitterschlag", o, 1.0, 0.5 + 0.5 * wucht)
 	for k in 7:
 		var a := k * TAU / 7.0
 		var r := 0.0 if k == 0 else 3.6

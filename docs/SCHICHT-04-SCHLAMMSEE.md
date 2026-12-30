@@ -111,6 +111,7 @@ Die **Kitzelfeder** ist ein Werkzeug (Mausrad). Damit streicht man über Haut, a
 | Robotertakt | Helfer und Milben | Mehr Kraft | 42 Mio. € | 2, +1 je Schicht | Alle Helfer arbeiten 10 % schneller je Stufe. |
 | Fusselangel | Glück und Funde | Neues Können | 190 Mio. € | 1 | Angelt im Schlamm nach Funden. Große Brocken wehren sich. |
 | Saugmobil | Sauger | Neues Können | 200 Mio. € | 1 | Ein Fahrzeug mit riesigem Rüssel. Einer lenkt, drei bedienen die Schläuche. |
+| Rasierhobel | Werkzeuge | Neues Können | 38 Mio. € | 1 | Schäumt den Bauch ein und zieht spiegelglatte Bahnen, ganz ohne Stoppeln. Jedes glatte Stück Haut bringt extra Geld. |
 | Kicherpunkte | Der Riese | Neues Können | 570 Mio. € | 1 | Kitzlige Stellen glühen. Wer sie trifft, füllt die Kitzelanzeige dreimal so schnell. |
 | Seifenblasen | Werkzeuge | Andere Spielweise | 610 Mio. € | 1 | Brocken steigen in Blasen auf und platzen über dem Trichter. |
 | Schlammkugeln | Mühle und Fusion | Andere Spielweise | 640 Mio. € | 1 | Getrocknete Schlammkugeln treffen wie Kanonenkugeln und halten den Schwung. |
@@ -124,7 +125,8 @@ Gerechnet ist ein Mensch, der alles zum ersten Mal sieht. Der automatische Spiel
 | Schaumkanone | 1:00 | 0:40 bis 1:30 |
 | Tauchpumpe | 3:05 | 2 bis 4 min |
 | Schrubbi | 5:10 | 4 bis 6 min |
-| Kronkorken-Boot | 8:05 | 6 bis 9 min |
+| Rasierhobel (siehe `GLATTE-HAUT.md`) | 7:10 | 5 bis 9 min |
+| Kronkorken-Boot | 10:35, wer nicht rasiert: 9:10 | 7 bis 12 min |
 | Kitzelfeder | 11:00 | 8 bis 12 min |
 | Schaumwahl | 14:00 | 10 bis 15 min |
 | Fusselangel | 17:45 | 13 bis 19 min |

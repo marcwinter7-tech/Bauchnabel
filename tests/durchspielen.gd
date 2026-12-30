@@ -85,6 +85,8 @@ func _abdruck() -> Dictionary:
 			z.merge({"brei": roundf(sw.see.masse.brei + sw.see.blasen.unterwegs()), "spiegel": snappedf(sw.see.masse.spiegel, 0.1), "ente": [sw.see.ente.geleert, sw.see.ente.gesehen], "stoepsel": floorf(sw.stoepsel.arbeit)})
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
+	if sw and sw.stadt:
+		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen()})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 

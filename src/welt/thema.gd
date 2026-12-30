@@ -25,6 +25,8 @@ var stein := false                 # hart: Risse, eigene Farbe des Netzes, kein 
 var schlamm := false               # zäh: löst sich mit Schaum und fließt davon
 var fundgrube := false             # Metall und Spielzeug: Magnet statt Hammer, siehe geruempel.gd
 var kaugummi := false              # klebt und friert: Klumpen hängen auch an Wand und Fäden, siehe klumpen.gd
+var milben := false                # die Stadt: Häuser bleiben stehen, nur die Kruste geht, siehe stadt.gd und kruste.gd
+var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
 var groesse := Vector2(0.85, 1.3)  # Meter
@@ -39,6 +41,8 @@ var frisch := -9.5                 # Höhe der frischen Oberfläche in der Mitte
 const KRAM := [0, 1, 2, 4, 5]          # Formen des Kleinkrams: Münze, Schraube, Perle, Glöckchen, Bauklotz
 const METALL := [0, 1, 3]              # Plätze in KRAM, die der Magnet mitnimmt
 const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Silber, Kupfer, wie im Glas zu sehen
+
+const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
 
 static var _netze: Dictionary = {}
 
@@ -118,6 +122,27 @@ static func fuer(nr_: int) -> Thema:
 			t.tiefe = 84.0
 			t.rand = 17.0
 			t.frisch = -80.0
+		7:
+			t.titel = "Schicht 7: Die Milbenstadt"
+			t.unter = "Unter dem Staub klopft es. Hier wohnt jemand."
+			t.stein = true
+			t.milben = true
+			for k: int in [0, 2, 4]: # drei Flusen, zwei Müllbündel mit Schleife und Fähnchen
+				t.sorten.append(_sorte("staubfluse", ["FluseNah%d" % k, "FluseMittel%d" % k, "FluseFern%d" % k], "fluse", "fluse", 1.0))
+			for k in 2:
+				t.sorten.append(_sorte("staubfluse", ["BuendelNah%d" % k, "BuendelMittel%d" % k, "BuendelFern%d" % k], "fluse", "fluse", 1.0))
+			t.grosse.append(_sorte("milbenkruste", ["KrusteDachNah0", "KrusteDachFern0", "KrusteDachFern0"], "milbenkruste", "milbenkruste", 1.0))
+			t.stoff_boden = "milben_staub"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.4, 0.75)
+			t.groesse_mittel = Vector2(0.95, 1.2)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "kruste_klopf"
+			t.tiefe = 98.0
+			t.rand = 19.2
+			t.frisch = -96.5
+			t.trichter = Vector2(-1.2, 6.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -174,6 +199,8 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Look.kaugummi_farbe(z)
 	if fundgrube:
 		return MUENZEN[mini(2, int(z.randf() * 3.0))]
+	if milben:
+		return STAUB[mini(3, int(z.randf() * 4.0))]
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.

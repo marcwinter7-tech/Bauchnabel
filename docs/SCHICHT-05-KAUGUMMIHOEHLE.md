@@ -38,7 +38,7 @@ Drei Regeln, die das tragen:
 | Batzen | 200 | 12 Teile | Lose, zieht beim Ansaugen einen Faden hinter sich her |
 | Klumpen | 145 | 110 Teile | Fest. Erst einfrieren, dann zerschlagen |
 
-Ein Teil zählt hier 34.500 Fusseln. Nötig sind 240 Mio. Fusseln, rund 7.000 sichtbare Teile. Das sind weniger als in den anderen Schichten, weil die erste Messung im Spiel (30.12.) 48 statt 30 Minuten ergab. Klumpen bleiben trotzdem alle 145 stehen. Wirkt der Boden zu leer, darf der Spiel-Thread mehr Loses hinlegen, das ändert am Tempo nichts.
+Ein Teil zählt hier 34.500 Fusseln. Nötig sind 240 Mio. Fusseln, rund 7.000 sichtbare Teile. Das sind weniger als in den anderen Schichten, weil die erste Messung im Spiel (30.12.) 48 statt 30 Minuten ergab. Mit den neuen Werten sind es 32:36 Minuten. Klumpen bleiben trotzdem alle 145 stehen. Wirkt der Boden zu leer, darf der Spiel-Thread mehr Loses hinlegen, das ändert am Tempo nichts.
 
 **Gegen das Licht gehalten** sieht man in manchen Klumpen etwas stecken: Funde und Überraschungskugeln.
 
@@ -136,7 +136,7 @@ Dazu 18 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
-| Eine Runde (saugen, lösen, schießen) | 12 bis 16 s waren geplant, der automatische Spieler braucht laut Menge eher 20 bis 25 s. Bitte messen, wo die Zeit bleibt |
+| Eine Runde (saugen, lösen, schießen) | rund 20 bis 25 s. Gemessene Anteile: Leeren samt Weg knapp die Hälfte, Sammeln 28 %, Pressen 17 %, Lösen 10 % |
 | Zeit für einen Klumpen | 1:30 min neu, 16 s nach 9 min, 8 s am Ende |
 | Klumpen je Kette mit Splitterkette | im Schnitt 2 bis 4 |
 | Helfer | rund 60 % der Menge, 40 bis 45 % des Geldes (im Spiel gemessen: 100.000 von 165.000 Fusseln je Sekunde) |
