@@ -5,6 +5,7 @@ extends CanvasLayer
 var welt: Welt
 
 var _wurzel: Control
+var _geld_kasten: PanelContainer
 var _geld: Label
 var _je_minute: Label
 var _ziel: Label
@@ -78,6 +79,7 @@ func _oben_links() -> void:
 	_volk.visible = false
 	v.add_child(_volk)
 	k.position = Vector2(34, 30)
+	_geld_kasten = k
 	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wurzel.add_child(k)
 	_ziel = Stil.schrift("", 24, Stil.CREME, false, 8)
@@ -150,11 +152,28 @@ func _mitte() -> void:
 	_blatt.welt = welt
 	_setzen(_blatt, Control.PRESET_BOTTOM_LEFT, Vector2(36, -36))
 
+const BREIT := 1150.0                   # breitere Kästen lägen über Geld und Wunschzettel am Rand
+
+## Zu lange Texte in gleich lange Zeilen teilen
+func _umbrochen(l: Label, text: String, breit := BREIT) -> String:
+	var zeilen := ceili(l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x / breit)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for k in range(1, zeilen):
+		var mitte := text.length() * k / zeilen
+		for d in 30:
+			for i: int in [mitte - d, mitte + d]:
+				if i > 0 and i < text.length() and text[i] == " ":
+					text[i] = "\n"
+					break
+			if text.count("\n") >= k: break
+	return text
+
 func hinweis(text: String) -> void:
-	_hinweis.text = text
+	_hinweis.text = _umbrochen(_hinweis, text)
 	_hinweis_uhr = 4.5
 	_hinweis_kasten.visible = true
 	_mittig(_hinweis_kasten, 0.0)
+	_hinweis_kasten.position.y = 214.0 if _hinweis_kasten.position.x < 500.0 else 150.0 # lange Sätze reichen bis unter das Geld
 
 ## Ein Tröpfchen ist gefangen: Zähler links, beim letzten die Belohnung groß.
 func hatschi(schon: int, alle: int) -> void:
@@ -176,6 +195,7 @@ func einblenden(titel: String, unter: String) -> void:
 	v.add_theme_constant_override("separation", 0)
 	var a := Stil.schrift(titel, 78, Stil.GARN, true, 22)
 	var b := Stil.schrift(unter, 32, Stil.CREME, false, 12)
+	b.text = _umbrochen(b, unter, 1300.0)
 	for l: Label in [a, b]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
@@ -224,6 +244,7 @@ func _process(dt: float) -> void:
 	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
 	if _hinweis_uhr <= 0.0:
 		_hinweis_kasten.visible = false
+	_ziel.position.y = maxf(174.0, _geld_kasten.position.y + _geld_kasten.size.y + 8.0) # die Milben machen den Kasten eine Zeile höher
 	_ziel.visible = not _hinweis_kasten.visible # lange Hinweise lägen sonst darüber
 	_wunsch.zeigen(welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
 	if _wunsch.visible:
@@ -270,10 +291,16 @@ func _ruhiges_zeigen() -> void:
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
 	if Spiel.ist_bereit():
-		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!", 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else ""}.get(st.schicht_nr, "")
+		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
+			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "",
+			10: "Das Mützchen! Setzt es ihm auf."}.get(st.schicht_nr, "")
 		return
 	if welt.anfall.laeuft:
 		_ziel.text = ""
+		return
+	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
+		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
 		return
 	if Spiel.kann_niesen():
 		_ziel.text = "Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand"
@@ -290,6 +317,16 @@ func _ziel_zeigen() -> void:
 	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
 	if st.schicht_nr == 8 and st.unten_offen():
 		_ziel.text = "Noch eine Schicht bis zum nächsten Nieser"
+
+func _ziel_fest() -> String:
+	var fest := welt.schichtwelt.fest if welt.schichtwelt else null
+	if fest == null:
+		return ""
+	match fest.phase:
+		Strassenfest.P.TANZ: return "Holt die Milben zur Polonaise: %d von %d Gruppen" % [fest.anzahl(), Strassenfest.GRUPPEN]
+		Strassenfest.P.BALKON: return "Tanzt zum Balkon der Königin!"
+		Strassenfest.P.DREHEN: return "Dreht den Schlüssel in der Luke!"
+	return ""
 
 var zeigt_reitmilbe := false            # nichts anderes will gerade die Taste E
 
@@ -530,6 +567,10 @@ func _lehre_stadt(s: Spieler) -> String:
 			return d[2]
 	return ""
 
+var _lehre_text := ""
+const NEBENBEI_S := 25.0
+var _neben_uhr := 0.0
+
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
 	var s := welt.ich
@@ -588,10 +629,14 @@ func _lehre_zeigen() -> void:
 	elif st.schicht_nr == 10 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		_geballt = _geballt or s.saugen.ladung > 0.8
 		t = _lehre_nest(s)
-	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
+	if _neben_uhr > NEBENBEI_S or Spiel.ist_bereit(): # Nebensachen nicht ewig anpreisen und nie am Ende einer Schicht
+		pass
+	elif t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
 		t = "3 drücken: Kitzelfeder nehmen"
+		_neben_uhr += get_process_delta_time()
 	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:
 		t = "4 drücken: Fusselangel nehmen"
+		_neben_uhr += get_process_delta_time()
 	_feder_benutzt = _feder_benutzt or s.werkzeug == "feder"
 	_angel_benutzt = _angel_benutzt or s.werkzeug == "angel"
 	_pumpe_benutzt = _pumpe_benutzt or s.steuerung.pumpe_neu
@@ -606,6 +651,7 @@ func _lehre_zeigen() -> void:
 	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)
 	_brause_benutzt = _brause_benutzt or s.steuerung.werfen_neu
 	_lehre_kasten.visible = t != "" and not _aufforderung.visible
-	if t != "" and t != _lehre.text:
-		_lehre.text = t
+	if t != "" and t != _lehre_text:
+		_lehre_text = t
+		_lehre.text = _umbrochen(_lehre, t)
 		_mittig(_lehre_kasten, 0.0)
