@@ -2,7 +2,7 @@ class_name Spielstand
 extends RefCounted
 ## Alles, was gespeichert wird. Keine Anzeige, keine 3D-Objekte.
 
-const VERSION := 3
+const VERSION := 4
 
 var geld := 0.0
 var verdient := 0.0

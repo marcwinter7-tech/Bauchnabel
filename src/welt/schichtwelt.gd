@@ -161,8 +161,12 @@ func fahrzeug_nah(p: Vector3) -> Fahrzeug:
 	return null
 
 ## Was mitten im Nabel im Weg steht.
-func hindernis_weg(p: Vector3, r: float) -> Vector3:
-	p = trichter.hindernis_weg(brocken.hindernis_weg(knoten.hindernis_weg(p, r) if knoten else p, r), r)
+func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
+	if knoten:
+		p = knoten.hindernis_weg(p, r)
+	if haufen: # liegende Haufen besteigt man
+		p = brocken.hindernis_weg(p, r)
+	p = trichter.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.

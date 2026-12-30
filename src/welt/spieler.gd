@@ -7,7 +7,6 @@ signal schritt_getan(ort: Vector3)
 signal gesprungen
 
 const AUGE := 1.7
-const KLETTERN := 3.4             # m/s an Bergballen hinauf
 const FALL := 15.0
 const SPRUNG := 6.2
 
@@ -20,7 +19,7 @@ var tempo := Vector3.ZERO
 var gier := 0.0                   # Blick links/rechts
 var nick := 0.0                   # Blick hoch/runter
 var am_boden := true
-var geschleudert := false         # im Flug vom Haarkatapult
+var geschleudert := false         # im Flug nach einem Schleudern: Rotzrakete, Springfeder, Haken
 var sitzt := false                # in Boot oder Saugmobil: der Ort kommt vom Fahrzeug, die Hände bleiben frei
 var gebunden := false             # zieht gerade am Wurzelhaar oder hängt am Seil
 var kamera: Camera3D
@@ -33,6 +32,7 @@ var schaum: Schaum
 var feder: Kitzelfeder
 var angel: Angel
 var presse: Presse
+var tritt := Tritt.new()
 var tank := Tank.new()
 var werkzeug := "hand"
 var figur: Mitspieler
@@ -208,23 +208,17 @@ func _laufen(dt: float) -> void:
 		gesprungen.emit()
 	tempo = Vector3(flach.x, tempo.y - FALL * dt, flach.z)
 	var neu := ort + tempo * dt
-	neu = g.begrenzen(neu, 0.7)
-	var frei := welt.hindernisse_weg(neu, 0.4)
-	# Wer gegen einen weichen Ballen läuft, klettert daran hoch. So ist man nie eingesperrt.
-	if im_nabel() and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
-		tempo.y = maxf(tempo.y, KLETTERN)
-		frei.y = maxf(neu.y, ort.y + KLETTERN * dt)
-		am_boden = false
-	neu = frei
-	var boden := welt.standhoehe(neu.x, neu.z)
+	neu = _sanft(neu, g.begrenzen(_in_den_schlund(neu), 0.7), dt)
+	neu = _sanft(neu, welt.hindernisse_weg(neu, 0.4, false), dt)
 	var war_am_boden := am_boden
-	if neu.y <= boden or (war_am_boden and tempo.y <= 0.0 and neu.y - boden < 0.45):
+	var t := tritt.schritt(ort, neu, tempo.y, war_am_boden, func(p: Vector3) -> float: return welt.standhoehe(p.x, p.z), dt)
+	neu = t[0]
+	if t[1]:
 		if not war_am_boden:
 			var wucht := -tempo.y
-			if wucht > 1.5:
-				_kopf.stoss(Vector3(0, -clampf(wucht * 0.28, 0.4, 3.2), 0))
+			if wucht > 3.0: # kleine Stufen spürt man nicht, einen Sprung schon
+				_kopf.stoss(Vector3(0, -clampf((wucht - 2.6) * 0.26, 0.1, 2.8), 0))
 				gelandet.emit(wucht)
-		neu.y = boden
 		tempo.y = 0.0
 		am_boden = true
 		geschleudert = false
@@ -234,11 +228,11 @@ func _laufen(dt: float) -> void:
 			_rutschen(n, dt)
 		else:
 			rutscht = false
-		if n.y < 0.5: # zu steil: abrutschen
-			var hang := Vector3(n.x, 0, n.z).normalized()
-			tempo += hang * 26.0 * dt
-			neu += hang * 2.0 * dt
+		if n.y < 0.58: # zu steil: abrutschen, je steiler, desto mehr
+			tempo += Vector3(n.x, 0, n.z).normalized() * 26.0 * smoothstep(0.58, 0.38, n.y) * dt
 	else:
+		if war_am_boden and tempo.y <= 0.0: # über die Kante, das Tempo nach unten bleibt
+			tempo.y = tritt.fall_tempo()
 		am_boden = false
 		rutscht = false
 		_luftzeit += dt
@@ -253,6 +247,27 @@ func _laufen(dt: float) -> void:
 	if _stoss_uhr <= 0.0 and weg / maxf(dt, 0.001) > 1.0:
 		_stoss_uhr = 0.09
 		welt.fusselfeld.stossen(ort + Vector3.UP * 0.25, 0.75, tempo)
+
+## Hindernisse schieben sanft zur Seite, nie schneller, als man selbst laufen könnte, und nehmen das Tempo dagegen weg.
+func _sanft(neu: Vector3, frei: Vector3, dt: float) -> Vector3:
+	var schub := Vector3(frei.x - neu.x, 0, frei.z - neu.z)
+	if schub.length_squared() < 0.0000001:
+		return frei
+	var n := schub.normalized()
+	var gegen := tempo.dot(n)
+	if gegen < 0.0:
+		tempo -= n * gegen
+	var weit := maxf(Vector2(neu.x - ort.x, neu.z - ort.z).length(), 6.0 * dt)
+	var seite := (Vector2(frei.x - ort.x, frei.z - ort.z)).limit_length(weit)
+	return Vector3(ort.x + seite.x, frei.y, ort.z + seite.y)
+
+## Am Rand des Nabels wird es nach unten enger: Wer hineinfällt, gleitet zur Mitte, bevor die Wand kommt.
+func _in_den_schlund(p: Vector3) -> Vector3:
+	if not welt.gelaende.tief or p.y > Gelaende.LIPPE + 6.0 or p.y < Gelaende.LIPPE:
+		return p
+	var r := Vector2(p.x, p.z).length()
+	var enge := lerpf(Gelaende.WAND - 0.7, 20.5, smoothstep(Gelaende.LIPPE, Gelaende.LIPPE + 6.0, p.y))
+	return p if r <= enge else Vector3(p.x / r * enge, p.y, p.z / r * enge)
 
 ## Schlamm bremst: waten, und wo er tief ist, schwimmen. Beim Eintauchen macht es "Blubb".
 var _im_schlamm := 0.0
@@ -327,9 +342,7 @@ func schrittphase() -> float:
 	return _schrittweg / 2.1
 
 func _kamera_stellen(dt: float) -> void:
-	_hoehe_weich = ort.y if not am_boden else lerpf(_hoehe_weich, ort.y, 1.0 - exp(-dt * 22.0))
-	if absf(_hoehe_weich - ort.y) > 0.6:
-		_hoehe_weich = ort.y
+	_hoehe_weich = tritt.kamera(ort.y, dt)
 	var v := welt.gelaende.versatz(ort.x, ort.z)
 	position = Vector3(ort.x, _hoehe_weich + v, ort.z)
 	_kopf.schritt(dt)
