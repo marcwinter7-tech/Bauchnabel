@@ -230,16 +230,6 @@ func _lockenwickler() -> Node3D:
 		teil(n, reif(0.26, 0.035), "Petrol", Vector3(s, 0, 0), Vector3(0, 0, PI * 0.5))
 	return n
 
-## Der Stachelschlucker sitzt vorn an der Düse: ein weit offener Lockenwickler mit Borsten.
-func _stachelschlucker() -> Node3D:
-	var n := Node3D.new()
-	teil(n, reif(0.20, 0.018), "KapselRosa", Vector3(0, 0, 0.12), Vector3(PI * 0.5, 0, 0))
-	teil(n, reif(0.13, 0.018), "Petrol", Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
-	for k in 12:
-		var a := k * TAU / 12.0
-		teil(n, kasten(0.012, 0.012, 0.16), "Creme", Vector3(cos(a), sin(a), 0) * 0.165 + Vector3(0, 0, 0.06), Vector3(0, 0, a), Vector3.ONE)
-	return n
-
 ## Haarspraydose als Haus: Tür im Etikett, Drehstuhl aus einem Kronkorken, Spiegel
 func _friseursalon() -> Node3D:
 	var n := Node3D.new()

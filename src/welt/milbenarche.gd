@@ -24,6 +24,7 @@ var _plaetze: Array[Vector3] = []
 var _fusseln: Node3D
 var _feder := Feder.new(60.0, 6.0)
 var _angemeldet := false
+var _geraeumt := false
 
 func _ready() -> void:
 	name = "Milbenarche"
@@ -76,11 +77,10 @@ func _bauen() -> void:
 	_fusseln.visible = false
 	visible = true
 
-func _anmelden() -> void:
-	_angemeldet = true
+func _raeumen() -> void:
+	_geraeumt = true
 	welt.haarfeld.raeumen(Vector3(ORT.x, 0, ORT.y), PLATZ_R + 0.3)
 	welt.flaum.maehen(Vector3(ORT.x, welt.gelaende.hoehe(ORT.x, ORT.y), ORT.y), PLATZ_R + 0.3)
-	welt.hindernis_dazu(Vector3(ORT.x, PLATZ_R - 0.5, ORT.y))
 
 func _tut(m: Node3D, a: String) -> void:
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -103,8 +103,11 @@ func _process(dt: float) -> void:
 			return
 		_bauen()
 		_feder.x = Vector3.ONE * -0.6
-	if not _angemeldet:
-		_anmelden()
+	if not _geraeumt:
+		_raeumen()
+	if not _angemeldet and zustand == Z.STEHT: # solange sie noch schwebt, kann man dort laufen
+		_angemeldet = true
+		welt.hindernis_dazu(Vector3(ORT.x, PLATZ_R - 0.5, ORT.y))
 	_uhr += dt
 	var a := welt.anfall
 	if a.laeuft and zustand == Z.STEHT:
