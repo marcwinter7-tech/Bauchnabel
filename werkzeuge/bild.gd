@@ -95,6 +95,10 @@ func warte(sek: float) -> void:
 
 func knips(name := "") -> void:
 	var t := Time.get_ticks_msec()
+	if _arg.has("ohne_hinweis") and is_instance_valid(welt): # die Begrüßung zum Spielbeginn gehört nicht ins Bild
+		var banner: Variant = welt.get_parent().get("anzeige").get("_banner")
+		if is_instance_valid(banner):
+			(banner as Control).hide()
 	get_viewport().disable_3d = false
 	for i in int(_arg.get("vorlauf", "2")):
 		await RenderingServer.frame_post_draw
