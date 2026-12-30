@@ -31,8 +31,7 @@ func schritt(dt: float) -> void:
 	var breit := int(st.get("duese_breit", 0)) > 0
 	var lang := int(st.get("duese_lang", 0)) > 0
 	# Rüssel und Trichter schließen sich aus; wer nichts davon hat, sieht die normale Düse
-	var wal := _walfisch(dt)
-	_stachelschlucker()
+	var wal := _stachelschlucker() or _walfisch(dt)
 	_sichtbar("Duese_breit", breit and not lang and not wal)
 	_sichtbar("Duese_lang", lang and not wal)
 	_sichtbar("Duese_normal", not breit and not lang and not wal)
@@ -74,12 +73,14 @@ func _walfisch(dt: float) -> bool:
 		_maul.play("ruhe", 0.25)
 	return true
 
-## Stachelschlucker: ein aufgebogener Lockenwickler vorn an der Düse. Unter Sog klappt er auf und seine Bürste dreht sich.
+## Stachelschlucker: ein aufgebogener Lockenwickler als Düse, auch anstelle des Walfischmauls. Unter Sog klappt er auf und seine Bürste dreht sich.
 var _locken: AnimationPlayer
 
-func _stachelschlucker() -> void:
+func _stachelschlucker() -> bool:
 	if not Spiel.frei("stachelschlucker"):
-		return
+		return false
+	if _maul:
+		(_maul.get_parent() as Node3D).visible = false
 	if _locken == null:
 		var n := Look.werkzeug_laden("stachelschlucker")
 		(_wurzel.find_child("Duese", true, false) as Node3D).add_child(n)
@@ -88,6 +89,7 @@ func _stachelschlucker() -> void:
 	var soll := "auf" if _s.saugen.an else "ruhe"
 	if _locken.assigned_animation != soll and not (_locken.assigned_animation == "schlucken" and _locken.is_playing()):
 		_locken.play(soll, 0.25)
+	return true
 
 func schlucken() -> void:
 	if _maul:

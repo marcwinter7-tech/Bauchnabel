@@ -439,7 +439,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))

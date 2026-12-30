@@ -15,6 +15,7 @@ var _zeigt: Dictionary = {}           # Spieler -> [Richtung, wann gemeldet]
 var _uhr := 0.0
 var _sende := 0.0
 var _budget := 0.0                    # so viel Geld darf der Wind noch bringen, nur beim Gastgeber
+var _menge := 0.0                     # und so viele Fusseln: Ungepresstes ist wenig wert, sonst räumte ein Rausch mehrere Minuten auf einmal weg
 var _streifen: GPUParticles3D
 
 func aufbauen() -> void:
@@ -30,6 +31,7 @@ func _an() -> void:
 	t = 0.0
 	_zeigt.clear()
 	_budget = Spiel.fund_einnahmen() * DAUER_S * float(Haarspray.zahlen(Spiel.bal)["foen"]["menge_je_s_mal"])
+	_menge = Spiel.eigene_leistung().x * DAUER_S * float(Haarspray.zahlen(Spiel.bal)["foen"]["menge_je_s_mal"])
 	Klang.spiele_flach("box_an", 0.7)
 	get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
 		welt.hinweis.emit("Rockos Fön springt an! Rechte Taste halten: Dorthin bläst der Sturm."))
@@ -108,9 +110,10 @@ func _einsammeln() -> void:
 		for i in feld.im_kegel(Vector3(tr.x, welt.gelaende.hoehe(tr.x, tr.z) + 0.3, tr.z), Vector3.UP, SCHLUND, -1.0):
 			var teil := feld.teil(i)
 			var geld := float(teil["wert"]) * Spiel.wert("preis")
-			if geld > _budget or weg.size() >= 24:
+			if geld > _budget or float(teil["menge"]) > _menge or weg.size() >= 24:
 				break
 			_budget -= geld
+			_menge -= teil["menge"]
 			menge += teil["menge"]
 			wert += teil["wert"]
 			weg.append(feld.kennung(i))

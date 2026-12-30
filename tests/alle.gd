@@ -1165,3 +1165,17 @@ func test_rockos_kram() -> void:
 	wahr(absf(seite.neben_ms(7.92, 0.625) + 50.0) < 0.01, "50 ms davor")
 	var werte: Array[float] = [150.0, 148.0, 152.0, -300.0, 149.0, 151.0, 150.0, 290.0]
 	wahr(absf(seite.mitte(werte) - 150.0) < 1.0, "zwei Fehlklicks stören nicht")
+
+
+func test_bassdrop_endet_mit_der_schicht() -> void:
+	var t := Taktgefuehl.new()
+	t.an = true
+	t._drop = 2490
+	t._tempo_bis = 2500.0
+	var lief := Klang.takt.laeuft()
+	t.beginnen(12)
+	wahr(not t.droppt(), "in der neuen Schicht hängt kein alter Bassdrop")
+	gleich(t._tempo_bis, -1.0, "und niemand läuft noch schneller")
+	if not lief:
+		Klang.takt.stopp()
+	t.free()

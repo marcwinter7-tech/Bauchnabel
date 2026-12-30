@@ -376,6 +376,8 @@ func _aufforderung_zeigen() -> void:
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
 			t = sw.blase.aufforderung()
+		elif sw.haarspray and sw.haarspray.tolle.aufforderung() != "":
+			t = sw.haarspray.tolle.aufforderung()
 		elif sw.gross and sw.gross.nah(welt.ich.ort) >= 0:
 			t = sw.gross.aufforderung()
 		elif sw.trommel.nah(welt.ich.ort) and sw.trommel.aufforderung() != "":
