@@ -324,7 +324,7 @@ func _oeffnen() -> void:
 	sw.decke.leeren()
 	sw.moor.flaeche.visible = false
 	sw.brocken.abstuerzen()
-	sw.masse.mulde(17.5, -sw.thema.tiefe - TIEF)
+	sw.masse.mulde(40.0, -sw.thema.tiefe - TIEF)
 	sw.raum.tiefer(-sw.thema.tiefe - TIEF - 6.0)
 	sw.bild.alles_neu()
 	Spiel.stand.rocko["buehnenkugel"] = true

@@ -48,6 +48,7 @@ func _ready() -> void:
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
+	set_meta("schaut", true)
 	if _arg.has("fest"): # gleiche Würfel in jedem Lauf, damit sich zwei Stände Punkt für Punkt vergleichen lassen
 		seed(1)
 		for n: Node in [welt.fusselfeld, welt.beifussel, welt.nester]:
@@ -1697,7 +1698,8 @@ func _gaskosten(was: String) -> void:
 	for n: Node in s.find_children("*", "", true, false) + welt.schichtwelt.orgel.find_children("*", "", true, false):
 		if n is GeometryInstance3D and (n as GeometryInstance3D).material_override is ShaderMaterial and n.visible:
 			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
-			teile[name] = teile.get(name, []) + [n]
+			if name != "boden": # das sind die Schlote selbst
+				teile[name] = teile.get(name, []) + [n]
 	get_tree().paused = true
 	get_viewport().disable_3d = false
 	var im_bild := 0

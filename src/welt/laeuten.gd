@@ -29,7 +29,7 @@ var phase := P.WARTET
 var uhr := 0.0
 var stoesse := 0
 var _bild: Node3D
-var _seil := Seil.new()
+var _seil := MeshInstance3D.new()
 var _pendel := 0.0                    # Sekunden seit dem letzten Umkehrpunkt links
 var _weit: float = Piercing.SCHWUNG[0]
 var _wartet := 0.0
@@ -50,7 +50,8 @@ func aufbauen(w: Welt, p: Piercingring, d: Dictionary) -> void:
 	var kruste: Node3D = _bild.find_child("Kruste", true, false)
 	if kruste:
 		kruste.visible = false
-	_seil.dicke = 0.14
+	_seil.mesh = Seil.gedreht(SEIL_M - KUGEL_R * 1.2, 0.1)
+	_seil.material_override = Look.stoff("StoffPetrol")
 	add_child(_seil)
 	if Spiel.stand.unten_offen():
 		phase = P.WEG
@@ -324,7 +325,8 @@ func _zeigen(dt: float) -> void:
 	_bild.position = o + luft
 	_bild.rotation.y += dt * 0.08
 	var auf := Piercing.punkt(Spiel.bal, 0.0, PI) + luft
-	_seil.spannen(auf, o + luft + (auf - o - luft).normalized() * KUGEL_R * 0.95, 1.0, dt)
+	var hin := (auf - _bild.position).normalized()
+	_seil.transform = Transform3D(Basis(Quaternion(Vector3.UP, hin)), auf)
 
 ## Der letzte Schwung: von links weit hinaus um den Ring herum, oben fast still wie in Zeitlupe, dann mit aller Wucht nach rechts.
 static func _flug(t: float) -> Vector3:
