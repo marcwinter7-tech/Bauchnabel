@@ -126,6 +126,10 @@ func _einkaufen(dt: float) -> bool:
 	if _kauf_uhr < 1.0:
 		return false
 	_kauf_uhr = 0.0
+	if Spiel.stand.umschlag > 0.0: # Rockos Umschlag liegt auf dem Tisch im Lager
+		Spiel.umschlag_oeffnen()
+		_pause = 4.0
+		return true
 	if not Spiel.stand.nachwirkung_wahl.is_empty():
 		Spiel.nachwirkung_stimmen(Spiel.stand.nachwirkung_wahl[0])
 	for u: Dictionary in Umbau.liste(Spiel.bal):
@@ -289,6 +293,9 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 					h.append(Vector3(s[0].x, s[1] + 0.35, s[0].z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
+			for q in s.bahn.get_baked_points(): # das Rohr kommt schräg herunter
+				if q.y > welt.ich.ort.y - 0.3 and q.y < welt.ich.ort.y + Fangtrichter.KOPF_FREI:
+					h.append(Vector3(q.x, Fangtrichter.HALM_R + Fangtrichter.HALM_LUFT + 0.6, q.z))
 		if welt.schichtwelt.trommel._bild:
 			h.append(Vector3(welt.schichtwelt.trommel._ort.x, 1.9, welt.schichtwelt.trommel._ort.z))
 		# Auf einer Terrasse außen herum gehen, nicht quer durch die Luft
@@ -331,7 +338,7 @@ func _denken_im_nabel() -> void:
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
-	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < 160):
+	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -355,6 +362,8 @@ func _naechster_brocken() -> int:
 	return k
 
 func _loeser() -> String:
+	if welt.schichtwelt.thema.lack:
+		return "scheitelschlag"
 	if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
 		return "schaum"
 	if welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
@@ -436,7 +445,68 @@ func _frieren(dt: float) -> void:
 	elif ab < 0.15:
 		sp.steuerung.schiessen = true
 
+var im_takt := 0.5                    # so oft trifft er den Schlag. 0 = nie, 1 = immer
+var schlaege := [0, 0]                # alle Schläge mit dem Kamm, davon im Takt
+var _will_takt := false
+
+## Loslassen: im Takt genau auf der Vier, sonst irgendwann nach gut zwei Sekunden, aber sicher daneben
+func _loslassen(ladung: float) -> bool:
+	var t := Klang.takt
+	if ladung < (1.1 if _will_takt else 2.0):
+		return false
+	return t.auf_der_vier() and t.treffer() == 2 if _will_takt else t.treffer() == 0
+
+## Mit Kamm und Fackel im Wechsel an die Stachelhaare. Eine Reihe macht er fertig, bevor er weitergeht.
+func _kaemmen(dt: float) -> void:
+	var sp := welt.ich
+	var w := welt.schichtwelt.brocken as Stachelwald
+	var ding := "sprayfackel" if Spiel.frei("sprayfackel") and _runde % 2 == 0 else "kamm"
+	if sp.werkzeug != ding:
+		sp.steuerung.werkzeug = 2 if Engine.get_process_frames() % 6 == 0 else 0
+		return
+	if _brocken < 0 or not w.liste[_brocken].frei or _uhr > 60.0:
+		if _uhr < 25.0 and _voll() < 0.6: # daneben steht meist noch eins
+			_brocken = _naechster_brocken()
+			if _brocken >= 0 and w.ort(_brocken).distance_to(sp.ort) < 6.0:
+				return
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	var o := Vector3(w.liste[_brocken].x, sp.auge().y, w.liste[_brocken].z)
+	if Vector2(o.x - sp.ort.x, o.z - sp.ort.z).length() > (6.5 if ding == "sprayfackel" else 3.6):
+		_geradeaus(o, dt)
+		return
+	_schau(o, dt)
+	if ding == "sprayfackel":
+		sp.steuerung.saugen = true
+		return
+	if sp.kamm.an and _loslassen(sp.kamm.ladung):
+		schlaege[0] += 1
+		schlaege[1] += 1 if Klang.takt.treffer() > 0 else 0
+		_will_takt = randf() < im_takt
+		return
+	sp.steuerung.saugen = sp.kamm.schlagpause <= 0.0
+
+## Vor der Tolle stehen und viermal im Takt zuschlagen
+func _tolle(dt: float) -> void:
+	var sp := welt.ich
+	if not welt.schichtwelt.haarspray.tolle.steht():
+		return
+	if sp.werkzeug != "kamm":
+		sp.steuerung.werkzeug = 2 if Engine.get_process_frames() % 6 == 0 else 0
+	if Vector2(sp.ort.x, sp.ort.z).length() > 6.0:
+		_geradeaus(Vector3.ZERO, dt, 5.0)
+		return
+	_schau(Vector3(0, sp.auge().y + 1.0, 0), dt)
+	if sp.kamm.an and _loslassen(sp.kamm.ladung):
+		_will_takt = randf() < im_takt
+		return
+	sp.steuerung.saugen = sp.kamm.schlagpause <= 0.0
+
 func _harken(dt: float) -> void:
+	if welt.schichtwelt.thema.lack:
+		_kaemmen(dt)
+		return
 	if _loeser() == "frost":
 		_frieren(dt)
 		return
@@ -489,6 +559,9 @@ func _suchen_im_nabel() -> void:
 			_ziel = Vector3(p.x, m.hoehe(p.x, p.y), p.y)
 
 func _faden(dt: float) -> void:
+	if welt.schichtwelt.haarspray:
+		_tolle(dt)
+		return
 	if welt.schichtwelt.chip:
 		_risse(dt)
 		return
@@ -651,7 +724,7 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -691,7 +764,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

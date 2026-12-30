@@ -69,9 +69,14 @@ func _ready() -> void:
 			for w in worte.slice(1):
 				_arg[w.get_slice(":", 0)] = w.get_slice(":", 1)
 			welt.ich.steuerung = Steuerung.new()
-			var karte := welt.get_parent().get("basarkarte") as Basarkarte
-			if karte:
-				karte.schliessen()
+			for karte: String in ["basarkarte", "milbenkarte"]:
+				if welt.get_parent().get(karte):
+					welt.get_parent().get(karte).call("schliessen")
+			if welt.seilbahn and welt.seilbahn.faehrt >= 0:
+				welt.seilbahn.aussteigen()
+			if welt.reitmilbe.reitet:
+				welt.reitmilbe.absteigen(false)
+			Einstellungen.werte["sichtfeld"] = float(_arg.get("fov", "80"))
 			await call("szene_" + worte[0])
 	else:
 		await call("szene_" + _arg["szene"])
@@ -1194,6 +1199,9 @@ func szene_stadt() -> void:
 	for s: String in str(_arg.get("zeiten", "0.3")).split(","):
 		await warte(float(s) - t0)
 		t0 = float(s)
+		if _arg.get("sicht") == "bahnfahrt": # über die Dächer schauen
+			ich.blicke_zu(Vector3(0, -88, 0))
+			await warte(0.2)
 		await knips("%s_%05.1f" % [_arg.get("name", "stadt_" + was), t0])
 
 func stadt_freilegen(n: int) -> void:
@@ -1623,24 +1631,48 @@ func _netzliste(wo: Array) -> Array:
 	return l
 
 ## Schicht 11 bei Rocko: was=wald|kamm|fackel|tolle|lager|... (mehrere mit Komma)
+## Sucht ab Haar k eines, vor dem man im Abstand weit frei steht und es unverdeckt sieht.
+func _vor_haar(k: int, weit: float, hoch: float) -> void:
+	var w := welt.schichtwelt.brocken as Stachelwald
+	for versuch in w.liste.size():
+		var q := (k + versuch) % w.liste.size()
+		for r in 12:
+			var a := TAU * r / 12.0
+			var p := Vector3(w.liste[q].x + cos(a) * weit, -21.0, w.liste[q].z + sin(a) * weit)
+			if Vector2(p.x, p.z).length() > 14.5 or welt.hindernisse_weg(p, 1.6) != p or p.distance_to(Vector3(1.6, -21, 11.4)) < 5.0 or Geometry2D.get_closest_point_to_segment(Vector2.ZERO, Vector2(p.x, p.z), Vector2(w.liste[q].x, w.liste[q].z)).length() < 5.0:
+				continue
+			if w.steht(q) and w.im_blick(p + Vector3.UP * 1.6, w.ort(q) - p - Vector3.UP * 1.6, weit + 1.0) == q:
+				stelle(p.x, p.z, w.ort(q) + Vector3.UP * (hoch - 1.7))
+				return
+
 func szene_rocko() -> void:
 	if Spiel.stand.umschlag > 0.0 and not str(_arg.get("was", "")).contains("brief"):
 		Spiel.umschlag_oeffnen()
 	kaufen(["scheitelschlag", "haarspray_fackel"])
+	if _arg.has("kasse"): # alles zurückgekauft, wie im echten Spiel nach dem Umschlag
+		Spiel.alles_zurueckkaufen()
+	await warte(1.0)
+	for f: Node3D in [welt.schichtwelt.boot, welt.schichtwelt.mobil, welt.schichtwelt.schlitten]:
+		f.set_process(false) # stehen sonst vor der Kamera
+		f.set("da", false)
+		f.visible = false
 	var unten := -21.0
 	for was: String in str(_arg.get("was", "wald,kamm,fackel")).split(","):
 		var ich := welt.ich
 		var w := welt.schichtwelt.brocken as Stachelwald
 		match was:
 			"wald":
-				stelle(0.6, 13.0, Vector3(-1.5, unten + 5.0, 0))
-				await warte(1.6)
+				_vor_haar(0, 7.5, 5.0)
+				await warte(float(_arg.get("takt", "1.6")))
 			"kamm":
-				stelle(4.4, 12.4, Vector3(7.5, unten + 1.6, 11.0))
+				_vor_haar(12, 3.4, 1.7)
 				ich.werkzeug_waehlen(2)
 				await warte(1.0)
 				ich.steuerung.saugen = true
 				await warte(1.9)
+			"schlag":
+				ich.steuerung.saugen = false
+				await warte(0.13)
 			"reihe":
 				ich.steuerung.saugen = false
 				var k := w.im_blick(ich.auge(), ich.blick(), 9.0)
@@ -1648,7 +1680,7 @@ func szene_rocko() -> void:
 					w.anbrechen(PackedInt32Array([q]), 0.5)
 				await warte(0.75)
 			"fackel":
-				stelle(-1.0, 12.0, Vector3(-6.5, unten + 2.4, 9.5))
+				_vor_haar(40, 7.0, 3.4)
 				ich.werkzeug_waehlen(1)
 				await warte(0.4)
 				ich.werkzeug_waehlen(2)
@@ -1659,7 +1691,13 @@ func szene_rocko() -> void:
 				await warte(1.2)
 			"tolle":
 				ich.steuerung.saugen = false
-				stelle(0.0, 7.0, Vector3(0, unten + 6.0, 0))
+				welt.schichtwelt.haarspray.finger_vorbei = true
+				for k in w.liste.size(): # am Ende steht dort fast nichts mehr
+					if k % 6 != 0 and w.steht(k):
+						w.liste[k].frei = false
+						w._zeigt[k] = 0.0
+				stelle(9.5, 6.0, Vector3(0, unten + 6.5, 0))
+				await warte(0.5)
 				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
 				welt.schichtwelt.haarspray.tolle.beginnen()
 				await warte(2.5)
@@ -1679,6 +1717,40 @@ func szene_rocko() -> void:
 			"bauch":
 				stelle(-3.0, 36.0, Vector3(0.0, 12.0, -60.0))
 				await warte(1.0)
+			"friseur":
+				welt.lager.zuwachs._stellen("friseursalon")
+				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
+				stelle(13.6, 27.4, Vector3(17.2, 2.0, 25.6))
+				await warte(1.2)
+			"box":
+				kaufen(["verstaerker", "lockenwickler"])
+				Spiel.muehlenwerk.schwung = 1.0
+				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
+				stelle(-4.6, 33.6, Vector3(-1.8, 3.2, 27.6))
+				await warte(1.0)
+			"foen":
+				kaufen(["foenwind", "stachelschlucker"])
+				_vor_haar(70, 8.0, 2.0)
+				ich.werkzeug_waehlen(1)
+				welt.foen._an()
+				await warte(2.4)
+			"autogramm":
+				kaufen(["autogrammjaeger"])
+				var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * 3.4
+				welt.schichtwelt.fund_legen("autogramm_%s" % _arg.get("nr", "8"), vor.x, vor.z)
+				ich.blicke_zu(vor + Vector3.UP * 0.9)
+				await warte(0.6)
+			"signiert":
+				welt.schichtwelt.fund_nehmen()
+				await warte(0.8)
+			"dive":
+				kaufen(["stagedive"])
+				_vor_haar(100, 8.0, 3.0)
+				ich.ort.y += 9.0
+				ich.am_boden = false
+				await warte(1.7)
+				ich.nick = -0.5
+				await warte(0.3)
 			"haut":
 				stelle(-3.0, 23.0, Vector3(-3.0, 11.0, -60.0))
 				await warte(1.0)

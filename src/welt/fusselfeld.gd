@@ -300,7 +300,7 @@ static func _klatscht(art: int) -> bool:
 static func _groesse_fuer(menge: float, art: int) -> float:
 	var stufe := Tank.stufe_von(art)
 	if stufe > 0: # Gepresstes: klein, aber dick
-		return 0.95 + 0.2 * stufe
+		return (0.95 + 0.2 * stufe) * clampf(pow(menge / float(Tank.flocke.get(Tank.schicht_von(art), 1.0)), 0.33), 0.5, 1.0)
 	var schicht := Tank.schicht_von(art)
 	var g := randf_range(0.42, 0.68) * pow(maxf(menge / float(Tank.flocke.get(schicht, 1.0)), 0.2), 0.33)
 	return g if schicht == 1 else minf(g * 1.5, 1.05) # größer würde es die Sicht versperren
@@ -572,6 +572,9 @@ func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 	var d := _ort[i].distance_to(m["ort"])
 	_dauer[i] = clampf(0.16 + d * 0.055, 0.2, 0.62) * dauer_faktor
 	_schiefe[i] = Vector3(randf_range(-1, 1), randf_range(0.2, 1.2), randf_range(-1, 1)) * (0.15 + d * 0.1)
+	if Spiel.frei("stachelschlucker") and Tank.schicht_von(_art[i]) >= 11: # im hohen Bogen hinein
+		_schiefe[i] = Vector3(randf_range(-0.5, 0.5), 2.6 + d * 0.45, randf_range(-0.5, 0.5))
+		_dauer[i] *= 1.35
 	return true
 
 ## Verschießt ein Teil. Liefert die Kennung.

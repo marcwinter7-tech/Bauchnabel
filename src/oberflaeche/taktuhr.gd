@@ -83,6 +83,8 @@ func stopp() -> void:
 func seit_s() -> float:
 	return _zeit
 
+var folgt_ton := true                 # aus nur im Zeitraffer der Prüfläufe, dort läuft der Ton viel langsamer als das Spiel
+
 func laeuft() -> bool:
 	return _bpm > 0.0
 
@@ -161,7 +163,7 @@ func _process(dt: float) -> void:
 	if not laeuft():
 		return
 	_zeit += dt
-	if _spieler.playing:
+	if _spieler.playing and folgt_ton:
 		var ton := _spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
 		ton -= _versatz_ms() / 1000.0
 		var weg := kreisweg(_zeit, ton, _lang)

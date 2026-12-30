@@ -101,7 +101,7 @@ func getroffen_zeigen(k: int, reihe: bool, wie: int, laut := 1.0) -> void:
 	Klang.spiele("kamm_schlag", o, 1.0, laut)
 	if wie == 2:
 		Klang.spiele("kamm_genau", o, 1.0, laut)
-	welt.effekte.zeigen("eisstaub", o, wald.spitzenfarbe(k).lerp(Color.WHITE, 0.4))
+	welt.effekte.zeigen("eisstaub", o, wald.spitzenfarbe(k))
 	if reihe:
 		welt.effekte.zeigen("funken", o)
 		Klang.spiele("stachel_riss", o, 1.0, laut)
@@ -325,7 +325,7 @@ func _finger(reihen: PackedInt32Array) -> void:
 func _schwarz_lackieren() -> void:
 	for m: MeshInstance3D in _finger_bild.find_children("*agel*", "MeshInstance3D", true, false):
 		m.material_override = Look.stoff("Kohle")
-	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.reif(3.1, 0.45), "Metall", Vector3(0, 11.0, 0))
+	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.reif(3.1, 0.45), "Stahl", Vector3(0, 11.0, 0))
 	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.kugel(1.1), "Creme", Vector3(0, 11.2, -3.4))
 
 func _finger_haare() -> PackedInt32Array:

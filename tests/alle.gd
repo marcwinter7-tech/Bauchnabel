@@ -450,10 +450,12 @@ func test_versteigerung() -> void:
 func test_museum() -> void:
 	var belegt := {}
 	for nr: int in Fundstuecke.ARTEN:
+		var riese := Riese.von_schicht(Spiel.bal, nr)
 		for a: Array in Fundstuecke.ARTEN[nr]:
-			var k := Museum.fach(a[0])
-			wahr(k >= 0 and k < 40 and not belegt.has(k), "eigenes Fach für %s" % a[0])
-			belegt[k] = true
+			var k := Museum.fach(a[0], riese)
+			wahr(k >= 0 and k < 40 and not belegt.has([riese, k]), "eigenes Fach für %s" % a[0])
+			belegt[[riese, k]] = true
+	gleich(Museum.fach("buehnenpass"), -1, "Rockos Funde stehen nicht in Brunos Regal")
 	gleich(Museum.fach("grossfund_uhr"), -1, "Großfunde passen nicht ins Regal")
 
 func test_hauruck() -> void:

@@ -8,9 +8,12 @@ const ARTEN := {
 	5: [["papierwitz", "Kaugummipapier mit Witz", "papier"], ["milchzahn", "Milchzahn", "milchzahn"], ["automatenring", "Spielzeugring aus dem Automaten", "ring"], ["dino", "Plastikdino", "dino"], ["murmel", "Murmel", "murmel"], ["zahnspange", "Brunos Zahnspange", "zahnspange"]],
 	6: [["zinnsoldat", "Zinnsoldat", "zinnsoldat"], ["sechserwuerfel", "Würfel mit lauter Sechsen", "wuerfel"], ["medaille", "Medaille fürs Seepferdchen", "medaille"], ["schluessel", "Schlüssel, der nirgends passt", "schluessel"], ["kirmeskarte", "Freikarte für die Kirmes", "kirmeskarte"], ["matroschka", "Matroschka", "matroschka"]],
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
+	11: [["blockfloete", "Blockflöte", "blockfloete"], ["kassette", "Kassette", "kassette"], ["plektrum", "Zerbrochenes Plektrum", "plektrum"], ["spraydeckel", "Haarspraydeckel", "spraydeckel"], ["ohrstoepsel", "Ohrstöpsel", "ohrstoepsel"], ["buehnenpass", "Bühnenpass", "buehnenpass"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
 }
+
+const SIGNIERT := "autogramm_"
 
 var welt: Welt
 var liegt := ""                   # Kennung des Fundstücks, das gerade daliegt
@@ -27,6 +30,10 @@ func _ready() -> void:
 	Spiel.fund_gemacht.connect(_gemacht)
 
 static func name_von(id: String) -> String:
+	if id == "graues_haar":
+		return "Ein graues Haar"
+	if signiert(id):
+		return Haarspray.AUTOGRAMME[int(id.trim_prefix(SIGNIERT))][0] + ", signiert"
 	if Hauruck.TITEL.has(id):
 		return Hauruck.TITEL[id]
 	for nr: int in ARTEN:
@@ -40,7 +47,7 @@ func vorziehen(x: float, z: float) -> void:
 	if not Spiel.bin_gastgeber() or liegt != "":
 		return
 	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
-	welt.schichtwelt.fund_legen.rpc(_art()[0], x, z)
+	welt.schichtwelt.fund_legen.rpc(_naechster(), x, z)
 
 ## Etwas Größeres hat seinen Platz eingenommen: Der nächste normale Fund fällt aus.
 func ueberspringen() -> void:
@@ -49,9 +56,24 @@ func ueberspringen() -> void:
 func art_ziehen() -> String:
 	return _art()[0]
 
+static func signiert(id: String) -> bool:
+	return id.begins_with(SIGNIERT)
+
+## Autogrammjäger: Jeder fünfte Fund ist von Rocko signiert, der Reihe nach, damit die Geschichte stimmt.
+func _naechster() -> String:
+	if not Spiel.frei("autogramme"):
+		return _art()[0]
+	var z: Dictionary = Haarspray.zahlen(Spiel.bal)["autogramme"]
+	var seit := int(Spiel.stand.rocko.get("funde_seit", 0)) + 1
+	if seit < roundi(1.0 / float(z["anteil_der_funde"])):
+		Spiel.stand.rocko["funde_seit"] = seit
+		return _art()[0]
+	Spiel.stand.rocko["funde_seit"] = 0
+	return SIGNIERT + str(int(Spiel.stand.rocko.get("autogramme", 0)) % Haarspray.AUTOGRAMME.size())
+
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr == 12) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12]) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:
@@ -63,7 +85,7 @@ func _process(dt: float) -> void:
 				_uhr = float(Spiel.bal.roh["funde"]["alle_s"])
 				var a := randf() * TAU
 				var r := randf_range(7.0, 15.0)
-				welt.schichtwelt.fund_legen.rpc(_art()[0], sin(a) * r, cos(a) * r)
+				welt.schichtwelt.fund_legen.rpc(_naechster(), sin(a) * r, cos(a) * r)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
 	_hoch = move_toward(_hoch, 0.0, dt * 4.0)
@@ -155,14 +177,19 @@ func nehmen() -> void:
 		_huegel = null
 		welt.effekte.zeigen("glitzer", ort)
 	welt.effekte.zeigen("funken", ort)
+	if signiert(id):
+		var a: Array = Haarspray.AUTOGRAMME[int(id.trim_prefix(SIGNIERT))]
+		welt.einblendung.emit(a[0], "„%s“" % a[1])
 	if Spiel.bin_gastgeber():
-		Spiel.fund_auszahlen(wert(), id)
+		Spiel.fund_auszahlen(wert() * (float(Haarspray.zahlen(Spiel.bal)["autogramme"]["wert_mal"]) if signiert(id) else 1.0), id)
+		if signiert(id):
+			Spiel.rocko_merken("autogramme", int(Spiel.stand.rocko.get("autogramme", 0)) + 1)
 		if Fundgrube.noch_einer(Spiel.bal, Spiel.werte("gastgeber"), _tiefe, randf()):
 			var t := _tiefe + 1
 			var wo := ort
 			get_tree().create_timer(INNEN_S, false).timeout.connect(func() -> void:
 				if liegt == "" and not Spiel.stand.unten_offen():
-					welt.schichtwelt.fund_innen.rpc(_art()[0], wo.x, wo.z, t))
+					welt.schichtwelt.fund_innen.rpc(_naechster(), wo.x, wo.z, t))
 
 ## 18 s x Fundbonus x Einnahmen je Sekunde x Zufall, nie leer. Zufall und Zuschläge zusammen haben einen Deckel.
 static func wert(festes_mal := 0.0) -> float:
@@ -188,6 +215,9 @@ func _gemacht(id: String, betrag: float) -> void:
 static func modell(id: String) -> Node3D:
 	var alle: Node3D
 	var name: String = "Fund_" + id
+	if signiert(id):
+		alle = RockoPlatzhalter.modell("autogramme")
+		name = "Autogramm_" + id.trim_prefix(SIGNIERT)
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:

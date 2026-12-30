@@ -74,15 +74,15 @@ func zur_flamme() -> void:
 	m.gravity = Vector3(0, 2.4, 0)
 	var g := Gradient.new()
 	g.set_color(0, Color(0.6, 0.75, 1.0, 0.0))
-	g.add_point(0.06, Color(0.9, 0.8, 1.0, 0.9))
+	g.add_point(0.06, Color(1.0, 0.75, 0.9, 0.55))
 	g.add_point(0.35, Color(1.0, 0.28, 0.66, 0.75))
 	g.add_point(0.75, Color(0.35, 0.3, 1.0, 0.4))
-	g.set_color(1, Color(0.2, 0.3, 1.0, 0.0))
+	g.set_color(g.get_point_count() - 1, Color(0.2, 0.3, 1.0, 0.0))
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	m.color_ramp = gt
 	var s: StandardMaterial3D = stoff().duplicate()
-	s.albedo_color = Color(1.6, 1.2, 1.7, 0.8)
+	s.albedo_color = Color(1.2, 0.8, 1.1, 0.55)
 	s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	(draw_pass_1 as QuadMesh).material = s
 

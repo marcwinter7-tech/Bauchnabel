@@ -21,6 +21,7 @@ static func teil(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO,
 	var m := MeshInstance3D.new()
 	m.mesh = netz
 	m.material_override = Look.stoff(stoff)
+	m.set_meta("stoff", stoff)
 	m.position = ort
 	m.rotation = dreh
 	m.scale = mass
@@ -112,7 +113,7 @@ static func _ast(st: SurfaceTool, form: int, ast: int) -> void:
 		var m := mitte(form, t, ast)
 		for i in SEITEN + 1:
 			var a := i * TAU / SEITEN
-			var r := radius(t) * (1.0 + 0.10 * cos(a * 5.0 + t * (14.0 if form == 3 else 3.0))) * (0.75 if form == 2 and t > 0.55 else 1.0)
+			var r := radius(t) * (1.0 + 0.10 * cos(a * 5.0 + t * (6.0 if form == 3 else 3.0))) * (0.75 if form == 2 and t > 0.55 else 1.0)
 			st.add_vertex(Vector3(m.x + cos(a) * r, t, m.y + sin(a) * r))
 	for j in STUFEN - unten:
 		for i in SEITEN:
@@ -221,6 +222,14 @@ static func werkzeug(datei: String) -> Node3D:
 				_hand(rad, kugel(0.014), "Koralle", Vector3(cos(a), 0, sin(a)) * 0.10)
 	return w
 
+## Macht aus einem fertigen Modell ein Teil des Werkzeugs vor der Kamera: eigener Blickwinkel, kein Schatten.
+static func in_die_hand(n: Node3D) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("stoff"):
+			m.material_override = Look.stoff(str(m.get_meta("stoff")), true)
+		m.layers = 3
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 static func _hand(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO, dreh := Vector3.ZERO, name := "") -> MeshInstance3D:
 	var m := teil(eltern, netz, "Creme", ort, dreh, Vector3.ONE, name)
 	m.material_override = Look.stoff(stoff, true)
@@ -255,22 +264,23 @@ func _tolle() -> Node3D:
 					var seite := Vector3.RIGHT
 					var vorn := seite.cross(hin).normalized()
 					var r := 2.6 * pow(1.0 - t, 0.55) * (1.0 + 0.25 * sin(t * 6.0)) * (1.0 + 0.07 * cos(w * 14.0 + t * 9.0) + 0.04 * cos(w * 5.0))
+					st.set_uv(Vector2(w / TAU, t))
+					st.set_normal((seite * cos(w) / 1.15 + vorn * sin(w)).normalized())
 					st.add_vertex(o + (seite * cos(w) * 1.15 + vorn * sin(w)) * (r + 0.05))
 		st.index()
-		st.generate_normals()
 		var stueck := Node3D.new()
 		stueck.name = "Stueck_%02d" % k
 		n.add_child(stueck)
-		eigen(stueck, st.commit(), lack(0) if k > 18 else lack(1) if k == 18 else _haarlack())
+		eigen(stueck, st.commit(), _lockenstoff())
 	return n
 
-static func _haarlack() -> StandardMaterial3D:
-	if not _stoffe.has("haarlack"):
-		var m: StandardMaterial3D = lack(0).duplicate()
-		m.albedo_color = Color("0f0c13")
-		m.emission = Color("2a1430") * 0.35
-		_stoffe["haarlack"] = m
-	return _stoffe["haarlack"]
+static func _lockenstoff() -> ShaderMaterial:
+	if not _stoffe.has("locke"):
+		var m: ShaderMaterial = haarstoff().duplicate()
+		m.set_shader_parameter("locke", true)
+		Look._mat["stachellocke"] = m
+		_stoffe["locke"] = m
+	return _stoffe["locke"]
 
 func _lackscherbe() -> Node3D:
 	var n := Node3D.new()

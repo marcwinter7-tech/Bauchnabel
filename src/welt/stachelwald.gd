@@ -262,7 +262,7 @@ func _platzen(k: int, nr: int, weg: float, flocken: float, basis: int, teile: in
 		welt.fusselfeld.anlegen(o, Vector3(cos(a), 0, sin(a)) * z.randf_range(0.6, 2.4) + Vector3.UP * z.randf_range(0.0, 1.6), menge, menge * wert,
 			farbe if z.randf() < 0.45 else thema.farbe(z), Tank.art_fuer(0, thema.nr), basis + q)
 	for q in 3:
-		welt.effekte.zeigen("eisstaub", Vector3(b.x, b.y0 + lerpf(unten, oben, q / 2.0), b.z), farbe.lerp(Color.WHITE, 0.4))
+		welt.effekte.zeigen("eisstaub", Vector3(b.x, b.y0 + lerpf(unten, oben, q / 2.0), b.z), farbe)
 	welt.ich.wackeln(0.32 * clampf(1.0 - welt.ich.ort.distance_to(ort(k)) / 16.0, 0.0, 1.0))
 	if k == grau and not b.frei:
 		welt.schichtwelt.haarspray.graues_haar_weg()
@@ -320,7 +320,7 @@ func verschlucken(k: int, wer: int, kennung: int) -> void:
 		welt.fusselfeld._groesse[i] = 1.6
 		welt.fusselfeld.ansaugen(kennung, wer, 0.8)
 	Klang.spiele("glomp", ort(k))
-	welt.effekte.zeigen("eisstaub", ort(k))
+	welt.effekte.zeigen("eisstaub", ort(k), spitzenfarbe(k))
 	if k == grau:
 		welt.schichtwelt.haarspray.graues_haar_weg()
 

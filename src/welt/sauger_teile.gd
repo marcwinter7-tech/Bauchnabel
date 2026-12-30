@@ -32,6 +32,7 @@ func schritt(dt: float) -> void:
 	var lang := int(st.get("duese_lang", 0)) > 0
 	# Rüssel und Trichter schließen sich aus; wer nichts davon hat, sieht die normale Düse
 	var wal := _walfisch(dt)
+	_schlucker(dt)
 	_sichtbar("Duese_breit", breit and not lang and not wal)
 	_sichtbar("Duese_lang", lang and not wal)
 	_sichtbar("Duese_normal", not breit and not lang and not wal)
@@ -72,6 +73,18 @@ func _walfisch(dt: float) -> bool:
 	elif not auf and _maul.assigned_animation != "ruhe":
 		_maul.play("ruhe", 0.25)
 	return true
+
+## Stachelschlucker: ein Kranz aus Borsten vorn an der Düse. Er wirbelt, solange der Sog läuft.
+var _borsten: Node3D
+
+func _schlucker(dt: float) -> void:
+	if not Spiel.frei("stachelschlucker"):
+		return
+	if _borsten == null:
+		_borsten = RockoPlatzhalter.modell("stachelschlucker")
+		(_wurzel.find_child("Duese", true, false) as Node3D).add_child(_borsten)
+		RockoPlatzhalter.in_die_hand(_borsten)
+	_borsten.rotation.z += dt * (7.0 if _s.saugen.an else 0.6)
 
 func schlucken() -> void:
 	if _maul:

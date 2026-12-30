@@ -10,6 +10,7 @@ signal nest_zittert(nr: int, anteil: float)
 
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
+const STROM_JE_S := 5.0         # so viele Stücke fliegen mindestens je Sekunde, große werden dafür geteilt
 const VERLOREN_S := 4.0         # länger fliegt nichts
 const FLOCKEN_JE_S := 40.0             # Flöckchen, die niemandem gehören, zählen nichts und gehen nebenbei mit
 
@@ -126,7 +127,7 @@ func _platz_rest() -> float:
 func _sog(dt: float) -> void:
 	var m := sp.muendung()
 	var weite := Spiel.wert("saug_reichweite")
-	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad"), 85.0)))
+	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad") * (float(Haarspray.zahlen(Spiel.bal)["schlucker"]["kegel_mal"]) if Spiel.frei("stachelschlucker") else 1.0), 85.0)))
 	var kraft := Spiel.wert("saugkraft")
 	var feld := sp.welt.fusselfeld
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
@@ -311,6 +312,8 @@ func _schiessen(dt: float) -> void:
 	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
 	if sp.werkzeug == "magnet" and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
 		return # die rechte Taste wirft jetzt den Schwarm
+	if sp.werkzeug == "pfeife":
+		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
@@ -318,7 +321,7 @@ func _schiessen(dt: float) -> void:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
 	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
-		var teil := sp.tank.entnehmen()
+		var teil := sp.tank.entnehmen(rate / STROM_JE_S)
 		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
 		var stufe := Tank.stufe_von(teil["art"])
 		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
