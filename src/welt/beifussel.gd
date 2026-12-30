@@ -81,6 +81,10 @@ func streuen(liste: Array) -> void:
 		_anzeigen(nah, kasten, 0.0, NAH)
 		_anzeigen(fern, kasten, NAH, 0.0)
 
+## Etwas, das woanders gezeichnet wird, kommt auch in den Sog: [MultiMesh nah, fern, Platz, Lage, Farbe, liegt noch da]
+func anmelden(f: Array) -> void:
+	_orte.get_or_add(_kachel((f[3] as Transform3D).origin), []).append(f)
+
 ## Die Fussel mit dieser Kennung wird eingesaugt: ihre Flocken fliegen kurz nacheinander hinterher.
 func mitreissen(kennung: int, spieler: int) -> void:
 	for f: Array in _liegend.get(kennung, []):

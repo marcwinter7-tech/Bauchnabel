@@ -61,6 +61,7 @@ func plopp() -> void:
 		return
 	offen = true
 	_flug = 0.0
+	Klang.schleife("ziehen", 0.0)
 	welt.gelaende.nabel_offen = true
 	welt.schicht_oeffnen(2)
 	Klang.spiele_flach("plopp")

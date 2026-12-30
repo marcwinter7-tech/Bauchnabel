@@ -12,6 +12,7 @@ var _naechst := 10.0
 var _ruhe := false
 var _schicht := 1
 var _kram := false                # kram=1: Schlitten und Glückskeks zu zweit
+var _bruch := false               # bruch=1: Bei Sekunde 14 bricht die Schicht durch, am Ende darf bei beiden nichts schweben
 var _nies := false                # nieser=1: Großer Nieser zu zweit, danach neue Welt und Hatschis
 var _stufe := 0
 var _weg := ""
@@ -30,6 +31,7 @@ func _ready() -> void:
 		if a.begins_with("weg="): _weg = a.substr(4)
 		if a.begins_with("weg_t="): _weg_t = float(a.substr(6))
 		if a == "kram=1": _kram = true
+		if a == "bruch=1": _bruch = true
 		if a == "nieser=1": _nies = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
@@ -78,6 +80,11 @@ func _process(dt: float) -> void:
 		_ruhe = true
 		var st := welt.ich.steuerung
 		st.laufen = Vector2.ZERO; st.saugen = false; st.schiessen = false; st.dreh = Vector2.ZERO
+	if _bruch and _t > 14.0 and rolle == "gastgeber":
+		_bruch = false
+		if _schicht > 1:
+			Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+		welt.durchbruch()
 	if _t > _naechst:
 		_naechst += 10.0
 		_schreiben("Stand")
@@ -102,6 +109,13 @@ func _schreiben(was: String) -> void:
 		for b in sw.brocken.liste:
 			rest += b.rest
 			arbeit += b.arbeit
+		var luft := 0
+		for i in Fusselfeld.MAX:
+			if welt.fusselfeld._z[i] == Fusselfeld.Z.LIEGT and not welt.fusselfeld.hat_halt(i): luft += 1
+		var wand := 0
+		if sw.raum.kram:
+			for w in sw.raum.kram.liste: if w.z != Wandkram.Z.WEG: wand += 1
+		print("%s %-9s ohne Halt %d, in den Wandfalten %d" % [was, rolle, luft, wand])
 		print("%s %-9s Schicht %d: Masse %.0f Flocken, Brocken Rest %.0f, Arbeit %.2f, Trichter %d, geräumt %.0f" % [was, rolle, s.schicht_nr, sw.masse.flocken(), rest, arbeit, sw.trichter.liste.size(), s.lage()["geraeumt"]])
 
 ## Beide steigen zugleich in den Schlitten, der eine lenkt, der andere fährt mit. Danach knackt der Gast den Glückskeks.

@@ -58,6 +58,19 @@ func normale(x: float, z: float) -> Vector3:
 	var e := 0.35
 	return Vector3(hoehe(x - e, z) - hoehe(x + e, z), 2.0 * e, hoehe(x, z - e) - hoehe(x, z + e)).normalized()
 
+## Worauf lose Teile liegen. Über der Lippe ist auch im Schacht noch die Haut des Nabelrands: Dort gleiten sie hinunter.
+func ablage(p: Vector3) -> float:
+	return maxf(hoehe(p.x, p.z), haut(p.x, p.z)) if auf_der_lippe(p) else hoehe(p.x, p.z)
+
+func ablage_normale(p: Vector3) -> Vector3:
+	if not auf_der_lippe(p):
+		return normale(p.x, p.z)
+	const E := 0.35
+	return Vector3(haut(p.x - E, p.z) - haut(p.x + E, p.z), 2.0 * E, haut(p.x, p.z - E) - haut(p.x, p.z + E)).normalized()
+
+func auf_der_lippe(p: Vector3) -> bool:
+	return tief and p.y > LIPPE - 1.0 and p.x * p.x + p.z * p.z > WAND * WAND
+
 ## Atmen und Magenknurren. Muss genau zu boden_welle.gdshaderinc passen.
 func versatz(x: float, z: float) -> float:
 	var atem := atem_hub * sin(atem_phase - sqrt(x * x + z * z) * 0.035) + luft

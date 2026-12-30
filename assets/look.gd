@@ -728,7 +728,7 @@ static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int
 	for art in teile:
 		var fu: bool = art.begins_with("fussel"); var na: String = art.left(-1); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("fussel", "FusselMittel" + art.right(1)) if fu else netz("gestein_" + na, na.capitalize() + "Mittel" + art.right(1)); mm.instance_count = teile[art].size()
 		for i in teile[art].size(): mm.set_instance_transform(i, teile[art][i][0]); mm.set_instance_color(i, teile[art][i][1]); mm.set_instance_custom_data(i, teile[art][i][2])
-		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = material("fussel" if fu else na + "_fern"); w.add_child(x)
+		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = material("fussel" if fu else na + "_fern"); x.set_meta("teile", teile[art]); x.set_meta("art", na); w.add_child(x) # die Angaben braucht Wandkram: alles davon ist einsaugbar
 	material("wand").set_shader_parameter("salzreif", 1.0 if schicht == 9 else 0.0); material("wand").set_shader_parameter("urfilz", 1.0 if schicht == 10 else 0.0)
 	if schicht == 9: salzdrusen(w, d, y_oben, y_unten, z); return w
 	if schicht >= 6: wandketten(w, d, y_oben, y_unten, z); return w
