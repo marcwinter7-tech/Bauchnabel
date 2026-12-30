@@ -226,6 +226,7 @@ func _nies_schritt(dt: float) -> void:
 		6:
 			auto.welt = welt
 			if _k_uhr > _weit + 6.0:
+				_stufe = -1 # sonst käme jedes Bild noch einmal hierher, während die Tafel offen ist
 				_schreiben("NEU")
 				print("NIES %s: Nieser %d, Hatschis %d, Pfad %s, gebunden %s, geführt %s, Tempo %.2f" % [rolle, Spiel.stand.nieser, Spiel.stand.hatschi_gesamt, welt.get_path(), ich.gebunden, ich.gefuehrt.is_valid(), Engine.time_scale])
 				var tafel: Tafel = welt.get_parent().get("tafel")
@@ -238,6 +239,7 @@ func _nies_schritt(dt: float) -> void:
 					lose += 1 if k._lose > 0.0 else 0
 				print("NIES %s Tafel: %d Knöpfe abgefallen, %d davon hängen lose" % [rolle, ab, lose])
 				tafel.schliessen()
+				await get_tree().create_timer(3.0).timeout # erst zählen beide, dann kauft der Gast zurück
 				if gast: Spiel.alles_zurueckkaufen()
 				_stufe = 7
 		7:
