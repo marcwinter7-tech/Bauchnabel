@@ -407,14 +407,10 @@ func _leuchten(dt: float) -> void:
 	_schau(o, dt)
 	_leuchtet += dt
 	if _leuchtet > 14.0 or _uhr > 20.0: # weiter zum Saugen, der Ständer übernimmt
-		var f := welt.schichtwelt.fahrzeug_nah(sp.ort)
-		if welt.schichtwelt.trichter.in_der_naehe(sp.ort) >= 0 or f: # hier ist E schon vergeben: ein paar Schritte weg
-			var fort := sp.ort - (f.global_position if f else Vector3(sp.ort.z, 0, -sp.ort.x))
-			fort.y = 0.0
-			_geradeaus(sp.ort + fort.normalized() * 5.0, dt, 0.5)
-			sp.steuerung.saugen = true
-			return
-		sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
+		if welt.blickwahl.ist(""):
+			sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
+		else: # ein Mensch schaut dafür kurz vom Halm oder Fahrzeug weg
+			sp.laser.abstellen()
 		return
 	sp.steuerung.saugen = true
 
@@ -528,7 +524,7 @@ func _gas_dran() -> bool:
 		var alles := 0.0
 		for m: Variant in zeiten:
 			alles += float(zeiten[m]) if m is int else 0.0
-		return welt.schichtwelt.licht.mein_staender() == null or asche < 250.0 or float(zeiten.get(M.HARKEN, 0.0)) < 0.22 * alles
+		return welt.schichtwelt.licht.mein_staender() == null or float(zeiten.get(M.HARKEN, 0.0)) < (0.22 if asche > 250.0 else 0.35) * alles
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
 	if asche < 700.0:
@@ -1030,7 +1026,7 @@ func _kitzeln(dt: float) -> void:
 		rauschs += 1
 		_wechsel(M.SAMMELN)
 		return
-	if _uhr > 70.0 or k.regel.pause > 0.0 or not sp.im_nabel():
+	if _uhr > (30.0 if welt.schichtwelt.licht else 70.0) or k.regel.pause > 0.0 or not sp.im_nabel(): # zwischen den Kristallen kommt er nicht an jede Stelle
 		_wechsel(M.SAMMELN)
 		return
 	if sp.werkzeug != "feder":
