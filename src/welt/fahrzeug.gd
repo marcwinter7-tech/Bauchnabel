@@ -57,7 +57,7 @@ func besetzt() -> bool:
 	return sitze.max() > 0
 
 func nah(p: Vector3) -> bool:
-	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0) and _strudel <= 0.0
+	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0) and not welt.seilbahn.naeher(p, ort) and _strudel <= 0.0
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
