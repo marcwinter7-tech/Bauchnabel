@@ -18,7 +18,8 @@ const UNTERWEGS := [
 	"alter_spiegel", "funde_9", "kristallsegel", "kristallspieluhr", "kristalltank", "laserpointer", "laserpointer_fern", "laserpointer_welt", "lichtmuehle", "lichtsense", "lichtsense_fern", "milbenspiegel", "nasenhaarpeitsche", "nasenhaarpeitsche_fern", "niesklappe", "schlund", "schlund_fern", "sternwarte", "taschenspiegel", "taschenspiegel_fern", "taschenspiegel_welt", "urfussel_augen",
 	"haarsprayfackel", "haarsprayfackel_fern", "lackscherbe", "rocko_hand", "stachelschlucker", "stachelschlucker_fern", "stielkamm", "stielkamm_fern", "tolle", "umschlag", "verstaerkerbox",
 	"autogramme", "buehnenhaken", "buehnenkugel", "dankesbrief", "discokugel_welt", "discolaser_welt", "discozelt", "friseursalon", "frisuren", "funde_11", "funde_12", "fundregal_2", "glitzerbombe", "glitzerfilter", "gummihandschuh", "haarhurrikan", "haarhurrikan_fern", "hemd", "hochzeitstorte_stueck", "lametta", "lederjacke", "lockenwickler", "mischpult", "nietenband", "ringplatz", "roadies", "roadies_fern", "rocko_brille", "rocko_ring", "rockofahnen", "rostbogen", "schalldaempfer", "spiegelstiefel", "stirnband", "stylistenkamm", "umzugskiste",
-	"funde_13", "gestein_rostkrume", "gestein_rostplatte", "glockenturm", "piercingring", "glockenring", "klangprisma", "klangprisma_fern", "kletterseil", "magnetschuhe", "rostfresser", "schloss", "stimmgabel", "stimmgabel_fern"]
+	"funde_13", "gestein_rostkrume", "gestein_rostplatte", "glockenturm", "piercingring", "glockenring", "klangprisma", "klangprisma_fern", "kletterseil", "magnetschuhe", "rostfresser", "schloss", "stimmgabel", "stimmgabel_fern",
+	"urkrusten", "fusseljunges", "hochzeitsglocken", "goldkissen", "wirbelglas_fern", "urfussel", "ehering", "muetzchen"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 

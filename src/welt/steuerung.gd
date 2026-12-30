@@ -24,6 +24,7 @@ var klatschen_neu := false    # nur im Bild des Drückens: beim Feilschen einsch
 var hammer_neu := false       # nur im Bild des Drückens: Fund versteigern
 var milbe_neu := false       # nur im Bild des Drückens: Reitmilbe rufen, auf- und absteigen
 var feder_neu := false        # nur im Bild des Drückens: Schwungspeicher loslassen
+var luft := false             # gehalten: Überdruck
 var seil := false             # gehalten: Rotzrakete
 var werkzeug := 0             # 0 nichts, 1 Sauger, 2 Löser, 3 und 4 = Mausrad vor und zurück, 5 Feder, 6 Angel, 7 Umbau, 8 Milbenpfeife
 
@@ -32,7 +33,7 @@ func von_eingabe(maus: Vector2) -> void:
 	laufen = Vector2.ZERO
 	dreh = Vector2.ZERO
 	springen = false; springen_halten = false; saugen = false; schiessen = false; benutzen = false; benutzen_neu = false
-	seil = false; blasen = false; haken = false; brille_neu = false; feder_neu = false; hammer_neu = false; klatschen_neu = false; milbe_neu = false
+	seil = false; luft = false; blasen = false; haken = false; brille_neu = false; feder_neu = false; hammer_neu = false; klatschen_neu = false; milbe_neu = false
 	pressen = false; rutschen = false; trichter_neu = false; werfen_neu = false; pumpe_neu = false; kitzeln_neu = false; zahl = 0
 	werkzeug = 0
 	if not gefangen:
@@ -48,6 +49,7 @@ func von_eingabe(maus: Vector2) -> void:
 	pressen = Input.is_action_pressed("pressen")
 	seil = Input.is_action_pressed("seil")
 	haken = Input.is_action_pressed("haken")
+	luft = Input.is_action_pressed("luft")
 	brille_neu = Input.is_action_just_pressed("brille")
 	feder_neu = Input.is_action_just_pressed("schwungfeder")
 	hammer_neu = Input.is_action_just_pressed("hammer")
@@ -97,7 +99,7 @@ static func tasten_anlegen() -> void:
 				else:
 					e.physical_keycode = k
 				InputMap.action_add_event(name, e)
-	for paar: Array in [["saugen", MOUSE_BUTTON_LEFT], ["schiessen", MOUSE_BUTTON_RIGHT], ["werkzeug_zurueck", MOUSE_BUTTON_WHEEL_UP], ["werkzeug_weiter", MOUSE_BUTTON_WHEEL_DOWN]]:
+	for paar: Array in [["saugen", MOUSE_BUTTON_LEFT], ["schiessen", MOUSE_BUTTON_RIGHT], ["luft", MOUSE_BUTTON_MIDDLE], ["werkzeug_zurueck", MOUSE_BUTTON_WHEEL_UP], ["werkzeug_weiter", MOUSE_BUTTON_WHEEL_DOWN]]:
 		if not InputMap.has_action(paar[0]):
 			InputMap.add_action(paar[0])
 		var e := InputEventMouseButton.new()

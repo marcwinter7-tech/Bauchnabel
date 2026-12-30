@@ -59,7 +59,7 @@ func haengt() -> bool:
 	return an >= 0
 
 func _process(dt: float) -> void:
-	var da := Spiel.frei("liane") and welt.schichtwelt != null
+	var da := Spiel.frei("liane") and welt.schichtwelt != null and get_tree().get_first_node_in_group("hemd") == null # sonst stechen sie durchs Hemd
 	if da != _da:
 		_da = da
 		for l in liste:

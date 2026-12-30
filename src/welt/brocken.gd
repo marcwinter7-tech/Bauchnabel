@@ -400,6 +400,19 @@ func im_blick(auge: Vector3, blick: Vector3, weite: float) -> int:
 			bestes = k
 	return bestes
 
+## Alles Freie in einem Umkreis, für Stürme
+func in_reichweite(o: Vector3, r: float) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	for k in liste.size():
+		var b := liste[k]
+		if b.frei and Vector2(b.x - o.x, b.z - o.z).length() < r + groesse(b) and b.y > o.y - 3.0:
+			l.append(k)
+	return l
+
+## Manches Festes gibt einem bestimmten Werkzeug leichter nach (Krusten in Schicht 10)
+func werkzeug_mal(_k: int, _werkzeug: String) -> float:
+	return 1.0
+
 ## Der nächste Brocken rund um einen Ort, gemessen bis zu seiner Oberfläche. -1 = keiner
 func im_umkreis(o: Vector3, r: float) -> int:
 	var aus := -1

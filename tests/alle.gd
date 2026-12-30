@@ -1299,6 +1299,40 @@ func test_riesenwechsel() -> void:
 	gleich(s.umschlag, 0.0, "bei Bruno kein Kuvert")
 	wahr(s.haare_duenn.size() > 0, "bei Bruno wachsen Haare")
 
+## Unter der letzten gebauten Schicht kommt der Hinweis. Er kostet nichts, und das nächste Paket macht genau dort weiter.
+func test_hinweis_statt_boden() -> void:
+	var b := Spiel.bal
+	var vorher := Spiel.stand
+	var platz := Spiel.platz
+	var ende: int = Riese.GEBAUT_BIS[Riese.ROCKO]
+	if ende >= 16: # Rocko ist ganz fertig
+		return
+	for nr: int in [ende, ende - 1]: # am Ende von heute, und dort, wo ein Paket eine Schicht früher geendet hätte
+		var s := _frisch()
+		s.nieser = 5
+		s.schicht_nr = nr
+		for k in range(11, nr + 1):
+			s.lage_beginnen(b, k)
+			s.lagen[k]["durchbruch"] = true
+		s.tiefste = nr
+		s.geschafft = nr
+		s.geld = 123456789.0
+		s.stufen = {"motor": 9, "schuhe": 4}
+		s.perlmutt = 7
+		wahr(Riese.schluss(b, s) == (nr == ende), "Schicht %d fertig: Hinweis nur, wo es wirklich nicht weitergeht" % nr)
+		wahr(Speicher.sichern(s, 97), "abgelegt")
+		for mal in 2: # auch wer mehrmals lädt, verliert nichts
+			wahr(Spiel.spiel_laden(97), "geladen")
+			var n := Spiel.stand
+			gleich([n.geld, n.stufen, n.perlmutt, n.nieser, n.geschafft], [123456789.0, {"motor": 9, "schuhe": 4}, 7, 5, nr], "nach dem Hinweis ist alles noch da")
+			gleich(n.schicht_nr, ende, "steht in der untersten gebauten Schicht")
+			gleich(n.unten_offen(), nr == ende, "die neue Schicht beginnt von vorn, die alte bleibt geschafft")
+			Speicher.sichern(n, 97)
+	Speicher.loeschen(97)
+	Spiel.laeuft = false
+	Spiel.stand = vorher
+	Spiel.platz = platz
+
 func test_groesster_umzug() -> void:
 	var b := Spiel.bal
 	var vorher := Spiel.stand

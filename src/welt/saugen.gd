@@ -101,6 +101,8 @@ func schritt(dt: float) -> void:
 
 ## Sogschweif: Im Laufen zieht man alles Lose in 3 m Umkreis hinter sich her, es wandert von selbst in den Tank.
 func _schweif(dt: float) -> void:
+	if Andenken.hat(Spiel.stand, "bartlocke") and not an and sp.werkzeug != "hand" and _platz(): # Alles Lose kommt von selbst
+		einholen(sp.ort + Vector3.UP * 0.6, 7.0, 0.5, dt)
 	if not Spiel.frei("sogschweif") or Vector2(sp.tempo.x, sp.tempo.z).length() < 2.0 or an or sp.werkzeug == "hand" or not _platz():
 		return
 	einholen(sp.ort + Vector3.UP * 0.6, 3.0, 0.35, dt, -0.2) # nicht, was vor einem liegt
@@ -122,6 +124,29 @@ func einholen(ort: Vector3, weit: float, anteil: float, dt: float, wohin := -1.0
 		if _angefragt.has(nr) or (Tank.form_von(teil["art"]) == 5 and Spiel.wert("schluckgroesse") < 2.0):
 			continue
 		_schweif_vorrat -= teil["menge"]
+		_unterwegs += teil["menge"]
+		_angefragt[nr] = 0.8
+		_wie_viel[nr] = teil["menge"]
+		sp.welt.teil_ansaugen(nr)
+		n += 1
+	return n
+
+func voll() -> bool:
+	return not _platz()
+
+## Überdruck: Loses im ganzen Umkreis, das Nächste zuerst, bis so viel unterwegs ist. Liefert die Zahl der Teile.
+func alles_holen(ort: Vector3, weit: float, hoechstens: float) -> int:
+	var feld := sp.welt.fusselfeld
+	var n := 0
+	var menge := 0.0
+	for i in feld.im_kegel(ort, sp.blick(), weit, -1.0):
+		if menge >= hoechstens or not _platz():
+			break
+		var teil := feld.teil(i)
+		var nr := feld.kennung(i)
+		if _angefragt.has(nr) or (Tank.form_von(teil["art"]) == 5 and Spiel.wert("schluckgroesse") < 2.0):
+			continue
+		menge += teil["menge"]
 		_unterwegs += teil["menge"]
 		_angefragt[nr] = 0.8
 		_wie_viel[nr] = teil["menge"]
@@ -358,7 +383,7 @@ func _schiessen(dt: float) -> void:
 	if schiesst and sp.im_nabel() and sp.welt.schichtwelt.zimmer and sp.welt.schichtwelt.zimmer.kissen.haelt():
 		schiesst = false # erst fliegt das Kissen
 		return
-	if sp.werkzeug == "magnet" and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
+	if sp.werkzeug == "magnet" and sp.magnet.schwarm() and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
 		return # die rechte Taste wirft jetzt den Schwarm
 	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
@@ -371,6 +396,8 @@ func _schiessen(dt: float) -> void:
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
+	if _laden(dt):
+		return
 	if not schiesst:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug != "hand" else 5.0
@@ -391,7 +418,44 @@ func _schiessen(dt: float) -> void:
 			sp.welt.schichtwelt.mobil.schuss()
 		geschossen.emit()
 
-func flugbahn(ort: Vector3) -> Vector3:
+## Volle Ladung: Ein fast voller Tank ballt sich beim Halten zu einer einzigen Riesenkugel. true = es wird noch geballt.
+var ladung := 0.0                     # 0 bis 1
+var _ladung_vorbei := false           # erst loslassen, dann die nächste
+
+func _laden(dt: float) -> bool:
+	if not sp.steuerung.schiessen:
+		_ladung_vorbei = false
+		ladung = 0.0
+		return false
+	var z: Dictionary = Urnest.zahlen(Spiel.bal)["volle_ladung"]
+	if ladung <= 0.0 and (_ladung_vorbei or not schiesst or sp.werkzeug != "sauger" or not Spiel.frei("volle_ladung") or fuellung() < float(z["ab_fuellung"])):
+		_ladung_vorbei = _ladung_vorbei or schiesst # wer schon mitten im Schießen ist, ballt nicht mehr
+		return false
+	if ladung <= 0.0:
+		Klang.spiele_flach("volle_ladung")
+	schiesst = false
+	ladung += dt / float(z["schuss_s"])
+	sp.wackeln(0.25 * ladung)
+	if ladung < 1.0:
+		return true
+	ladung = 0.0
+	_ladung_vorbei = true
+	var teil := sp.tank.ballen()
+	if teil.is_empty():
+		return false
+	var ort: Vector3 = sp.muendung()["ort"]
+	sp.welt.teil_schiessen(ort, flugbahn(ort, true), teil)
+	sp.welt.effekte.zeigen("staub", ort + sp.blick())
+	sp.ansicht.rueckstoss(Vector3(0.1, 0.4, 3.0), Vector3(2.2, 0, 0))
+	sp.wackeln(0.9)
+	if not sp.sitzt and not sp.schlitten.an: # der Rückstoß schiebt einen ein paar Meter zurück
+		var weg := Vector3(sin(sp.gier), 0, cos(sp.gier))
+		sp.schleudern(weg * 7.0 + Vector3.UP * 2.6)
+	geschossen.emit()
+	return false
+
+## genau = ohne Streuung mitten hinein. Wer den Trichter mit den Hochzeitsglocken wirklich ansieht, trifft auch genauer.
+func flugbahn(ort: Vector3, genau := false) -> Vector3:
 	var g := Fusselfeld.SCHWERKRAFT
 	var weite := Spiel.wert("schussweite")
 	var feld := sp.welt.fusselfeld
@@ -411,7 +475,10 @@ func flugbahn(ort: Vector3) -> Vector3:
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)
 			var t := (vy + sqrt(maxf(vy * vy - 2.0 * g * d.y, 0.0))) / g
-			var in_radius := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * feld.trichter_radius * 0.5
+			var streut := 0.05 if genau else 0.5
+			if not genau and schief < 0.09 and Spiel.frei("hochzeitsglocken"):
+				streut = 0.3
+			var in_radius := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * feld.trichter_radius * streut
 			return Vector3((d.x + in_radius.x) / t, vy, (d.z + in_radius.y) / t)
 	var v := (b + Vector3.UP * 0.28).normalized() * sqrt(weite * g) * randf_range(0.95, 1.05)
 	v += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.35

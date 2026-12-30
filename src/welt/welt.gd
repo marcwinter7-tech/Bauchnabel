@@ -37,12 +37,14 @@ var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
 var reitmilbe := Reitmilbe.new()
 var blickwahl := Blickwahl.new(self)
+var finale := Finale.new()
 var seilbahn := Milbenbahn.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
 var schrubbi := Schrubbi.new()
 var volk := Milbenvolk.new()
 var kitzel := Kitzelrausch.new()
+var torte := Tortenwurf.new()       # Brunos Dank, erst beim nächsten Riesen
 var nacht := Shirtnacht.new()
 var glatthaut := Glatthaut.new()
 var takt := Taktgefuehl.new()      # Rockos Herzschlag, bei Bruno still
@@ -89,7 +91,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, traeume, schnuppen, himmelslager]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, torte, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, traeume, schnuppen, himmelslager]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -101,7 +103,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; glocke.name = "Glocke"; traeume.name = "Traeume"; schnuppen.name = "Sternschnuppen"; himmelslager.name = "Himmelslager"; surfen.name = "Crowdsurfen" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, traeume, schnuppen, himmelslager]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, torte, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, traeume, schnuppen, himmelslager]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -111,10 +113,13 @@ func _ready() -> void:
 	anfall.aufbauen()
 	nieswurz.aufbauen()
 	kitzel.aufbauen()
+	torte.aufbauen()
 	nacht.aufbauen()
 	bank.aufbauen()
 	stoppuhr.aufbauen()
 	leine.aufbauen()
+	finale.aufbauen(self)
+	add_child(finale)
 	kanone.getroffen.connect(Spiel.nieser_starten)
 	foen.aufbauen()
 	kreisel.aufbauen()
@@ -133,6 +138,7 @@ func _ready() -> void:
 	_bepflanzen()
 	if Spiel.stand.schicht_nr >= 2:
 		schicht_oeffnen(Spiel.stand.schicht_nr)
+		finale.wieder.call_deferred(Spiel.stand.lage()["welt"].get("finale", {}))
 	fusselfeld.getroffen.connect(_getroffen)
 	fusselfeld.angekommen.connect(_angekommen)
 	fusselfeld.aufgekommen.connect(func(o: Vector3, w: float) -> void:
@@ -632,7 +638,7 @@ func _process(dt: float) -> void:
 			if ich.ring.an:
 				_ringlage.rpc(schichtwelt.piercing.ringort(ich), schichtwelt.piercing.ringlage(ich), ich.gier, ich.nick, int(ich.steuerung.saugen))
 			else:
-				_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()) + 32 * int(ich.segel.auf) + 64 * int(ich.gleitet) + 128 * int(ich.flug.an))
+				_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()) + 32 * int(ich.segel.auf) + 64 * int(ich.gleitet) + 128 * int(ich.flug.an) + 256 * int(ich.schlitten.an))
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -692,6 +698,8 @@ func lager_wachsen() -> void:
 
 func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
+	if ich.steuerung.benutzen_neu and finale.benutzen() or finale.laeuft(): # im Finale gehört E den acht Bildern
+		return
 	if ich.steuerung.klatschen_neu and Spiel.frei("zunft_haendler") and not Spiel.stand.angebote.is_empty():
 		Spiel.einschlagen()
 	if ich.steuerung.hammer_neu:
@@ -766,6 +774,9 @@ func _benutzen_im_nabel() -> void:
 	elif schichtwelt.festplatz and schichtwelt.festplatz.benutzen(st):
 		pass
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
+		_am_faden = true
+		ich.gebunden = true
+	elif schichtwelt.nest and schichtwelt.nest.tau.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
 	elif schichtwelt.trommel.dabei():
@@ -902,7 +913,40 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 			kitzel.gepresst(_ort)
 		var wert: float = teil["wert"] * (schichtwelt.stand.verkauft(teil["menge"], teil["wert"]) if schichtwelt else 1.0)
 		_salve_merken(wert, _ort)
-		Spiel.treffer_melden(teil["menge"], wert, Tank.schicht_von(teil["art"]), fusselfeld.flug_s)
+		if Tank.stufe_von(teil["art"]) == Tank.LADUNG:
+			_ladung_buchen(teil, wert, _ort)
+		else:
+			Spiel.treffer_melden(teil["menge"], wert, Tank.schicht_von(teil["art"]), fusselfeld.flug_s)
+		if schichtwelt and schichtwelt.glocken:
+			schichtwelt.glocken.getroffen(trichter_nr, _ort)
+
+## Volle Ladung: Die Riesenkugel sackt in den Trichter und rieselt in zwölf Schüben durch, damit der Schwung wie sonst mitwächst.
+const LADUNG_TEILE := 12
+
+func _ladung_buchen(teil: Dictionary, wert: float, ort: Vector3) -> void:
+	var mal := float(Urnest.zahlen(Spiel.bal)["volle_ladung"]["wert_mal"])
+	Klang.spiele("rums", ort, 1.3)
+	effekte.zeigen("staub", ort)
+	effekte.zeigen("muenzen", ort)
+	for k in LADUNG_TEILE:
+		var buchen := Spiel.treffer_melden.bind(float(teil["menge"]) / LADUNG_TEILE, wert * mal / LADUNG_TEILE, Tank.schicht_von(teil["art"]), fusselfeld.flug_s)
+		if k == 0:
+			buchen.call()
+		else:
+			get_tree().create_timer(k * 0.07, false).timeout.connect(buchen)
+
+## Überdruck: Alle hören den großen Zug, wer daneben steht, spürt ihn.
+func ueberdruck_melden() -> void:
+	if Netz.verbunden:
+		_ueberdruck.rpc(ich.ort)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _ueberdruck(ort: Vector3) -> void:
+	if ort.is_finite():
+		Klang.spiele("luft_zug", ort)
+		effekte.zeigen("flusen", ort + Vector3.UP)
+		if ort.distance_to(ich.ort) < 10.0:
+			ich.wackeln(0.4)
 
 ## Schlammkugeln: trocken und schwer, sie schlagen ein wie Kanonenkugeln.
 var _kugel_uhr := 0
@@ -1412,7 +1456,7 @@ func _durchbruch_zeigen(nr: int) -> void:
 	lager_wachsen()
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
-	if not Netz.verbunden and nr != 3:
+	if not Netz.verbunden and nr != 3 and nr != Nieser.BRUNO_ENDE:
 		Engine.time_scale = 0.3
 		get_tree().create_timer(0.4, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
 	if Riese.geht_tiefer(Spiel.bal, nr):
@@ -1492,7 +1536,7 @@ func _werkzeug(name: String) -> void:
 	(spieler[id] as Spieler).werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm, 32 Kristallsegel, 64 gleitet
+func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm, 32 Kristallsegel, 64 gleitet, 128 Ringschlitten
 	var id := multiplayer.get_remote_sender_id()
 	if not spieler.has(id):
 		_spieler_anlegen(id, false)
@@ -1501,6 +1545,7 @@ func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeit
 	(spieler[id] as Spieler).figur.blaest = tut & 4 != 0
 	(spieler[id] as Spieler).figur.raketet = tut & 8 != 0
 	(spieler[id] as Spieler).figur.stuermt = tut & 16 != 0
+	(spieler[id] as Spieler).figur.rodelt = tut & 256 != 0
 	(spieler[id] as Spieler).figur.segelt = tut & 32 != 0
 	(spieler[id] as Spieler).figur.fliegt = tut & 128 != 0
 	(spieler[id] as Spieler).gleitet = tut & 64 != 0
@@ -1547,6 +1592,7 @@ func welt_anfragen() -> void:
 		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
 	if Spiel.bin_gastgeber():
 		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
+		finale.nachholen(multiplayer.get_remote_sender_id())
 
 @rpc("authority", "call_remote", "reliable")
 func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:

@@ -1,15 +1,19 @@
 class_name Pfeife
 extends RefCounted
+## Mit der Milbenarmee schwenkt die rechte Taste die Fahne: Tausende stürmen dorthin, wohin man zeigt.
 ## Milbenpfeife. Links tippen: Alle laufen, wohin man zeigt. Links halten: Mir nach! Rechts: Triller, alle werfen die Hüte hoch.
 ## Mit den Roadies ruft die rechte Taste im Nabel stattdessen den Fangtrichter dorthin, wohin man zeigt.
 
 const LANG_AB := 0.3
+const SCHWENK_S := 0.7                # so lange schwenken, bis sie losrennen
 
 var sp: Spieler
 var an := false                       # der lange Pfiff
 var haus := -1                        # auf dieses verschüttete Haus zeigt man gerade
 var ziel := Vector3.INF
 var benutzt := false
+var schwenkt := false                 # die Fahne ist draußen
+var _geschwenkt := 0.0
 var _haelt := 0.0
 var _pause := 0.0
 var _vorher := false
@@ -22,6 +26,7 @@ func schritt(dt: float) -> void:
 	if sp.werkzeug != "pfeife":
 		if an:
 			_lang_ende()
+		schwenkt = false
 		_haelt = 0.0
 		_vorher = true
 		return
@@ -46,6 +51,17 @@ func schritt(dt: float) -> void:
 			sp.welt.effekte.zeigen("funken", ziel + Vector3.UP * 0.3)
 		_haelt = 0.0
 	_vorher = druck
+	var fahne := Spiel.frei("milbenarmee") and sp.steuerung.schiessen and not an and sp.im_nabel()
+	if fahne != schwenkt:
+		schwenkt = fahne
+		sp.ansicht.wechseln("fahne" if schwenkt else "pfeife")
+		_geschwenkt = 0.0
+	if schwenkt:
+		benutzt = true
+		_geschwenkt += dt
+		if _geschwenkt > SCHWENK_S and sp.welt.schichtwelt.armee and sp.welt.schichtwelt.armee.bereit():
+			sp.welt.schichtwelt.armee.stuermen.rpc(sp.ort, ziel if ziel != Vector3.INF else sp.ort)
+		return
 	if sp.steuerung.schiessen and _pause <= 0.0 and not an:
 		_pause = 1.1
 		sp.ansicht.anim("triller")

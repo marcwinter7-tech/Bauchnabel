@@ -49,6 +49,10 @@ var sense: Lichtsense
 var peitsche: Peitsche
 var segel: Kristallsegel
 var mineure: Mineure
+var glas: Wirbelglas
+var krusten: Krustenwerk
+var schlitten: Ringschlitten
+var druck: Ueberdruck
 var presse: Presse
 var spuelung: Rueckspuelung
 var kamm: Kamm
@@ -68,6 +72,7 @@ var werkzeug := "hand"
 var figur: Mitspieler
 var gefuehrt := Callable()        # wer gerade die Kamera hält: Aufruf(dt, Kamera). Leer = der Spieler selbst
 
+var schieflage := Vector3.ZERO    # die Welt kippt: Neigung der Kamera im Bogenmaß (Finale)
 var rutscht := false              # gleitet gerade auf Wollsocken
 var _rutsch_tempo := 0.0
 var _maus := Vector2.ZERO
@@ -111,6 +116,10 @@ func _ready() -> void:
 	sense = Lichtsense.new(self)
 	peitsche = Peitsche.new(self)
 	mineure = Mineure.new(self)
+	glas = Wirbelglas.new(self)
+	krusten = Krustenwerk.new(self)
+	schlitten = Ringschlitten.new(self)
+	druck = Ueberdruck.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
 	kamm = Kamm.new(self)
@@ -205,7 +214,9 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
 			neu = "harke"
-			if welt.schichtwelt.thema.himmel and Spiel.frei("blitz"):
+			if welt.schichtwelt.thema.urnest:
+				neu = _fuer_schicht_10()
+			elif welt.schichtwelt.thema.himmel and Spiel.frei("blitz"):
 				neu = "blitzgabel"
 			elif Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
 				neu = "hammer"
@@ -240,6 +251,18 @@ func werkzeug_waehlen(platz: int) -> void:
 		if lokal and welt:
 			welt.werkzeug_melden(neu)
 
+## Der Wirbelsturm für alles, vor einer Kruste das Werkzeug, das zu ihr passt. Noch einmal 2 holt den Wirbel zurück.
+func _fuer_schicht_10() -> String:
+	var sturm := "wirbelglas" if Spiel.frei("wirbelsturm") else "harke"
+	var br := welt.schichtwelt.brocken
+	var k := br.im_blick(auge(), blick(), 14.0)
+	var nr := Urnest.kruste(k) if welt.schichtwelt.thema.urnest else -1
+	var passt := Urnest.griff(nr) if nr >= 0 else ""
+	return passt if passt != "" and passt != werkzeug else sturm
+
+func _exit_tree() -> void:
+	schlitten.weg()
+
 func im_nabel() -> bool:
 	return welt.schichtwelt != null and (Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5 or welt.schichtwelt.wolken != null and ort.y < Gelaende.LIPPE)
 
@@ -272,6 +295,8 @@ func _process(dt: float) -> void:
 			mottenlampe.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
+			glas.schritt(dt)
+			krusten.schritt(dt)
 			ballon.schritt(dt)
 			blubber.schritt(dt)
 			laser.schritt(dt)
@@ -281,6 +306,7 @@ func _process(dt: float) -> void:
 			mineure.schritt(dt)
 			feder.schritt(dt)
 			pfeife.schritt(dt)
+			druck.schritt(dt)
 			angel.schritt(dt)
 			if steuerung.werfen_neu and welt.schichtwelt and not (welt.schichtwelt.moor and welt.schichtwelt.moor.bombe_werfen(self)):
 				welt.schichtwelt.brause.eigene_werfen()
@@ -320,6 +346,8 @@ func _laufen(dt: float) -> void:
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
 	if kleben.schritt(dt) or welt.haken.schritt(self, dt):
+		return
+	if schlitten.schritt(dt):
 		return
 	var schlote := welt.schichtwelt.schlote if welt.schichtwelt else null
 	if schlote and schlote.surfen(self, dt):
@@ -575,8 +603,10 @@ func _kamera_stellen(dt: float) -> void:
 	var w := _wackel * _wackel
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
-	kamera.rotation = Vector3(nick - kippen + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln + flug.schraeg)
+	kamera.rotation = Vector3(nick - kippen + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + (schlitten.neigung if Einstellungen.hole("wackeln") else 0.0) + schunkeln + flug.schraeg)
 	ring.kamera(kamera)
+	if schieflage != Vector3.ZERO:
+		kamera.basis = Basis.from_euler(schieflage) * kamera.basis
 	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
 	_schub = maxf(0.0, _schub - dt / 1.6)

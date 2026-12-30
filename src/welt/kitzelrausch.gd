@@ -17,8 +17,10 @@ var schweben := 0.0                   # 0 bis 1
 var _feder_s := 0.0                   # gestrichene Zeit seit dem letzten Schritt
 var _punkt_s := 0.0
 var _sende := 0.0
+const BRAUT_PAUSE := 0.6              # Brautstrauß: So viel kürzer schnauft Bruno danach
 var _puffer := Vector2.ZERO
 var _t := -1.0                        # Zeit im Rausch, unter 0 = keiner
+var _traum := 0.0                     # so lang ist der Rausch, den eine Torte ausgelöst hat. 0 = gekitzelt
 var _hub := Feder.new(34.0, 4.5)
 var _uhr := 0.0
 var _punkte: Array[Node3D] = []
@@ -32,12 +34,21 @@ func aufbauen() -> void:
 	name = "Kitzelrausch"
 	regel.aus_daten(Spiel.stand.kitzel)
 
+func _anfall() -> Dictionary:
+	return Urnest.zahlen(Spiel.bal)["lachanfall"]
+
+## So lange kann noch ein Lachanfall daraus werden.
+func fenster() -> float:
+	return regel.fenster if not lacht() else 0.0
+
 func zahlen() -> Dictionary:
 	return Spiel.bal.roh["kitzelrausch"]
 
 ## Mit "Längeres Lachen" dauert es zehn Sekunden länger.
 func dauer() -> float:
-	return maxf(float(zahlen()["dauer_s"]), Spiel.wert("rausch_dauer_s"))
+	if _traum > 0.0:
+		return _traum
+	return maxf(float(zahlen()["dauer_s"]), Spiel.wert("rausch_dauer_s")) * (2.0 if Andenken.hat(Spiel.stand, "brautstrauss") else 1.0)
 
 func lacht() -> bool:
 	return _t >= 0.0
@@ -64,13 +75,13 @@ func _process(dt: float) -> void:
 		_feder_s += _puffer.x
 		_punkt_s += _puffer.y
 		_puffer = Vector2.ZERO
-		regel.schritt(zahlen(), dt, _feder_s, _punkt_s, Spiel.muehlenwerk.schwung >= 0.99, 2.0 if Nachwirkung.hat(Spiel.stand, "kribbeln") else 1.0, welt.volk.chor.fuellt())
+		regel.schritt(zahlen(), dt, _feder_s, _punkt_s, Spiel.muehlenwerk.schwung >= 0.99, 2.0 if Nachwirkung.hat(Spiel.stand, "kribbeln") else 1.0, welt.volk.chor.fuellt(), float(_anfall()["fenster_s"]) if Spiel.frei("lachanfall") else 0.0)
 		_feder_s = 0.0
 		_punkt_s = 0.0
 		Spiel.stand.kitzel = regel.als_daten()
 		if Netz.verbunden and _sende > SENDEN_S:
 			_sende = 0.0
-			_stand.rpc(regel.anzeige, regel.pause, regel.saat)
+			_stand.rpc(regel.anzeige, regel.pause, regel.saat, regel.fenster)
 	elif _sende > SENDEN_S:
 		_sende = 0.0
 		if _puffer != Vector2.ZERO:
@@ -99,34 +110,58 @@ func _gestrichen(feder: float, punkt: float) -> void:
 		_punkt_s += clampf(punkt, 0.0, SENDEN_S * 2.0) if Spiel.frei("kicherpunkte") else 0.0
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _stand(anzeige: float, pause: float, saat: int) -> void:
+func _stand(anzeige: float, pause: float, saat: int, fenster_: float) -> void:
+	regel.fenster = fenster_
 	regel.anzeige = anzeige
 	regel.pause = pause
 	regel.saat = saat
 
 ## Nicht mitten in Nieser, Finger oder Durchbruch: dann bleibt die Anzeige voll.
-func _verhindert() -> bool:
+func verhindert() -> bool:
 	var sw := welt.schichtwelt
 	return welt.anfall.laeuft or welt.nacht.laeuft() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt()) or (sw.orgel and sw.orgel.laeuft()) or (sw.schnitt and sw.schnitt.laeuft())))
 
 @rpc("any_peer", "call_local", "reliable")
 func _ausloesen() -> void:
-	if Spiel.bin_gastgeber() and not _verhindert() and regel.starten(zahlen(), Spiel.frei("kicherpunkte")):
-		_los.rpc(regel.pause, regel.saat)
+	if Spiel.bin_gastgeber() and not verhindert() and regel.starten(zahlen(), Spiel.frei("kicherpunkte")):
+		if Andenken.hat(Spiel.stand, "brautstrauss"): # zwei Räusche mehr je Runde
+			regel.pause *= BRAUT_PAUSE
+		_los.rpc(regel.pause, regel.saat, regel.doppelt)
 
 @rpc("authority", "call_local", "reliable")
-func _los(pause: float, saat: int) -> void:
+func _los(pause: float, saat: int, doppelt: bool) -> void:
+	regel.doppelt = doppelt
+	_traum = 0.0
+	regel.fenster = 0.0
 	regel.anzeige = 0.0
 	regel.pause = pause
 	regel.saat = saat
+	_beginnen(doppelt)
+	welt.einblendung.emit("Lachanfall!" if doppelt else "Bruno lacht!", ("Er kann nicht mehr. Alles zählt %d-fach" if doppelt else "Alles schwebt und zählt %d-fach") % roundi(_geld_mal(doppelt)))
+
+func _geld_mal(doppelt: bool) -> float:
+	return float(zahlen()["geld_mal"]) * (float(_anfall()["staerke_mal"]) if doppelt else 1.0)
+
+## Brunos Dank: Der Riese träumt von der Torte und lacht im Schlaf. Anzeige und Verschnaufpause bleiben, wie sie sind.
+@rpc("authority", "call_local", "reliable")
+func traeumen(lang: float) -> void:
+	if lacht():
+		return
+	regel.doppelt = false
+	_traum = lang
+	_beginnen(false)
+	welt.einblendung.emit("Bruno träumt von Torte!", "Er lacht im Schlaf. Alles zählt %d-fach" % roundi(_geld_mal(false)))
+
+func _beginnen(doppelt: bool) -> void:
 	_nochmal = false
 	_t = 0.0
 	var z := zahlen()
-	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, dauer(), "Bruno lacht! Alles zählt dreifach, noch")
+	var mal := float(_anfall()["staerke_mal"]) if doppelt else 1.0
+	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]) * mal, "saugkraft": float(z["saug_mal"]) * mal}, dauer(), "Lachanfall! Alles zählt sechsfach, noch" if doppelt else "Bruno lacht! Alles zählt dreifach, noch")
+	_hicks = HICKS_S
 	if not Riese.bei_rocko(): # Rocko lacht als Schleife, siehe _lachen
-		Klang.spiele_flach("bruno_lacht")
+		Klang.spiele_flach("bruno_lacht", 1.12 if doppelt else 1.0)
 	welt.gelacht.emit()
-	welt.einblendung.emit("Bruno lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
 	welt._knurr_soll = 0.5
 	welt.ich.wackeln(1.0)
 	for p in _punkte:
@@ -147,7 +182,32 @@ func nochmal() -> void:
 	welt.einblendung.emit("Lachgas!", "Der Kitzelrausch beginnt von vorn")
 	welt.ich.wackeln(1.2)
 
+## Beim Lachanfall bekommt er Schluckauf: Ein Hicks, und der ganze Bauch springt.
+const HICKS_S := 3.4
+var _hicks := 0.0
+
+func _hicksen(dt: float) -> void:
+	_hicks -= dt
+	if _hicks > 0.0 or _t > dauer() - 1.2:
+		return
+	_hicks = HICKS_S * randf_range(0.75, 1.15)
+	Klang.spiele_flach("bruno_ha%d" % (1 + randi() % 3), 1.6, 1.2)
+	_hub.stoss(Vector3(0, 7.0, 0))
+	var ich := welt.ich
+	ich.kopfstoss(Vector3(0, 2.4, 0))
+	ich.wackeln(0.8)
+	if ich.am_boden and not ich.gebunden and not ich.sitzt and not ich.schlitten.an:
+		ich.schleudern(ich.tempo + Vector3.UP * 8.5)
+		ich.geschleudert = false
+	if welt.schichtwelt:
+		var feld := welt.fusselfeld
+		for i in feld.im_kegel(ich.ort, Vector3.UP, 9.0, -1.0): # alles Lose hopst mit
+			if feld._z[i] != Fusselfeld.Z.DECKE:
+				feld.zupfen(i, Vector3(randf_range(-1, 1), randf_range(3.0, 6.0), randf_range(-1, 1)))
+
 func _lachen(dt: float) -> void:
+	if regel.doppelt:
+		_hicksen(dt)
 	var vorher := _t
 	_t += dt
 	var lang := dauer()
@@ -193,7 +253,8 @@ func _lachen(dt: float) -> void:
 		Klang.schleife("schunkeln", 0.0)
 		Klang.schleife("rocko_lacht", 0.0)
 		Klang.spiele_flach("rocko_schnarcht" if Riese.bei_rocko() else "bruno_erschoepft")
-		welt.hinweis.emit("%s schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % ["Rocko" if Riese.bei_rocko() else "Bruno", roundi(regel.pause / 60.0)])
+		if _traum <= 0.0:
+			welt.hinweis.emit("%s schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % ["Rocko" if Riese.bei_rocko() else "Bruno", roundi(regel.pause / 60.0)])
 		if see:
 			see.beben = 0.0
 

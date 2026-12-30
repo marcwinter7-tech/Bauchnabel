@@ -23,7 +23,7 @@ signal runde_neu(hatschis: int)                               # neuer Stand nach
 signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 9           # so weit ist Brunos Nabel gebaut. Für die Riesen danach siehe riese.gd
+const LETZTE_SCHICHT := 10          # so weit ist Brunos Nabel gebaut. Für die Riesen danach siehe riese.gd
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -917,7 +917,11 @@ var frische_hatschis := 0           # schweben nach dem Neubau der Welt noch her
 var _niest := false
 
 func kann_niesen() -> bool:
-	return frei("nieser") and Nieser.bereit(bal, stand) and not _niest
+	return frei("nieser") and Nieser.bereit(bal, stand) and not _niest and not umzug_naht()
+
+## Brunos letzter Nieser gehört zum Finale, dafür braucht es keinen Pfeffer.
+func umzug_naht() -> bool:
+	return stand.schicht_nr == Nieser.BRUNO_ENDE and stand.unten_offen()
 
 ## Der Pfeffer hat getroffen. Ab hier gilt der Nieser als geschehen, auch wenn jemand geht.
 func nieser_starten() -> void:
@@ -954,6 +958,33 @@ func _vor_neuer_runde() -> void:
 	_glatt_holen()
 	if tank_abfragen.is_valid():
 		stand.spieler_daten(profil)["tank"] = tank_abfragen.call()
+
+## Das Ende eines Riesen: der letzte Nieser. Er kommt ohne Pfeffer, und wer den davor ausgelassen hat, bekommt beide auf einmal.
+func umzug_vollenden() -> void:
+	if not bin_gastgeber():
+		return
+	sichern()
+	if speichern_erlaubt:
+		Speicher.kopie_vor_umzug(platz)
+	stand.nieser = maxi(stand.nieser, (bal.roh["nieswurz"]["niesreiz_voll_nach_schicht"] as Array).find(float(stand.schicht_nr)))
+	_niest = true
+	nieser_vollenden()
+
+func andenken_mitnehmen(id: String) -> void:
+	if bin_gastgeber():
+		_andenken.rpc(id)
+
+@rpc("authority", "call_local", "reliable")
+func _andenken(id: String) -> void:
+	Andenken.mitnehmen(stand, id)
+	_werte_puffer.clear()
+	werte_geaendert.emit()
+
+@rpc("authority", "call_local", "reliable")
+func vergoldet(wessen: String, werkzeug: String) -> void:
+	Andenken.vergolden(bal, stand, wessen, werkzeug)
+	_werte_puffer.clear()
+	werte_geaendert.emit()
 
 func stand_sofort_sichern() -> void:
 	if speichern_erlaubt:
