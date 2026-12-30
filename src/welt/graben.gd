@@ -73,7 +73,7 @@ func benutzen(st: Steuerung) -> bool:
 
 ## Bühne, Tribüne und Rampe haben scharfe Kanten, dafür ist das Raster der Masse zu grob.
 func standhoehe(x: float, z: float) -> float:
-	if x * x + z * z > 310.0 or aufelf.offen() and Boxengraben.in_schlucht(x, z):
+	if x * x + z * z > 310.0 or aufelf.offen() and absf(x) < Boxengraben.HALB:
 		return -INF
 	return Boxengraben.grund(x, z) if not Boxengraben.in_schlucht(x, z) or Boxengraben.auf_rampe(x, z) else -INF
 

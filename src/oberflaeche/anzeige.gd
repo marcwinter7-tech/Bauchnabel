@@ -301,7 +301,8 @@ func _ziel_zeigen() -> void:
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt()}.get(st.schicht_nr, "")
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(),
+			14: "Dreht den Regler auf zehn!" if welt.schichtwelt and welt.schichtwelt.graben and not welt.schichtwelt.graben.aufelf.still() else ""}.get(st.schicht_nr, "")
 		return
 	if welt.anfall.laeuft:
 		_ziel.text = ""
@@ -362,6 +363,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.bank.aufforderung()
 	elif welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.laeuft() and welt.schichtwelt.orgel.aufforderung() != "":
 		t = welt.schichtwelt.orgel.aufforderung()
+	elif welt.kitzel.zugabe_uhr > 0.0:
+		t = "C: ZUGABE!"
 	elif Spiel.frei("kitzelrausch") and welt.kitzel.regel.voll(welt.kitzel.zahlen()):
 		t = "C: Bruno kitzeln!"
 	elif welt.ich.werkzeug == "angel" and welt.ich.im_nabel() and not welt.ich.sitzt and welt.ich.angel.aufforderung() != "":
@@ -545,6 +548,24 @@ func _salz_aufforderung() -> String:
 		return "Batterie leer"
 	return ""
 
+## Boxengraben
+func _lehre_graben(s: Spieler) -> String:
+	var sw := welt.schichtwelt
+	for d: Array in [
+		["basskanone", s.kanone.schuesse > 1, "2 drücken: Basskanone nehmen" if s.werkzeug != "basskanone" else "Auf einen staubigen Turm zielen, linke Maustaste halten und loslassen"],
+		["rueckkopplung", sw.druck.boxen.liste.size() > 1, "Rechte Maustaste mit der Basskanone: zwei Monitorboxen so aufstellen, dass ein Turm dazwischen steht"],
+		["moshpit", welt.mosh.gezogen > 0, "Im Kreis laufen, wo viel herumliegt: Moshpit!"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
+			return d[2]
+	if Umbau.hat(Spiel.stand, "donnerwolke") and not _schon.has("donnerwolke"):
+		if s.werkzeug == "donnerwolke" and s.kanone.an:
+			_schon["donnerwolke"] = true
+		return "Linke Maustaste halten und loslassen: Die Wolke grollt weiter" if s.werkzeug == "donnerwolke" else "5 drücken: Donnerwolke nehmen"
+	return ""
+
 func _lehre_salz(s: Spieler) -> String:
 	var sw := welt.schichtwelt
 	for d: Array in [
@@ -665,6 +686,8 @@ func _lehre_zeigen() -> void:
 		t = _lehre_schlote(s)
 	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_salz(s)
+	elif st.schicht_nr == 14 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_graben(s)
 	if _neben_uhr > NEBENBEI_S or Spiel.ist_bereit(): # Nebensachen nicht ewig anpreisen und nie am Ende einer Schicht
 		pass
 	elif t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:

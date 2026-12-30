@@ -484,6 +484,7 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 			Klang.spiele_flach("komet", 1.0, 0.45)
 		elif schichtwelt and schichtwelt.moor:
 			Klang.spiele_flach("matsch_bloerp", 1.0, 0.7))
+	s.saugen.salve.connect(sogklang.salve)
 	s.schneiden.schnitt.connect(func(da: bool, o: Vector3) -> void:
 		Klang.spiele_flach("schere", 1.0 if da else 1.12, 1.0 if da else 0.6)
 		if da:
@@ -1220,6 +1221,32 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Schieß mit dem Sauger gegen eine blanke Stelle am Ring. DONG! Acht Sekunden lang zählt alles doppelt.")
 	elif id == "ohrlaeppchen_echo":
 		hinweis.emit("Fünf Sekunden nach jedem Schlag kommt der Ton von Rockos Ohr zurück. Das kitzelt.")
+	elif id == "basskanone":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Basskanone: linke Maustaste halten, dann auf einen Turm loslassen. WUMM!")
+	elif id == "taktmuehle":
+		hinweis.emit("Der Sauger schießt jetzt in Salven, genau im Takt. Einfach gedrückt halten.")
+	elif id == "rueckkopplung":
+		hinweis.emit("Rechte Maustaste mit der Basskanone: Monitorboxen aufstellen. Dazwischen brummt der Staub von selbst ab.")
+	elif id == "bassgetriebe":
+		hinweis.emit("Der Sauger pumpt jetzt im Takt. Auf jedem Schlag zieht er doppelt so kräftig.")
+	elif id == "plektrumwurf":
+		hinweis.emit("Mit jedem Schuss der Basskanone fliegen drei Plektren mit. Zack, zack, zack kommen sie zurück in den Handschuh.")
+	elif id == "basssprung":
+		hinweis.emit("Stell dich auf eine spielende Box und spring auf den Schlag. Sie wirft dich bis unters Dach.")
+	elif id == "moshpit":
+		hinweis.emit("Lauf im Graben drei Sekunden im Kreis. Die Milben rennen mit, und alles strudelt in die Mitte.")
+	elif id == "trommlermilben":
+		hinweis.emit("Die Trommlermilben sitzen an der Bühne. Mit ihnen arbeiten alle Milben im Takt.")
+	elif id == "lichtshow":
+		hinweis.emit("Wo sich zwei Lichtkegel kreuzen, liegt gleich ein Fund.")
+	elif id == "zugabe":
+		hinweis.emit("Kurz vor dem Ende eines Kitzelrauschs noch einmal C: ZUGABE! Manchmal lacht Rocko wieder los.")
+	elif id == "tourkoffer":
+		hinweis.emit("Im Lager stehen zwei Rollkoffer. E: einsteigen. E halten: Koffer mitnehmen und woanders abstellen.")
+	elif id == "backgroundchor":
+		hinweis.emit("Neben dem Trichter singt jetzt eine winzige zweite Mühle. Sie frisst, was danebenfällt.")
 	elif id == "spiegelstiefel":
 		hinweis.emit("Umschalt im Laufen: über das Moor gleiten. Eure Spur trocknet den Boden.")
 	elif id == "roadies":
