@@ -13,6 +13,7 @@ const STIMMEN_FLACH := 24
 const GLEICHE := 7              # so viele gleiche Klänge höchstens auf einmal, danach verstummt der älteste davon
 const LADEN_MS := 1.5           # so lange darf das Laden im Hintergrund je Bild dauern
 const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
+const VERGESSEN_S := 0.3        # so lange klingt ein Dauergeräusch weiter, wenn es niemand mehr anfordert
 
 var musik := Musik.new()
 var takt := Taktuhr.new()
@@ -26,7 +27,8 @@ var _wer_raum: Array[String] = []
 var _wer_flach: Array[String] = []
 var _seit_raum: PackedInt64Array = []
 var _seit_flach: PackedInt64Array = []
-var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg]
+var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg, Alter der letzten Anforderung]
+var vergessen: Dictionary = {}  # Name -> wie oft ein Dauergeräusch niemand abgestellt hat (für tests/dauerton.gd)
 var _zuletzt: Dictionary = {}
 var _leitern: Dictionary = {}   # Name -> [Stufe, Zeitpunkt]
 var _hall: AudioEffectReverb
@@ -184,6 +186,7 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 		musik.leiser(float(t["duckt"]), s.get_length() * 0.7)
 
 ## Dauergeräusch: jeden Frame mit gewünschter Stärke und Tonhöhe aufrufen, 0 = weich ausblenden.
+## Wer aufhört zu rufen (Ding verschwunden, Pause), dessen Geräusch verklingt nach VERGESSEN_S von selbst.
 ## ab = Stelle in Sekunden, falls der Klang zu einer Bewegung passen muss.
 func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
 	var l: Array = _schleifen.get(name, [])
@@ -195,6 +198,7 @@ func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
 			return
 	l[1] = staerke if staerke > 0.002 else 0.0
 	l[4] = ab
+	l[5] = 0.0
 	if l[1] > 0.0:
 		(l[0] as AudioStreamPlayer).pitch_scale = clampf(tonhoehe, 0.05, 8.0)
 
@@ -214,11 +218,16 @@ func _anlegen(name: String) -> Array:
 	p.bus = StringName(str(_tabelle[name].get("bus", "Welt")))
 	p.volume_db = -80.0
 	add_child(p)
-	_schleifen[name] = [p, 0.0, 0.0, float(_tabelle[name].get("db", 0.0)), 0.0]
+	_schleifen[name] = [p, 0.0, 0.0, float(_tabelle[name].get("db", 0.0)), 0.0, 0.0]
 	return _schleifen[name]
 
 ## Lautstärke gleitet, damit An und Aus nie knacken: schnell da, etwas langsamer weg.
 func _schleife_schritt(name: String, l: Array, dt: float) -> void:
+	l[5] += minf(dt, 0.05) # ein Ruckler ist kein Vergessen
+	if l[1] > 0.0 and l[5] > VERGESSEN_S:
+		l[1] = 0.0
+		if not get_tree().paused:
+			vergessen[name] = int(vergessen.get(name, 0)) + 1
 	var soll: float = l[1]
 	var ist: float = l[2]
 	if soll == 0.0 and ist == 0.0:
