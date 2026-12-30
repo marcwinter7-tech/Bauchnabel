@@ -1371,6 +1371,7 @@ func _mitspieler_weg(id: int) -> void:
 ## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
 @rpc("any_peer", "call_remote", "reliable")
 func welt_anfragen() -> void:
+	Netz.welt_steht(multiplayer.get_remote_sender_id())
 	if ich: # er soll gleich sehen, was man schon in der Hand hat
 		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
 	if Spiel.bin_gastgeber():
