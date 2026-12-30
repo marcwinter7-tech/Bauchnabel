@@ -56,7 +56,7 @@ func _process(dt: float) -> void:
 			if _seit > 12.0:
 				_wahr(a.zustand == Milbenarche.Z.FUELLT and a._milben.all(func(m: Node3D) -> bool: return m.visible), "vor dem Knall sitzen alle drin")
 		2:
-			if welt.anfall.t > Niesanfall.TSCHI + 1.0:
+			if welt.anfall.t > welt.anfall.TSCHI + 1.0:
 				_wahr(a.zustand == Milbenarche.Z.FLIEGT and a.position.y > 5.0, "der Knall wirft sie hoch, Höhe %.1f" % a.position.y)
 		3:
 			if Spiel.stand.nieser == 4 and welt.hatschis and _seit > 0.5:

@@ -4,15 +4,21 @@ extends Node3D
 ## Läuft bei jedem Mitspieler nach derselben Uhr. Was dabei mit dem Stand geschieht, entscheidet Spiel.
 
 const KITZEL := [0.6, 1.45, 2.15]
-const HA := [2.9, 5.0, 7.6]            # Beginn der drei Atemzüge
-const STILLE := 11.6
-const TSCHI := 13.2
-const WEISS_AB := 15.2
-const ENDE := 16.4
-const KINO_AB := HA[2] + 1.0           # mitten im dritten Atemzug steigt die Kamera auf
-const HALTEN_AB := 5.0
+const NORMAL := {"ha": [2.9, 5.0, 7.6], "dauer": [1.1, 1.8, 4.0], "stille": 11.6, "tschi": 13.2, "kino": 8.6, "halten": 5.0}
+## Der siebte Nieser kommt im Takt (128 Schläge je Minute): "Ha." "Ha." "Haaa." auf eins, zwei, drei, "TSCHI!" auf die Vier.
+const ZAEHL_S := 0.9375
+const IM_TAKT := {"ha": [7.4, 7.4 + ZAEHL_S, 7.4 + 2.0 * ZAEHL_S], "dauer": [0.7, 0.7, 0.8], "stille": 7.4 + 2.9 * ZAEHL_S, "tschi": 7.4 + 3.0 * ZAEHL_S, "kino": 7.0, "halten": 2.4}
 const HALTEN_NAH := 10.0
 const KINO := Vector3(-4.7, 4.7, 32.8) # von hier sieht man Kanone, Haare und Nase am besten (y = über dem Boden)
+
+var HA: Array = NORMAL["ha"]           # Beginn der drei Atemzüge
+var STILLE: float = NORMAL["stille"]
+var TSCHI: float = NORMAL["tschi"]
+var WEISS_AB := TSCHI + 2.0
+var ENDE := TSCHI + 3.2
+var KINO_AB: float = NORMAL["kino"]    # mitten im dritten Atemzug steigt die Kamera auf
+var HALTEN_AB: float = NORMAL["halten"]
+var im_takt := false
 
 var welt: Welt
 var laeuft := false
@@ -40,13 +46,22 @@ func aufbauen() -> void:
 	Spiel.nieser_beginnt.connect(_los)
 
 func _los() -> void:
+	im_takt = Riese.bei_rocko() and Spiel.stand.geschafft in [14, 15]
+	var z := IM_TAKT if im_takt else NORMAL
+	HA = z["ha"]
+	STILLE = z["stille"]
+	TSCHI = z["tschi"]
+	WEISS_AB = TSCHI + 2.0
+	ENDE = TSCHI + (4.4 if im_takt else 3.2) # danach niest noch das Publikum
+	KINO_AB = z["kino"]
+	HALTEN_AB = z["halten"]
 	laeuft = true
 	t = 0.0
 	Nieserblende.holen(get_tree())
 	gesicht.pose("kitzel", 40.0)
 
 func ueberspringbar() -> bool:
-	return laeuft and Spiel.stand.nieser > 0 and t < STILLE
+	return laeuft and not im_takt and Spiel.stand.nieser > 0 and t < STILLE
 
 @rpc("authority", "call_local", "reliable")
 func ueberspringen() -> void:
@@ -79,7 +94,7 @@ func wind() -> float:
 		return 4.2 * minf(1.0, (t - TSCHI) / 0.08) * exp(-maxf(0.0, t - TSCHI - 1.6) * 0.5)
 	var zug := 0.0
 	for k in 3:
-		var dauer: float = [1.1, 1.8, 4.0][k]
+		var dauer: float = (IM_TAKT if im_takt else NORMAL)["dauer"][k]
 		var u: float = (t - HA[k]) / dauer
 		if u > 0.0 and k == 2:
 			zug = maxf(zug, 2.1 * smoothstep(0.0, 0.9, u))
@@ -106,12 +121,16 @@ func _process(dt: float) -> void:
 		welt.kanone.fertig()
 	for k in 3:
 		if _jetzt(vor, HA[k]):
-			if Riese.bei_rocko(): # Gitarrenakkorde statt Orgelpfeife, beim dritten Mal pfeifen die Verstärker mit
+			if im_takt: # ein Klang für alle vier Schläge
+				if k == 0:
+					Klang.spiele_flach("rocko_niest_takt")
+				welt.einblendung.emit(["Ha.", "Ha.", "Haaa."][k], "")
+			elif Riese.bei_rocko(): # Gitarrenakkorde statt Orgelpfeife, beim dritten Mal pfeifen die Verstärker mit
 				Klang.spiele_flach(["rocko_niest_0", "rocko_niest_1", "rocko_niest_1"][k], [1.0, 1.0, 1.12][k])
 			else:
 				Klang.spiele_flach("bruno_ha%d" % (k + 1))
-			gesicht.pose(["ha", "haa", "haaa"][k], [38.0, 30.0, 9.0][k], [0.0, 0.3, 1.0][k])
-	if _jetzt(vor, HA[0] + 1.35) or _jetzt(vor, HA[1] + 1.95):
+			gesicht.pose(["ha", "haa", "haaa"][k], [38.0, 30.0, 24.0 if im_takt else 9.0][k], [0.0, 0.3, 1.0][k])
+	if not im_takt and (_jetzt(vor, HA[0] + 1.35) or _jetzt(vor, HA[1] + 1.95)):
 		gesicht.pose("kitzel", 22.0, 0.25)
 	if _jetzt(vor, HALTEN_AB):
 		welt.einblendung.emit("Festhalten!", "Alle ins Lager. Das wird ein ganz Großer.")
@@ -129,7 +148,7 @@ func _process(dt: float) -> void:
 		welt.fusselfeld.stossen(welt.ich.ort, 45.0, Vector3(0, 40, 90))
 	if t >= TSCHI and _zeitlupe >= 0.0:
 		_zeitlupe_fuehren()
-	Einstellungen.verstummen(smoothstep(0.8, 9.0, t))
+	Einstellungen.verstummen(smoothstep(0.8, 6.5 if im_takt else 9.0, t))
 	_bauch(dt)
 	_festhalten(dt)
 	_blenden()
@@ -143,8 +162,14 @@ func _jetzt(vor: float, wann: float) -> bool:
 	return vor < wann and t >= wann
 
 func _knall() -> void:
-	Klang.spiele_flach("rocko_niest_2" if Riese.bei_rocko() else "tschi")
-	if Riese.bei_rocko():
+	if im_takt:
+		welt.einblendung.emit("TSCHI!", "")
+		get_tree().create_timer(1.7, true, false, true).timeout.connect(func() -> void:
+			Klang.spiele_flach("publikum_tschi")
+			welt.einblendung.emit("tschi! tschi! tschi!", "Gesundheit, alle zusammen."))
+	else:
+		Klang.spiele_flach("rocko_niest_2" if Riese.bei_rocko() else "tschi")
+	if Riese.bei_rocko() and not im_takt:
 		Klang.spiele_flach("rocko_rueckkopplung")
 	gesicht.pose("tschi", 1600.0)
 	wetter.sog.visible = false
@@ -173,7 +198,7 @@ func _zeitlupe_fuehren() -> void:
 func _bauch(dt: float) -> void:
 	var luft := 0.0
 	for k in 3:
-		luft = maxf(luft, [0.5, 1.1, 2.6][k] * smoothstep(0.0, [1.1, 1.8, 3.8][k], t - HA[k]) * (1.0 if k == 2 else 1.0 - smoothstep(1.3, 2.0, t - HA[k])))
+		luft = maxf(luft, [0.5, 1.1, 2.6][k] * smoothstep(0.0, [1.1, 1.8, 3.8][k] * (0.35 if im_takt else 1.0), t - HA[k]) * (1.0 if k == 2 else 1.0 - smoothstep(1.3, 2.0, t - HA[k])))
 	if t < TSCHI:
 		_hub.x.y = lerpf(_hub.x.y, luft, 1.0 - exp(-dt * 3.0))
 		_hub.v = Vector3.ZERO

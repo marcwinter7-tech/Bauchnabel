@@ -16,11 +16,13 @@ const TEILE := {
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"friseursalon": [Vector2(9.8, 23.8), 4.2, 11, 2.0],
 	"glockenturm": [Vector2(-4.7, 28.6), 3.4, 13, 1.35],
+	"lagerbuehne": [Vector2(-13.5, 48.5), 4.6, 14, 2.7],
 	"wolkenanleger": [Vector2(-20.0, 21.5), 4.4, 19, 0.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
 }
+const DREHUNG := {"lagerbuehne": 3.05} # alles andere schaut zur Lagermitte
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
 const STERNWAND: Array[Vector3] = [Vector3(-1.75, 0.7, 1.1), Vector3(-2.0, 0.7, 0.0), Vector3(-1.6, 0.7, -1.2), Vector3(-0.6, 0.7, -1.95), Vector3(0.6, 0.7, -1.95), Vector3(1.6, 0.7, -1.2), Vector3(2.0, 0.7, 0.0), Vector3(1.75, 0.7, 1.1), Vector3(0, 0.45, -0.4)] # ringsum Wand, vorn die Tür, in der Mitte das Stativ
@@ -36,6 +38,7 @@ var laternen: Gaslaternen              # nach Schicht 8
 var sternwarte: Sternwarte             # nach Schicht 9
 var friseur: Friseursalon
 var turm: Glockenturm
+var buehne: Lagerbuehne
 
 ## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
 static func _verdient(name: String, geschafft: int) -> bool:
@@ -145,6 +148,11 @@ func _stellen(name: String) -> void:
 		turm.welt = welt
 		turm.aufbauen()
 		n = turm
+	elif name == "lagerbuehne":
+		buehne = Lagerbuehne.new()
+		buehne.welt = welt
+		buehne.aufbauen()
+		n = buehne
 	elif name == "wolkenanleger":
 		n = WolkenPlatzhalter.wolkenanleger()
 		n.position = Vector3(o.x, g.hoehe(o.x, o.y), o.y)
@@ -156,7 +164,7 @@ func _stellen(name: String) -> void:
 	add_child(n)
 	# Der Bauch ist rund: nach der Neigung über die ganze Breite kippen, sonst versinkt eine Seite
 	var neigung := Vector3(g.hoehe(o.x - 3.0, o.y) - g.hoehe(o.x + 3.0, o.y), 6.0, g.hoehe(o.x, o.y - 3.0) - g.hoehe(o.x, o.y + 3.0)).normalized()
-	n.basis = Basis(Quaternion(Vector3.UP, neigung)) * Basis(Vector3.UP, atan2(Gelaende.START.x - o.x, Gelaende.START.y - o.y))
+	n.basis = Basis(Quaternion(Vector3.UP, neigung)) * Basis(Vector3.UP, float(DREHUNG.get(name, atan2(Gelaende.START.x - o.x, Gelaende.START.y - o.y))))
 	n.basis = n.basis.scaled(Vector3.ONE * float(KLEINER.get(name, 1.0)))
 	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - (Lager.SENKEN if name != "milbenviertel" else -0.1), o.y), Feder.new(150.0, 9.0), n.basis]
 	museum.dazu(name, n)

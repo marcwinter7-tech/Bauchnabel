@@ -55,6 +55,11 @@
 - 30.12.2026 Schicht 13: Am Ring läuft man ohne Physik in zwei Winkeln (um den Ring, um das Rohr). Die Kamera dreht weich mit, höchstens 3 Grad je Bild, damit kopfüber niemandem schlecht wird.
 - 30.12.2026 Schicht 13: Helfer nehmen einen Teil ihrer Menge sichtbar von den Platten am Ring, sonst bliebe er rostig, bis die Menge der Schicht schon voll ist.
 - 30.12.2026 Der Glockenturm im Lager läutet dreimal bei einem Durchbruch, siebenmal bei neuer Bestzeit und einmal bei jedem neuen einmaligen Knopf.
+- 30.12.2026 Schicht 14: Die Taktmühle klingt als Salve genau auf dem Schlag, nicht Schuss für Schuss. Die Schüsse selbst verteilen sich auf mehrere Bilder, sonst hakt es bei großen Saugern.
+- 30.12.2026 Schicht 14: Die Fans auf der Tribüne sind aus der Ferne einfache Netze, die zwölf nächsten werden zu richtigen Milben und machen Platz.
+- 30.12.2026 Schicht 14: Im Boxengraben endet der begehbare Boden an der Felskante (`gelaende.schlucht`), sonst stecken Teile unter Bühne und Tribüne fest.
+- 30.12.2026 Schicht 14: In späteren Runden stehen zwei Drittel der Türme schon blank, bekannte Ereignisse kommen nicht noch einmal.
+- 30.12.2026 Der siebte Nieser (nach Schicht 14) läuft auf Rockos Schlag, alle Zeiten dafür stehen in `niesanfall.gd` unter `IM_TAKT`.
 - 30.12.2026 Die Sonne steht so schräg, dass sie höchstens 28 m tief in den Nabel scheint. Teile, die ganz unter -40 m liegen, kommen in die Lage `Kulisse.TIEF` und fehlen beim Sonnenschatten. Das Bild bleibt gleich (`bild.sh szene=verdeckt schicht=9`), Lampen werfen ihren Schatten weiter.
 - 30.12.2026 Schicht 17: Wo ein Möbel steht, rechnet jeder Rechner selbst aus einer festen Zufallszahl (`hausplan.gd`). Übers Netz und in den Spielstand geht nur, wie weit es gefaltet ist.
 - 30.12.2026 Der Teebeutel leistet genau so viel wie die Hand. Er spart Wege, keine Zeit am Möbel, sonst wäre alles andere überflüssig. Zwei Beutel an einem Möbel zählen zusammen.

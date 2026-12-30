@@ -401,6 +401,8 @@ func _gutschreiben(r: Robo) -> void:
 		var rest := (menge - r.gefressen) / Spiel.bal.flocke(nr)
 		if welt.schichtwelt.piercing and rest > 0.0:
 			rest -= welt.schichtwelt.piercing.helfer_trug(rest)
+		elif welt.schichtwelt.graben and rest > 0.0:
+			rest -= welt.schichtwelt.graben.helfer_trug(rest)
 		var n := 1 if welt.schichtwelt.see else 6
 		for k in n if rest > 0.0 else 0:
 			var a := randf() * TAU

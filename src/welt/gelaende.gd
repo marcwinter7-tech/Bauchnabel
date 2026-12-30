@@ -22,6 +22,7 @@ const START := Vector2(-4.0, 36.0)
 
 var masse: Masse              # Füllung der Schicht, sobald der Nabel offen ist
 var tief := false             # ab Schicht 3: statt der Hautschüssel ein Schacht mit senkrechten Wänden
+var schlucht := false                 # Schicht 14, siehe boxengraben.gd
 var himmel := false          # Schicht 19: unter dem Schacht liegt eine Wolkeninsel im Freien
 var stadt := false            # ab Schicht 7 wird der Schacht unten weiter
 var nabel_offen := false     # vor dem Durchbruch schließt der Haarpfropf den Nabel
@@ -101,6 +102,8 @@ func wand(y: float) -> float:
 func wand_weg(p: Vector3, abstand := 0.0) -> Vector3:
 	if not tief or p.y > LIPPE:
 		return p
+	if schlucht and absf(p.x) < 8.0 and p.y < (Boxengraben.BUEHNE if p.x < 0.0 else Boxengraben.TRIBUENE) - 0.2:
+		p.x = clampf(p.x, -Boxengraben.RAND, Boxengraben.RAND) # Bühne und Tribüne sind im Boxengraben gerade Wände
 	var r := Vector2(p.x, p.z).length()
 	var innen := (HIMMEL_WEIT if himmel and p.y < DECKE - 1.0 and p.y > INSEL_AB else wand(p.y)) - abstand
 	return p if r <= innen else Vector3(p.x / r * innen, p.y, p.z / r * innen)

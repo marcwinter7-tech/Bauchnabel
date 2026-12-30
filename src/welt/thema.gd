@@ -16,6 +16,7 @@ class Sorte:
 	func netz(stufe: int) -> Mesh:
 		return Thema._netz(datei, namen[stufe], mass)
 
+const PLEKTREN := [Color("ff5a4a"), Color("ffc93c"), Color("1fb5bd"), Color("ff4fa0"), Color("f3ead8")]
 const ROSTTOENE := [Color("6e2f14"), Color("9a4a1e"), Color("b9622a"), Color("4c2415"), Color("83401f")]
 
 var nr := 2
@@ -34,6 +35,7 @@ var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihe
 var zimmer := false                # Brunos Haus beim dritten Riesen: Möbel falten sich in den Beutel, siehe moebel.gd und zimmer.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var rost := false                  # Rockos Piercingring: Platten sitzen am Ring, siehe piercingring.gd
+var boxen := false                 # Rockos Boxengraben: Türme im Staubmantel, siehe boxentuerme.gd und graben.gd
 var himmel := false                # Wolkenwolle: eine Insel im Freien, siehe wolkenwolle.gd und gewitterberge.gd
 var festival := false              # Milben-Festival: Mottennester hängen über einer Menge, siehe festplatz.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
@@ -261,6 +263,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -54.0
 			t.trichter = Vector2(1.6, 11.4)
+		14:
+			t.titel = "Schicht 14: Der Boxengraben"
+			t.unter = "Vierzig Fans und keine Musik. Noch nicht."
+			t.stein = true
+			t.boxen = true
+			(Look.material("kabelkram") as ShaderMaterial).set_shader_parameter("kram", true)
+			for form: String in ["Kleinkram%s0", "Kleinkram%s1", "Kleinkram%s4", "Kabelsalat%s1", "Kabelsalat%s2"]: # Plektrum, Flocke, Kronkorken, zweimal Kabelsalat
+				t.sorten.append(_sorte("gestein_kabelkram", [form % "Nah", form % "Mittel", form % "Fern"], "kabelkram", "kabelkram", 1.0 if form.begins_with("Klein") else 1.6))
+			t.grosse.append(t.sorten[1])
+			t.stoff_boden = BoxenPlatzhalter.staubboden()
+			t.je_m2 = 1.9
+			t.groesse = Vector2(0.4, 0.75)
+			t.groesse_mittel = Vector2(1.1, 1.5)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "mantel_womp_0"
+			t.tiefe = 76.0
+			t.rand = 17.0
+			t.frisch = -72.65
+			t.trichter = Vector2(2.6, 8.5)
 		17:
 			t.titel = "Schicht 17: Brunos Schlafzimmer"
 			t.unter = "Das war mal ein Horizont."
@@ -362,13 +384,14 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 		m = WolkenPlatzhalter.netz(name)
 	else:
 		m = Look.netz(datei, name)
-		if mass != 1.0:
+		var mitte := m.get_aabb().get_center() if datei == "gestein_kabelkram" else Vector3.ZERO # diese stehen im Original auf dem Fuß
+		if mass != 1.0 or mitte != Vector3.ZERO:
 			var klein := ArrayMesh.new()
 			for f in m.get_surface_count():
 				var a := m.surface_get_arrays(f)
 				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				for i in v.size():
-					v[i] /= mass
+					v[i] = (v[i] - mitte) / mass
 				a[Mesh.ARRAY_VERTEX] = v
 				klein.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			m = klein
@@ -398,13 +421,15 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	if rost:
 		return ROSTTOENE[mini(ROSTTOENE.size() - 1, int(z.randf() * ROSTTOENE.size()))]
+	if boxen:
+		return (PLEKTREN[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear()
 	if festival:
 		return (FESTMUELL[mini(4, int(pow(z.randf(), 1.3) * 5.0))] as Color).srgb_to_linear()
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor or rost or zimmer or festival else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or rost or boxen or zimmer or festival else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -426,6 +451,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if boxen:
+		return Boxengraben.staub(x, z)
 	if rost:
 		return _staubkringel(x, z)
 	if himmel:

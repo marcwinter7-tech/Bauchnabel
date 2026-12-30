@@ -31,6 +31,8 @@ var _fump_uhr := 0.0
 var _kasse_uhr := 0.0
 var _gebruell := 0.0
 
+var _salven_nr := 0
+
 func _init(w: Welt) -> void:
 	welt = w
 
@@ -64,6 +66,8 @@ func schiessen(fuellung: float, mit_hand: bool) -> void:
 	_schuss_rate += 2.0
 	if mit_hand:
 		Klang.spiele_flach("werfen")
+	elif Spiel.frei("taktmuehle"): # in Salven klingt nur die ganze Salve
+		pass
 	elif _schuss_uhr <= 0.0:
 		_schuss_uhr = SCHUSS_S
 		var laut := 1.0 if _schuss_stille > 0.4 else randf_range(0.6, 0.78)
@@ -71,6 +75,11 @@ func schiessen(fuellung: float, mit_hand: bool) -> void:
 	_schuss_stille = 0.0
 	if fuellung <= 0.0 and not mit_hand and _schuss_rate > 6.0:
 		Klang.spiele_flach("tank_leer")
+
+## Taktmühle: Eine ganze Salve hat den Sauger verlassen. Auf dem Schlag klingt sie doppelt so satt.
+func salve(auf_dem_schlag: bool) -> void:
+	_salven_nr = (_salven_nr + 1) % 4
+	Klang.spiele_flach(("salve_schlag_%d" if auf_dem_schlag else "salve_neben_%d") % _salven_nr, 1.0, 1.0 if auf_dem_schlag else 0.8)
 
 ## Eine eigene Flocke ist in Trichter oder Mühle gelandet.
 func treffen(ort: Vector3) -> void:

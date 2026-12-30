@@ -36,7 +36,7 @@ const AUFSATZ := {
 const ABLAUF := {
 	"kamm": ["ausholen", "halten", "schlag"],
 	"schere": ["benutzen", "benutzen", ""], HOBEL: ["ansetzen", "schieben", "abheben"], "pfeife": ["start", "lang", "stopp"], "angel": ["auswerfen", "warten", "einholen"],
-	"splitterschlag": ["aufladen", "", "schlag"], "blubberbombe": ["aufladen", "", "los"], "lichtsense": ["aufladen", "", "schwung"], "peitsche": ["ausholen", "", "schlag"],
+	"splitterschlag": ["aufladen", "", "schlag"], "blubberbombe": ["aufladen", "", "los"], "basskanone": ["aufladen", "", "los"], "donnerwolke": ["aufladen", "", "los"], "lichtsense": ["aufladen", "", "schwung"], "peitsche": ["ausholen", "", "schlag"],
 	"gasballon": ["start", "benutzen", "loslassen"], "zuender": ["benutzen", "", ""], "taschenspiegel": ["setzen", "", ""], "milben_mineure": ["losschicken", "", ""]}
 
 var figur: Mitspieler
@@ -114,6 +114,8 @@ func _nehmen(name: String) -> void:
 	var fern := Modelle.da(datei + "_fern")
 	_bild = Modelle.laden(datei + "_fern" if fern else datei)
 	if _bild == null:
+		_bild = RockoPlatzhalter.fuer_mitspieler(name)
+	if _bild == null:
 		return
 	_sk.add_child(_bild)
 	if fern:
@@ -185,7 +187,7 @@ func _aufsatz_zeigen() -> void:
 
 ## Walfischmaul und Schlund sitzen auch bei ihm vorn am Rohr
 func _maul_zeigen() -> void:
-	var name := "schlund_fern" if Spiel.frei("schlund") else "walfischmaul_fern" if Spiel.frei("walfischmaul") else ""
+	var name := "schlund_fern" if Kaeufe.stufe(Spiel.stand, "schlund") > 0 else "walfischmaul_fern" if Kaeufe.stufe(Spiel.stand, "walfischmaul") > 0 else ""
 	if name != _maul_name:
 		_maul_name = name
 		if _maul:

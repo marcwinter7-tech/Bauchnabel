@@ -9,6 +9,7 @@ signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
 signal angesaugt(kennung: int, spieler: int)
 signal geroestet(ort: Vector3, ring: int)
 signal aufgekommen(ort: Vector3, wucht: float)
+signal danebengefallen(kennung: int, spieler: int, teil: Dictionary, ort: Vector3)
 signal daneben(menge: float, spieler: int)
 
 const KOERPER_R := 1.15      # so viel Platz schafft sich ein Putzer in einem Haufen
@@ -84,6 +85,7 @@ var _sorte: Dictionary = {}               # Schicht -> erster Platz in _mm
 var _kugel: Dictionary = {}               # fliegt als getrocknete Schlammkugel
 var _kugel_mm: MultiMesh
 var _glut := PackedFloat32Array()         # Teil -> glüht (Feuerring)
+var _bogen: Dictionary = {}               # Teil -> [von, nach, Uhr, Dauer, Höhe]: fliegt im Bogen, ohne dass jemand rechnet
 
 func _init() -> void:
 	_z.resize(MAX); _art.resize(MAX)
@@ -159,6 +161,9 @@ func _nachfaerben(i: int) -> void:
 	elif Tank.schicht_von(_art[i]) == 11 and m.use_custom_data: # Lacksplitter tragen eine der drei Farben ihrer Spitzen
 		m.set_instance_color(_platz[i], Color.WHITE * (1.0 + _glut[i]))
 		m.set_instance_custom_data(_platz[i], Color(0, 0, _spitzenton(_farbe[i]), fmod(i * 0.618, 1.0)))
+	elif Tank.schicht_von(_art[i]) == 14 and m.use_custom_data: # Farben im Stoff, r unter 0 = Gold, b = Glut
+		m.set_instance_color(_platz[i], Color.WHITE)
+		m.set_instance_custom_data(_platz[i], Color(-1.0 if Tank.form_von(_art[i]) == 4 else 0.0, 0.5, _glut[i], fmod(i * 0.618, 1.0)))
 	elif m.use_custom_data:
 		m.set_instance_custom_data(_platz[i], Color(0, 0.0 if Tank.schicht_von(_art[i]) == 5 else _glut[i], 0, fmod(i * 0.618, 1.0)))
 
@@ -182,7 +187,7 @@ static func _spitzenton(c: Color) -> float: # 0 Pink, 0,33 Petrol, 0,66 Gelb
 
 ## Welches der fünf Netze dieses Teil hat. In der Milbenstadt sind nur die mittleren Teile Müllbündel mit Schleife.
 func _form(i: int) -> int:
-	if Tank.schicht_von(_art[i]) != 7:
+	if not Tank.schicht_von(_art[i]) in [7, 14]: # im Boxengraben sind die mittleren Teile Kabelsalat
 		return i % FORMEN
 	return 3 + i % 2 if Tank.form_von(_art[i]) == 5 else i % 3
 
@@ -401,6 +406,7 @@ func in_den_schwarm(kennung_nr: int, wer: int) -> int:
 		decke.genommen(i)
 	else:
 		lose -= 1
+	_bogen.erase(i)
 	_austragen(i)
 	_z[i] = Z.SCHWARM
 	_wer[i] = wer
@@ -466,6 +472,7 @@ func _entfernen(i: int) -> void:
 	if _nach_schl.get(_schl[i], -1) == i:
 		_nach_schl.erase(_schl[i])
 	_kugel.erase(i)
+	_bogen.erase(i)
 	_ausblenden(i)
 	_frei.append(i)
 
@@ -478,6 +485,20 @@ func wegnehmen(kennung_nr: int) -> void:
 		_aktiv.remove_at(_aktiv.find(i))
 	if _z[i] in [Z.LIEGT, Z.ROLLT]:
 		_entfernen(i)
+
+## Mehrere lose Teile werden eines: das erste bleibt und trägt die Menge und den Wert aller.
+func verschmelzen(gruppe: PackedInt64Array) -> void:
+	if not ist_lose(gruppe[0]):
+		return
+	var i: int = _nach_schl[gruppe[0]]
+	for k in range(1, gruppe.size()):
+		var q: int = _nach_schl.get(gruppe[k], -1)
+		if q >= 0 and _z[q] in [Z.LIEGT, Z.ROLLT]:
+			_menge[i] += _menge[q]
+			_wert[i] += _wert[q]
+			wegnehmen(gruppe[k])
+	_groesse[i] = _groesse_fuer(_menge[i], _art[i])
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
 
 func leeren() -> void:
 	for i in MAX:
@@ -598,6 +619,7 @@ func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 		decke.genommen(i)
 	elif _z[i] != Z.SCHWARM:
 		lose -= 1
+	_bogen.erase(i)
 	_z[i] = Z.SOG
 	angesaugt.emit(kennung_nr, spieler)
 	_austragen(i)
@@ -797,7 +819,53 @@ func tief_sortieren(zeigen: bool) -> void:
 			return
 	_knoten[k].layers = Kulisse.TIEF
 
+## Wirft ein loses Teil im Bogen an einen Ort, der schon feststeht: bei allen Mitspielern derselbe.
+func werfen(kennung_nr: int, nach: Vector3, hoch: float, dauer: float) -> void:
+	var i: int = _nach_schl.get(kennung_nr, -1)
+	if i < 0 or not _z[i] in [Z.LIEGT, Z.ROLLT]:
+		return
+	if _z[i] == Z.LIEGT:
+		_z[i] = Z.ROLLT
+		_aktiv.append(i)
+	_uhr[i] = 0.0
+	_rollt_seit[i] = 0.0
+	_bogen[i] = [_ort[i], nach, 0.0, maxf(0.1, dauer), hoch]
+
+func _im_bogen(i: int, dt: float) -> bool:
+	var b: Array = _bogen[i]
+	b[2] += dt
+	var t := minf(1.0, b[2] / b[3])
+	var p := (b[0] as Vector3).lerp(b[1], 1.0 - pow(1.0 - t, 1.5)) # schnell los, weich aus
+	p.y += 4.0 * b[4] * t * (1.0 - t)
+	p.y = maxf(p.y, gelaende.ablage(p) + _groesse[i] * 0.42)
+	var weg := p - _ort[i]
+	_ort[i] = p
+	_einsortieren(i)
+	var flach := Vector3(weg.z, 0.0, -weg.x)
+	if flach.length_squared() > 0.00001:
+		_dreh[i] = _dreh[i].rotated(flach.normalized(), flach.length() * 1.5)
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+	if t >= 1.0:
+		_bogen.erase(i)
+		_tempo[i] = Vector3.ZERO
+	return true
+
+## Verschiebt ein ruhendes Teil, ohne es zu wecken (Boxengraben: jeder Bass rückt es ein Stück).
+func versetzen(i: int, nach: Vector3) -> void:
+	_ort[i] = nach
+	_einsortieren(i)
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+
+## Hebt alle Teile einer Schicht an, je Form anders hoch. Gerechnet wird weiter am Boden.
+func huepfen(schicht: int, hoehen: PackedFloat32Array) -> void:
+	if _sorte.has(schicht):
+		for f in FORMEN:
+			for stufe in STUFEN:
+				_knoten[_sorte[schicht] + f * STUFEN + stufe].position.y = hoehen[f]
+
 func _rollen(i: int, dt: float) -> bool:
+	if _bogen.has(i):
+		return _im_bogen(i, dt)
 	var v := _tempo[i]
 	var p := _ort[i]
 	var r := _groesse[i] * 0.42
@@ -806,7 +874,7 @@ func _rollen(i: int, dt: float) -> bool:
 	p += v * dt
 	var frei := gelaende.wand_weg(p, r)
 	if frei != p: # prallt an der Wand ab
-		v = v.bounce(Vector3(-p.x, 0, -p.z).normalized()) * 0.45
+		v = v.bounce(((frei - p) * Vector3(1, 0, 1)).normalized()) * 0.45
 		p = p.move_toward(frei, 0.4) # wer noch hinter den Falten steckt, kommt hervor, statt zu springen
 	var platt := _klatscht(_art[i])
 	var luft := _groesse[i] * 0.18 if platt else r
@@ -908,7 +976,7 @@ func _fliegen(i: int, dt: float) -> bool:
 	var q := p + v * dt
 	var frei := gelaende.wand_weg(q, 0.3)
 	if frei != q:
-		v = v.bounce(Vector3(-q.x, 0, -q.z).normalized()) * 0.4
+		v = v.bounce(((frei - q) * Vector3(1, 0, 1)).normalized()) * 0.4
 		q = frei
 	if _glut[i] <= 0.0:
 		for k in ringe.size():
@@ -953,6 +1021,7 @@ func _fliegen(i: int, dt: float) -> bool:
 		lose += 1
 		_tempo[i] = v * Vector3(0.5, 0.6, 0.5)
 		_einsortieren(i)
+		danebengefallen.emit(_schl[i], _wer[i], teil(i), q)
 	return true
 
 # ---------- Verteilen ----------

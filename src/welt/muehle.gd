@@ -76,6 +76,14 @@ func _gutschrift(betrag: float, _menge_neu: float, schwung: float) -> void:
 		welt.effekte.zeigen("muenzen", ruhe + (_teile["Muenzauswurf"] as Node3D).position)
 		Klang.spiele("muenze", global_position, 1.0, 0.7) # gestimmt wie die Spieluhr, darum ohne zufällige Tonhöhe
 
+## Die letzten 16 Töne, wie sie wirklich gespielt wurden. Die Band im Lager spielt sie nach.
+func zuletzt() -> Array:
+	var l := []
+	var ab := maxi(0, _ton - 16)
+	for i in 16:
+		l.append(MELODIE[(ab + i) % MELODIE.size()])
+	return l
+
 func _spieluhr(schwung: float) -> void:
 	var halb := MELODIE[_ton % MELODIE.size()]
 	Klang.spiele("spieluhr", global_position + Vector3.UP * 2.0, pow(2.0, halb / 12.0), 0.8 + 0.2 * schwung)

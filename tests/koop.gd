@@ -418,7 +418,7 @@ const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterk
 var _k5: Array[int] = []
 
 var _kram6: KoopKram6
-var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9, 11: KoopKram11, 12: KoopKram12, 13: KoopKram13, 17: KoopKram17, 19: KoopKram19, 15: KoopKram15}
+var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9, 11: KoopKram11, 12: KoopKram12, 13: KoopKram13, 14: KoopKram14, 17: KoopKram17, 19: KoopKram19, 15: KoopKram15}
 var _kramspiel: RefCounted
 
 func _kramspiel_schritt(dt: float) -> void:

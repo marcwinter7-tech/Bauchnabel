@@ -301,7 +301,8 @@ func _ziel_zeigen() -> void:
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(), 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, "")
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(), 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else "",
+			14: "Dreht den Regler auf zehn!" if welt.schichtwelt and welt.schichtwelt.graben and not welt.schichtwelt.graben.aufelf.still() else ""}.get(st.schicht_nr, "")
 		return
 	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.text = ""
@@ -366,6 +367,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.bank.aufforderung()
 	elif welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.laeuft() and welt.schichtwelt.orgel.aufforderung() != "":
 		t = welt.schichtwelt.orgel.aufforderung()
+	elif welt.kitzel.zugabe_uhr > 0.0:
+		t = "C: ZUGABE!"
 	elif Spiel.frei("kitzelrausch") and welt.kitzel.regel.voll(welt.kitzel.zahlen()):
 		t = "C: Bruno kitzeln!"
 	elif welt.ich.werkzeug == "angel" and welt.ich.im_nabel() and not welt.ich.sitzt and welt.ich.angel.aufforderung() != "":
@@ -395,6 +398,8 @@ func _aufforderung_zeigen() -> void:
 			t = sw.moor.aufforderung(welt.ich)
 		elif sw.piercing and sw.piercing.aufforderung(welt.ich) != "":
 			t = sw.piercing.aufforderung(welt.ich)
+		elif sw.graben and sw.graben.aufforderung(welt.ich) != "":
+			t = sw.graben.aufforderung(welt.ich)
 		elif sw.zimmer and sw.zimmer.aufforderung() != "":
 			t = sw.zimmer.aufforderung()
 		elif welt.ich.beutel.aussen and welt.ich.beutel.ziel >= 0:
@@ -460,6 +465,8 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
+	if t == "":
+		t = welt.koffer.aufforderung(welt.ich.ort)
 	if t == "" and welt.blickwahl.ist("basar"):
 		t = "E: Basar ansehen"
 	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
@@ -551,6 +558,24 @@ func _salz_aufforderung() -> String:
 		return "Aufladen …  %d %%" % int(s.sense.ladung * 100.0)
 	if s.laser.an and sw.licht.dunkel:
 		return "Batterie leer"
+	return ""
+
+## Boxengraben
+func _lehre_graben(s: Spieler) -> String:
+	var sw := welt.schichtwelt
+	for d: Array in [
+		["basskanone", s.kanone.schuesse > 1, "2 drücken: Basskanone nehmen" if s.werkzeug != "basskanone" else "Auf einen staubigen Turm zielen, linke Maustaste halten und loslassen"],
+		["rueckkopplung", sw.druck.boxen.liste.size() > 1, "Rechte Maustaste mit der Basskanone: zwei Monitorboxen so aufstellen, dass ein Turm dazwischen steht"],
+		["moshpit", welt.mosh.gezogen > 0, "Im Kreis laufen, wo viel herumliegt: Moshpit!"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
+			return d[2]
+	if Umbau.hat(Spiel.stand, "donnerwolke") and not _schon.has("donnerwolke"):
+		if s.werkzeug == "donnerwolke" and s.kanone.an:
+			_schon["donnerwolke"] = true
+		return "Linke Maustaste halten und loslassen: Die Wolke grollt weiter" if s.werkzeug == "donnerwolke" else "5 drücken: Donnerwolke nehmen"
 	return ""
 
 func _lehre_salz(s: Spieler) -> String:
@@ -691,6 +716,8 @@ func _lehre_zeigen() -> void:
 		t = _lehre_schlote(s)
 	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_salz(s)
+	elif st.schicht_nr == 14 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_graben(s)
 	if t == "" and not Spiel.ist_bereit() and not s.sitzt: # nie am Ende einer Schicht
 		if Spiel.frei("kitzelrausch"):
 			t = _nebenbei("feder", "3 drücken: Kitzelfeder nehmen")

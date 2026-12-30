@@ -118,7 +118,7 @@ func _process(dt: float) -> void:
 			basis = _grund().scaled(Vector3.ONE * maxf(0.1, 1.0 + _feder.schritt(dt).x))
 		Z.FUELLT:
 			_fuellen(a.t)
-			if a.t >= Niesanfall.TSCHI:
+			if a.t >= welt.anfall.TSCHI:
 				zustand = Z.FLIEGT
 				_uhr = 0.0
 				Klang.spiele("milben_hey", position)
@@ -163,11 +163,11 @@ func _fuellen(t: float) -> void:
 			_tut(m, "jubeln")
 		else:
 			m.position = ziel
-			_tut(m, "festhalten" if t > Niesanfall.HA[2] else "winken" if k % 3 == 0 else "ruhe")
+			_tut(m, "festhalten" if t > welt.anfall.HA[2] else "winken" if k % 3 == 0 else "ruhe")
 			if t - ab - 3.0 < 0.05:
 				Klang.spiele("milbe_murmelt", position, 1.3, 0.7)
 	# In den Atemzügen neigt sie sich der Nase entgegen
-	basis = g * Basis(Vector3.RIGHT, -0.16 * smoothstep(Niesanfall.HA[2], Niesanfall.STILLE, t) + 0.03 * sin(t * 3.0))
+	basis = g * Basis(Vector3.RIGHT, -0.16 * smoothstep(welt.anfall.HA[2], welt.anfall.STILLE, t) + 0.03 * sin(t * 3.0))
 
 func _schweben(dt: float) -> void:
 	if _uhr < 0.0:

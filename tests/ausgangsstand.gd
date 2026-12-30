@@ -46,7 +46,9 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		if nr >= 12:
 			moor(geld if nr == 12 else -1.0)
 		if nr >= 13:
-			ring(geld)
+			ring(geld if nr == 13 else -1.0)
+		if nr >= 14:
+			graben(geld)
 		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
@@ -165,6 +167,26 @@ static func ring(geld := -1.0) -> void:
 	st.geld = geld if geld >= 0.0 else 2.9e22
 	st.milben = 265000.0
 	st.spielzeit = 7.76 * 3600.0
+	st.letzter_knopf = st.spielzeit
+
+## Was der automatische Spieler am Piercingring kauft (Stufen aus tests/simulation.py), dann sinkt die Hebebühne in den Boxengraben
+const VOR_GRABEN := {"motor": 19, "tank": 19, "klinge": 49, "mahlwerk": 34, "saugerklasse": 85, "druckkessel": 30, "robotertakt": 12, "milbenhaeuser": 16}
+
+static func graben(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) == 13 and Kaeufe.ist_einmalig(u) and u["id"] != "hoher_ton":
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_GRABEN, true)
+	st.rocko["ring_gelaeutet"] = true
+	st.lagen[13]["durchbruch"] = true
+	st.schicht_nr = 14
+	st.geschafft = 13
+	st.tiefste = 14
+	st.lage_beginnen(Spiel.bal, 14)
+	st.geld = geld if geld >= 0.0 else 2.6e23
+	st.milben = 480000.0
+	st.spielzeit = 8.42 * 3600.0
 	st.letzter_knopf = st.spielzeit
 
 ## Stufenknöpfe vor dem achten Nieser, wie sie tests/simulation.py nach Schicht 16 rechnet

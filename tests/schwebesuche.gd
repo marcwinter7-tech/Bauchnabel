@@ -92,7 +92,7 @@ func _process(_dt: float) -> void:
 		welt.durchbruch()
 		_spitze = 0
 	elif _bild == 560: # jetzt hängt noch fast alles oben: genau so sichern, wie Marcs Stand gesichert wurde
-		_wahr(Spiel.stand.schicht_nr == mini(_nr + 1, Spiel.LETZTE_SCHICHT), "Schicht %d ist durchbrochen" % _nr)
+		_wahr(Spiel.stand.schicht_nr == _nr + 1, "Schicht %d ist durchbrochen" % _nr)
 	elif _bild == 900 and welt.schichtwelt.raum.kram: # der Boden sinkt: Was in der Wand steckt, muss mit
 		var m := welt.schichtwelt.masse
 		for k in m.hoch.size():
@@ -178,7 +178,7 @@ func _pruefen(wo: String) -> void:
 			var g := welt.schichtwelt.brocken.groesse(b)
 			var m := welt.schichtwelt.brocken as Moebel
 			var unten := m._soll(b) if m else welt.gelaende.hoehe(b.x, b.z) + g * b.sorte.dicke # ein Stuhl darf auf der Kommode stehen
-			if b.frei and b.kette == null and b.y > unten + 0.6:
+			if b.frei and b.kette == null and not (welt.schichtwelt.brocken is Mottennester and is_finite(b.nach)) and b.y > unten + 0.6:
 				bei[Vector3(b.x, b.y, b.z).snappedf(0.1)] = g
 	if welt.schichtwelt and welt.schichtwelt.raum.kram: # in den Falten steckt nur, was man auch erreicht
 		var kram := welt.schichtwelt.raum.kram

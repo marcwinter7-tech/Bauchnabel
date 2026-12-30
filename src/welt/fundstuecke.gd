@@ -13,6 +13,7 @@ const ARTEN := {
 	11: [["blockfloete", "Blockflöte", "blockfloete"], ["kassette", "Kassette", "kassette"], ["plektrum", "Zerbrochenes Plektrum", "plektrum"], ["spraydeckel", "Haarspraydeckel", "spraydeckel"], ["ohrstoepsel", "Ohrstöpsel", "ohrstoepsel"], ["buehnenpass", "Bühnenpass", "buehnenpass"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
 	13: [["nietenarmband", "Nietenarmband", "nietenarmband"], ["sicherheitsnadel", "Sicherheitsnadel", "sicherheitsnadel"], ["dietrich", "Dietrich", "dietrich"], ["saite", "Gitarrensaite", "saite"], ["lochmuenze", "Münze mit Loch", "lochmuenze"], ["ohrstecker", "Rockos erster Ohrstecker", "ohrstecker"]],
+	14: [["trommelstock", "Trommelstock", "trommelstock"], ["festivalbaendchen", "Festivalbändchen", "baendchen"], ["feuerzeug", "Feuerzeug", "feuerzeug"], ["saite_kringel", "Gerissene Gitarrensaite", "saite"], ["fanstofftier", "Stofftier mit Brief: „Für Rocko!“", "stofftier"], ["luftgitarre", "Luftgitarre, ordentlich beschriftet", "luftgitarre"]],
 	19: [["drachenschnur", "Drachenschnur", "drachen"], ["pilotenbrille", "Pilotenbrille", "pilotenbrille"], ["luftballon", "Verirrter Luftballon", "ballon"], ["wetterhahn", "Wetterhahn", "wetterhahn"], ["schirm", "Regenschirm von innen nach außen", "schirm_umgeklappt"], ["flaschenpost", "Flaschenpost mit einer Wolke darin", "flaschenpost"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
 	17: [["zahnbuerste", "Brunos Zahnbürste", "zahnbuerste"], ["pantoffel", "Pantoffel, der linke", "pantoffel"], ["tuerschluessel", "Haustürschlüssel", "schluessel"], ["ringschachtel", "Leere Ringschachtel", "ringschachtel"], ["schnarchtasse", "Tasse „Bester Schnarcher“", "tasse"], ["fernbedienung", "Fernbedienung. Weit weg geht etwas an", "fernbedienung"]],
@@ -95,7 +96,15 @@ func _process(dt: float) -> void:
 				_uhr = float(Spiel.bal.roh["funde"]["alle_s"])
 				var a := randf() * TAU
 				var r := randf_range(7.0, 15.0)
-				welt.schichtwelt.fund_legen.rpc(_naechster(), sin(a) * r, cos(a) * r)
+				var o := Vector2(sin(a), cos(a)) * r
+				for versuch in 20: # im Boxengraben unten in der Schlucht und nicht im Turm
+					if welt.schichtwelt.graben == null or Boxengraben.in_schlucht(o.x, o.y, 1.2) and not welt.schichtwelt.brocken.im_weg(Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 0.3, o.y), 0.6):
+						break
+					o = Vector2(randf_range(-5.8, 5.8), randf_range(-13.5, 13.5))
+				if welt.lichtshow.faellig():
+					welt.lichtshow.ankuendigen(_naechster(), o.x, o.y)
+				else:
+					welt.schichtwelt.fund_legen.rpc(_naechster(), o.x, o.y)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
 	_hoch = move_toward(_hoch, 0.0, dt * 4.0)

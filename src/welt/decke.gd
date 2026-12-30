@@ -109,7 +109,7 @@ static func gehoert(kennung: int) -> bool:
 func _setzen(p: int, wachsen: bool) -> bool:
 	var o := heim[p]
 	var dick := masse.dicke(o.x, o.y)
-	if dick < (0.02 if thema.salz else 0.35) or o.length() < _kahl or thema.salz and _im_kristall(o):
+	if dick < (0.02 if thema.salz else 0.35) or thema.boxen and absf(o.x) > Boxengraben.RAND or o.length() < _kahl or thema.salz and _im_kristall(o):
 		return false
 	_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
 	var klumpt := Nachwirkung.hat(Spiel.stand, "zuckerguss")
@@ -156,6 +156,20 @@ func genommen(i: int) -> void:
 	masse.nehmen(ort.x, ort.z, flocken, 2.0 if flocken < 2.0 else 3.0) # breit und flach, sonst gräbt man sich ein Loch
 	_leer.append([p, NACHKOMMEN_S])
 
+## Eine Druckwelle hebt es ab: Aus dem Teil wird ein loses, sein Staub ist damit aus dem Boden heraus.
+func hergeben(i: int, tempo: Vector3) -> bool:
+	var p: int = _platz_von.get(i, -1)
+	if p < 0:
+		return false
+	_platz_von.erase(i)
+	_bewegt.erase(i)
+	teil[p] = -1
+	zaehler[p] += 1
+	masse.nehmen(_feld._ort[i].x, _feld._ort[i].z, _feld._menge[i] / _flocke, 2.0)
+	_leer.append([p, NACHKOMMEN_S])
+	_feld.losmachen(i, tempo)
+	return true
+
 ## Der Grund rutscht weg: Was innerhalb von r liegt, kullert als loses Teil nach außen und kommt nicht wieder.
 func ausduennen(r: float) -> void:
 	_kahl = r
@@ -168,6 +182,14 @@ func ausduennen(r: float) -> void:
 		_platz_von.erase(i)
 		_bewegt.erase(i)
 		_feld.losmachen(i, Vector3(weg.x, 0.25, weg.y) * randf_range(4.0, 9.0))
+
+## Ein Bass rückt es ein Stück weiter. Wer zu weit von seinem Platz weg ist, verschwindet und taucht dort wieder auf.
+func schieben(i: int, weg: Vector2) -> void:
+	var o := _feld._ort[i]
+	if _platz_von.has(i) and Masse.liegt_drin(o.x + weg.x, o.z + weg.y):
+		_feld._ort[i] = o + Vector3(weg.x, 0, weg.y)
+		if not _bewegt.has(i):
+			_bewegt[i] = [0.0, 0.0, WACHSEN_S]
 
 func zupfen(i: int, staerke: float) -> void:
 	if not _bewegt.has(i):

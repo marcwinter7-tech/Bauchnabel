@@ -6,8 +6,10 @@ extends RefCounted
 signal geschluckt(teil: Dictionary)
 signal tank_voll
 signal geschossen
+signal salve(auf_dem_schlag: bool)
 signal nest_zittert(nr: int, anteil: float)
 
+const SALVE_JE_BILD := 6
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
 const STROM_JE_S := 5.0         # so viele Stücke fliegen mindestens je Sekunde, große werden dafür geteilt
@@ -34,6 +36,8 @@ var _voll_gemeldet := false
 var stopfen: Verstopfung
 var brenner := 1.0              # Nachbrenner: 1 = voll Gas, 0 = leer, dann saugt er wieder wie vorher
 var _brenner_leer := false
+var takt := Salventakt.new()    # Taktmühle
+var puls := 1.0                 # Bassgetriebe: So stark zieht es gerade, im Mittel genau 1
 
 func _init(s: Spieler) -> void:
 	sp = s
@@ -49,6 +53,17 @@ func fuellung() -> float:
 func kraft_jetzt() -> float:
 	var k := Spiel.wert("saugkraft")
 	return k / Pupsschlote.nachbrenner_mal(Spiel.bal) if _brenner_leer else k
+
+## Taktmühle und Bassgetriebe laufen mit der Musik mit. Wo keine ist, tickt das eigene Metronom.
+func _schlag() -> float:
+	return Klang.takt.klingt() if Klang.takt.laeuft() else Time.get_ticks_msec() / 1000.0 / 0.46875
+
+func _schlag_s() -> float:
+	return Klang.takt.schlag_s() if Klang.takt.laeuft() else 0.46875
+
+func _pumpen() -> void:
+	puls = Boxengraben.pumpe(fposmod(_schlag(), 1.0)) if Spiel.frei("bassgetriebe") else 1.0
+	Klang.schleife("getriebe", 0.5 * anlauf if Spiel.frei("bassgetriebe") else 0.0, 0.46875 / _schlag_s())
 
 func _brennen(dt: float) -> void:
 	if not Spiel.frei("nachbrenner"):
@@ -69,6 +84,7 @@ func brennt() -> bool:
 
 func schritt(dt: float) -> void:
 	_brennen(dt)
+	_pumpen()
 	var st := sp.steuerung
 	for k: int in _angefragt.keys():
 		_angefragt[k] -= dt
@@ -152,7 +168,7 @@ func _platz_rest() -> float:
 func _sog(dt: float) -> void:
 	var m := sp.muendung()
 	var weite := Spiel.wert("saug_reichweite")
-	var kraft := kraft_jetzt()
+	var kraft := kraft_jetzt() * puls
 	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad") * (float(Haarspray.zahlen(Spiel.bal)["schlucker"]["kegel_mal"]) if Spiel.frei("stachelschlucker") else 1.0), 85.0)))
 	var feld := sp.welt.fusselfeld
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
@@ -364,6 +380,8 @@ func _schiessen(dt: float) -> void:
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
 	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
 		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
+	if Basskanone.in_der_hand(sp) and sp.im_nabel() and Spiel.frei("rueckkopplung"):
+		return # die rechte Taste stellt eine Monitorbox hin
 	if sp.werkzeug == "blitzgabel" and sp.im_nabel():
 		return # die rechte Taste fängt jetzt einen Blitz
 	if sp.werkzeug == "pfeife":
@@ -371,17 +389,27 @@ func _schiessen(dt: float) -> void:
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
+	var in_salven := Spiel.frei("taktmuehle") and sp.werkzeug == "sauger"
+	if in_salven and takt.schritt(_schlag(), _schlag_s(), schiesst, not Klang.takt.laeuft() and absf(wrapf(_schlag(), -0.5, 0.5)) < 0.2 or Klang.takt.laeuft() and Klang.takt.treffer() > 0, dt):
+		salve.emit(takt.auf_dem_schlag())
 	if not schiesst:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug != "hand" else 5.0
-	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
+	var platz := SALVE_JE_BILD if in_salven else 999 # eine Salve verteilt sich auf drei Bilder, das sieht man nicht und nichts hakt
+	while (takt.hat_noch() if in_salven else _schuss_uhr <= 0.0) and sp.tank.menge > 0.0 and platz > 0:
+		platz -= 1
 		var am_stueck := sp.windhose.am_stueck()
 		var teil := sp.tank.bausch() if am_stueck else sp.tank.entnehmen(rate / STROM_JE_S)
 		if am_stueck:
 			sp.windhose.abgeschossen()
 		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
 		var stufe := Tank.stufe_von(teil["art"])
-		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
+		var dauer := maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
+		if in_salven:
+			teil["wert"] *= takt.stueck(dauer * Salventakt.JE_SCHLAG / _schlag_s(), float(Boxengraben.zahlen(Spiel.bal)["taktmuehle"]["mal"]))
+			_schuss_uhr = 0.0
+		else:
+			_schuss_uhr += dauer
 		var ort: Vector3 = sp.muendung()["ort"]
 		if teil["art"] == Tank.ROELLCHEN:
 			sp.welt.glatthaut.schiessen(ort, flugbahn(ort), teil["wert"])

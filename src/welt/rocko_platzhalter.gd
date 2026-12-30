@@ -10,7 +10,7 @@ static var _netze: Dictionary = {}
 static func modell(name: String) -> Node3D:
 	if ResourceLoader.exists(Look.M + name + ".glb"):
 		return Modelle.laden(name)
-	var bauer := new() as RockoPlatzhalter
+	var bauer := (GrabenPlatzhalter.new() if name in GrabenPlatzhalter.ALLE else new()) as RockoPlatzhalter
 	if not bauer.has_method("_" + name): # Schicht 15 hat eine eigene Datei
 		return FestivalPlatzhalter.bau(name)
 	var n: Node3D = bauer.call("_" + name)
@@ -71,10 +71,10 @@ static func eigen(eltern: Node3D, netz: Mesh, stoff: Material, ort := Vector3.ZE
 # ---------- Werkzeuge in der Hand ----------
 
 ## Solange das Modell der Discokugel fehlt, halten die Hände des Wirbelglases einen Nachbau am kurzen Seil.
-static func werkzeug(datei: String) -> Node3D:
+static func werkzeug(datei: String, fremd := false) -> Node3D:
 	if gibt_es(datei):
 		return Look.werkzeug_laden(datei)
-	var w := Look.werkzeug_laden("wirbelglas")
+	var w := _griffe("wirbelglas", fremd)
 	var weg := w.find_child("Glas", true, false) as Node3D
 	for n: Node3D in weg.get_children():
 		n.visible = false
@@ -82,9 +82,34 @@ static func werkzeug(datei: String) -> Node3D:
 		(w.find_child(n, true, false) as Node3D).visible = false
 	(weg as MeshInstance3D).mesh = spiegelkugel(0.105, 11)
 	(weg as MeshInstance3D).position.y += 0.05
-	(weg as MeshInstance3D).material_override = Look.stoff("Spiegel", true)
+	_stoffen(weg, "Spiegel")
 	_hand(weg, reif(0.022, 0.006), "Messing", Vector3(0, 0.12, 0), Vector3(PI * 0.5, 0, 0))
+	return _fremd(w) if fremd else w
+
+## Fertige Hände samt Bewegungen, auf die ein Nachbau gesetzt wird. fremd: für die Figur eines Mitspielers statt vor der Kamera
+static func _griffe(datei: String, fremd: bool) -> Node3D:
+	return Modelle.laden(datei) if fremd else Look.werkzeug_laden(datei)
+
+static func _stoffen(n: Node3D, stoff: String) -> void:
+	(n as MeshInstance3D).material_override = Look.stoff(stoff, true)
+	n.set_meta("stoff", stoff)
+
+static func _fremd(w: Node3D) -> Node3D:
+	for m: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("stoff"):
+			m.material_override = Look.stoff(str(m.get_meta("stoff")))
+			m.layers = 1
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return w
+
+## Was ein Mitspieler in der Hand hat, wenn es dafür noch kein Modell gibt. null = kein Nachbau bekannt
+static func fuer_mitspieler(name: String) -> Node3D:
+	match name:
+		"discokugel":
+			return werkzeug(name, true)
+		"basskanone", "donnerwolke":
+			return GrabenPlatzhalter.in_haenden(name, true)
+	return null
 
 static func _hand(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO, dreh := Vector3.ZERO, name := "") -> MeshInstance3D:
 	var m := teil(eltern, netz, "Creme", ort, dreh, Vector3.ONE, name)
