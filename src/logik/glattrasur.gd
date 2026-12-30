@@ -177,9 +177,13 @@ static func gutschreiben(stand: Spielstand) -> float:
 	for r: Array in stand.glattrasur.get("liegt", []):
 		summe += float(r[2])
 	for p: String in stand.spieler:
+		var bleibt := []
 		for t: Array in stand.spieler[p]["tank"]:
 			if int(t[3]) == Tank.ROELLCHEN:
 				summe += float(t[1])
+			else:
+				bleibt.append(t)
+		stand.spieler[p]["tank"] = bleibt # mit der Zweiten Tasche kommt der Tank durch den Nieser, die Röllchen sind dann schon bezahlt
 	stand.glattrasur.erase("liegt")
 	stand.geld += summe
 	stand.verdient += summe

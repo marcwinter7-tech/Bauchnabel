@@ -1,6 +1,7 @@
 extends Node
 ## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
 ## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
+## Normal ist nach Bild 8 Schluss, es geht bei Bruno weiter, und zuletzt springt derselbe Stand zum geöffneten Rocko. rocko=1: gleich zu Rocko
 ## Zu zweit: werkzeuge/koop.sh finale ab=1 (rolle=gastgeber und rolle=gast)
 ## Mit einem Spielstand aus einem älteren Paket: alt=/pfad/platz93.json. Er wird geladen, landet in Schicht 10, spielt das Finale und
 ## läuft bei Rocko weiter: ankommen, sichern, laden. Danach liegt er auf Platz 97 (weiter mit durchspielen.tscn -- stand=97).
@@ -32,6 +33,7 @@ func _ready() -> void:
 	Steuerung.tasten_anlegen()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ab="): _ab = int(a.substr(3))
+		if a == "rocko=1": Riese.offen_bis = Riese.ROCKO
 		if a.begins_with("bis="): _bis = int(a.substr(4))
 		if a == "laden=1": _laden = true
 		if a.begins_with("alt="): _alt = a.substr(4)
@@ -127,6 +129,10 @@ func _process(dt: float) -> void:
 			return
 	_seit += dt
 	_gesamt += dt
+	if _runde and not Riese.offen(Riese.ROCKO):
+		set_process(false)
+		_weiter_bei_bruno()
+		return
 	if _runde:
 		_neue_runde()
 		return
@@ -304,7 +310,11 @@ func _b7(b: BildAndenken) -> void:
 	elif _einmal("gold"):
 		_wahr(Andenken.meister(Spiel.stand, Spiel.profil).size() == 1, "ein Werkzeug ist golden: %s" % [Andenken.meister(Spiel.stand, Spiel.profil)])
 
-func _b8(b: BildSprung) -> void:
+func _b8(bild_8: Finalebild) -> void:
+	if bild_8 is BildAbschluss:
+		_abschluss()
+		return
+	var b: BildSprung = bild_8
 	if _einmal("geld"): _geld = Spiel.stand.geld
 	if b._nah(): _e()
 	elif b.u < 0.0 and _seit > 8.0: _geh(b._ort, 4.0)
@@ -327,8 +337,48 @@ func _neue_runde() -> void:
 		_wahr(welt != null and not welt.finale.laeuft(), "danach läuft das Finale nicht mehr")
 		_fertig()
 
+## Das Ende des Spiels: Abschluss, Endtafel, neue Runde bei Bruno. Danach geht Rocko auf, und derselbe Stand kommt drüben an.
+func _abschluss() -> void:
+	var tafel: Endtafel = welt.get_parent().get("ende")
+	if _seit > 3.0 and _einmal("satz"):
+		_wahr(welt.finale.akt is BildAbschluss and not tafel.visible and welt.finale.orchester == 10, "Abschluss am Nabelrand mit ganzem Orchester")
+	if not tafel.visible or _seit < BildAbschluss.TAFEL + 4.0:
+		return
+	if _einmal("tafel"):
+		_wahr(tafel._weiter.visible == Spiel.bin_gastgeber(), "Endtafel nach Bruno ist da")
+		_wahr(Spiel.stand.schicht_nr == 10 and welt.finale.packen()["bild"] == 8, "ein Stand von hier beginnt beim Laden mit Bild 8")
+		if _laden:
+			_speichern_und_laden(8)
+			return
+	if Spiel.bin_gastgeber():
+		tafel._weiter.pressed.emit()
+
+func _weiter_bei_bruno() -> void:
+	var s := Spiel.stand
+	_dauer[_bild] = snappedf(_seit, 0.1)
+	_wahr(s.bruno_fertig and s.nieser == 4 and s.schicht_nr == 1 and Riese.nummer(Spiel.bal, s) == Riese.BRUNO, "neue Runde bei Bruno: Nieser %d, Schicht %d" % [s.nieser, s.schicht_nr])
+	_wahr(_ab > 7 or not s.andenken.is_empty(), "Andenken bleibt")
+	_wahr(Nieser.noetige_schicht(Spiel.bal, s) == 10 and s.anteil(Spiel.bal) < 0.02, "Schicht 1 liegt voll da, der nächste Nieser kommt wieder nach Schicht 10")
+	_wahr(not Adminwerk.gebaute().has(11) and Adminwerk.gebaute().size() == 10, "im Admin-Modus stehen zehn Schichten")
+	await get_tree().create_timer(14.0).timeout
+	welt = (get_children() if _rolle == "" else get_tree().root.get_children()).back().get_node_or_null("Welt")
+	_wahr(welt != null and not welt.finale.laeuft() and welt.ich.ort.y > -3.0, "ich stehe wieder oben auf dem Bauch")
+	if _rolle != "":
+		_fertig()
+		return
+	# später, wenn Rocko auf ist: derselbe Stand springt hinüber
+	Riese.offen_bis = Riese.ROCKO
+	_runde = false
+	_szene = welt.get_parent()
+	await _speichern_und_laden(0)
+	welt.finale._zeigen(8)
+	_ab = 8
+	_bild = 0
+	_wahr(welt.finale.akt is BildSprung, "mit offenem Rocko ist Bild 8 der Sprung")
+	set_process(true)
+
 ## Mitten im Bild sichern, alles wegwerfen und laden: Das Bild beginnt von vorn.
-func _speichern_und_laden() -> void:
+func _speichern_und_laden(nr := 6) -> void:
 	Spiel.speichern_erlaubt = true
 	Spiel.sichern()
 	Spiel.speichern_erlaubt = false
@@ -341,7 +391,7 @@ func _speichern_und_laden() -> void:
 	_bauen()
 	for k in 10:
 		await get_tree().process_frame
-	_wahr(welt.finale.bild == 6 and welt.finale.t < 1.0, "nach dem Laden beginnt Bild %d von vorn" % welt.finale.bild)
+	_wahr(welt.finale.bild == nr and welt.finale.t < 1.0, "nach dem Laden beginnt Bild %d von vorn" % welt.finale.bild)
 	_laden = false
 	_laden_lief = true
 	_merk = {}

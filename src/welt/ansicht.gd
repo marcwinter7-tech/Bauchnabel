@@ -125,8 +125,10 @@ func wechseln(name: String) -> void:
 	_naechstes = name
 	if aktuell == "":
 		_zeigen(name)
-	elif _animationen.has(aktuell):
+	elif _animationen.has(aktuell) and not Nieser.hat(Spiel.stand, "zweite_tasche"):
 		_spiele("wegstecken")
+	elif Nieser.hat(Spiel.stand, "zweite_tasche"): # die Zweite Tasche: das neue ist sofort in der Hand
+		_zeigen(name)
 
 func _zeigen(name: String) -> void:
 	if _modelle.has(aktuell):

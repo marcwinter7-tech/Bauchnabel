@@ -122,7 +122,12 @@ func _setzen(p: int, wachsen: bool) -> bool:
 		menge *= Nachwirkung.KLUMPT_MAL
 		g *= 1.26
 	var wert := menge * _wert * (float(Spiel.bal.roh["goldfussel"]["wert_mal"]) if gold else 1.0)
-	var farbe := Color(1.0, 0.62, 0.1) if gold else thema.farbe(_wuerfel)
+	var ganz := Spiel.stand.goldschicht == thema.nr # Goldener Staub: diese Runde ist hier alles vergoldet
+	if ganz and not gold:
+		wert *= Nieser.GOLD_MAL
+	var farbe := thema.farbe(_wuerfel) if not gold else Color.WHITE
+	if gold or ganz:
+		farbe = Color(1.0, 0.62, 0.1).lerp(farbe, 0.0 if gold else 0.18)
 	if welt.traeume.art in Wolken.WETTER and welt.traeume.ist(welt.traeume.art): # das gewählte Wetter: alle drei bringen im Schnitt gleich viel
 		var mal := Wolken.wetter_mal(welt.traeume.art, p + zaehler[p])
 		wert *= mal

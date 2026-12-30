@@ -29,6 +29,7 @@ const MIT_9 := {"laserpointer": 1, "taschenspiegel": 1, "kristallsegel": 1, "pri
 const MIT_8 := {"bohnenkanone": 1, "der_grosse_rums": 1, "druckkessel": 18, "gasballon": 1, "gasmasken": 1, "glutpresse": 1, "kettenreaktion": 1, "klinge": 28, "lachgas": 1, "laufsauger": 1, "mahlwerk": 21, "milbenhaeuser": 4, "motor": 13, "nachbrenner": 1, "robotertakt": 6, "russdiamanten": 1, "saugerklasse": 47, "schlotsurfen": 1, "tank": 13, "zuender": 1}
 
 static func setzen(nr: int, geld := -1.0) -> void:
+	Riese.offen_bis = maxi(Riese.offen_bis, Riese.von_schicht(Spiel.bal, nr)) # Proben späterer Schichten machen sich den Riesen selbst auf
 	var st := Spiel.stand
 	if nr >= 18:
 		wolken(nr)

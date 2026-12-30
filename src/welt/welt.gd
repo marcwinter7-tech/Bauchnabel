@@ -439,7 +439,7 @@ func _nachwirkung_anwenden() -> void:
 	var leicht := Nachwirkung.SCHWERE if Nachwirkung.hat(Spiel.stand, "federleicht") else 1.0
 	Fusselfeld.SCHWERKRAFT = 13.0 * leicht
 	Spieler.FALL = 15.0 * leicht
-	var gold := Nachwirkung.hat(Spiel.stand, "goldstaub")
+	var gold := Nachwirkung.haare_gold(Spiel.stand)
 	for teil: String in HAAR_GOLD:
 		RenderingServer.global_shader_parameter_set(teil, HAAR_GOLD[teil] if gold else ProjectSettings.get_setting("shader_globals/" + teil)["value"])
 	Fusselfeld.HAARFARBE = Color(1.0, 0.62, 0.1) if gold else Fusselfeld.HAAR_NORMAL
@@ -1094,7 +1094,7 @@ func _haar_verschluckt(nr: int, wer: int) -> void:
 	haare_gesaugt += 1
 	var h := haarfeld.haare[nr]
 	var o := Spiel.bal.objekt("haar_dick" if h.dick else "haar_duenn")
-	ich.saugen.angekommen({"menge": float(o["fussel"]), "wert": float(o["wert"]) * (Nachwirkung.HAAR_MAL if Nachwirkung.hat(Spiel.stand, "goldstaub") else 1.0), "farbe": Fusselfeld.HAARFARBE, "art": 2 if h.dick else 1})
+	ich.saugen.angekommen({"menge": float(o["fussel"]), "wert": float(o["wert"]) * (Nachwirkung.HAAR_MAL if Nachwirkung.haare_gold(Spiel.stand) else 1.0), "farbe": Fusselfeld.HAARFARBE, "art": 2 if h.dick else 1})
 	ich.ansicht.rueckstoss(Vector3(0, 0.5, 1.6) if h.dick else Vector3(0, 0.08, 0.3), Vector3(1.2, 0, 0.6) * (1.0 if h.dick else 0.2))
 	if h.dick:
 		Klang.spiele_flach("haar_weg", 0.8)

@@ -3,9 +3,7 @@ extends CanvasLayer
 ## Der Bauplan der Umbaubank: 18 Felder, jedes zeigt zwei Eltern-Knöpfe und was daraus wird.
 ## Was tiefer liegt, bleibt ein Schattenriss mit der Schicht darunter. Klick baut oder wählt aus.
 
-const SPALTEN := 6
 const FELD := Vector2(286, 262)
-const OBEN := Vector2(960 - 286 * 3, 208)
 const KNOPF := 92.0
 
 var _bild: Control
@@ -113,15 +111,23 @@ func _process(dt: float) -> void:
 func _faktor() -> float:
 	return minf(_bild.size.x / 1920.0, _bild.size.y / 1080.0)
 
+## Nur Umbauten von Riesen, zu denen man auch kommt: bei Bruno sechs Felder, später alle
+static func _felder() -> Array:
+	return Umbau.liste(Spiel.bal).filter(func(u: Dictionary) -> bool: return Riese.offen(Riese.von_schicht(Spiel.bal, int(u["schicht"]))))
+
+static func _spalten() -> int:
+	return 3 if _felder().size() <= 6 else 6
+
 static func _mitte(i: int) -> Vector2:
-	return OBEN + Vector2((i % SPALTEN + 0.5) * FELD.x, (i / SPALTEN + 0.5) * FELD.y)
+	var spalten := _spalten()
+	return Vector2(960.0 - FELD.x * spalten * 0.5, 208.0 if spalten > 3 else 300.0) + Vector2((i % spalten + 0.5) * FELD.x, (i / spalten + 0.5) * FELD.y)
 
 func _eingabe(e: InputEvent) -> void:
 	if not e is InputEventMouse:
 		return
 	var p := ((e as InputEventMouse).position - _bild.size * 0.5) / _faktor() + Vector2(960, 540)
 	var neu := -1
-	for i in Umbau.liste(Spiel.bal).size():
+	for i in _felder().size():
 		if Rect2(_mitte(i) - FELD * 0.46, FELD * 0.92).has_point(p):
 			neu = i
 	if neu != _aktiv:
@@ -130,7 +136,7 @@ func _eingabe(e: InputEvent) -> void:
 			Klang.spiele_flach("ui_drueber", 1.0, 0.5)
 		_zettel_fuellen()
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _aktiv >= 0:
-		var id: String = Umbau.liste(Spiel.bal)[_aktiv]["id"]
+		var id: String = _felder()[_aktiv]["id"]
 		if Umbau.hat(Spiel.stand, id):
 			Spiel.umbau_waehlen(id)
 			Klang.spiele_flach("werkzeug_ziehen")
@@ -144,7 +150,7 @@ func _zettel_fuellen() -> void:
 	_zettel.visible = _aktiv >= 0
 	if _aktiv < 0:
 		return
-	var u: Dictionary = Umbau.liste(Spiel.bal)[_aktiv]
+	var u: Dictionary = _felder()[_aktiv]
 	var da := _kennt(u)
 	var hat := Umbau.hat(Spiel.stand, u["id"])
 	_z_name.text = u["name"] if da else "?"
@@ -159,7 +165,7 @@ func _zettel_fuellen() -> void:
 	var k := _faktor()
 	var m := (_mitte(_aktiv) - Vector2(960, 540)) * k + _bild.size * 0.5
 	var g := _zettel.size
-	var x := m.x + FELD.x * 0.5 * k + 8.0 if _aktiv % SPALTEN < SPALTEN / 2 else m.x - FELD.x * 0.5 * k - 8.0 - g.x
+	var x := m.x + FELD.x * 0.5 * k + 8.0 if (_mitte(_aktiv).x < 960.0 or _spalten() == 3 and _mitte(_aktiv).x < 1100.0) else m.x - FELD.x * 0.5 * k - 8.0 - g.x
 	_zettel.position = Vector2(clampf(x, 20.0, _bild.size.x - g.x - 20.0), clampf(m.y - g.y * 0.5, 20.0, _bild.size.y - g.y - 20.0))
 
 func _kennt(u: Dictionary) -> bool:
@@ -171,7 +177,7 @@ func _malen() -> void:
 	var f := _faktor()
 	_bild.draw_texture_rect(_filz, Rect2(Vector2.ZERO, _bild.size), true, Color(0.78, 0.55, 0.92))
 	_bild.draw_set_transform(_bild.size * 0.5 - Vector2(960, 540) * f, 0.0, Vector2.ONE * f)
-	var alle := Umbau.liste(Spiel.bal)
+	var alle := _felder()
 	for i in alle.size():
 		_feld(i, alle[i])
 

@@ -2,6 +2,9 @@ class_name Finale
 extends Node3D
 ## Brunos Finale: acht Bilder vom letzten Büschel bis zum Sprung auf Rocko. Der Gastgeber zählt die Bilder weiter,
 ## Uhr und Ereignisse laufen bei allen gleich. Beim Laden beginnt das zuletzt gespeicherte Bild von vorn.
+## Solange Rocko zu ist (Riese.offen_bis), ist Bild 8 nicht der Sprung, sondern der Abschluss mit der Endtafel, danach geht es bei Bruno weiter.
+
+signal abspann                        # jetzt soll die Endtafel kommen
 
 const BILDER := 8
 const ABGLEICH_S := 2.0
@@ -85,7 +88,7 @@ func _neues(nr: int) -> Finalebild:
 		5: return BildAufwachen.new()
 		6: return BildHochzeit.new()
 		7: return BildAndenken.new()
-	return BildSprung.new()
+	return BildSprung.new() if Riese.offen(Riese.ROCKO) else BildAbschluss.new()
 
 ## Nach der Fahrt nach oben rechnet und zeichnet die Schicht nicht mehr mit.
 func _nest_schlafen() -> void:
@@ -106,7 +109,7 @@ func _schluss() -> void:
 	akt.enden()
 	bild = 0
 	set_process(false)
-	Nieserblende.holen(get_tree()).halten(true)
+	Nieserblende.holen(get_tree()).halten(true, "" if Riese.offen(Riese.ROCKO) else "Drei Wochen später.\nRatet mal, wer seinen Ring schon wieder verloren hat.")
 	Spiel.bonus_geben(reisgeld)
 	Spiel.umzug_vollenden()
 
@@ -168,7 +171,7 @@ func benutzen() -> bool:
 # ---------- Überspringen ----------
 
 func _darf_springen() -> bool:
-	return _gesehen and bild in [2, 3, 4, 5, 6, 8]
+	return _gesehen and (bild in [2, 3, 4, 5, 6] or bild == 8 and Riese.offen(Riese.ROCKO))
 
 func _ueberspringen(dt: float) -> void:
 	if not _darf_springen():

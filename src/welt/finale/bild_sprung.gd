@@ -26,7 +26,7 @@ var u := -1.0                         # Uhr ab dem Ablegen
 var haelt := false
 var _hub := Feder.new(12.0, 3.0)
 var _bumm := 0.0
-var _konfetti := GPUParticles3D.new()
+var _konfetti: GPUParticles3D
 
 func beginnen() -> void:
 	hemd.welt = welt
@@ -66,9 +66,14 @@ func beginnen() -> void:
 		hinsetzen(Vector3(p.x, g.hoehe(p.x, p.y), p.y), Hemd.SPALT)
 	Klang.spiele_flach("rocko_gitarre")
 	f.orchester = 0
-	_konfetti.amount = 260
-	_konfetti.lifetime = 3.0
-	_konfetti.emitting = false
+	_konfetti = konfetti()
+	add_child(_konfetti)
+
+static func konfetti() -> GPUParticles3D:
+	var k := GPUParticles3D.new()
+	k.amount = 260
+	k.lifetime = 3.0
+	k.emitting = false
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(26, 18, 26)
@@ -80,7 +85,7 @@ func beginnen() -> void:
 	pm.hue_variation_min = -1.0
 	pm.hue_variation_max = 1.0
 	pm.color = Color("e8563a")
-	_konfetti.process_material = pm
+	k.process_material = pm
 	var q := QuadMesh.new()
 	q.size = Vector2(0.34, 0.2)
 	var sm := StandardMaterial3D.new()
@@ -88,9 +93,9 @@ func beginnen() -> void:
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sm.roughness = 0.5
 	q.material = sm
-	_konfetti.draw_pass_1 = q
-	_konfetti.visibility_aabb = AABB(Vector3(-60, -60, -60), Vector3(120, 120, 120))
-	add_child(_konfetti)
+	k.draw_pass_1 = q
+	k.visibility_aabb = AABB(Vector3(-60, -60, -60), Vector3(120, 120, 120))
+	return k
 
 func schritt(dt: float) -> void:
 	var t := f.t

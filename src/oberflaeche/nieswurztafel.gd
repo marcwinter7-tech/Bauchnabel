@@ -21,6 +21,7 @@ var _z_preis: Label
 var _z_hinweis: Label
 var _kopf: Label
 var _unter: Label
+var _anzahl: Dictionary = {}           # Ast -> Blüten daran
 var _punkte: Dictionary = {}           # Kennung -> Ort
 var _knoten: Dictionary = {}           # Kennung -> Eintrag
 var _aktiv := ""
@@ -78,7 +79,10 @@ func _ready() -> void:
 		z.add_child(l)
 	_zettel.visible = false
 	var zahl := {"wurzel": 0, "bluete": 0, "samen": 0}
-	for k: Dictionary in Spiel.bal.roh["nieswurz"]["knoten"]:
+	var alle := (Spiel.bal.roh["nieswurz"]["knoten"] as Array).filter(func(k: Dictionary) -> bool: return k["id"] in Nieser.BLUEHT)
+	for k: Dictionary in alle:
+		_anzahl[k["ast"]] = int(_anzahl.get(k["ast"], 0)) + 1
+	for k: Dictionary in alle:
 		var i: int = zahl[k["ast"]]
 		zahl[k["ast"]] = i + 1
 		_knoten[k["id"]] = k
@@ -87,7 +91,9 @@ func _ready() -> void:
 		_auf[id] = 0.0
 		_auffrischen())
 
-static func _ort(ast: String, i: int) -> Vector2:
+## Wenige Blüten stehen weiter auseinander, damit der Strauß immer voll aussieht.
+func _ort(ast: String, nr: int) -> Vector2:
+	var i := nr * clampf(4.9 / maxf(1.0, _anzahl[ast] - 1), 1.0, 2.45)
 	var s: float = AESTE[ast]
 	if s == 0.0:
 		return Vector2(960 + 26.0 * sin(i * 1.25 + 0.6), 800 - i * REIHE)
@@ -164,8 +170,6 @@ func _zettel_fuellen() -> void:
 	var v := Nieser.davor(Spiel.bal, _aktiv)
 	if hat:
 		_z_hinweis.text = "Bleibt für immer."
-	elif _aktiv not in Nieser.BLUEHT:
-		_z_hinweis.text = "Diese Knospe schläft noch. Sie wacht mit tieferen Schichten auf."
 	elif v != "" and not Nieser.hat(st, v):
 		_z_hinweis.text = "Erst muss „%s“ blühen." % _knoten[v]["name"]
 	elif st.hatschi_frei < int(k["preis"]):
@@ -215,7 +219,7 @@ func _trieb(ast: String) -> void:
 	var p: Array[Vector2] = [Vector2(960, 900)]
 	if AESTE[ast] != 0.0:
 		p.append(Vector2(960 + AESTE[ast] * 150.0, 868))
-	for i in 8:
+	for i in int(_anzahl[ast]):
 		p.append(_ort(ast, i))
 	var kurve := Curve2D.new()
 	for i in p.size():
@@ -223,7 +227,7 @@ func _trieb(ast: String) -> void:
 		kurve.add_point(p[i], -t, t)
 	var linie := kurve.get_baked_points()
 	var bis := 0 # so weit ist der Trieb lebendig
-	for i in 8:
+	for i in int(_anzahl[ast]):
 		if Nieser.hat(Spiel.stand, _id_bei(ast, i)):
 			bis = i + 1
 	_bild.draw_polyline(_verschoben(linie, Vector2(3, 6)), Color(0.02, 0.05, 0.05, 0.35), 13.0, true)
@@ -235,10 +239,14 @@ func _trieb(ast: String) -> void:
 			stueck.append(kurve.sample_baked(ende * i / 59.0))
 		_bild.draw_polyline(stueck, STIEL, 12.0, true)
 		_bild.draw_polyline(stueck, STIEL_HELL, 3.0, true)
-	for i in 7: # Blätter zwischen den Blüten
-		var a := _ort(ast, i).lerp(_ort(ast, i + 1), 0.5)
-		var s := 1.0 if i % 2 == 0 else -1.0
-		_blatt(a, s, i < bis)
+	var laenge := kurve.get_baked_length()
+	var gruen := kurve.get_closest_offset(_ort(ast, bis - 1)) if bis > 0 else 0.0
+	var k := 0
+	while 75.0 + k * 62.0 < laenge - 30.0: # Blätter zwischen den Blüten
+		var ab := 75.0 + k * 62.0
+		if range(int(_anzahl[ast])).all(func(i: int) -> bool: return _ort(ast, i).distance_to(kurve.sample_baked(ab)) > R * 1.5):
+			_blatt(kurve.sample_baked(ab), 1.0 if k % 2 == 0 else -1.0, ab < gruen)
+		k += 1
 
 func _verschoben(p: PackedVector2Array, um: Vector2) -> PackedVector2Array:
 	var aus := PackedVector2Array()
@@ -271,7 +279,6 @@ func _bluete(id: String) -> void:
 	var st := Spiel.stand
 	var hat := Nieser.hat(st, id)
 	var kann := Nieser.kaufbar(Spiel.bal, st, id)
-	var wach := id in Nieser.BLUEHT
 	var t := _uhr + o.x * 0.01
 	var gross := 1.0 + (0.10 if id == _aktiv else 0.0) + (0.05 * sin(t * 4.0) if kann else 0.0)
 	var ast: String = _knoten[id]["ast"]
@@ -284,17 +291,16 @@ func _bluete(id: String) -> void:
 				_blatt_rund(o, (k + 0.5 * lage) * TAU / 6.0 + w, (R * (1.42 - 0.42 * lage)) * auf * e * gross, Color("f3a3b4") if lage == 0 else Color("ffd0d6"))
 		_scheibe(o, R * 0.42 * gross, Color("f2b63c"), Color("9a5a14"))
 	else:
-		var farbe := Color("5c9a52") if kann else (Color("3f7049") if wach else Color("37684f"))
+		var farbe := Color("5c9a52") if kann else Color("3f7049")
 		if kann:
 			for k in 3:
 				_bild.draw_circle(o, R * (1.75 - 0.2 * k) * gross, Color(0.62, 1.0, 0.88, 0.07))
 			for k in 5:
 				_blatt_rund(o, k * TAU / 5.0 - 0.3, R * 1.12 * gross, Color("e58ba0"))
-		_scheibe(o, R * (0.86 if wach else 0.66) * gross, farbe, STIEL_HELL if wach else Color("3f6b56"))
-		if wach:
-			_text(str(int(_knoten[id]["preis"])), o + Vector2(0, 9), 26, Color("f4ffe9") if kann else Color("b9d3ab"), true)
+		_scheibe(o, R * 0.86 * gross, farbe, STIEL_HELL)
+		_text(str(int(_knoten[id]["preis"])), o + Vector2(0, 9), 26, Color("f4ffe9") if kann else Color("b9d3ab"), true)
 	var neben: float = {"wurzel": -1.0, "bluete": 1.0, "samen": 1.0}[ast]
-	_text(_knoten[id]["name"], o + Vector2(neben * (R + 22.0), 8), 22, Stil.CREME if hat or kann else Color(Stil.CREME, 0.8 if wach else 0.55), false, neben)
+	_text(_knoten[id]["name"], o + Vector2(neben * (R + 22.0), 8), 22, Stil.CREME if hat or kann else Color(Stil.CREME, 0.8), false, neben)
 
 func _blatt_rund(o: Vector2, w: float, lang: float, farbe: Color) -> void:
 	if lang < 3.0:

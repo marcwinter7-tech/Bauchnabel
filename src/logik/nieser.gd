@@ -56,8 +56,10 @@ static func oeffnet_bei(bal: Balancing, stand: Spielstand) -> float:
 
 # ---------- Nieswurz ----------
 
-## Diese Knoten blühen schon. Die anderen wachsen mit den Schichten, die noch gebaut werden.
-const BLUEHT := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis", "nachwirkung"]
+## Diese Knoten blühen schon, mehr kann man bei Bruno nicht bezahlen. Die übrigen sieht man nicht, sie kommen mit den nächsten Riesen.
+const BLUEHT := ["warm_angezogen", "taschentuch", "nachwirkung", "offene_falten", "zweite_tasche", "goldener_staub", "muskelgedaechtnis", "kitzelgedaechtnis"]
+const KITZEL_MAL := 1.3               # Kitzelgedächtnis: so viel stärker wirkt der Rausch
+const GOLD_MAL := 3.0                 # Goldener Staub: so viel mehr ist in der vergoldeten Schicht alles wert
 
 static func hat(stand: Spielstand, id: String) -> bool:
 	return stand.nieswurz.has(id)
@@ -111,7 +113,10 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	var plus := ertrag(bal, stand)
 	stand.hatschi_gesamt += plus
 	stand.hatschi_frei += plus
-	stand.nieser += 1
+	if Riese.offen(Riese.nach_nieser(bal, stand.nieser + 1)):
+		stand.nieser += 1
+	else: # der nächste Riese ist noch zu: Es geht beim selben von vorn los, das Finale kann man wieder erreichen
+		stand.bruno_fertig = true
 	stand.milben = Milben.nach_nieser(stand.milben)
 	stand.runde_ab = stand.verdient
 	stand.geld = 0.0
@@ -122,8 +127,12 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	var gratis := startstufen(bal, stand)
 	if gratis > 0:
 		stufen_schenken(bal, stand, gratis)
-	for p: String in stand.spieler:
-		stand.spieler[p]["tank"] = []
+	if not hat(stand, "zweite_tasche"):
+		for p: String in stand.spieler:
+			stand.spieler[p]["tank"] = []
+	stand.goldschicht = randi_range(1, mini(stand.geschafft, BRUNO_ENDE)) if hat(stand, "goldener_staub") and stand.geschafft > 0 else 0
+	if hat(stand, "kitzelgedaechtnis"):
+		stand.kitzel = {"anzeige": float(bal.roh["kitzelrausch"]["voll"])}
 	var riese := Riese.nummer(bal, stand)
 	stand.schicht_nr = Riese.erste_schicht(bal, riese)
 	stand.lagen.clear()

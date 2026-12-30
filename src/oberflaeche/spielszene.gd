@@ -56,6 +56,12 @@ func _ready() -> void:
 	pause.zum_menue.connect(_zum_menue)
 	pause.einstellungen_offen.connect(func(ja: bool) -> void: anzeige.visible = not ja and not Admin.anzeige_weg) # freie Sicht auf die Grafik
 	ende.zum_menue.connect(_zum_menue)
+	ende.von_vorn.connect(welt.finale.weiter)
+	welt.finale.abspann.connect(func() -> void:
+		for t: CanvasLayer in [pause, tafel]:
+			if t.visible:
+				t.call("schliessen")
+		ende.nach_bruno())
 	_ende_gezeigt = Riese.schluss(Spiel.bal, Spiel.stand)
 	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_aufbauen.call_deferred())
 	if welt.autospieler == null:
@@ -103,6 +109,9 @@ func _nach_dem_nieser() -> void:
 	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(welt.hatschis):
 		welt.hatschis.los()
+	if Spiel.stand.goldschicht > 0:
+		await get_tree().create_timer(4.0, false).timeout
+		anzeige.einblenden("Goldener Staub", "Diese Runde ist Schicht %d vergoldet: %s." % [Spiel.stand.goldschicht, Spiel.bal.schicht(Spiel.stand.goldschicht)["name"]])
 
 ## Der Umzug zum nächsten Riesen, einmal je Spielstand
 func _ankommen(a: Node) -> void:

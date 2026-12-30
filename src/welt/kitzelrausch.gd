@@ -140,7 +140,7 @@ func _los(pause: float, saat: int, doppelt: bool) -> void:
 	welt.einblendung.emit("Lachanfall!" if doppelt else "Bruno lacht!", ("Er kann nicht mehr. Alles zählt %d-fach" if doppelt else "Alles schwebt und zählt %d-fach") % roundi(_geld_mal(doppelt)))
 
 func _geld_mal(doppelt: bool) -> float:
-	return float(zahlen()["geld_mal"]) * (float(_anfall()["staerke_mal"]) if doppelt else 1.0)
+	return float(zahlen()["geld_mal"]) * (float(_anfall()["staerke_mal"]) if doppelt else 1.0) * (Nieser.KITZEL_MAL if Nieser.hat(Spiel.stand, "kitzelgedaechtnis") else 1.0)
 
 ## Brunos Dank: Der Riese träumt von der Torte und lacht im Schlaf. Anzeige und Verschnaufpause bleiben, wie sie sind.
 @rpc("authority", "call_local", "reliable")
