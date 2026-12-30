@@ -1070,8 +1070,8 @@ func szene_stadt() -> void:
 				var c := welt.volk.chor
 				var ziel := c.global_position + c._sitz(1, 0.5)
 				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "25")) / 17.0)
-				var von := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
-				stelle(von[0], von[1], ziel)
+				var platz := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
+				stelle(platz[0], platz[1], ziel)
 			elif sicht == "kinder":
 				for i in welt.volk.kinder._kinder:
 					var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * randf_range(1.6, 4.5) + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.2, 1.2))

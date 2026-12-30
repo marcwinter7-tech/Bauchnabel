@@ -2,23 +2,51 @@
 """Teilt die Paketdaten: Modelle, Bilder und Klänge wandern in Nabelschau-Inhalt-1.pck, -2.pck ..., Code und Shader bleiben beim Programm.
 Ein fertiger Inhalt wird nie mehr geändert, Marc lädt ihn also nur einmal. Neues und Geändertes liegt beim Programm und gilt vor dem Inhalt.
 Wird das Programm dadurch zu groß (NEU_AB), entsteht der nächste Inhalt. Im Spiel hängt src/speichern/inhalt.gd die Dateien ein.
-python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.pck <Ordner mit den Inhalten>"""
-import hashlib, json, os, re, struct, sys
+python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe <Ordner mit den Inhalten>"""
+import hashlib, json, os, re, shutil, struct, sys
 from pathlib import Path
 
 NEU_AB, HOECHSTENS = 200e6, 480e6 # der Projektordner nimmt höchstens 524 MB je Datei
 ENDEN = (".scn", ".ctex", ".sample", ".oggvorbisstr")
 
-def lesen(pfad: Path) -> tuple[tuple, dict]:
+def anfang(pfad: Path) -> int:
+    """Wo die Paketdaten beginnen: in einer Inhaltsdatei vorn, im Programm hängen sie hinten an, dahinter ihre Länge und "GDPC"."""
+    if pfad.suffix != ".exe": return 0
     with open(pfad, "rb") as f:
-        kopf = struct.unpack("<6I2Q", f.read(40))
+        f.seek(-12, 2); laenge, zeichen = struct.unpack("<Q4s", f.read(12))
+    assert zeichen == b"GDPC", "im Programm stecken keine Paketdaten"
+    return pfad.stat().st_size - 12 - laenge
+
+def anhaengen(programm: Path, start: int, daten: Path) -> None:
+    """Tauscht die Paketdaten im Programm aus und trägt die neue Länge in dessen Kopf ein, sonst startet Windows es nicht."""
+    with open(programm, "r+b") as f:
+        f.truncate(start); f.seek(start)
+        with open(daten, "rb") as q: shutil.copyfileobj(q, f)
+        laenge = f.tell() - start
+        f.write(bytes(-(laenge + 12) % 8)); laenge = f.tell() - start
+        f.write(struct.pack("<Q4s", laenge, b"GDPC")); ende = f.tell()
+        f.seek(0x3C); pe = struct.unpack("<I", f.read(4))[0]
+        f.seek(pe); k = f.read(24); assert k[:4] == b"PE\0\0"
+        for i in range(struct.unpack("<H", k[6:8])[0]):
+            ort = pe + 24 + struct.unpack("<H", k[20:22])[0] + 40 * i
+            f.seek(ort); a = f.read(40)
+            if a[:8] == b"pck\0\0\0\0\0":
+                assert struct.unpack("<I", a[20:24])[0] == start
+                f.seek(ort + 16); f.write(struct.pack("<I", ende - start)); break
+        else: raise AssertionError("Abschnitt pck fehlt im Programm")
+    daten.unlink()
+
+def lesen(pfad: Path) -> tuple[tuple, dict]:
+    start = anfang(pfad)
+    with open(pfad, "rb") as f:
+        f.seek(start); kopf = struct.unpack("<6I2Q", f.read(40))
         assert kopf[0] == 0x43504447 and kopf[5] == 2, "unbekannte Paketart"
-        f.seek(kopf[7])
+        f.seek(start + kopf[7])
         inhalt = {}
         for _ in range(struct.unpack("<I", f.read(4))[0]):
             name = f.read(struct.unpack("<I", f.read(4))[0]).rstrip(b"\0").decode()
             ort, gross = struct.unpack("<QQ", f.read(16))
-            inhalt[name] = (pfad, kopf[6] + ort, gross, f.read(16), struct.unpack("<I", f.read(4))[0])
+            inhalt[name] = (pfad, start + kopf[6] + ort, gross, f.read(16), struct.unpack("<I", f.read(4))[0])
     return kopf, inhalt
 
 def schreiben(pfad: Path, kopf: tuple, inhalt: dict) -> None:
@@ -45,6 +73,11 @@ def schreiben(pfad: Path, kopf: tuple, inhalt: dict) -> None:
 def eintrag(daten: dict) -> tuple:
     b = json.dumps(daten).encode()
     return (b, 0, len(b), hashlib.md5(b).digest(), 0)
+
+def ende(teil: Path) -> str:
+    """Fingerabdruck der letzten 64 KB. Dort steht das Verzeichnis, es ändert sich mit jeder Datei darin."""
+    with open(teil, "rb") as f:
+        f.seek(-65536, 2); return hashlib.md5(f.read()).hexdigest()
 
 def herkunft() -> dict:
     """Eingelesene Datei -> Fingerabdruck von Quelle und Einlese-Einstellungen. Godot würfelt in Modellen bei jedem Einlesen neue Kennungen,
@@ -82,9 +115,10 @@ def main(programm: Path, ordner: Path) -> None:
             schreiben(t, kopf, {**s, "liste-%d.json" % nr: eintrag({n: jetzt[n] for n in s})}); teile.append(t); raus |= set(s)
             print("NEU:", t.name, round(t.stat().st_size / 1e6), "MB")
     rest = {n: e for n, e in alles.items() if n not in raus}
-    rest["inhalt.json"] = eintrag({"teile": [{"datei": t.name, "bytes": t.stat().st_size} for t in teile]})
-    schreiben(programm, kopf, rest)
-    print("Programmdaten %d MB, dazu %d Inhalte mit zusammen %d MB" % (programm.stat().st_size / 1e6, len(teile), sum(t.stat().st_size for t in teile) / 1e6))
+    rest["inhalt.json"] = eintrag({"teile": [{"datei": t.name, "bytes": t.stat().st_size, "ende": ende(t)} for t in teile]})
+    daten, start = programm.with_suffix(".daten"), anfang(programm)
+    schreiben(daten, kopf, rest); anhaengen(programm, start, daten)
+    print("Programm %d MB, dazu %d Inhalte mit zusammen %d MB" % (programm.stat().st_size / 1e6, len(teile), sum(t.stat().st_size for t in teile) / 1e6))
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]), Path(sys.argv[2]))

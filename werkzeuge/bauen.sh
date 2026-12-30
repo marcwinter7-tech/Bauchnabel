@@ -12,13 +12,17 @@ python3 werkzeuge/packen.py # Modelle verlustfrei dichter packen, halbiert ihren
 # Nicht --headless: Nur mit (gerechneter) Grafikkarte übersetzt Godot die Shader schon hier. Sonst muss das jeder Rechner beim ersten Start selbst tun
 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json} xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-driver vulkan --audio-driver Dummy --export-release Windows bau/Nabelschau/Nabelschau.exe > bau/export.txt 2>&1 || true
 grep -E "ERROR|SCRIPT" bau/export.txt | grep -v "p_pass\|p_name.is_empty" || true # die beiden meldet Godot selbst beim Durchsehen der Partikel, harmlos
-[ -z "$TEILE" ] || python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.pck $Z
+[ -z "$TEILE" ] || python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe $Z
+ANFANG=; [ -z "$TEILE" ] || ANFANG="Das Spiel besteht aus einer kleinen ZIP-Datei und $(ls $Z/Nabelschau-Inhalt-*.pck | wc -l) großen Datei(en):
+$(cd $Z; ls Nabelschau-Inhalt-*.pck | sed 's/^/      /')
+Die großen Dateien lädst du nur EINMAL. Lass sie danach einfach im Ordner Downloads liegen, das Spiel findet sie dort.
+Kommt ein neuer Stand, brauchst du meist nur die ZIP-Datei neu. Fehlt doch etwas, sagt dir das Spiel beim Start, was.
+"
 cat > bau/Nabelschau/LIES-MICH.txt <<T
 NABELSCHAU  -  Stand $(date +%d.%m.%Y), $(git rev-parse --short HEAD)
 
 STARTEN
-${TEILE:+0. Alle Dateien "Nabelschau-Inhalt" neben die ZIP-Datei legen. Hast du sie schon, musst du sie nicht noch einmal laden.
-}1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
+${ANFANG}1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
 2. Nabelschau.exe doppelklicken.
 3. Zeigt Windows "Der Computer wurde geschützt": auf "Weitere Informationen", dann "Trotzdem ausführen".
    Das kommt, weil das Programm nicht gekauft signiert ist.

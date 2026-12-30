@@ -44,7 +44,7 @@ func _ready() -> void:
 	var zeile := HBoxContainer.new()
 	zeile.add_theme_constant_override("separation", 12)
 	var adresse := LineEdit.new()
-	adresse.placeholder_text = "Adresse, z. B. 192.168.0.12"
+	adresse.placeholder_text = "Adresse des Gastgebers"
 	adresse.custom_minimum_size = Vector2(330, 0)
 	adresse.add_theme_font_override("font", Stil.text())
 	adresse.add_theme_font_size_override("font_size", 24)
