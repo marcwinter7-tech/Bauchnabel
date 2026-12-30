@@ -8783,27 +8783,26 @@
   "basis_s_je_funde_bonus": 18,
   "verteilung": [
    [
-    0.5,
-    1
-   ],
-   [
-    0.3,
+    0.4,
     3
    ],
    [
-    0.15,
-    10
+    0.35,
+    6
    ],
    [
-    0.045,
-    40
+    0.2,
+    9.5
    ],
    [
-    0.005,
-    300
+    0.05,
+    20
    ]
   ],
-  "hinweis": "Fundwert = basis_s_je_funde_bonus x funde_bonus x Einnahmen je Sekunde x Zufall"
+  "hinweis": "Fundwert = basis_s_je_funde_bonus x funde_bonus x Einnahmen je Sekunde x Zufall. Einnahmen = Mittel der letzten 60 s, aber hoechstens spitze_mal x Mittel der letzten spitze_fenster_s. Zufall samt aller Zuschlaege (Grossfund, Autogramm, Russdiamant) hoechstens hoechstens_mal. Mittelwert der Verteilung bleibt 6,2, sonst verschiebt sich das ganze Spiel.",
+  "hoechstens_mal": 20,
+  "spitze_mal": 1.5,
+  "spitze_fenster_s": 300
  },
  "fusion": {
   "stueck_je_stufe": 100,

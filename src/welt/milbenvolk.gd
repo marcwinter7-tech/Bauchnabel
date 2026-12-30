@@ -123,7 +123,7 @@ func _ready() -> void:
 	for h: String in HUETE:
 		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), FACH)
 		_mm.append(m)
-	_schirme = _multi(Look.netz("milbe", "Hut_schirm"), _schirm_stoff(), 300)
+	_schirme = _multi(bunt(Look.netz("milbe", "Hut_schirm")), null, 300)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
 	var b := Modelle.laden("gasballon_welt")
 	var bild := b.find_child("Ballon", true, false) as MeshInstance3D
@@ -149,9 +149,13 @@ static func _voller_ballon(quelle: Mesh) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
 
-static func _schirm_stoff() -> Material:
-	var m := Look.netz("milbe", "Hut_schirm").surface_get_material(0)
-	return Look.stoff(m.resource_name if m else "Perlmutt")
+## Netz mit mehreren Stoffen fürs MultiMesh: jede Fläche behält ihren eigenen.
+static func bunt(netz: Mesh) -> Mesh:
+	var m := netz.duplicate() as Mesh
+	for i in m.get_surface_count():
+		var alt := netz.surface_get_material(i)
+		m.surface_set_material(i, Look.stoff(alt.resource_name if alt else "Perlmutt"))
+	return m
 
 ## Die Fernfassung gibt es nur mit Hut. Ohne Hut ist sie das, was zwei Fassungen gemeinsam haben.
 static func _ohne_hut() -> Mesh:
@@ -246,15 +250,24 @@ func _neue_welt() -> void:
 	for t in welt.schichtwelt.trichter.liste:
 		_sperren.append([Vector3(t.x, _boden(), t.z), 2.5, 3.0])
 	for nr in _sperren.size():
-		var o: Vector3 = _sperren[nr][0]
-		var r: float = _sperren[nr][1]
-		var ci := roundi((o.x + 20.0) / RASTER_M)
-		var cj := roundi((o.z + 20.0) / RASTER_M)
-		for j in range(maxi(0, cj - 6), mini(RASTER, cj + 7)):
-			for i in range(maxi(0, ci - 6), mini(RASTER, ci + 7)):
-				var hier := Vector2(i * RASTER_M - 20.0 - o.x, j * RASTER_M - 20.0 - o.z).length()
-				if hier < r + 0.4:
-					_raster[j * RASTER + i] = nr
+		_ins_raster(nr)
+
+func _ins_raster(nr: int) -> void:
+	var o: Vector3 = _sperren[nr][0]
+	var r: float = _sperren[nr][1]
+	var ci := roundi((o.x + 20.0) / RASTER_M)
+	var cj := roundi((o.z + 20.0) / RASTER_M)
+	for j in range(maxi(0, cj - 6), mini(RASTER, cj + 7)):
+		for i in range(maxi(0, ci - 6), mini(RASTER, ci + 7)):
+			var hier := Vector2(i * RASTER_M - 20.0 - o.x, j * RASTER_M - 20.0 - o.z).length()
+			if hier < r + 0.4:
+				_raster[j * RASTER + i] = nr
+
+## Etwas Neues steht auf dem Platz, die Milben gehen darum herum.
+func sperre_dazu(o: Vector3, r: float, hoch: float) -> void:
+	if not _raster.is_empty():
+		_sperren.append([o, r, hoch])
+		_ins_raster(_sperren.size() - 1)
 
 func _anpassen() -> void:
 	if welt.schichtwelt != _welt_von:
@@ -894,7 +907,7 @@ func _zeichnen() -> void:
 			ballons += 1
 			traegt = false
 		if offen_schirm:
-			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis(), Vector3(0, 0.36, -0.01)))
+			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis.from_scale(Vector3.ONE * 1.8), Vector3(0, 0.42, -0.01)))
 			n_schirm += 1
 		if traegt and not maske and lasten < _last.instance_count:
 			var g := 0.24 + 0.14 * m.zufall

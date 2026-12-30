@@ -11,6 +11,8 @@ var _rest: Label
 var _kaufen: Button
 var _bild: Node3D
 var _fenster: SubViewport
+var _knopffenster: SubViewport
+var _knopf: Node3D
 var _reihen: Dictionary = {}          # "hut" und "farbe" -> HFlowContainer
 var _gezeigt := "?"
 
@@ -72,8 +74,49 @@ func _zeile(v: Control, groesse: int, gross := false) -> Label:
 	v.add_child(l)
 	return l
 
+## Ein kleines Fenster mit eigenem Licht, in dem sich ein Ding dreht
+func _schaufenster(v: Control) -> SubViewport:
+	var halter := SubViewportContainer.new()
+	halter.custom_minimum_size = Vector2(220, 190)
+	halter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	halter.stretch = true
+	halter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f := SubViewport.new()
+	f.transparent_bg = true
+	f.own_world_3d = true
+	f.msaa_3d = Viewport.MSAA_4X
+	f.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	halter.add_child(f)
+	var kam := Camera3D.new()
+	kam.position = Vector3(0, 0.45, 1.5)
+	kam.rotation.x = -0.28
+	kam.fov = 38.0
+	f.add_child(kam)
+	var sonne := DirectionalLight3D.new()
+	sonne.rotation = Vector3(-0.9, 0.7, 0)
+	sonne.light_energy = 1.6
+	sonne.light_color = Color("fff0d8")
+	f.add_child(sonne)
+	var himmel := WorldEnvironment.new()
+	var u := Environment.new()
+	u.background_mode = Environment.BG_COLOR
+	u.background_color = Color(0, 0, 0, 0)
+	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	u.ambient_light_color = Color("ffe9cf")
+	u.ambient_light_energy = 0.7
+	himmel.environment = u
+	f.add_child(himmel)
+	v.add_child(halter)
+	return f
+
 func _tauschseite() -> Control:
 	var v := _seite("Knöpfe")
+	_knopffenster = _schaufenster(v)
+	_knopf = Node3D.new()
+	var k := Modelle.laden("perlmuttknopf")
+	k.rotation.x = PI / 2.0 - 0.15
+	_knopf.add_child(k)
+	_knopffenster.add_child(_knopf)
 	_haben = _zeile(v, 24)
 	_knoepfe = _zeile(v, 24)
 	_tauschen = Stil.knopf("", 26)
@@ -83,37 +126,7 @@ func _tauschseite() -> Control:
 
 func _angebotsseite() -> Control:
 	var v := _seite("Heute im Angebot")
-	var halter := SubViewportContainer.new()
-	halter.custom_minimum_size = Vector2(220, 190)
-	halter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	halter.stretch = true
-	halter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fenster = SubViewport.new()
-	_fenster.transparent_bg = true
-	_fenster.own_world_3d = true
-	_fenster.msaa_3d = Viewport.MSAA_4X
-	_fenster.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	halter.add_child(_fenster)
-	var kam := Camera3D.new()
-	kam.position = Vector3(0, 0.45, 1.5)
-	kam.rotation.x = -0.28
-	kam.fov = 38.0
-	_fenster.add_child(kam)
-	var sonne := DirectionalLight3D.new()
-	sonne.rotation = Vector3(-0.9, 0.7, 0)
-	sonne.light_energy = 1.6
-	sonne.light_color = Color("fff0d8")
-	_fenster.add_child(sonne)
-	var himmel := WorldEnvironment.new()
-	var u := Environment.new()
-	u.background_mode = Environment.BG_COLOR
-	u.background_color = Color(0, 0, 0, 0)
-	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	u.ambient_light_color = Color("ffe9cf")
-	u.ambient_light_energy = 0.7
-	himmel.environment = u
-	_fenster.add_child(himmel)
-	v.add_child(halter)
+	_fenster = _schaufenster(v)
 	_name = _zeile(v, 26, true)
 	_preis = _zeile(v, 22)
 	_kaufen = Stil.knopf("Eintauschen", 26)
@@ -125,7 +138,8 @@ func _angebotsseite() -> Control:
 func oeffnen() -> void:
 	visible = true
 	_gezeigt = "?"
-	_fenster.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for f: SubViewport in [_fenster, _knopffenster]:
+		f.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_fuellen()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Klang.spiele_flach("tafel_auf", 1.2)
@@ -135,7 +149,8 @@ func schliessen() -> void:
 	if not visible:
 		return
 	visible = false
-	_fenster.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for f: SubViewport in [_fenster, _knopffenster]:
+		f.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Klang.spiele_flach("tafel_zu", 1.2)
 
@@ -181,6 +196,7 @@ func _fuellen() -> void:
 func _process(dt: float) -> void:
 	if not visible:
 		return
+	_knopf.rotation.y = 0.7 * sin(Time.get_ticks_msec() * 0.0012)
 	if _bild:
 		_bild.rotation.y += dt * 0.9
 	var rest := ceili(float(Spiel.stand.basar.get("rest", 0.0)))

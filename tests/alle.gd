@@ -455,7 +455,7 @@ func test_museum() -> void:
 	for nr: int in Fundstuecke.ARTEN:
 		for a: Array in Fundstuecke.ARTEN[nr]:
 			var k := Museum.fach(a[0])
-			wahr(k >= 0 and k < 40 and not belegt.has(k), "eigenes Fach für %s" % a[0])
+			wahr(k >= 0 and k < 2 * Museum.FAECHER and not belegt.has(k), "eigenes Fach für %s" % a[0])
 			belegt[k] = true
 	gleich(Museum.fach("grossfund_uhr"), -1, "Großfunde passen nicht ins Regal")
 
@@ -872,6 +872,20 @@ func test_glattgeld() -> void:
 	gleich(Spiel.stand.geraeumt, vorher[1], "keine Fusseln für Schicht 1")
 	gleich(Spiel.muehlenwerk.schwung, vorher[2], "kein Schwung")
 	gleich(Spiel.euro_pro_minute(), vorher[3], "zählt nicht als Einnahme")
+	Spiel.neues_spiel(9)
+	for s in 600:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 4.0)
+	var ruhig := Spiel.fund_einnahmen()
+	wahr(absf(ruhig - Spiel.euro_pro_minute() / 60.0) < 0.2, "Funde richten sich nach dem Mittel der letzten Minute (%.2f)" % ruhig)
+	for s in 60:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 400.0)
+	var spitze := Spiel.euro_pro_minute() / 60.0
+	wahr(Spiel.fund_einnahmen() < spitze * 0.5 and Spiel.fund_einnahmen() > ruhig, "eine kurze Spitze zählt nur gedämpft (%.0f statt %.0f)" % [Spiel.fund_einnahmen(), spitze])
+	var deckel := float(Spiel.bal.roh["funde"]["hoechstens_mal"])
+	var eins := Fundstuecke.wert(1.0)
+	gleich(roundf(Fundstuecke.wert(500.0) / eins), deckel, "Zufall und Zuschläge haben einen Deckel")
 	var t := Tank.new()
 	for k in 200:
 		t.fuellen({"menge": 1.0, "wert": 1.0, "farbe": Color.RED, "art": 0})
@@ -1013,6 +1027,52 @@ func test_takt() -> void:
 	gleich([12.0, 14.1, 15.0, 17.0, 21.5, 40.0, 46.0, 97.0].map(func(v: float) -> int: return Wurmlied.mitspielton(v * Wurmlied.VIERTEL_S)), [0, 1, 2, 3, 7, 7, 6, 7], "im Konzert passt jeder Druck zur Melodie")
 	u.geschlagen.disconnect(hoert)
 	u.gleich.disconnect(kommt)
+
+## Schicht 8: Ballon, Kette, Hochdruck, Takt der Schlote und Zündschnur
+func test_pupsschlote() -> void:
+	var z := Pupsschlote.zahlen(Spiel.bal)
+	# Der Ballon: Arbeit geht nie verloren, solange noch genug zu lösen ist, und wird nie mehr
+	var orte := PackedVector3Array([Vector3(1, 0, 0), Vector3(3, 0, 0), Vector3(20, 0, 0)])
+	var teile := Pupsschlote.verteilen(100.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([90, 90, 90]))
+	wahr(absf(teile[0] + teile[1] - 100.0) < 0.1 and teile[2] == 0.0, "alles landet im Umkreis")
+	wahr(teile[0] > teile[1], "die nächste Platte bekommt am meisten")
+	teile = Pupsschlote.verteilen(100.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([20, 30, 90]))
+	gleich(teile[0] + teile[1] + teile[2], 50.0, "mehr als da ist, kann nicht reißen")
+	gleich(Pupsschlote.verteilen(10.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([0, 0, 90]))[2], 10.0, "liegt nichts nahe, trifft es die nächste")
+	# Die Kette: höchstens so viel mehr, wie im Balancing steht, egal wie lang sie ist
+	for n in range(1, int(z["kette"]["hoechstens"]) + 1):
+		var a := Pupsschlote.anteile(n, float(z["kette"]["anteil_wolken"]))
+		var summe := 0.0
+		for k in n:
+			summe += a[k]
+			wahr(k < 2 or a[k] > a[k - 1], "jeder Knall der Kette stärker als der vorige")
+		wahr(a.size() == n and absf(summe - 1.0) < 0.0001, "Anteile einer Kette aus %d ergeben ein Ganzes" % n)
+	var weit := PackedVector3Array()
+	for k in 20:
+		weit.append(Vector3((k + 1) * 6.0, 0, 0))
+	gleich(Pupsschlote.kette(Vector3.ZERO, weit, float(z["kette"]["sprung_m"]), int(z["kette"]["hoechstens"])).size() + 1, int(z["kette"]["hoechstens"]), "die Kette hat ein Ende")
+	gleich(Pupsschlote.kette(Vector3.ZERO, PackedVector3Array([Vector3(6, 0, 0), Vector3(20, 0, 0)]), 7.0, 8).size(), 1, "zu weit weg zündet nicht")
+	# Hochdruck
+	gleich(Pupsschlote.hochdruck_mittel(z), 1.0 + (float(z["bohne"]["loesekraft_mal"]) - 1.0) * float(z["bohne"]["hochdruck_s"]) / float(z["bohne"]["alle_s"]), "Bohnen im Mittel")
+	# Der Takt der Schlote
+	for nr in int(z["schlote"]):
+		var alle := float(z["puff"]["alle_s"][nr])
+		var erst: float = Pupsschlote.ERSTER_PUFF[nr]
+		gleich(Pupsschlote.puffs(z, nr, erst + alle * 2.5), 3, "Puffs gezählt")
+		wahr(Pupsschlote.puff(z, nr, erst + alle + 1.0) > 0.9 and Pupsschlote.puff(z, nr, erst + alle - 0.5) == 0.0, "pufft im Takt")
+		gleich(Pupsschlote.bis_puff(z, nr, erst + alle - 2.0), 2.0, "Zeit bis zum nächsten")
+	# Die Zündschnur: außen herum zählt, innen vorbei nicht, auch mit zwei Enden
+	var schlote: Array[Vector3] = [Vector3(8, 0, 0), Vector3(0, 0, 8), Vector3(-8, 0, 0)]
+	var bogen := func(von: float, bis: float, r: float) -> PackedVector3Array:
+		var aus := PackedVector3Array()
+		for k in 41:
+			var w := lerpf(von, bis, k / 40.0)
+			aus.append(Vector3(cos(w) * r, 0, sin(w) * r))
+		return aus
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, PI + 0.5, 14.0)], schlote), 3, "alle drei umrundet")
+	gleich(Pupsschlote.umrundet([bogen.call(PI + 0.5, -0.5, 14.0)], schlote), 3, "andersherum auch")
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, PI + 0.5, 5.0)], schlote), 0, "innen vorbei zählt nicht")
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, 0.5, 14.0), bogen.call(2.8, 3.6, 14.0)], schlote), 2, "zwei Enden, zwei Schlote")
 
 ## Jedes Modell, das der Code beim Namen lädt, liegt schon beim Aufwärmen bereit. Sonst hakt es beim ersten Auftauchen.
 func test_modelle_bereit() -> void:

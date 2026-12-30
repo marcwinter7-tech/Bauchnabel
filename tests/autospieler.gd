@@ -104,6 +104,8 @@ func _wechsel(m: M) -> void:
 		runden += 1
 		getragen += welt.ich.tank.menge
 	modus = m
+	_gelegt = 0
+	_gas_weiter(G.FUELLEN)
 	_uhr = 0.0
 	_hat_ziel = false
 	_such_uhr = 0.0
@@ -317,7 +319,8 @@ func _denken_im_nabel() -> void:
 		return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
-	if Spiel.frei(_loeser()) and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.fusselfeld.lose < 160):
+	_gedacht += 1
+	if Spiel.frei(_loeser()) and (_runde % 3 == 2 and _loeser() != "gasballon" or _loeser() == "gasballon" and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.fusselfeld.lose < 160):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -325,6 +328,7 @@ func _denken_im_nabel() -> void:
 	_wechsel(M.SAMMELN)
 
 var _runde := 0
+var _gedacht := 0
 var _tank_alt := 0.0
 var _leer_uhr := 0.0
 var _brocken := -1
@@ -381,7 +385,7 @@ func _frieren(dt: float) -> void:
 		sp.steuerung.schiessen = true
 
 ## Gasballon: am nächsten Schlot oder an einer Wolke füllen, mit dem Ballon zu den dicksten Platten gehen, absetzen,
-## weggehen, Funke werfen. Mit der Kettenreaktion legt er erst drei Ballons und zündet dann.
+## weggehen, Funke werfen. Mit der Kettenreaktion legt er erst zwei Ballons, beim großen Rums reicht einer.
 enum G {FUELLEN, TRAGEN, AB, WEG, FUNKE, SCHAUEN}
 var _gas := G.FUELLEN
 var _gas_uhr := 0.0
@@ -389,6 +393,18 @@ var _gas_ziel := Vector3.ZERO
 var _gelegt := 0
 var baelle := 0                       # für die Messung
 var knalle := 0
+
+## Erst liegt viel lose Asche da. Je dicker der Tank im Vergleich zur Kraft, desto mehr Zeit gehört den Platten.
+func _gas_dran() -> bool:
+	var asche := welt.schichtwelt.masse.flocken()
+	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
+	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
+	if asche < 700.0:
+		anteil = 0.75
+	var z := 0.0
+	for m: Variant in zeiten:
+		z += float(zeiten[m]) if m is int else 0.0
+	return float(zeiten.get(M.HARKEN, 0.0)) < anteil * z
 
 func _gas_weiter(g: G) -> void:
 	_gas = g
@@ -399,13 +415,10 @@ func _gasen(dt: float) -> void:
 	var gas := welt.schichtwelt.gas
 	var platten := gas.platten()
 	zeiten["gas_" + str(G.keys()[_gas]).to_lower()] = float(zeiten.get("gas_" + str(G.keys()[_gas]).to_lower(), 0.0)) + dt
-	if _uhr < dt * 2.0 or _uhr > 150.0:
-		_gelegt = 0
-		_gas_weiter(G.FUELLEN)
-		if _uhr > 150.0:
-			_runde += 1
-			_wechsel(M.DENKEN)
-			return
+	if _uhr > 150.0:
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
 	_gas_uhr += dt
 	if sp.werkzeug != "gasballon":
 		sp.steuerung.werkzeug = 2 if fmod(_gas_uhr, 0.4) < dt else 0
@@ -442,7 +455,7 @@ func _gasen(dt: float) -> void:
 				if not Spiel.frei("zuender"): # er sickert von selbst aus
 					_runde += 1
 					_wechsel(M.DENKEN)
-				elif _gelegt < (3 if Spiel.frei("kettenreaktion") else 1):
+				elif _gelegt < (2 if Spiel.frei("kettenreaktion") and gas.wahl(sp.id) != "der_grosse_rums" else 1):
 					_gas_weiter(G.FUELLEN)
 				else:
 					_gas_weiter(G.WEG)
@@ -488,6 +501,7 @@ func _beste_stelle(weit: float) -> Vector3:
 		for q in schon: # der nächste Ballon kommt daneben, nah genug für die Kette
 			var d := Vector2(q.ort.x - b.x, q.ort.z - b.z).length()
 			n -= 6.0 if d < 4.0 or d > 6.6 else 0.0
+		n += 8.0 * b.arbeit # wo es schon glüht
 		n -= 0.12 * Vector2(b.x - sp.ort.x, b.z - sp.ort.z).length()
 		if n > best:
 			best = n

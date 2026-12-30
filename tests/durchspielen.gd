@@ -190,7 +190,9 @@ func _zeiten() -> String:
 	if welt.schichtwelt and welt.schichtwelt.gas:
 		var g := welt.schichtwelt.gas
 		var weg := 0
+		var rest := 0.0
 		for b in welt.schichtwelt.brocken.liste:
 			weg += int(b.rest <= 0.0)
-		t.append("Ballons %d, Knalle %d, Ketten im Schnitt %.1f, Platten weg %d von %d, Bohnen %d" % [auto.baelle, g.ketten.size(), Array(g.ketten).reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, g.ketten.size()), weg, welt.schichtwelt.brocken.liste.size(), welt.schichtwelt.bohnen.schuesse])
+			rest += b.rest
+		t.append("Ballons %d, Knalle %d, Ketten im Schnitt %.1f, Platten weg %d von %d, Rest %d, lose Asche %d, Bohnen %d" % [auto.baelle, g.ketten.size(), Array(g.ketten).reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, g.ketten.size()), weg, welt.schichtwelt.brocken.liste.size(), rest, welt.schichtwelt.masse.flocken(), welt.schichtwelt.bohnen.schuesse])
 	return ", ".join(t)

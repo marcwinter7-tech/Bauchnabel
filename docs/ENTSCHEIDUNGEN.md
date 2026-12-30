@@ -31,3 +31,8 @@
 - 30.12.2026 Der Basar nimmt nur doppelte Funde, nie Geld: So sind sie auch spät noch etwas wert, und niemand kauft sich den Fortschritt.
 - 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
 - 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.
+- 30.12.2026 Schicht 8: Die Arbeit steckt im Ballon, nie in den Wolken. Beim Knall bricht zuerst die nächste Platte ihr angefangenes Achtel ab, der Rest verteilt sich im Umkreis. Sonst verpufften die ersten zehn Knalle auf zehn Platten, und keine brach.
+- 30.12.2026 Schicht 8: Schlotsurfen hebt bis knapp unter die Decke (gemessen 4,6 m, 8,5 s Luftzeit), nicht 26 m wie in der Vorlage: Die Decke liegt nur 7 m über den Schloten. Hoch hinaus geht es beim Orgelakkord.
+- 30.12.2026 Schicht 8: Die Schlote puffen auch nach dem Durchbruch weiter, damit Surfen und Ballons für Besuche bleiben.
+- 30.12.2026 Taste E gehört erst Bohnenkanone und Orgel, dann Fahrzeugen, Schlitten und Milbenbahn (`Schichtwelt.e_vergeben`). Den Laufsauger ruft man mit Umschalt und E.
+- 30.12.2026 Fundregal: Es hat 40 Fächer, ab Schicht 8 gibt es mehr Fundstücke. Dann teilen sich zwei ein Fach, schräg versetzt und kleiner.

@@ -36,7 +36,7 @@ func fuellt() -> float:
 
 func _bauen() -> void:
 	_mm = _vielfach(Look.netz("milbe_fern", "Fern_nuss"), Look.material("milbe"))
-	_federn = _vielfach(Look.netz("kitzelfeder", "Feder_3"), Look.stoff("Creme"))
+	_federn = _vielfach(Milbenvolk.bunt(Look.netz("kitzelfeder", "Feder_3")), null)
 	for r in REIHEN:
 		var s := MeshInstance3D.new()
 		s.material_override = Look.stoff(["GarnRot", "GarnCreme", "GarnPetrol"][r])

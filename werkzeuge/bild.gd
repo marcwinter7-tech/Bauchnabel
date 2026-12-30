@@ -69,6 +69,9 @@ func _ready() -> void:
 			for w in worte.slice(1):
 				_arg[w.get_slice(":", 0)] = w.get_slice(":", 1)
 			welt.ich.steuerung = Steuerung.new()
+			var karte := welt.get_parent().get("basarkarte") as Basarkarte
+			if karte:
+				karte.schliessen()
 			await call("szene_" + worte[0])
 	else:
 		await call("szene_" + _arg["szene"])
@@ -1066,8 +1069,9 @@ func szene_stadt() -> void:
 			if sicht == "chor":
 				var c := welt.volk.chor
 				var ziel := c.global_position + c._sitz(1, 0.5)
-				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "7")) / 17.0)
-				stelle(ab.x, ab.z, ziel)
+				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "25")) / 17.0)
+				var hier := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
+				stelle(hier[0], hier[1], ziel)
 			elif sicht == "kinder":
 				for i in welt.volk.kinder._kinder:
 					var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * randf_range(1.6, 4.5) + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.2, 1.2))
@@ -1555,6 +1559,32 @@ func _bildzeit() -> int:
 	for i in 2: await RenderingServer.frame_post_draw
 	return (Time.get_ticks_msec() - t) / 2
 
+## Was kostet das Gas im Bild? Angehaltene Zeit, einmal mit allem und je einmal ohne einen Teil.
+func _gaskosten(was: String) -> void:
+	var s := welt.schichtwelt.schlote
+	var teile := {}
+	for n: Node in s.find_children("*", "", true, false) + welt.schichtwelt.orgel.find_children("*", "", true, false):
+		if n is GeometryInstance3D and (n as GeometryInstance3D).material_override is ShaderMaterial and n.visible:
+			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
+			teile[name] = teile.get(name, []) + [n]
+	get_tree().paused = true
+	var im_bild := 0
+	for q in s.wolken:
+		im_bild += int(not get_viewport().get_camera_3d().is_position_behind(q.ort))
+	for runde in 2:
+		await _bildzeit()
+		var alles := await _bildzeit()
+		print("Bild Gaskosten %s Runde %d: alles %d ms, %d Wolken, davon %d vor der Kamera" % [was, runde, alles, s.wolken.size(), im_bild])
+		for name: String in teile:
+			for n: Node3D in teile[name]:
+				n.visible = false
+			await _bildzeit()
+			var ohne := await _bildzeit()
+			print("Bild Gaskosten %s Runde %d ohne %s: %d ms (Anteil %d %%)" % [was, runde, name, ohne, roundi(100.0 * (alles - ohne) / alles)])
+			for n: Node3D in teile[name]:
+				n.visible = true
+	get_tree().paused = false
+
 ## Milbenstadt: Steht in den Netzlisten genau das, was ein völliges Neuzeichnen hineinschriebe? Mit wackelnden Häusern und laufenden Milben.
 func szene_stadtprobe() -> void:
 	var st: Stadt = welt.schichtwelt.stadt
@@ -1640,9 +1670,12 @@ func szene_schlote() -> void:
 		if float(_arg.get("frei", "0")) > fmod(k * 0.618, 1.0):
 			sw.brocken.liste[k].rest = 0.0
 			sw.brocken.liste[k].frei = false
-	var von: PackedStringArray = str(_arg.get("von", "1.5,9.5")).split(",")
-	var zu: PackedStringArray = str(_arg.get("zu", "-2,-8")).split(",")
-	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1]))
+	var von: PackedStringArray = str(_arg.get("von", "-4.5,2.5")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-1.5,-12")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "2")), float(zu[1]))
+	sw.orgel._absteigen() # vom Bild davor
+	ich.steuerung.saugen = false
+	ich.steuerung.laufen = Vector2.ZERO
 	stelle(float(von[0]), float(von[1]), ziel)
 	ich.werkzeug_waehlen(int(_arg.get("werkzeug", "1")))
 	if was in ["ballon", "treibt"]:
@@ -1746,6 +1779,8 @@ func szene_schlote() -> void:
 		"lager":
 			stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1])))
 			await warte(2.0)
+	if _arg.has("messen"):
+		await _gaskosten(was)
 	print("Schlote %s: ort %s, Wolken %d, Ballons %d, Werkzeug %s, Orgel %d bei %.1f" % [was, ich.ort.snappedf(0.1), s.wolken.size(), sw.gas.ballons.size(), ich.werkzeug, sw.orgel.phase, sw.orgel.uhr])
 	await knips(str(_arg.get("name", "schlote_" + was)))
 

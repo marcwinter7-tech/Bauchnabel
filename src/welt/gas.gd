@@ -615,6 +615,14 @@ var _letzter := Vector3.ZERO
 func anwenden(arbeit: float, o: Vector3, weit: float) -> void:
 	var pl := platten()
 	gewirkt += arbeit
+	# Zuerst bricht die nächste Platte ihr angefangenes Stück ab, damit jeder Knall etwas zerlegt. Der Rest verteilt sich.
+	var k0 := pl.naechste(o, weit)
+	if k0 >= 0:
+		var stueck := minf(arbeit, pl.bis_schub(k0))
+		pl.arbeiten(k0, stueck, 0.0, o)
+		arbeit -= stueck
+	if arbeit <= 0.0:
+		return
 	var teile := Pupsschlote.verteilen(arbeit, o, weit, pl.orte(), pl.bedarf())
 	for k in teile.size():
 		if teile[k] > 0.0:
