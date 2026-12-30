@@ -1070,8 +1070,8 @@ func szene_stadt() -> void:
 				var c := welt.volk.chor
 				var ziel := c.global_position + c._sitz(1, 0.5)
 				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "25")) / 17.0)
-				var hier := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
-				stelle(hier[0], hier[1], ziel)
+				var platz := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
+				stelle(platz[0], platz[1], ziel)
 			elif sicht == "kinder":
 				for i in welt.volk.kinder._kinder:
 					var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * randf_range(1.6, 4.5) + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.2, 1.2))
@@ -1572,18 +1572,26 @@ func _gaskosten(was: String) -> void:
 	var im_bild := 0
 	for q in s.wolken:
 		im_bild += int(not get_viewport().get_camera_3d().is_position_behind(q.ort))
-	for runde in 2:
-		await _bildzeit()
-		var alles := await _bildzeit()
-		print("Bild Gaskosten %s Runde %d: alles %d ms, %d Wolken, davon %d vor der Kamera" % [was, runde, alles, s.wolken.size(), im_bild])
-		for name: String in teile:
+	print("Bild Gaskosten %s: %d Wolken, davon %d vor der Kamera" % [was, s.wolken.size(), im_bild])
+	await _bildzeit()
+	var alles := await _bildzeit()
+	for name: String in teile: # Vergleich direkt davor und danach, sonst täuscht jede andere Last auf dem Rechner
+		var spart: Array[float] = []
+		var voll := 0.0
+		for runde in 3:
 			for n: Node3D in teile[name]:
 				n.visible = false
 			await _bildzeit()
 			var ohne := await _bildzeit()
-			print("Bild Gaskosten %s Runde %d ohne %s: %d ms (Anteil %d %%)" % [was, runde, name, ohne, roundi(100.0 * (alles - ohne) / alles)])
 			for n: Node3D in teile[name]:
 				n.visible = true
+			await _bildzeit()
+			var danach := await _bildzeit()
+			voll = (alles + danach) / 2.0
+			spart.append(100.0 * (voll - ohne) / voll)
+			alles = danach
+		spart.sort()
+		print("Bild Gaskosten %s ohne %s: %d %% weniger (von %d bis %d), volles Bild %d ms" % [was, name, roundi(spart[1]), roundi(spart[0]), roundi(spart[2]), roundi(voll)])
 	get_tree().paused = false
 
 ## Milbenstadt: Steht in den Netzlisten genau das, was ein völliges Neuzeichnen hineinschriebe? Mit wackelnden Häusern und laufenden Milben.

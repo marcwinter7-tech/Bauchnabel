@@ -26,7 +26,11 @@ for t in texte:
             if w.endswith("_") and len(w) >= 4:
                 anfang.add(w)
 
+letzte = int(re.search(r"LETZTE_SCHICHT := (\d+)", (wurzel / "src/logik/spiel.gd").read_text())[1])
+
 def benutzt(name: str, ordner: str) -> bool:
+    lied = re.match(r"musik_(\d+)_", name) # musik_19_floete gehört zu Schicht 19
+    if lied and int(lied[1]) > letzte: return False
     if ordner != "modelle" and (name in kennungen or re.sub(r"(_?\d+)+$", "", name) in kennungen): return True
     kern = re.sub(r"(_?\d+)+$", "", name)
     if any(name.endswith(e) and name[:-len(e)] in genau for e in ende): return True
