@@ -37,6 +37,8 @@ const STOFFE := {
 	"Creme": ["#efe3cc", 0.30, 0.0, 0.7, "#8d8378", 0.8, {}], "Petrol": ["#0f5c63", 0.30, 0.0, 0.7, "#c9b48a", 0.8, {}], "Koralle": ["#e2502f", 0.34, 0.0, 0.6, "#f2c9a5", 0.8, {}],
 	"Weiss": ["#f4efe6", 0.45, 0.0, 0.2, "#b9ab98", 0.5, {}], "Gelb": ["#f0ab3c", 0.34, 0.0, 0.6, "#fbe3ae", 0.8, {}],
 	"Messing": ["#c8913f", 0.26, 1.0, 0.0, "#f3cf86", 0.7, {}], "Stahl": ["#8f979c", 0.30, 1.0, 0.0, "#dfe5e8", 0.7, {}], "Gold": ["#f7b84a", 0.16, 1.0, 0.0, "#ffe3a0", 0.4, {}],
+	"Brillenglas": ["#4a1c3e", 0.06, 0.2, 1.0, "#d8527e", 0.25, {}],
+	"Satin": ["#a3173a", 0.36, 0.0, 0.25, "#f08a80", 0.25, {"durchschein": 0.45}], "SatinGold": ["#d9982e", 0.34, 0.25, 0.25, "#ffe2a0", 0.3, {"durchschein": 0.3}],
 	"StoffSchwarz": ["#1d1a26", 0.86, 0.0, 0.15, "#4a4458", 0.4, {"weben": 0.4}], "DoseSchwarz": ["#1f1b2a", 0.24, 0.0, 0.9, "#5b5470", 0.35, {}], "Gummi": ["#23262b", 0.62, 0.0, 0.0, "#5a5d62", 0.4, {}], "Leder": ["#a9592a", 0.58, 0.0, 0.0, "#dba067", 0.75, {"narbung": 0.45}], "LederDunkel": ["#5c3420", 0.6, 0.0, 0.0, "#a06a3e", 0.75, {"narbung": 0.45}],
 	"Overall": ["#d9502f", 0.86, 0.0, 0.0, "#f08a62", 0.35, {"weben": 1.0}], "OverallPetrol": ["#17616a", 0.86, 0.0, 0.0, "#5aa0a2", 0.35, {"weben": 1.0}],
 	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "HolzHell": ["#dcbd8a", 0.66, 0.0, 0.0, "#f6e3bd", 0.5, {"maser": 0.55}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
@@ -84,7 +86,7 @@ static func _licht_werte() -> Dictionary: return {"licht_oben": Vector3(LICHT_OB
 # Alles, was sich mit dem Riesen aendert: Haut, Licht, Zimmer im Hintergrund. Umschalten: Look.riese_setzen("rocko", Rueckgabe von licht_aufbauen)
 const RIESEN := {
 	"bruno": {"haut": HAUT, "wand": WAND, "licht_oben": LICHT_OBEN, "licht_unten": LICHT_UNTEN, "sonne": SONNE_FARBE, "staerke": SONNE_STAERKE, "richtung": SONNE_RICHTUNG, "himmel": "zimmer"},
-	"rocko": {"haut": {"dunkel": "#a06a58", "mitte": "#b98270", "hell": "#d0a08c", "tief": "#74333a", "fleck": "#8a4630", "ader": "#8f6478"}, "wand": {"dunkel": "#9c706c", "mitte": "#b58a84", "hell": "#cba8a2", "tief": "#74474c"}, "licht_oben": Color(0.60, 0.52, 0.70), "licht_unten": Color(0.42, 0.27, 0.36), "sonne": "#ffd2b4", "staerke": 2.3, "richtung": Vector3(0.62, -0.70, 0.36), "himmel": "backstage"}}
+	"rocko": {"haut": {"dunkel": "#8f6e5c", "mitte": "#ab8670", "hell": "#c6a58d", "tief": "#6b4140", "fleck": "#7d5640", "ader": "#84677a"}, "wand": {"dunkel": "#9c706c", "mitte": "#b58a84", "hell": "#cba8a2", "tief": "#74474c"}, "licht_oben": Color(0.60, 0.52, 0.70), "licht_unten": Color(0.42, 0.27, 0.36), "sonne": "#ffd2b4", "staerke": 2.3, "richtung": Vector3(0.62, -0.70, 0.36), "himmel": "backstage"}}
 # Taetowierungen: x, z der Mitte, Breite in m, Drehung. Herz links vom Nabel, Anker rechts, der schiefe Adler dahinter
 const TATTOOS := [Vector4(-31.0, 8.0, 19.0, 0.35), Vector4(31.0, 6.0, 18.0, -0.30), Vector4(3.0, -33.0, 26.0, 0.0)]
 static var riese := "bruno"

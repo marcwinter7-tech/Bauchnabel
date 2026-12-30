@@ -1092,6 +1092,111 @@ func test_modelle_bereit() -> void:
 					fehlt.append(n)
 	gleich(fehlt, [] as Array[String], "alle Modelle beim Aufwärmen dabei")
 
+func test_grafikstufen() -> void:
+	for k: String in Grafik.EINZEL:
+		var e: Dictionary = Grafik.EINZEL[k]
+		gleich(e["stufen"].size(), Grafik.REIHE.size(), "Stufen von " + k)
+		var davor := 0
+		for p: int in e["stufen"]:
+			wahr(p >= davor and p < e["wahl"].size(), "Platz von " + k + " steigt und passt")
+			davor = p
+	# Die Voreinstellung ist genau das Aussehen, das Marc abgenommen hat. Wer hier etwas ändert, ändert sein Bild.
+	var vorher := Einstellungen.werte.duplicate(true)
+	Einstellungen.werte = Einstellungen.STANDARD.duplicate(true)
+	gleich(Grafik.stufe(), 2, "Voreinstellung Hoch")
+	var soll := {"aufloesung": 1.0, "kanten": [Viewport.MSAA_4X, Viewport.SCREEN_SPACE_AA_DISABLED], "schatten": [4096, 4], "haarschatten": 3, "schattenweite": 110.0, "haarwald": 1.0, "haar_nah": 24.0,
+		"fell": {"deck": 1.0, "unter": 1.0, "nah": 17.0}, "formen": 1.0, "ssao": 3, "leuchten": true, "haut": 2, "lampenschatten": [4096, 2], "texturen": 4, "teilchen": 1.0, "flocken": 6}
+	for k: String in soll:
+		wahr(Grafik.wert(k) == soll[k], "Hoch bleibt, wie es war: " + k)
+	Grafik.waehlen("haarwald", 1)
+	gleich(Grafik.wert("haarwald"), 0.45, "einzeln verstellt")
+	gleich(Grafik.beschreibung(), "Hoch, 1 selbst geändert", "Anzeige")
+	Grafik.waehlen("haarwald", 4)
+	wahr(Einstellungen.hole("grafik_eigen").is_empty(), "zurück auf die Vorgabe zählt nicht als geändert")
+	Grafik.waehlen("schatten", 0)
+	Grafik.stufe_waehlen(0)
+	gleich(Grafik.wert("schatten")[0], 2048, "eine neue Stufe nimmt eigene Änderungen zurück")
+	Einstellungen.werte = vorher
+	Einstellungen._sichern_in = -1.0
+
+func test_einstellungen_laden() -> void:
+	var vorher := Einstellungen.werte
+	Einstellungen.werte = Einstellungen.STANDARD.duplicate(true)
+	var c := ConfigFile.new()
+	c.set_value("spiel", "vollbild", false) # Datei aus dem Paket vom 30.12.2026
+	c.set_value("spiel", "vsync", false)
+	c.set_value("spiel", "laut_musik", 0.3)
+	c.set_value("spiel", "maus", "kaputt")
+	c.set_value("spiel", "grafik_eigen", {"haarwald": 1, "gibtsnicht": 3, "fell": "x"})
+	Einstellungen.aus_datei(c)
+	gleich(Einstellungen.hole("fensterart"), Einstellungen.FENSTER, "alte Datei: Fenster")
+	gleich(Einstellungen.hole("bildsperre"), 0, "alte Datei: VSync")
+	gleich(Einstellungen.hole("laut_musik"), 0.3, "alte Datei: Musik")
+	gleich(Einstellungen.hole("laut_sauger"), 1.0, "neuer Regler hat seine Vorgabe")
+	gleich(Einstellungen.hole("maus"), 1.0, "Unsinn wird nicht übernommen")
+	gleich(Einstellungen.hole("grafik_eigen"), {"haarwald": 1}, "nur bekannte Grafikregler")
+	Einstellungen.werte = vorher
+
+func test_klanggruppen() -> void:
+	var bekannt := Klanggruppen.LISTE.map(func(g: Array) -> String: return g[0])
+	for g: Array in Klanggruppen.LISTE:
+		wahr(Einstellungen.STANDARD.has("laut_" + g[0]), "Regler für " + g[0])
+		var t: Dictionary = Klang._tabelle.get(g[3], {})
+		wahr(not t.is_empty() and not t.get("schleife", false), "Hörprobe von " + g[0])
+		gleich(Klanggruppen.von(g[3], t.get("bus", "Welt")), g[0], "Hörprobe gehört zu " + g[0])
+	var rest := 0
+	for n: String in Klang._tabelle:
+		var g := Klanggruppen.von(n, Klang._tabelle[n].get("bus", "Welt"))
+		wahr(g in bekannt, "Gruppe von " + n)
+		rest += int(g == "rest")
+	wahr(rest < Klang._tabelle.size() / 3, "die meisten Klänge haben einen eigenen Regler")
+	gleich(Einstellungen.gruppe_db("schere", "Hand"), 0.0, "Voreinstellung ändert keine Lautstärke")
+
+func test_klangregler_wirken() -> void:
+	var vorher := Einstellungen.werte.duplicate(true)
+	Einstellungen.werte = Einstellungen.STANDARD.duplicate(true)
+	Klang.alle_schleifen_aus()
+	Klang.spiele_flach("bruno_kichert")
+	var i := Klang._wer_flach.find("bruno_kichert")
+	var p: AudioStreamPlayer = Klang._flach[i]
+	var voll := p.volume_db
+	gleich(voll, float(Klang._tabelle["bruno_kichert"].get("db", 0.0)), "Voreinstellung spielt so laut wie in der Tabelle")
+	Einstellungen.setzen("laut_bruno", 0.5)
+	gleich(p.volume_db, voll + linear_to_db(0.5), "was gerade klingt, wird sofort leiser")
+	Einstellungen.setzen("laut_sauger", 0.2)
+	gleich(p.volume_db, voll + linear_to_db(0.5), "andere Regler lassen es in Ruhe")
+	Einstellungen.setzen("laut_bruno", 0.0)
+	wahr(p.volume_db < -70.0, "null ist stumm")
+	Einstellungen.setzen("laut_bruno", 1.0)
+	wahr(absf(p.volume_db - voll) < 0.001, "und wieder zurück")
+	p.stop()
+	var wirkungen := AudioServer.get_bus_effect_count(0)
+	Einstellungen.setzen("ton_nacht", true)
+	Einstellungen.setzen("ton_mono", true)
+	gleich(AudioServer.get_bus_effect_count(0), wirkungen + 2, "Nachtmodus und Mono hängen am Ausgang")
+	wahr(AudioServer.get_bus_effect(0, wirkungen + 1) is AudioEffectHardLimiter, "die Begrenzung bleibt zuletzt")
+	Einstellungen.setzen("ton_nacht", false)
+	Einstellungen.setzen("ton_mono", false)
+	wahr(not AudioServer.is_bus_effect_enabled(0, 0) and not AudioServer.is_bus_effect_enabled(0, 1), "ausgeschaltet wirkt nichts")
+	Einstellungen.werte = vorher
+	Einstellungen.anwenden()
+	Einstellungen._sichern_in = -1.0
+
+func test_rockos_takt_auf_der_tonseite() -> void:
+	var vorher := Spiel.stand
+	for tief: int in [10, 11]: # vorher wäre es verraten
+		Spiel.stand = Spielstand.new()
+		Spiel.stand.tiefste = tief
+		var s := Einstellungsseite.new()
+		add_child(s)
+		s.zeigen(2)
+		var da := s.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "Im Takt mittippen")
+		gleich(da, tief >= 11, "Rockos Takt auf der Tonseite in Schicht %d" % tief)
+		s.free()
+	Spiel.stand = vorher
+	wahr(absf(Einstellungsseite.neben_ms(4.1, 0.5) - 50.0) < 0.01, "Mittippen misst den Abstand zum Schlag")
+	wahr(is_equal_approx(Einstellungsseite.mitte([50.0, 52.0, 48.0, 400.0] as Array[float]), 51.0), "ein Fehlklick zählt nicht")
+
 # ---------- Schicht 9: Salzkristalle ----------
 
 func _salzraum(steht := 1.0) -> Salzkristalle.Raum:

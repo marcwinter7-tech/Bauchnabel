@@ -31,7 +31,7 @@ func _ready() -> void:
 		if k == 0:
 			await warte(STILL_S)
 			pruefe("Erster Faden los, still", not laut("ziehen"))
-	await warte(STILL_S)
+	await warte(3.0)
 	pruefe("Großer Knoten rollt, Ziehen still", kn._roll > 0.0 and not laut("ziehen"))
 	await warte(12.0)
 	pruefe("Schicht 3 offen, Ziehen still", welt.schichtwelt.thema.nr == 3 and not laut("ziehen"))

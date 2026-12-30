@@ -506,7 +506,7 @@ func _schlot_aufforderung() -> String:
 		return "E: Loslassen" if s.ort.y < Schlote.DECKE - 9.0 else ""
 	if s.sitzt:
 		return ""
-	if sw.bohnen.nah(s.ort) and sw.fahrzeug_nah(s.ort) == null:
+	if welt.blickwahl.ist("bohne") or welt.blickwahl.ist("") and sw.bohnen.nah(s.ort) and not sw.bohnen.bereit():
 		return sw.bohnen.aufforderung()
 	if Spiel.frei("schlotsurfen") and sw.schlote.auf_schlot(s.ort) >= 0 and not s.ballon.an:
 		return "Gleich pufft er. Genau dann Leertaste!"
@@ -565,7 +565,7 @@ func _lehre_schlote(s: Spieler) -> String:
 	var schnur := sw.gas.an_der_schnur(s.id)
 	for d: Array in [
 		["gasballon", s.ballon.gefuellt_s > 2.0 and s.ballon.ladung <= 0.0, "2 drücken: Gasballon nehmen" if s.werkzeug != "gasballon" else "Auf einen puffenden Schlot oder eine Gaswolke zielen und linke Maustaste halten" if s.ballon.ladung <= 0.0 else "Loslassen: Er treibt mit dem Wind. Die Bänder zeigen, wohin"],
-		["zuender", sw.gas.ketten.size() > 0, "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
+		["zuender", sw.gas.ketten.size() > 0, "2 drücken: Gasballon nehmen" if not s.werkzeug in ["gasballon", "zuender"] else "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
 		["schlotsurfen", sw.schlote.luftzeit > 2.0, "Auf einen Schlot klettern und beim Puff Leertaste drücken"],
 		["laufsauger", s.sitzt, "Am Trichter steht der Laufsauger. E: hinaufklettern"],
 		["bohnenkanone", sw.bohnen.schuesse > 0, "Am Trichter: Schießt Bruno eine Bohne in den Mund"],
@@ -668,6 +668,10 @@ func _lehre_zeigen() -> void:
 		t = _lehre_fundgrube(s)
 	elif st.schicht_nr == 7 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_stadt(s)
+	elif st.schicht_nr == 8 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_schlote(s)
+	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_salz(s)
 	if t == "" and not Spiel.ist_bereit() and not s.sitzt: # nie am Ende einer Schicht
 		if Spiel.frei("kitzelrausch"):
 			t = _nebenbei("feder", "3 drücken: Kitzelfeder nehmen")

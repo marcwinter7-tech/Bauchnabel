@@ -24,6 +24,9 @@ func _ready() -> void:
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, 0.5, 2, 50, 300)
 	else:
 		Einstellungen.werte["qualitaet"] = int(_arg.get("grafik", "2"))
+		if _arg.has("eigen"): # einzelne Grafikregler: eigen=haarwald:1,schatten:0
+			for w: String in str(_arg["eigen"]).split(","):
+				Einstellungen.werte["grafik_eigen"][w.get_slice(":", 0)] = int(w.get_slice(":", 1))
 		Grafik.anwenden(get_tree().root)
 	var t0 := Time.get_ticks_msec()
 	Steuerung.tasten_anlegen()
@@ -95,6 +98,10 @@ func warte(sek: float) -> void:
 
 func knips(name := "") -> void:
 	var t := Time.get_ticks_msec()
+	if _arg.has("ohne_hinweis") and is_instance_valid(welt): # die Begrüßung zum Spielbeginn gehört nicht ins Bild
+		var banner: Variant = welt.get_parent().get("anzeige").get("_banner")
+		if is_instance_valid(banner):
+			(banner as Control).hide()
 	get_viewport().disable_3d = false
 	for i in int(_arg.get("vorlauf", "2")):
 		await RenderingServer.frame_post_draw
@@ -654,6 +661,68 @@ func szene_knoten() -> void:
 	await warte(1.0)
 	await knips()
 
+## Bewegungen Bild für Bild mit fester Kamera. was=ziehen|rollen|finger|pfropf, zeiten=0.5,1.0,... ab dem Beginn, sicht=x,y,z,zielx,ziely,zielz
+## nah=1 lässt weg, was weit weg steht (Haare, Lager), das rechnet viel schneller
+func szene_folge() -> void:
+	var was: String = _arg.get("was", "rollen")
+	if was == "pfropf":
+		Spiel.stand.geraeumt = Spiel.stand.gesamt
+	elif was in ["ziehen", "rollen"]:
+		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+	for n: CanvasLayer in get_child(0).find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	if _arg.has("nah"):
+		for n: Node3D in [welt.haarfeld, welt.flaum, welt.lager, welt.muehle, welt.nester, welt.beifussel]:
+			n.visible = false
+	if welt.schichtwelt and welt.schichtwelt.finger and was != "finger":
+		welt.schichtwelt.finger.vorbei = true
+	if was in ["ziehen", "rollen"]: # wie am Ende der Schicht: halb leer geräumt, die Mitte frei
+		var m := welt.schichtwelt.masse
+		for q in m.hoch.size():
+			m.hoch[q] = maxf(m.boden[q], minf(m.hoch[q], welt.gelaende.haut(0, 0) + 3.0))
+			m.geaendert[q] = true
+		freiraeumen(Vector3.ZERO, 30.0)
+		welt.schichtwelt.decke.alle_wecken()
+	var z: PackedFloat64Array = str(_arg.get("sicht", "2,-2,15,0,-7,0")).split_floats(",")
+	var kn: Knoten = welt.schichtwelt.knoten if welt.schichtwelt else null
+	if was in ["ziehen", "rollen"]: # Höhen zählen ab der Mitte des Knotens
+		await warte(9.0)
+		z[1] += kn._y
+		z[4] += kn._y
+		var a := kn.ende_ort(0) * 1.22
+		stelle(a.x, a.z, kn._ball.position)
+	else:
+		if was == "finger": # Höhen zählen ab dem Boden in der Mitte
+			var unten := welt.gelaende.hoehe(6.0, 0.0)
+			z[1] += unten
+			z[4] += unten
+		stelle(z[0], z[2], Vector3(z[3], z[4], z[5]))
+	await warte(1.0)
+	if _arg.has("klammer"):
+		Spiel.stand.klammer = true
+	if not _arg.has("auge"): # sonst mit den Augen des Spielers
+		var k := Camera3D.new()
+		k.fov = float(_arg.get("fov", "70"))
+		k.attributes = welt.ich.kamera.attributes
+		k.environment = welt.ich.kamera.environment
+		welt.add_child(k)
+		k.look_at_from_position(Vector3(z[0], z[1], z[2]), Vector3(z[3], z[4], z[5]))
+		k.make_current()
+		welt.ich.ansicht.visible = false
+	match was:
+		"rollen": kn.rollen()
+		"finger": welt.schichtwelt.finger.starten()
+	var t := 0.0
+	for wann: String in str(_arg.get("zeiten", "1.0")).split(","):
+		while t < float(wann):
+			if was == "ziehen" and not kn.geloest[0]:
+				kn.zieher[0] = [welt.ich.id, 0.3]
+			elif was == "pfropf" and not welt.pfropf.offen:
+				welt.pfropf.zieher[welt.ich.id] = 0.3
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		await knips("%s_%05.2f" % [was, float(wann)])
+
 func szene_halm() -> void:
 	stelle(0.0, 13.5, Vector3(5.2, -4, 9.6))
 	await warte(1.0)
@@ -1206,6 +1275,16 @@ func szene_stadt() -> void:
 				var f: Transform3D = sw.stadt.plan[sw.ereignisse._haus][0]
 				var o := f * Vector3(1.0, 0, 7.5)
 				stelle(o.x, o.z, f * Vector3(0, 3.0, 0))
+				if _arg.has("kam"): # freie Kamera, x,y,z vom Haus aus
+					var q: PackedFloat64Array = str(_arg["kam"]).split_floats(",")
+					var frei := Camera3D.new()
+					frei.attributes = ich.kamera.attributes
+					frei.environment = ich.kamera.environment
+					frei.fov = 80.0
+					welt.add_child(frei)
+					frei.look_at_from_position(f * Vector3(q[0], q[1], q[2]), f * Vector3(0, 6.5, 0))
+					frei.make_current()
+					ich.ansicht.visible = false
 		"wunsch": # arten=foto-umzug-oma, geht zum ersten hin
 			kaufen(["milbenpfeife", "auftraege", "rueckspuelung", "schleimrutsche"])
 			sw.brett.fertig = 100
@@ -1614,21 +1693,30 @@ func _gaskosten(was: String) -> void:
 			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
 			teile[name] = teile.get(name, []) + [n]
 	get_tree().paused = true
+	get_viewport().disable_3d = false
 	var im_bild := 0
 	for q in s.wolken:
 		im_bild += int(not get_viewport().get_camera_3d().is_position_behind(q.ort))
-	for runde in 2:
-		await _bildzeit()
-		var alles := await _bildzeit()
-		print("Bild Gaskosten %s Runde %d: alles %d ms, %d Wolken, davon %d vor der Kamera" % [was, runde, alles, s.wolken.size(), im_bild])
-		for name: String in teile:
+	print("Bild Gaskosten %s: %d Wolken, davon %d vor der Kamera" % [was, s.wolken.size(), im_bild])
+	await _bildzeit()
+	var alles := await _bildzeit()
+	for name: String in teile: # Vergleich direkt davor und danach, sonst täuscht jede andere Last auf dem Rechner
+		var spart: Array[float] = []
+		var voll := 0.0
+		for runde in 3:
 			for n: Node3D in teile[name]:
 				n.visible = false
 			await _bildzeit()
 			var ohne := await _bildzeit()
-			print("Bild Gaskosten %s Runde %d ohne %s: %d ms (Anteil %d %%)" % [was, runde, name, ohne, roundi(100.0 * (alles - ohne) / alles)])
 			for n: Node3D in teile[name]:
 				n.visible = true
+			await _bildzeit()
+			var danach := await _bildzeit()
+			voll = (alles + danach) / 2.0
+			spart.append(100.0 * (voll - ohne) / voll)
+			alles = danach
+		spart.sort()
+		print("Bild Gaskosten %s ohne %s: %d %% weniger (von %d bis %d), volles Bild %d ms" % [was, name, roundi(spart[1]), roundi(spart[0]), roundi(spart[2]), roundi(voll)])
 	get_tree().paused = false
 
 ## Milbenstadt: Steht in den Netzlisten genau das, was ein völliges Neuzeichnen hineinschriebe? Mit wackelnden Häusern und laufenden Milben.
@@ -1719,7 +1807,7 @@ func szene_schlote() -> void:
 	var von: PackedStringArray = str(_arg.get("von", "-4.5,2.5")).split(",")
 	var zu: PackedStringArray = str(_arg.get("zu", "-1.5,-12")).split(",")
 	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "2")), float(zu[1]))
-	sw.orgel._absteigen() # vom Bild davor
+	sw.alle_absteigen() # vom Bild davor
 	ich.steuerung.saugen = false
 	ich.steuerung.laufen = Vector2.ZERO
 	stelle(float(von[0]), float(von[1]), ziel)
@@ -1742,12 +1830,20 @@ func szene_schlote() -> void:
 			sw.gas._los(7001, mitte + Vector3.UP * 1.6, 1.0, 1.0)
 			await warte(1.0)
 		"knall", "rums", "froesche":
-			Spiel.waehlen("gas", "der_grosse_rums" if was == "rums" else "knallfroesche")
+			if t < 0.0: # erst abwarten, bis die Milben gelandet sind
+				await warte(12.0)
+				t = -t
+			for id: String in ["der_grosse_rums", "knallfroesche"]:
+				Spiel.stand.stufen[id] = int(was != "knall")
+			Spiel._werte_puffer.clear()
+			Spiel.waehlen("gas", {"rums": "der_grosse_rums", "froesche": "knallfroesche"}.get(was, ""))
 			sw.gas._los(7002, mitte + Vector3.UP, Spiel.wert("loesekraft") * 12.0, 1.0)
 			sw.gas._ab(7002, mitte)
 			await warte(1.5)
 			sw.gas._zuenden("ballon", 7002)
-			await warte(t + (Gas.PULSE_S if was == "rums" else 0.0))
+			t += Gas.PULSE_S if was == "rums" else 0.0
+			get_viewport().disable_3d = false # Teilchen laufen nur in gezeichneten Bildern
+			await warte(t)
 		"kette":
 			for k in 3:
 				var o := mitte + Vector3(-5.0 + 5.0 * k, 0, 0)
@@ -1757,6 +1853,18 @@ func szene_schlote() -> void:
 			await warte(1.0)
 			sw.gas._zuenden("ballon", 7010)
 			await warte(t)
+		"surfen":
+			var k := int(_arg.get("schlot", "0"))
+			Spiel.stand.stufen["schlotsurfen"] = 1
+			Spiel._werte_puffer.clear()
+			ich.steuerung.springen_halten = true
+			while Pupsschlote.bis_puff(s.zahlen(), k, s.uhr) > 0.6 or Pupsschlote.bis_puff(s.zahlen(), k, s.uhr) <= 0.0:
+				await warte(0.1)
+			ich.ort = s.muendung[k] + Vector3.UP * 0.3
+			ich.blicke_zu(Vector3(0, s.muendung[k].y - 1.0, 0))
+			await warte(float(_arg.get("t", "1.3")))
+			ich.blicke_zu(s.muendung[(k + 2) % s.muendung.size()] + Vector3.DOWN * 2.0) # hinunter auf die anderen Schlote
+			await warte(0.15)
 		"laeufer":
 			await warte(2.0)
 			sw.laeufer.ort = mitte
@@ -1769,13 +1877,24 @@ func szene_schlote() -> void:
 			sw.laeufer._plaetze(plaetze, 0)
 			ich.steuerung.saugen = true
 			ich.steuerung.laufen.y = 1.0
-			await warte(2.5)
-			ich.blicke_zu(ziel)
-			await warte(0.6)
+			var hin := (-sw.laeufer.ort).rotated(Vector3.UP, float(_arg.get("quer", "0.5"))) * Vector3(1, 0, 1)
+			for k in 16: # er dreht sich dorthin, wohin der Fahrer schaut
+				ich.blicke_zu(ich.auge() + hin.normalized() * 30.0 + Vector3.DOWN * float(_arg.get("tief", "7")))
+				await warte(0.1)
+			print("Reiten: Blick %.2f, Laufsauger %.2f, Platz %d" % [ich.gier, sw.laeufer.gier, sw.laeufer.mein_platz()])
 		"bohne":
 			await warte(1.0)
 			var b := sw.bohnen
-			var ab := b._platz * 0.6
+			var ab := b._platz * 0.62
+			var bestes := -INF
+			for w in 24: # ein Fleck, von dem kein Halm und keine Trommel davorsteht
+				var p := b._platz + Vector3(sin(w * TAU / 24.0), 0, cos(w * TAU / 24.0)) * 6.5
+				var luft := 9.0 - 40.0 * welt.hindernisse_weg(p, 1.0).distance_to(p) - maxf(0.0, Vector2(p.x, p.z).length() - 16.0) * 9.0
+				for x: Vector3 in sw.trichter.liste.map(func(q: Variant) -> Vector3: return Vector3(q.x, 0, q.z)) + [sw.trommel._ort]:
+					luft = minf(luft, Geometry2D.get_closest_point_to_segment(Vector2(x.x, x.z), Vector2(p.x, p.z), Vector2(b._platz.x, b._platz.z)).distance_to(Vector2(x.x, x.z)))
+				if luft > bestes:
+					bestes = luft
+					ab = p
 			stelle(ab.x, ab.z, b._platz + Vector3.UP * 1.6)
 			await warte(0.5)
 			b._schuss()
@@ -2039,7 +2158,7 @@ func szene_rocko() -> void:
 			"friseur":
 				welt.lager.zuwachs._stellen("friseursalon")
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
-				stelle(9.4, 24.8, Vector3(13.4, 2.0, 24.5))
+				stelle(4.4, 30.6, Vector3(9.4, 3.2, 23.8))
 				await warte(1.2)
 			"friseurstuhl":
 				var platz: Vector3 = welt.lager.zuwachs.friseur._helm.global_position
@@ -2073,7 +2192,7 @@ func szene_rocko() -> void:
 				Spiel.muehlenwerk.schwung = 1.0
 				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
 				welt.box._hinstellen()
-				stelle(-3.4, 33.6, Vector3(-2.4, welt.gelaende.hoehe(-2.6, 30.2) + 1.0, 30.2))
+				stelle(2.2, 34.4, Vector3(2.4, welt.gelaende.hoehe(3.1, 29.6) + 1.2, 29.6))
 				await warte(1.0)
 			"foen":
 				kaufen(["foenwind", "stachelschlucker"])
@@ -2263,6 +2382,71 @@ func szene_bauch() -> void:
 	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
 	await warte(0.8)
 	await knips("bauch_" + str(_arg.get("name", "1")))
+
+## Einstellungsfenster. wo=pause|menue, seiten=0,1,2,3, rollen=Punkte nach unten, zeigen=Nummer der Zeile unter der Maus
+func szene_einstellungen() -> void:
+	var seite: Einstellungsseite
+	if _arg.get("wo", "pause") == "menue":
+		get_child(0).free()
+		Spiel.laeuft = false
+		var start: Node = load("res://src/oberflaeche/start.tscn").instantiate()
+		add_child(start)
+		await warte(1.0)
+		seite = start.find_children("*", "Einstellungsseite", true, false)[0] if start.find_children("*", "Einstellungsseite", true, false) else null
+		for b: Button in start.find_children("*", "Button", true, false):
+			if b.text == "Einstellungen": b.pressed.emit()
+	else:
+		stelle(-2.0, 37.0, Vector3(-9, 1.0, 28))
+		await warte(4.6)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		var pause: Pausenmenue = get_child(0).get("pause")
+		pause.oeffnen()
+		for b: Button in pause.find_children("*", "Button", true, false):
+			if b.text == "Einstellungen": b.pressed.emit()
+		seite = pause._einstellungen
+	for s: String in str(_arg.get("seiten", "0,1,2,3")).split(","):
+		for r: String in str(_arg.get("rollen", "0")).split(","):
+			seite.zeigen(int(s))
+			for i in 3: await get_tree().process_frame
+			seite._rollen.scroll_vertical = int(r)
+			for i in 3: await get_tree().process_frame
+			await knips("einstellungen_%s_%s_%s" % [_arg.get("wo", "pause"), s, r])
+
+## Derselbe angehaltene Augenblick in jeder Grafikstufe, dazu die Rechenzeit. stufen=4,0,1,2,3 regler=1 misst stattdessen jeden Regler einzeln
+func szene_stufen() -> void:
+	for t: Array in VERGLEICH[int(_arg.get("schicht", "1"))]:
+		if _arg.has("nur") and not t[0] in str(_arg["nur"]).split(","): continue
+		get_tree().paused = false
+		stelle(t[1], t[2], t[3])
+		await warte(5.0)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE
+		get_tree().paused = true
+		(get_child(0).get("anzeige") as CanvasLayer).visible = false
+		if _arg.has("regler"):
+			Grafik.stufe_waehlen(2)
+			get_viewport().disable_3d = false
+			var voll := await _stufenzeit()
+			print("Bild %s Hoch %d ms" % [t[0], voll])
+			for k: String in Grafik.EINZEL:
+				if str(_arg["regler"]) != "1" and not k in str(_arg["regler"]).split(","): continue
+				Grafik.waehlen(k, 0)
+				var ms := await _stufenzeit()
+				print("Bild %s %s ganz unten: %d ms, spart %d %%" % [t[0], k, ms, roundi(100.0 * (voll - ms) / voll)])
+				if _arg.has("bilder"): get_viewport().get_texture().get_image().save_png("%s/regler_%s_%s.png" % [_arg["aus"], t[0], k])
+				Grafik.waehlen(k, Grafik.vorgabe(k))
+		else:
+			for st: String in str(_arg.get("stufen", "4,0,1,2,3")).split(","):
+				Grafik.stufe_waehlen(int(st))
+				get_viewport().disable_3d = false
+				var ms := await _stufenzeit()
+				print("Bild %s %s rechnet %d ms" % [t[0], Grafik.NAMEN[int(st)], ms])
+				await knips("stufe_%s_%s" % [t[0], Grafik.NAMEN[int(st)].to_lower()])
+		get_viewport().disable_3d = true
+
+func _stufenzeit() -> int:
+	for i in 2: await RenderingServer.frame_post_draw
+	return await _bildzeit()
 
 ## Admin-Modus: aus, an, von hoch oben, in Schicht 3, ganzer Skilltree, alle 21 Schichten mit Fragezeichen. ab=6 nur Schicht 3 und Skilltree, ab=8 nur das Fragezeichen, ab=rand den Bauchrand von oben.
 func szene_admin() -> void:
