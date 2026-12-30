@@ -665,7 +665,7 @@ func _suchen_im_nabel() -> void:
 			best = s
 			_ziel = Vector3(p.x, m.hoehe(p.x, p.y), p.y)
 
-var _loslassen := 0.0
+var _gabel_ruht := 0.0
 
 func _faden(dt: float) -> void:
 	if welt.schichtwelt.haarspray:
@@ -693,8 +693,8 @@ func _faden(dt: float) -> void:
 			_schau(l._bild.position, dt)
 			var t := l._bis_umkehr()
 			if absf(t) > 1.9:
-				_loslassen = randf_range(-0.7, 0.7)
-			welt.ich.steuerung.benutzen = t > -1.4 and t < _loslassen
+				_gabel_ruht = randf_range(-0.7, 0.7)
+			welt.ich.steuerung.benutzen = t > -1.4 and t < _gabel_ruht
 		return
 	if welt.schichtwelt.murmel:
 		_murmeln(dt)

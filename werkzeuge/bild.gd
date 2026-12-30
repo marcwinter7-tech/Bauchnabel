@@ -1846,7 +1846,15 @@ func szene_ring() -> void:
 			p.rost.liste[k].rest = 0.0
 			p.rost.liste[k].arbeit = 1.0
 	p.rost.stellen()
-	var von: PackedStringArray = str(_arg.get("von", "3,13")).split(",")
+	if was == "bauch" and not _arg.has("am"): # am Ring neben einem Bauch
+		for b in p.baeuche:
+			if b < p.rost.ring.size() and p.rost.ring[b].x < 1.2 and p.rost.ring[b].x > -0.6:
+				_arg["am"] = "%f,%f" % [rad_to_deg(p.rost.ring[b].x + 0.45), rad_to_deg(p.rost.ring[b].y)]
+				_arg["zu"] = "%f,%f" % [rad_to_deg(p.rost.ring[b].x), rad_to_deg(p.rost.ring[b].y)]
+	elif was == "kopfueber" and not _arg.has("am"):
+		_arg["am"] = "20,180"
+		_arg["zu"] = "-25,150"
+	var von: PackedStringArray = str(_arg.get("von", "-7,11")).split(",")
 	ich.ort = Vector3(float(von[0]), 0, float(von[1]))
 	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z)
 	freiraeumen(ich.ort, 2.5)
