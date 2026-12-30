@@ -40,6 +40,8 @@ var ich: Spieler
 var autospieler: Object = null     # gesetzt, wenn ein Test spielt
 
 var _hindernisse: Array[Vector3] = [] # x, Radius, z
+var _plan_hart: Array[Vector3] = []  # dasselbe, wie es beim ersten Pflanzen der Runde war
+var _plan_frei: Array[Vector3] = []
 var _dicke_gefaellt := 0
 var _knopf: Node3D
 var _knopf_ort := Vector3.ZERO
@@ -162,7 +164,7 @@ func _zufallsort(z: RandomNumberGenerator, innen: float, aussen: float, breite :
 	return Vector3(sin(w) * r, 0, cos(w) * r)
 
 func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> bool:
-	for h in _hindernisse:
+	for h in _plan_hart:
 		if Vector2(p.x - h.x, p.z - h.z).length() < h.y + abstand:
 			return false
 	if Vector2(p.x - Haarpfropf.HAAR_ORT.x, p.z - Haarpfropf.HAAR_ORT.y).length() < 3.0:
@@ -178,7 +180,7 @@ func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> boo
 	return true
 
 func _im_hindernis(p: Vector3) -> bool:
-	for h in _hindernisse:
+	for h in _plan_hart:
 		if Vector2(p.x - h.x, p.z - h.z).length() < h.y + 0.3:
 			return true
 	return false
@@ -189,7 +191,7 @@ func _im_lager(p: Vector3, plus: float) -> bool:
 	var radius := float(Spiel.bal.start()["lager"]["radius_m"])
 	if q.distance_to(Gelaende.LAGER) < radius + plus or q.distance_to(Gelaende.START) < 4.0 + plus:
 		return true
-	for f in Lagerausbau.freie_stellen(Spiel.stand.geschafft):
+	for f in _plan_frei:
 		if q.distance_to(Vector2(f.x, f.z)) < f.y + plus:
 			return true
 	for ziel: Vector2 in [Gelaende.LAGER, Gelaende.MUEHLE, Pfefferkanone.ORT]: # freie Sicht vom Start auf Lager, Mühle und Kanone
@@ -202,7 +204,22 @@ func _vor_der_kanone(p: Vector3, plus: float) -> bool:
 	var d := absf(p.x - Pfefferkanone.ORT.x)
 	return d < 2.0 + plus and p.z < Pfefferkanone.ORT.y + 2.6 or absf(p.x - Niesanfall.KINO.x) < 1.6 + plus * 0.5 and p.z > 28.0 and p.z < Niesanfall.KINO.z + 1.0
 
+## Gepflanzt wird immer um das Lager herum, wie es zu Beginn der Runde stand. Was seitdem dazukam, räumt sich danach frei.
+func _plan_lesen() -> void:
+	var plan := Spiel.stand.pflanzplan
+	if plan.is_empty():
+		var als_liste := func(l: Array[Vector3]) -> Array: return l.map(func(v: Vector3) -> Array: return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)])
+		plan["hart"] = als_liste.call(_hindernisse)
+		plan["frei"] = als_liste.call(Lagerausbau.freie_stellen(Spiel.stand.geschafft))
+	var lesen := func(aus: Array[Vector3], l: Array) -> void:
+		aus.clear()
+		for e: Array in l:
+			aus.append(Vector3(e[0], e[1], e[2]))
+	lesen.call(_plan_hart, plan["hart"])
+	lesen.call(_plan_frei, plan["frei"])
+
 func _bepflanzen() -> void:
+	_plan_lesen()
 	var st := Spiel.stand
 	var z := RandomNumberGenerator.new()
 	z.seed = SAAT
@@ -238,6 +255,8 @@ func _bepflanzen() -> void:
 		_haar_einsetzen(p, false, k, z, st.haare_duenn[k])
 	lianen.aufbauen(self)
 	haarfeld.fertigstellen()
+	for f in Lagerausbau.freie_stellen(st.geschafft):
+		haarfeld.raeumen(Vector3(f.x, 0, f.z), f.y)
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
 	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23), Vector3(Pfefferkanone.ORT.x, 3.0, Pfefferkanone.ORT.y)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))

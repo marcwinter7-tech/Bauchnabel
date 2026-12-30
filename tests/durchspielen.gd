@@ -72,7 +72,7 @@ func _abdruck() -> Dictionary:
 			z[k] = int(z.get(k, 0)) + 1
 	var nest := 0
 	for k in welt.nester.liste.size(): nest += welt.nester.menge(k)
-	z.merge({"nester": nest, "lose": welt.fusselfeld.lose, "tank": welt.ich.tank.menge, "geld": roundf(Spiel.stand.geld), "geräumt": Spiel.stand.geraeumt, "stufen": str(Spiel.stand.stufen), "knopf": Spiel.stand.knopf_rot, "zeit": roundf(Spiel.stand.spielzeit)})
+	z.merge({"nester": nest, "lose": welt.fusselfeld.lose, "tank": welt.ich.tank.menge, "geld": roundf(Spiel.stand.geld), "geräumt": Spiel.stand.geraeumt, "stufen": JSON.stringify(Spiel.stand.stufen, "", true), "knopf": Spiel.stand.knopf_rot, "zeit": roundf(Spiel.stand.spielzeit)})
 	var sw := welt.schichtwelt
 	if sw:
 		var rest := 0.0
