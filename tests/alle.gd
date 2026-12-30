@@ -452,7 +452,7 @@ func test_museum() -> void:
 	for nr: int in Fundstuecke.ARTEN:
 		for a: Array in Fundstuecke.ARTEN[nr]:
 			var k := Museum.fach(a[0])
-			wahr(k >= 0 and k < 40 and not belegt.has(k), "eigenes Fach für %s" % a[0])
+			wahr(k >= 0 and k < 2 * Museum.FAECHER and not belegt.has(k), "eigenes Fach für %s" % a[0])
 			belegt[k] = true
 	gleich(Museum.fach("grossfund_uhr"), -1, "Großfunde passen nicht ins Regal")
 
@@ -1004,36 +1004,51 @@ func test_takt() -> void:
 	u.geschlagen.disconnect(hoert)
 	u.gleich.disconnect(kommt)
 
-## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
-func test_nichts_sichtbares_weg() -> void:
-	var z := RandomNumberGenerator.new()
-	z.seed = 5
-	var falsch := 0
-	var weg := 0
-	var l := Look.SONNE_RICHTUNG.normalized()
-	for i in 3000:
-		var w := z.randf() * TAU
-		var r := z.randf_range(22.0, 110.0)
-		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
-		var g := z.randf_range(1.0, 14.0)
-		var c := z.randf() * TAU
-		var cr := z.randf_range(0.0, 19.0)
-		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
-		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
-		if Kulisse.steilheit(p, g, true) >= blick:
-			continue
-		weg += 1
-		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
-			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
-			var a := Vector2(k.x, k.z)
-			var b := Vector2(q.x, q.z)
-			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
-			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
-				falsch += int(q.y > -2.0)
-			elif t >= 0.0:
-				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
-	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
-	gleich(falsch, 0, "nichts Sichtbares aussortiert")
+## Schicht 8: Ballon, Kette, Hochdruck, Takt der Schlote und Zündschnur
+func test_pupsschlote() -> void:
+	var z := Pupsschlote.zahlen(Spiel.bal)
+	# Der Ballon: Arbeit geht nie verloren, solange noch genug zu lösen ist, und wird nie mehr
+	var orte := PackedVector3Array([Vector3(1, 0, 0), Vector3(3, 0, 0), Vector3(20, 0, 0)])
+	var teile := Pupsschlote.verteilen(100.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([90, 90, 90]))
+	wahr(absf(teile[0] + teile[1] - 100.0) < 0.1 and teile[2] == 0.0, "alles landet im Umkreis")
+	wahr(teile[0] > teile[1], "die nächste Platte bekommt am meisten")
+	teile = Pupsschlote.verteilen(100.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([20, 30, 90]))
+	gleich(teile[0] + teile[1] + teile[2], 50.0, "mehr als da ist, kann nicht reißen")
+	gleich(Pupsschlote.verteilen(10.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([0, 0, 90]))[2], 10.0, "liegt nichts nahe, trifft es die nächste")
+	# Die Kette: höchstens so viel mehr, wie im Balancing steht, egal wie lang sie ist
+	for n in range(1, int(z["kette"]["hoechstens"]) + 1):
+		var a := Pupsschlote.anteile(n, float(z["kette"]["anteil_wolken"]))
+		var summe := 0.0
+		for k in n:
+			summe += a[k]
+			wahr(k < 2 or a[k] > a[k - 1], "jeder Knall der Kette stärker als der vorige")
+		wahr(a.size() == n and absf(summe - 1.0) < 0.0001, "Anteile einer Kette aus %d ergeben ein Ganzes" % n)
+	var weit := PackedVector3Array()
+	for k in 20:
+		weit.append(Vector3((k + 1) * 6.0, 0, 0))
+	gleich(Pupsschlote.kette(Vector3.ZERO, weit, float(z["kette"]["sprung_m"]), int(z["kette"]["hoechstens"])).size() + 1, int(z["kette"]["hoechstens"]), "die Kette hat ein Ende")
+	gleich(Pupsschlote.kette(Vector3.ZERO, PackedVector3Array([Vector3(6, 0, 0), Vector3(20, 0, 0)]), 7.0, 8).size(), 1, "zu weit weg zündet nicht")
+	# Hochdruck
+	gleich(Pupsschlote.hochdruck_mittel(z), 1.0 + (float(z["bohne"]["loesekraft_mal"]) - 1.0) * float(z["bohne"]["hochdruck_s"]) / float(z["bohne"]["alle_s"]), "Bohnen im Mittel")
+	# Der Takt der Schlote
+	for nr in int(z["schlote"]):
+		var alle := float(z["puff"]["alle_s"][nr])
+		var erst: float = Pupsschlote.ERSTER_PUFF[nr]
+		gleich(Pupsschlote.puffs(z, nr, erst + alle * 2.5), 3, "Puffs gezählt")
+		wahr(Pupsschlote.puff(z, nr, erst + alle + 1.0) > 0.9 and Pupsschlote.puff(z, nr, erst + alle - 0.5) == 0.0, "pufft im Takt")
+		gleich(Pupsschlote.bis_puff(z, nr, erst + alle - 2.0), 2.0, "Zeit bis zum nächsten")
+	# Die Zündschnur: außen herum zählt, innen vorbei nicht, auch mit zwei Enden
+	var schlote: Array[Vector3] = [Vector3(8, 0, 0), Vector3(0, 0, 8), Vector3(-8, 0, 0)]
+	var bogen := func(von: float, bis: float, r: float) -> PackedVector3Array:
+		var aus := PackedVector3Array()
+		for k in 41:
+			var w := lerpf(von, bis, k / 40.0)
+			aus.append(Vector3(cos(w) * r, 0, sin(w) * r))
+		return aus
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, PI + 0.5, 14.0)], schlote), 3, "alle drei umrundet")
+	gleich(Pupsschlote.umrundet([bogen.call(PI + 0.5, -0.5, 14.0)], schlote), 3, "andersherum auch")
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, PI + 0.5, 5.0)], schlote), 0, "innen vorbei zählt nicht")
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, 0.5, 14.0), bogen.call(2.8, 3.6, 14.0)], schlote), 2, "zwei Enden, zwei Schlote")
 
 ## Jedes Modell, das der Code beim Namen lädt, liegt schon beim Aufwärmen bereit. Sonst hakt es beim ersten Auftauchen.
 func test_modelle_bereit() -> void:

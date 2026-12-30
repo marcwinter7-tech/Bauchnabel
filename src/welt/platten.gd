@@ -153,6 +153,21 @@ func standhoehe(x: float, z: float, h: float) -> float:
 func braucht(k: int) -> float:
 	return 0.0 if liste[k].rest <= 0.0 else (1.0 - liste[k].arbeit) * voll * Spiel.bal.flocke(thema.nr) * haerte
 
+## Arbeit, bis bei dieser Platte das nächste Stück abbricht
+func bis_schub(k: int) -> float:
+	var a := liste[k].arbeit
+	return (minf(1.0, (floorf(a * SCHUB + 0.0001) + 1.0) / SCHUB) - a + 0.00002) * voll * Spiel.bal.flocke(thema.nr) * haerte
+
+## Die Platte, die am nächsten liegt, -1 = keine im Umkreis
+func naechste(o: Vector3, weit: float) -> int:
+	var beste := -1
+	for k in liste.size():
+		var d := Vector2(liste[k].x - o.x, liste[k].z - o.z).length()
+		if liste[k].rest > 0.0 and d < weit:
+			weit = d
+			beste = k
+	return beste
+
 func arbeiten(k: int, geleistet: float, _kraft_je_s: float, von: Vector3) -> void:
 	var b := liste[k]
 	if b.rest <= 0.0 or geleistet <= 0.0:

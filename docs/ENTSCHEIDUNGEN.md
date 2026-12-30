@@ -24,3 +24,8 @@
 - 30.12.2026 Gebaut wird mit gerechneter Grafikkarte statt --headless, denn nur dann liegen die Shader schon übersetzt im Programm.
 - 30.12.2026 Grafikstufen Niedrig, Mittel, Hoch. Standard ist Hoch, nichts stellt sie von selbst um, nur der Spieler (Marc, 13:10). Beim Optimieren darf man im Bild keinen Unterschied sehen.
 - 30.12.2026 Glattrasur: Die Haut wird in Feldern von 0,5 m gezählt, bezahlt wird nach Anteil am ganzen Bauch. Gastgeber rechnet ab, jedes Feld zahlt je Runde nur einmal, auch zu zweit und nach dem Laden.
+- 30.12.2026 Schicht 8: Die Arbeit steckt im Ballon, nie in den Wolken. Beim Knall bricht zuerst die nächste Platte ihr angefangenes Achtel ab, der Rest verteilt sich im Umkreis. Sonst verpufften die ersten zehn Knalle auf zehn Platten, und keine brach.
+- 30.12.2026 Schicht 8: Schlotsurfen hebt bis knapp unter die Decke (gemessen 4,6 m, 8,5 s Luftzeit), nicht 26 m wie in der Vorlage: Die Decke liegt nur 7 m über den Schloten. Hoch hinaus geht es beim Orgelakkord.
+- 30.12.2026 Schicht 8: Die Schlote puffen auch nach dem Durchbruch weiter, damit Surfen und Ballons für Besuche bleiben.
+- 30.12.2026 Taste E gehört erst Bohnenkanone und Orgel, dann Fahrzeugen, Schlitten und Milbenbahn (`Schichtwelt.e_vergeben`). Den Laufsauger ruft man mit Umschalt und E.
+- 30.12.2026 Fundregal: Es hat 40 Fächer, ab Schicht 8 gibt es mehr Fundstücke. Dann teilen sich zwei ein Fach, schräg versetzt und kleiner.
