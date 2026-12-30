@@ -21,7 +21,7 @@ func ist(was: String) -> bool:
 
 func _suchen() -> String:
 	var ich := welt.ich
-	if ich.sitzt or ich.gebunden:
+	if ich.sitzt or ich.gebunden or welt.schichtwelt and welt.schichtwelt.e_vergeben(ich.ort):
 		return ""
 	var bester := VORNE if welt.autospieler == null else -INF # der Automat schaut dorthin, wo er arbeitet
 	var wahl := ""

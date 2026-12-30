@@ -24,6 +24,10 @@ const ARTEN := {
 	"eisstaub": {"n": 26, "zeit": 1.1, "tempo": 6.5, "streu": 180.0, "schwere": 8.0, "gross": 0.09, "farbe": Color("dff4ff"), "vorrat": 12, "form": "funke"},
 	"bluete": {"n": 9, "zeit": 1.3, "tempo": 2.2, "streu": 60.0, "schwere": 0.8, "gross": 0.15, "farbe": Color("ffbfd8"), "vorrat": 16, "form": "span"},
 	"konfetti": {"n": 30, "zeit": 2.6, "tempo": 5.5, "streu": 70.0, "schwere": 3.2, "gross": 0.13, "farbe": Color("e8563a"), "vorrat": 8, "form": "span", "bunt": true},
+	"russ": {"n": 16, "zeit": 1.5, "tempo": 3.4, "streu": 80.0, "schwere": 2.2, "gross": 0.62, "farbe": Color(0.13, 0.11, 0.12, 0.55), "vorrat": 14, "form": "wolke"},
+	"gaswoelkchen": {"n": 5, "zeit": 1.8, "tempo": 0.9, "streu": 70.0, "schwere": -0.5, "gross": 0.7, "farbe": Color(0.55, 0.86, 0.42, 0.28), "vorrat": 10, "form": "wolke"},
+	"glutregen": {"n": 34, "zeit": 1.7, "tempo": 9.0, "streu": 70.0, "schwere": 9.0, "gross": 0.09, "farbe": Color("ffa23e"), "vorrat": 12, "form": "funke"},
+	"qualm": {"n": 4, "zeit": 1.4, "tempo": 0.8, "streu": 25.0, "schwere": -1.2, "gross": 0.26, "farbe": Color(0.42, 0.40, 0.42, 0.3), "vorrat": 8, "form": "wolke"},
 	"glitzer": {"n": 26, "zeit": 1.6, "tempo": 5.5, "streu": 85.0, "schwere": 4.5, "gross": 0.11, "farbe": Color("ffffff"), "vorrat": 14, "form": "span", "bunt": true},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }

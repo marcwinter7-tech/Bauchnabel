@@ -44,6 +44,9 @@ void fragment() {
 	vec4 gh = (wand || objekt) ? vec4(0.) : glatt_haut(rausch, w, a, kn, hell, dt.g);
 #endif
 	dt.g *= 1. - .70 * gh.x; fv *= 1. - gh.x;
+#ifdef ROCKO
+	if (!wand) dt.g *= .35;
+#endif
 	vec2 sr = schlammrand(rausch, w, a, 1.); float nass = sr.x; nassglanz = sr.y;
 	if (objekt && vc.g > .01) { vec2 q = vec2(wo.x, (wo.y - 3.6) * .82); q += vec2(texture(rausch, wo * .05).r, texture(rausch, wo * .05 + .5).r) * 1.5 - .75; float ab = wo.y > 3.6 ? length(q) : length(vec2(q.x, q.y * .72)) + abs(q.x) * .10; float ph = ab * 21. + 5. * texture(rausch, wo * .11).r; vec2 gr = normalize(q + 1e-4); float fein_ = clamp(1.6 - fwidth(ph) * .55, 0., 1.) * vc.g * smoothstep(.25, .5, texture(rausch, wo * .21 + .4).r + .25); kn += vec3(gr.x, gr.y, 0.) * cos(ph) * .75 * fein_; a *= 1. - .16 * fein_ * (.5 - .5 * sin(ph)); }
 	if (wand && abdruecke > 0.) { float wi = atan(w.z, w.x); vec2 q = vec2(wi * 19., w.y) * 1.05; vec2 z = floor(q); float tiefe = 0.; vec3 dn = vec3(0.); vec3 ta = vec3(-sin(wi), 0., cos(wi)); for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 c = z + vec2(float(i), float(j)); vec3 h = vec3(zufall3(vec3(c, 1.3)), zufall3(vec3(c, 4.7)), zufall3(vec3(c, 9.1))); if (h.z > .13 * abdruecke) continue; vec2 e = q - c - .15 - .7 * h.xy; float r = .30 + .38 * h.x * h.x; float l = length(e) / r; if (l > 1.25) continue; float rand = exp(-(l - 1.) * (l - 1.) * 100.); float drin = smoothstep(1., .90, l); float praeg = smoothstep(.10, .04, abs(l - .72)) + smoothstep(.09, .03, abs(l - .28)); tiefe = max(tiefe, drin); dn += (ta * e.x + vec3(0., e.y, 0.)) / max(length(e), .01) * (rand * (l < 1. ? -.9 : .55) + praeg * .22 * drin * sign(sin(l * 40.))); }
