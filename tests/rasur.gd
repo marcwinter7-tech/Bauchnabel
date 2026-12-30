@@ -11,6 +11,8 @@ var rolle := "allein"
 var _bis := 900.0
 var _runden := 1
 var _trocken := false
+var _schnell := false               # die Klinge springt über den Bauch, ohne dass jemand läuft: prüft nur Geld, Röllchen und Nieser
+var _spur := false
 var _runde := 1
 var _t := 0.0
 var _start := 0.0
@@ -20,6 +22,12 @@ var _k := 0
 var _zeiten := {}
 var _fertig := false
 var _fest := 0.0
+var _klemmt := 0.0
+var _punkt := -1
+var _punkt_uhr := 0.0
+var _schicht := 4
+var _vorbei := -9.0
+var _seite := 1.0
 var _letzter := Vector2.ZERO
 var _ende := -1.0
 
@@ -29,11 +37,14 @@ func _ready() -> void:
 		if a.begins_with("bis="): _bis = float(a.substr(4))
 		if a.begins_with("runden="): _runden = int(a.substr(7))
 		if a == "trocken=1": _trocken = true
+		if a.begins_with("schicht="): _schicht = int(a.substr(8))
+		if a == "schnell=1": _schnell = true
+		if a == "spur=1": _spur = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	if rolle != "gast":
 		Spiel.neues_spiel(97)
-		Ausgangsstand.setzen(5)
+		Ausgangsstand.setzen(_schicht)
 		Spiel.stand.glattrasur["beste"] = BESTE
 		assert(rolle == "allein" or Netz.gastgeber_werden() == OK)
 		_los()
@@ -68,8 +79,21 @@ func _boegen(ringe: Array, rand: float) -> Array[Vector2]:
 		var n := int(2.0 * w * r / 1.5)
 		for k in n + 1:
 			var a := lerpf(-w, w, float(k) / n) * (1.0 if i % 2 == 0 else -1.0)
-			aus.append(Vector2(sin(a), cos(a)) * r)
+			var p := Vector2(sin(a), cos(a)) * r
+			if _lohnt(p):
+				aus.append(p)
 	return aus
+
+## Nur hin, wo man stehen kann und in der Nähe noch etwas zu tun ist
+func _lohnt(p: Vector2) -> bool:
+	var weg := welt.hindernisse_weg(Vector3(p.x, 0, p.y), 0.7)
+	if Vector2(weg.x, weg.z).distance_to(p) > 0.4:
+		return false
+	for k in 8:
+		var q := p + Vector2.from_angle(k * PI / 4.0) * 2.0
+		if welt.glatthaut.regel.hat(q.x, q.y, Glattrasur.ZAEHLT):
+			return true
+	return false
 
 func _anfangen(phase: int) -> void:
 	_phase = phase
@@ -89,6 +113,7 @@ func _anfangen(phase: int) -> void:
 			welt.ich.werkzeug_waehlen(9)
 		3:
 			_weg = _rest_weg()
+			if _weg.is_empty(): _weg = [Vector2(-8, 36), Vector2(8, 26), Vector2(-20, 30)] # anderer Anlauf
 	_start = _t
 	if phase != 3 or not _zeiten.has("rest"): print("RASUR %s Runde %d Phase %d ab %.0f s, glatt %.1f %%, Fläche %.0f m2" % [rolle, _runde, phase, _t, haut.regel.anteil() * 100.0, haut.regel.flaeche_m2()])
 
@@ -102,27 +127,36 @@ func _karte() -> void:
 			t += " " if not f & Glattrasur.GEHT else ("#" if f & Glattrasur.GLATT else ("s" if f & Glattrasur.SCHAUM else ".")) if f & Glattrasur.ZAEHLT else ("-" if f & Glattrasur.GLATT else "o")
 		print("KARTE ", t)
 
-## Was noch fehlt, immer das Nächste zuerst
+## Noch einmal in Bögen, aber nur dort, wo etwas fehlt. Zwei Punkte Anlauf und Auslauf, weil die Klinge vor den Füßen liegt.
 func _rest_weg() -> Array[Vector2]:
 	var aus: Array[Vector2] = []
 	var regel := welt.glatthaut.regel
-	var bestes := Vector2.INF
-	var gut := INF
-	var ich := Vector2(welt.ich.ort.x, welt.ich.ort.z)
-	var vorn := Vector2(-sin(welt.ich.gier), -cos(welt.ich.gier))
-	for i in regel.felder.size():
-		if regel.felder[i] & (Glattrasur.ZAEHLT | Glattrasur.GLATT) == Glattrasur.ZAEHLT:
-			var d := Glattrasur.mitte(i) - ich
-			var nachbarn := 0 # lieber dorthin, wo noch viel steht
-			for n: int in [-2, 2, -2 * Glattrasur.BREIT, 2 * Glattrasur.BREIT]:
-				if regel.felder[posmod(i + n, regel.felder.size())] & (Glattrasur.ZAEHLT | Glattrasur.GLATT) == Glattrasur.ZAEHLT: nachbarn += 1
-			var w := (d.length() if d.length() > 3.0 else 9.0) + 3.0 * absf(vorn.angle_to(d)) - 1.5 * nachbarn + randf()
-			if w < gut:
-				gut = w
-				bestes = ich + d + d.normalized() * 0.8
-	if bestes != Vector2.INF:
-		aus.append(bestes)
+	var links := _rest_seite
+	_rest_seite = not links
+	var r := 43.8 - randf() * 1.4
+	while r > 20.5:
+		var w := Gelaende.HALBWINKEL - 0.4 / r
+		var n := int(2.0 * w * r / 1.5)
+		var fehlt := PackedByteArray()
+		fehlt.resize(n + 1)
+		for k in n + 1:
+			var a := lerpf(-w, w, float(k) / n)
+			for q: float in [-1.0, 0.0, 1.0]:
+				var i := Glattrasur.feld_bei(sin(a) * (r + q), cos(a) * (r + q))
+				if i >= 0 and regel.felder[i] & (Glattrasur.ZAEHLT | Glattrasur.GLATT) == Glattrasur.ZAEHLT:
+					for j in range(maxi(0, k - 3), mini(n, k + 2) + 1): fehlt[j] = 1
+		var bogen: Array[Vector2] = []
+		for k in n + 1:
+			var a := lerpf(-w, w, float(k) / n)
+			var p := Vector2(sin(a), cos(a)) * r
+			if fehlt[k] and _lohnt(p): bogen.append(p)
+		if links: bogen.reverse()
+		links = not links
+		aus.append_array(bogen)
+		r -= 2.4
 	return aus
+
+var _rest_seite := false
 
 ## Läuft auf den Punkt zu, der Blick führt. vor = so weit vor den Füßen soll der Punkt liegen
 func _gehen(ziel: Vector2, vor: float, nick: float, dt: float) -> bool:
@@ -132,7 +166,17 @@ func _gehen(ziel: Vector2, vor: float, nick: float, dt: float) -> bool:
 	var soll := atan2(-d.x, -d.y)
 	var schief := wrapf(soll - ich.gier, -PI, PI)
 	st.dreh = Vector2(clampf(schief, -4.0 * dt, 4.0 * dt), clampf(nick - ich.nick, -2.0 * dt, 2.0 * dt))
-	st.laufen = Vector2(0, 1.0 if absf(schief) < 1.2 else 0.25)
+	st.laufen = Vector2(0, 1.0 if absf(schief) < 0.9 else 0.1)
+	if ich.werkzeug == "hobel" and absf(schief) > 0.9: st.saugen = false # abheben, wenden, neu ansetzen
+	# Steht etwas im Weg, geht er seitlich daran vorbei, jedes Mal auf der anderen Seite
+	_klemmt = _klemmt + dt if Vector2(ich.tempo.x, ich.tempo.z).length() < 2.0 and absf(schief) < 1.2 else 0.0
+	if _klemmt > 0.35:
+		_klemmt = 0.0
+		if _vorbei <= -2.0: _seite = -_seite
+		_vorbei = 0.9
+	_vorbei -= dt
+	if _vorbei > 0.0:
+		st.laufen = Vector2(_seite, 0.15)
 	return d.length() < vor
 
 func _process(dt: float) -> void:
@@ -159,15 +203,22 @@ func _process(dt: float) -> void:
 		if _t > _ende:
 			_schluss()
 		return
+	if _spur and int(_t / 2.0) != int((_t - dt) / 2.0):
+		print("SPUR %3.0f Phase %d Ort %s Ziel %s v %.1f Hobel %s trocken %.1f glatt %.1f" % [_t, _phase, Vector2(ich.ort.x, ich.ort.z).round(), _weg[mini(_k, _weg.size() - 1)].round() if not _weg.is_empty() else "", Vector2(ich.tempo.x, ich.tempo.z).length(), ich.hobel.an, ich.hobel.trocken, regel.anteil() * 100.0])
 	# Hängt er fest, springt er zur Seite
 	var hier := Vector2(ich.ort.x, ich.ort.z)
 	_fest = _fest + dt if hier.distance_to(_letzter) < 0.8 else 0.0
 	if hier.distance_to(_letzter) >= 0.8: _letzter = hier
-	if _fest > 2.5 and _phase in [1, 2, 3]:
+	_punkt_uhr = _punkt_uhr + dt if _k == _punkt else 0.0
+	_punkt = _k
+	if (_fest > 2.5 or _punkt_uhr > 6.0) and _phase in [1, 2, 3]:
 		_fest = 0.0
-		_k += 3
+		_punkt_uhr = 0.0
+		_k += 2
 		st.springen = true
 	match _phase:
+		0 when _schnell:
+			_springen()
 		0:
 			_anfangen(2 if (_trocken or rolle == "gastgeber") and rolle != "gast" else 1)
 		1:
@@ -193,10 +244,26 @@ func _process(dt: float) -> void:
 				_zeiten["hobel"] = _t - _start + float(_zeiten.get("hobel", 0.0))
 				_anfangen(3)
 				_zeiten["rest"] = 1.0
-			elif _gehen(_weg[_k], 2.4 if _phase == 2 else 1.4, -0.25, dt):
+			elif _gehen(_weg[_k], 2.4, -0.25, dt):
 				_k += 1
 		4:
 			_sammeln(dt)
+
+## Je Bild ein Stück Bahn in Bögen von 3 m Breite
+func _springen() -> void:
+	for mal in 6:
+		var r := 43.7 - 2.9 * (_k / 60)
+		if r < 19.0 or Spiel.stand.glattrasur.get("abschluss", false):
+			print("RASUR %s Runde %d gesprungen bis %.1f %%, %.0f s, Röllchen %d" % [rolle, _runde, welt.glatthaut.regel.anteil() * 100.0, _t, welt.glatthaut._teile.size()])
+			_anfangen(4)
+			return
+		var w := Gelaende.HALBWINKEL + 0.02
+		var a := lerpf(-w, w, float(_k % 60) / 60.0)
+		var b := lerpf(-w, w, float(_k % 60 + 1) / 60.0)
+		var ra := Vector2(sin(a), cos(a))
+		var rb := Vector2(sin(b), cos(b))
+		welt.glatthaut.hobeln(ra * (r - 1.5), ra * (r + 1.5), rb * (r - 1.5), rb * (r + 1.5))
+		_k += 1
 
 func _sammeln(dt: float) -> void:
 	var ich := welt.ich
@@ -224,6 +291,7 @@ func _sammeln(dt: float) -> void:
 		if _runde < _runden:
 			_runde += 1
 			_phase = 0
+			_k = 0
 			_t = 0.0
 			_zeiten.clear()
 			Spiel._niest = true
@@ -245,6 +313,9 @@ func _schluss() -> void:
 	var stehen := 0
 	for h in welt.haarfeld.haare:
 		if h.zustand == Haarfeld.Z.STEHT and h.platz >= 0: stehen += 1
+	if _spur:
+		_karte()
+		print("KARTE Hindernisse ", welt._hindernisse.map(func(h: Vector3) -> String: return "%.0f|%.0f r%.1f" % [h.x, h.z, h.y]))
 	print("ENDE %-9s glatt %d von %d, Felder %s, Maske %s, Röllchen %d, Geld %.0f, stehende Haare %d, Runde %d, Pack %d Zeichen" % [rolle, regel.glatt, regel.gesamt, regel.felder.hex_encode().md5_text().left(8), welt.glatthaut._maske.hex_encode().md5_text().left(8), welt.glatthaut._teile.size(), float(Spiel.stand.glattrasur.get("geld", 0.0)), stehen, Spiel.stand.nieser, JSON.stringify(welt.glatthaut.als_daten()).length()])
 	await get_tree().create_timer(3.0 if rolle == "gastgeber" else 0.5).timeout
 	get_tree().quit()
