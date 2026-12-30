@@ -109,6 +109,9 @@ func _abdruck() -> Dictionary:
 		var mo := sw.moor.packen()
 		for k: String in mo:
 			z["moor_" + k] = JSON.stringify(mo[k], "", true) if k != "karte" else "%d %% trocken, %s" % [roundi(sw.moor.karte.anteil() * 100.0), str(mo[k]).sha1_text().left(8)]
+	if sw and sw.piercing:
+		z["ring"] = JSON.stringify(sw.piercing.packen(), "", true)
+		z["rocko"] = JSON.stringify(Spiel.stand.rocko, "", true)
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
@@ -200,4 +203,7 @@ func _zeiten() -> String:
 	if mo:
 		var kn := mo.kugeln
 		t.append("Moor: Stampfer %d, trocken %d %%, Klumpen frei %d weg %d, Kugel dreht %d von %d s, Tänze %d" % [mo.stampfer, mo.karte.anteil() * 100.0, welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.frei).size(), welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), kn.gedreht_s, kn.gedreht_s + kn.gestanden_s, mo.ereignisse.gewonnen])
+	var pr := welt.schichtwelt.piercing if welt.schichtwelt else null
+	if pr:
+		t.append("Ring: blank %d %%, Platten frei %d, Felsen %d, senkrecht oder kopfüber %d %%, im Bauch %d %% der Gabelzeit (%d s), Glocke %d, gestimmt %d, Rad %s" % [pr.rost.sauber() * 100.0, pr.rost.erreichbare().size(), pr.rost.felsen().size(), 100.0 * auto.schraeg_s / maxf(1.0, auto.am_ring_s), 100.0 * auto.bauch_s / maxf(1.0, auto.gabel_s), auto.gabel_s, welt.glocke.schlaege, pr.ereignisse.gestimmt, pr.ereignisse.rad_war])
 	return ", ".join(t)

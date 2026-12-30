@@ -59,6 +59,10 @@ func schritt(dt: float) -> void:
 	if wuensche and wuensche.schritt(dt):
 		_freikommen(dt)
 		return
+	_messen_am_ring(dt)
+	if welt.ich.ring.an and modus != M.HARKEN: # zum Saugen steigt man ab
+		welt.ich.steuerung.springen = true
+		return
 	match modus:
 		M.HINUNTER: _geradeaus(Vector3(0, 0, 12), dt)
 		M.HARKEN: _harken(dt)
@@ -185,7 +189,7 @@ func _bergen(dt: float) -> bool:
 
 func _schau(ziel: Vector3, dt: float) -> float:
 	var sp := welt.ich
-	var d := ziel - sp.auge()
+	var d := sp.ring.lage.inverse() * (ziel - sp.auge()) # am Piercingring ist oben, wo der Kopf ist
 	var g := wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI)
 	var n := clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.4, 1.4) - sp.nick
 	var m := drehtempo * dt
@@ -365,7 +369,105 @@ func _loeser() -> String:
 		return "discolaser"
 	if welt.schichtwelt.thema.moor and Spiel.frei("discokugel"):
 		return "discokugel"
+	if welt.schichtwelt.thema.rost and Spiel.frei("stimmgabel"):
+		return "stimmgabel"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
+
+## Piercingring: zum nächsten Bauch gehen, notfalls kopfüber, ansetzen und halten. Wandert er weiter, geht man hinterher.
+var am_ring_s := 0.0                  # nur zum Messen: Zeit in Schicht 13, davon senkrecht oder kopfüber, davon im Bauch
+var schraeg_s := 0.0
+var gabel_s := 0.0
+var bauch_s := 0.0
+var _daneben := 0.0
+
+func _messen_am_ring(dt: float) -> void:
+	var sp := welt.ich
+	if welt.schichtwelt == null or welt.schichtwelt.piercing == null or not sp.im_nabel():
+		return
+	am_ring_s += dt
+	schraeg_s += dt if sp.ring.lage.y.y < 0.35 else 0.0
+	gabel_s += dt if sp.gabel.an else 0.0
+	bauch_s += dt if sp.gabel.an and sp.gabel.bauch >= 0 else 0.0
+
+func _ring_ziel() -> int:
+	var sp := welt.ich
+	var p := welt.schichtwelt.piercing
+	var schuhe := Spiel.frei("magnetschuhe")
+	var hoch := Spiel.frei("hoher_ton") and Stimmgabel.art_von(Spiel.profil) == "hoher_ton"
+	var best := INF
+	var aus := -1
+	for k in p.rost.liste.size():
+		if not p.rost.liste[k].frei:
+			continue
+		var o := p.rost.ort(k)
+		if p.rost.am_ring(k) and not schuhe and o.y > welt.gelaende.hoehe(o.x, o.z) + 4.5 and not hoch:
+			continue
+		var note := o.distance_to(sp.ort) + (0.0 if p.bauch_bei(k) >= 0 else 9.0) + (0.0 if p.rost.am_ring(k) else 5.0)
+		if note < best:
+			best = note
+			aus = k
+	return aus
+
+func _klingen(dt: float) -> void:
+	var sp := welt.ich
+	var p := welt.schichtwelt.piercing
+	if sp.werkzeug != "stimmgabel":
+		sp.steuerung.werkzeug = 2
+		return
+	if _uhr > 75.0 or _uhr > 20.0 and welt.fusselfeld.lose > 120:
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	_daneben = _daneben + dt if sp.gabel.an and sp.gabel.bauch < 0 and p.rost.am_ring(_brocken) else 0.0
+	if _brocken < 0 or not p.rost.liste[_brocken].frei or _daneben > 1.5:
+		_brocken = _ring_ziel()
+		_daneben = -4.0
+		if _brocken < 0:
+			_runde += 1
+			_wechsel(M.DENKEN)
+			return
+	var o := p.rost.ort(_brocken)
+	var weit := sp.gabel.reichweite() + 0.8
+	var ab := _schau(o, dt)
+	if o.distance_to(sp.auge()) < weit:
+		sp.steuerung.saugen = ab < 0.4
+	elif sp.ring.an: # greedy auf dem Metall entlang
+		if ab < 1.0:
+			sp.steuerung.laufen = Vector2(0, 1)
+	elif p.rost.am_ring(_brocken) and Spiel.frei("magnetschuhe"): # erst einmal an den Ring heran
+		var seite := 1.0 if sp.ort.x >= 0.0 else -1.0
+		_geradeaus(Vector3(11.2 * seite, 0, 0), dt, 0.2)
+		if absf(sp.ort.x - 11.2 * seite) < 4.0 and absf(sp.ort.z) < 4.5:
+			_schau(Vector3(11.4 * seite, sp.auge().y, 0), dt)
+			sp.steuerung.laufen = Vector2(0, 1)
+	else:
+		_geradeaus(Vector3(o.x, 0, o.z), dt, 1.5)
+
+## Glockenschlag: mit vollem Tank kurz auf eine blanke Stelle schießen
+var _glocke_uhr := 0.0
+
+func _glocke(dt: float) -> bool:
+	var sp := welt.ich
+	if welt.schichtwelt == null or welt.schichtwelt.piercing == null or not sp.im_nabel() or not welt.glocke.bereit() or sp.tank.menge <= 0.0 or sp.ring.an:
+		_glocke_uhr = 0.0
+		return false
+	var r := welt.schichtwelt.piercing.rost
+	var best := 16.0
+	var ziel := Vector3.INF
+	for k in r.ring.size():
+		var o := r.ort_metall(k)
+		if not r.sitzt(k) and r.im_boden[k] == 0 and r.norm(k).dot(sp.auge() - o) > 0.5 and o.distance_to(sp.auge()) < best:
+			best = o.distance_to(sp.auge())
+			ziel = o
+	if ziel == Vector3.INF:
+		return false
+	_glocke_uhr += dt
+	if _glocke_uhr > 5.0: # klappt gerade nicht, später noch einmal
+		_glocke_uhr = -10.0 if _glocke_uhr < 90.0 else 0.0
+	if _glocke_uhr < 0.0:
+		return false
+	sp.steuerung.schiessen = _schau(ziel, dt) < 0.08 and absf(sp.steuerung.dreh.y) < 0.01
+	return true
 
 ## Discokugel aufhängen, wo Klumpen stehen, dann hinzielen und halten. Mit dem Discolaser reicht es, danebenzustehen.
 var _wurf_uhr := 0.0
@@ -440,6 +542,9 @@ func _harken(dt: float) -> void:
 	if _loeser() == "frost":
 		_frieren(dt)
 		return
+	if _loeser() == "stimmgabel":
+		_klingen(dt)
+		return
 	if _loeser() in ["discokugel", "discolaser"]:
 		_leuchten(dt)
 		return
@@ -488,6 +593,8 @@ func _suchen_im_nabel() -> void:
 			best = s
 			_ziel = Vector3(p.x, m.hoehe(p.x, p.y), p.y)
 
+var _loslassen := 0.0
+
 func _faden(dt: float) -> void:
 	if welt.schichtwelt.chip:
 		_risse(dt)
@@ -504,6 +611,15 @@ func _faden(dt: float) -> void:
 				welt.ich.steuerung.benutzen = true
 		elif ball.phase == Buehnenkugel.P.HAENGT:
 			_schau(ball._ort(), dt)
+		return
+	if welt.schichtwelt.piercing: # anschubsen wie eine Schaukel, mal gut, mal daneben
+		var l := welt.schichtwelt.piercing.laeuten
+		if l.phase == Laeuten.P.PENDELT and _geradeaus(Vector3(-4.0, 0, 1.0), dt, 5.0):
+			_schau(l._bild.position, dt)
+			var t := l._bis_umkehr()
+			if absf(t) > 1.9:
+				_loslassen = randf_range(-0.7, 0.7)
+			welt.ich.steuerung.benutzen = t > -1.4 and t < _loslassen
 		return
 	if welt.schichtwelt.murmel:
 		_murmeln(dt)
@@ -651,7 +767,7 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser", "stimmgabel"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -691,11 +807,13 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser", "stimmgabel"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1
 		_wechsel(M.DENKEN); return
+	if _glocke(dt):
+		return
 	# Mit Pumpe und Gegenstrom saugt man weiter, während man presst und schießt
 	var neben := sp.im_nabel() and Spiel.frei("gegenstrom") and welt.schichtwelt.pumpen.bereit(sp.id) and _uhr < 45.0
 	sp.steuerung.saugen = neben

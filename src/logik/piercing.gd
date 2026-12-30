@@ -187,7 +187,7 @@ static func glocke_bereit(bal: Balancing, letzter: float, jetzt: float) -> bool:
 
 # ---------- Läuten ----------
 
-const SCHWUNG := [0.10, 0.22, 0.34, 0.48, 0.70, 0.70] # Ausschlag nach so vielen Stößen, Bogenmaß. Ab etwa 0,63 berührt sie das Metall
+const SCHWUNG := [0.10, 0.22, 0.34, 0.48, 0.70, 0.75] # Ausschlag nach so vielen Stößen, Bogenmaß. Ab etwa 0,63 berührt sie das Metall
 const PENDEL_S := 4.0                 # eine ganze Schwingung
 
 ## Auslenkung der Kugel, t = Sekunden seit dem letzten Umkehrpunkt bei den Leuten
