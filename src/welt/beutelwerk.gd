@@ -139,54 +139,28 @@ func _exit_tree() -> void:
 	for name_: String in STOFFE:
 		(Look.material(name_) as ShaderMaterial).set_shader_parameter("loecher", leer)
 
-# ---------- Aussehen, Platzhalter bis es loch_im_beutel.glb gibt ----------
+# ---------- Aussehen ----------
 
-static var _dunkel: ShaderMaterial
+static var _dunkel: Dictionary = {}
 
-static func lochstoff() -> ShaderMaterial:
-	if _dunkel == null:
-		_dunkel = ShaderMaterial.new()
-		_dunkel.shader = load("res://src/welt/loch.gdshader")
-	return _dunkel
+static func lochstoff(werkzeug_: bool) -> ShaderMaterial:
+	if not _dunkel.has(werkzeug_):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://src/welt/loch.gdshader")
+		m.set_shader_parameter("werkzeug", werkzeug_)
+		m.set_shader_parameter("sichtfeld", Look.WERKZEUG_SICHTFELD)
+		_dunkel[werkzeug_] = m
+	return _dunkel[werkzeug_]
 
+## So hängt er draußen in der Welt: Beutel, Loch und die Zuckerwatte des Umbaus
 static func modell() -> Node3D:
-	var P := RockoPlatzhalter
-	var n := Node3D.new()
-	for s: float in [-1.0, 1.0]: # zwei Hälften des Beutels, oben gefaltet
-		P.teil(n, P.kasten(0.62, 0.72, 0.03), "Papier", Vector3(0, -0.02, 0.13 * s), Vector3(-0.32 * s, 0, 0))
-	P.teil(n, P.kasten(0.64, 0.10, 0.07), "Papier", Vector3(0, 0.36, 0))
-	P.teil(n, P.kasten(0.09, 0.06, 0.10), "Stahl", Vector3(0, 0.38, 0))
-	P.teil(n, P.kasten(0.62, 0.05, 0.32), "Papier", Vector3(0, -0.38, 0))
-	P.teil(n, P.kasten(0.26, 0.20, 0.02), "Koralle", Vector3(0.38, 0.2, 0.1), Vector3(0.1, 0.4, 0.3)) # das Etikett: Nicht schütteln
-	P.eigen(n, P.kugel(0.24), lochstoff(), Vector3(0, -0.06, 0), Vector3.ZERO, Vector3.ONE, "Loch")
-	for s: float in [-1.0, 1.0]:
-		P.teil(n.get_node("Loch"), P.kugel(0.028), "Weiss", Vector3(0.07 * s, 0.05, 0.22))
-	var w := Node3D.new()
-	w.name = "Watte"
-	n.add_child(w)
-	for k in 9:
-		var a := k * TAU / 9.0
-		P.teil(w, P.kugel(0.34), "LampionRosa", Vector3(sin(a) * 0.55, 0.12 * sin(k * 2.0), cos(a) * 0.55), Vector3.ZERO, Vector3(1.0, 0.7, 1.0))
-	w.visible = false
+	var n := Modelle.laden("loch_im_beutel_welt")
+	(n.find_child("Loch", true, false) as MeshInstance3D).material_override = lochstoff(false)
+	(n.find_child("Watte", true, false) as Node3D).visible = false
 	return n
 
-## In der Hand: die Hände des Wirbelglases halten den Beutel am Etikett.
+## In der Hand: Er baumelt an einer Angel aus Brunos Kochlöffel.
 static func werkzeug(datei: String) -> Node3D:
-	if RockoPlatzhalter.gibt_es(datei):
-		return Look.werkzeug_laden(datei)
-	var w := Look.werkzeug_laden("wirbelglas")
-	var weg := w.find_child("Glas", true, false) as MeshInstance3D
-	weg.mesh = null
-	weg.position.y += 0.05
-	for k: Node3D in weg.get_children():
-		k.visible = false
-	for n: String in ["kauf_riesenruessel", "kauf_zwillingssturm"]:
-		(w.find_child(n, true, false) as Node3D).visible = false
-	var b := modell()
-	b.name = "Beutel"
-	b.scale = Vector3.ONE * 0.17
-	b.position = Vector3(0, -0.02, 0)
-	RockoPlatzhalter.in_die_hand(b)
-	(b.find_child("Watte", true, false) as Node3D).visible = datei == "zuckerwattenmaschine"
-	weg.add_child(b)
+	var w := Look.werkzeug_laden(datei)
+	(w.find_child("Loch", true, false) as MeshInstance3D).material_override = lochstoff(true)
 	return w

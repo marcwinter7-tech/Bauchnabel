@@ -2287,6 +2287,9 @@ func szene_zimmer() -> void:
 		welt.traeume.bis = 999.0
 		stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "3")), float(zu[1])))
 		match was:
+			"beutel": # nur in der Hand
+				ich.werkzeug_waehlen(2)
+				await warte(1.2)
 			"falten", "watte":
 				if was == "watte":
 					ich.werkzeug = "zuckerwattenmaschine"

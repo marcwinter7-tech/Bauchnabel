@@ -19,7 +19,8 @@ const UNTERWEGS := [
 	"verstaerkerbox", "ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt", "alter_spiegel", "funde_9", "kristallsegel", "kristallspieluhr",
 	"kristalltank", "laserpointer", "laserpointer_fern", "laserpointer_welt", "lichtmuehle", "lichtsense", "lichtsense_fern", "milbenspiegel", "nasenhaarpeitsche", "nasenhaarpeitsche_fern",
 	"niesklappe", "schlund", "schlund_fern", "sternwarte", "taschenspiegel", "taschenspiegel_fern", "taschenspiegel_welt", "urfussel_augen",
-	"brunos_haus", "gestein_moebel", "gestein_hausrat", "telefon", "wecker", "blume", "postkarte", "funde_17", "erinnerungen", "umzugskarton", "moebelpaket", "buegel", "schild_17"]
+	"brunos_haus", "gestein_moebel", "gestein_hausrat", "telefon", "wecker", "blume", "postkarte", "funde_17", "erinnerungen", "umzugskarton", "moebelpaket", "buegel", "schild_17",
+	"loch_im_beutel", "loch_im_beutel_fern", "loch_im_beutel_welt", "zuckerwattenmaschine", "zuckerwattenmaschine_fern"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 
