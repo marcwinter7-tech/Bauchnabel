@@ -29,9 +29,11 @@ func _frisch(spieler := 1) -> Spielstand:
 func test_zahlen() -> void:
 	gleich(Zahlen.kurz(0), "0", "null")
 	gleich(Zahlen.kurz(9999.9), "9.999", "abrunden")
-	gleich(Zahlen.kurz(12345), "12,3 Tsd.", "tausend")
+	gleich(Zahlen.kurz(12345), "12.345", "ausgeschrieben")
 	gleich(Zahlen.kurz(1000000), "1,00 Mio.", "million genau")
-	gleich(Zahlen.kurz(999999), "999 Tsd.", "nie aufrunden")
+	gleich(Zahlen.kurz(999999), "999.999", "bis zur Million ausgeschrieben")
+	gleich(Zahlen.kurz(1999999), "1,99 Mio.", "nie aufrunden")
+	gleich(Zahlen.kurz(4.69e38), "469 Sext.", "spät")
 	gleich(Zahlen.kurz(2.5e12), "2,50 Bio.", "billion")
 	gleich(Zahlen.kurz(1e60), "1,00e60", "riesig")
 	gleich(Zahlen.zeit(3725), "1:02:05", "zeit")
@@ -155,3 +157,24 @@ func test_speichern_laden() -> void:
 	Speicher.loeschen(98)
 	wahr(Speicher.laden(98) == null, "gelöscht")
 	gleich(Speicher.umwandeln({"version": 999}), {}, "neuere Version wird nicht angefasst")
+
+func test_knopftafel() -> void:
+	var gelegt := 0
+	for brett in [1, 2, 3]:
+		var l := TafelLage.new(Spiel.bal, brett)
+		gelegt += l.knoepfe.size()
+		for s in l.schichten:
+			var orte: Dictionary = {}
+			for u in l.knoepfe:
+				if int(u["schicht"]) <= s:
+					orte[u["id"]] = l.ort(u["id"], s)
+			var ids := orte.keys()
+			var eng := INF
+			for i in ids.size():
+				for j in range(i + 1, ids.size()):
+					eng = minf(eng, (orte[ids[i]] as Vector2).distance_to(orte[ids[j]]))
+			wahr(eng >= TafelLage.ABSTAND - 0.001, "Tafel %d, Schicht %d: Knöpfe berühren sich nicht (%.2f)" % [brett, s, eng])
+	gleich(gelegt, Spiel.bal.upgrades.size(), "jedes Upgrade liegt auf einer Tafel")
+	for u in Spiel.bal.upgrades:
+		wahr(ResourceLoader.exists("res://assets/tafel/knoepfe/%s.png" % u["id"]), "Knopfbild %s" % u["id"])
+		wahr(ResourceLoader.exists("res://assets/tafel/kreide/%s.png" % u["id"]), "Kreidebild %s" % u["id"])

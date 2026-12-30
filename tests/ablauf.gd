@@ -29,6 +29,17 @@ func taste(aktion: String) -> void:
 		Input.parse_input_event(e)
 		await get_tree().process_frame
 
+func maus(ort: Vector2, gedrueckt: bool) -> void:
+	var fenster := get_viewport().get_screen_transform() * ort
+	var w := InputEventMouseMotion.new()
+	w.position = fenster; w.relative = Vector2(3, 0)
+	Input.parse_input_event(w)
+	await get_tree().process_frame
+	var e := InputEventMouseButton.new()
+	e.position = fenster; e.button_index = MOUSE_BUTTON_LEFT; e.pressed = gedrueckt
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+
 func _ablauf() -> void:
 	# sich selbst aus der aktuellen Szene lösen, damit Szenenwechsel den Test nicht löschen
 	var baum := get_tree()
@@ -46,11 +57,16 @@ func _ablauf() -> void:
 	await taste("tafel")
 	await warte(0.4)
 	pruefe("Tab öffnet die Werkstatt", (sz.get("tafel") as CanvasLayer).visible)
-	var karten := (sz.get("tafel") as Node).find_children("*", "Button", true, false)
-	pruefe("Karten sind da (%d)" % karten.size(), karten.size() >= 5)
-	for k: Button in karten:
-		if k.get("id") == "handsauger": k.pressed.emit()
-	await warte(0.3)
+	var tafel: Tafel = sz.get("tafel")
+	var knoepfe: Dictionary = tafel._brett.knoepfe
+	pruefe("Knöpfe sind da", knoepfe.values().filter(func(k: TafelKnopf) -> bool: return k.visible).size() >= 5)
+	# mit der Maus auf den Knopf gehen und halten, bis er angenäht ist
+	var ort := tafel._zum_bild((knoepfe["handsauger"] as TafelKnopf).position / Tafel.E)
+	await maus(ort, true)
+	await warte(0.15)
+	pruefe("nach kurzem Halten noch nicht gekauft", Kaeufe.stufe(Spiel.stand, "handsauger") == 0)
+	await warte(1.0)
+	await maus(ort, false)
 	pruefe("Handsauger gekauft", Kaeufe.stufe(Spiel.stand, "handsauger") == 1 and is_equal_approx(Spiel.stand.geld, 188.0))
 	pruefe("Sauger in der Hand", (sz.get("welt") as Welt).ich.werkzeug == "sauger")
 	await taste("tafel")

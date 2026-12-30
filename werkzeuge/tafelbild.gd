@@ -1,0 +1,109 @@
+extends Node
+## Bilder der Knopftafel ohne die 3D-Welt: werkzeuge/tafelbild.sh lage=anfang|mitte|spaet|... aus=<ordner> gr=1920x1080
+var _arg := {"lage": "anfang", "aus": "/tmp/bilder", "gr": "1920x1080"}
+var tafel: Tafel
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var t := a.split("=")
+		if t.size() == 2: _arg[t[0]] = t[1]
+	DirAccess.make_dir_recursive_absolute(_arg["aus"])
+	var gr: PackedStringArray = str(_arg["gr"]).split("x")
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = Vector2i(int(gr[0]), int(gr[1]))
+	Spiel.speichern_erlaubt = false
+	Spiel.neues_spiel(97)
+	tafel = Tafel.new()
+	add_child(tafel)
+	for l: String in str(_arg["lage"]).split(","):
+		await call("lage_" + l)
+	get_tree().quit()
+func warte(s: float) -> void:
+	var t := 0.0
+	while t < s:
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.05)
+func knips(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_arg["aus"], name])
+	print("Bild: ", name)
+func stand(schicht: int, anteil: float, geld_mal := 1.0) -> void:
+	## Kauft alles bis zu dieser Schicht und einen Teil der offenen
+	Spiel.stand.schicht_nr = schicht
+	Spiel.stand.stufen.clear()
+	var offen: Array[Dictionary] = []
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) < schicht: Spiel.stand.stufen[u["id"]] = int(u["stufen"])
+		elif int(u["schicht"]) == schicht: offen.append(u)
+	offen.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["preis"] < b["preis"])
+	var n := int(offen.size() * anteil)
+	for i in n: Spiel.stand.stufen[offen[i]["id"]] = 1
+	Spiel.stand.geld = float(offen[mini(n + 1, offen.size() - 1)]["preis"]) * 1.02 * geld_mal
+	Spiel._werte_puffer.clear()
+	Spiel.stand_ersetzt.emit()
+func auf(zweig := "") -> void:
+	tafel.schliessen()
+	tafel.oeffnen(zweig)
+	await warte(0.9)
+func lage_anfang() -> void:
+	Spiel.stand.geld = 14.0
+	await auf()
+	await knips("1-anfang-erster-knopf")
+	Spiel.stand.stufen = {"handsauger": 1, "motor": 2, "tank": 1, "schwung": 1, "rasierer": 1, "mahlwerk": 1}
+	Spiel.stand.geld = 140.0
+	Spiel._werte_puffer.clear()
+	await auf()
+	await knips("2-anfang")
+func lage_zettel() -> void:
+	Spiel.stand.stufen = {"handsauger": 1, "motor": 2, "tank": 1, "schwung": 1, "rasierer": 1, "mahlwerk": 1}
+	Spiel.stand.geld = 140.0
+	Spiel._werte_puffer.clear()
+	await auf("sauger")
+	await knips("3-zettel")
+func lage_mitte() -> void:
+	stand(5, 0.5)
+	await auf()
+	await knips("4-mitte")
+func lage_spaet() -> void:
+	stand(10, 0.6)
+	await auf()
+	await knips("5-spaet")
+	tafel._ziel_zoom = tafel._kleinster_zoom(); tafel._ziel_ort = Vector2.ZERO
+	await warte(0.9)
+	await knips("6-spaet-ganz")
+func lage_rocko() -> void:
+	stand(13, 0.5)
+	await auf()
+	await knips("7-rocko")
+func lage_dritter() -> void:
+	stand(20, 0.5)
+	await auf()
+	await knips("8-dritter")
+func lage_kauf() -> void:
+	Spiel.stand.stufen = {"handsauger": 1, "motor": 1, "schwung": 1}
+	Spiel.stand.geld = 640.0
+	Spiel._werte_puffer.clear()
+	await auf()
+	var k: TafelKnopf = tafel._brett.knoepfe["grosses_maul"]
+	tafel._waehlen(k)
+	tafel._ziel_zoom = 120.0; tafel._ziel_ort = k.position / 100.0
+	await warte(0.9)
+	k.halten = true
+	for i in 14:
+		await knips("kauf_%02d" % i)
+		await warte(0.05)
+func lage_durchbruch() -> void:
+	stand(2, 1.0)
+	await auf()
+	tafel.schliessen()
+	Spiel.stand.schicht_nr = 3
+	tafel.oeffnen()
+	for i in 8:
+		await warte(0.4)
+		await knips("durchbruch_%02d" % i)
+func lage_detail() -> void:
+	stand(8, 0.6)
+	await auf()
+	var k: TafelKnopf = tafel._naechster_kauf("milben")
+	tafel._ziel_zoom = 150.0; tafel._ziel_ort = k.position / 100.0
+	await warte(0.9)
+	await knips("9-detail")
