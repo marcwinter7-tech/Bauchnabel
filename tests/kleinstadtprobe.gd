@@ -181,7 +181,7 @@ func _process(dt: float) -> void:
 				ich.ort = kl.bahn.punkte[0] - Vector3.UP if kl.bahn.punkte.size() > 0 else ich.ort
 				_tippen(true)
 			elif not kl.bahn.faehrt() or _seit > 40.0:
-				_wahr(kl.bahn.gefahren == 1 and not kl.bahn.faehrt() and not ich.gebunden, "Bahn %.0f m, einmal gefahren" % kl.bahn._lang)
+				_wahr(kl.bahn.gefahren == 1 and not kl.bahn.faehrt() and not ich.gebunden, "Bahn %.0f m, einmal gefahren (Werkzeug %s, gebunden %s, sitzt %s, wahl %s)" % [kl.bahn._lang, ich.werkzeug, ich.gebunden, ich.sitzt, sw.glueck.wahl])
 		7: # Wahl
 			if neu:
 				kl.leben.wahl_in = 0.0

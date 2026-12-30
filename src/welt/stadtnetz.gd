@@ -14,7 +14,6 @@ const HOLZ := Color(0.42, 0.25, 0.14, 1.0)
 const CREME := Color(0.84, 0.76, 0.62, 0.75)
 const GLAS := Color(0.20, 0.26, 0.34, 0.25)
 const STEIN := Color(0.50, 0.47, 0.44, 0.6)
-const GRUEN := Color(0.24, 0.42, 0.20, 0.5)
 const LAUB := Color(1, 1, 1, 0.45)
 const KORALLE := Color(0.80, 0.24, 0.14, 0.75)
 const PETROL := Color(0.05, 0.30, 0.33, 0.75)
@@ -174,9 +173,9 @@ static func _dach(b: Stadtbau, w: float, d: float, y: float, art: int, extra: St
 				var p := [Vector3(s * x * (1.0 - a), hoch_a, -z), Vector3(s * x * (1.0 - a), hoch_a, z), Vector3(s * x * (1.0 - e), y + h * e, z), Vector3(s * x * (1.0 - e), y + h * e, -z)]
 				if s > 0.0:
 					p.reverse()
-				b.viereck(p[0], p[1], p[2], p[3], farbe * (0.92 + 0.16 * (k % 2)))
+				b.viereck(p[0], p[1], p[2], p[3], Color(farbe * (0.92 + 0.16 * (k % 2)), farbe.a))
 			b.dreieck(Vector3(-x * 0.92 * s, y, s * z * 0.93), Vector3(0, y + h * 0.95, s * z * 0.93), Vector3(x * 0.92 * s, y, s * z * 0.93), PUTZ)
-		b.kasten(Vector3(0, y + h, 0), Vector3(0.05, 0.035, z * 2.0), farbe * 0.8, 0.012)
+		b.kasten(Vector3(0, y + h, 0), Vector3(0.05, 0.035, z * 2.0), Color(farbe * 0.8, farbe.a), 0.012)
 	else:
 		var first := 0.0 if art == 3 else maxf(0.0, z - x * 0.8)
 		var g := [Vector3(-x, y, -z), Vector3(x, y, -z), Vector3(x, y, z), Vector3(-x, y, z)]
@@ -184,8 +183,8 @@ static func _dach(b: Stadtbau, w: float, d: float, y: float, art: int, extra: St
 		var o2 := Vector3(0, y + h, first + 0.001)
 		b.dreieck(g[0], g[1], o1, farbe)
 		b.dreieck(g[2], g[3], o2, farbe)
-		b.viereck(g[1], g[2], o2, o1, farbe * 1.08)
-		b.viereck(g[3], g[0], o1, o2, farbe * 0.92)
+		b.viereck(g[1], g[2], o2, o1, Color(farbe * 1.08, farbe.a))
+		b.viereck(g[3], g[0], o1, o2, Color(farbe * 0.92, farbe.a))
 		if art == 3:
 			b.kissen(Vector3(0, y + h, 0), Vector3.ONE * 0.07, MESSING)
 	if extra in ["", "gaube", "laden", "erker"]: # Schornstein
@@ -213,8 +212,8 @@ static func _kram(b: Stadtbau, name: String) -> void:
 			for k in 5:
 				b.kissen(Vector3(sin(k * 1.26) * 0.15, 0.26 + 0.06 * (k % 2), cos(k * 1.26) * 0.15), Vector3(0.2, 0.2, 0.2), LAUB if k % 2 else Color(1.2, 0.9, 0.7, 0.5))
 		"Auto":
-			b.kasten(Vector3(0, -0.02, 0), Vector3(0.48, 0.22, 1.0), Color(0.88, 0.88, 0.88, 0.3), 0.09)
-			b.kasten(Vector3(0, 0.16, -0.05), Vector3(0.42, 0.22, 0.52), Color(0.88, 0.88, 0.88, 0.3), 0.09)
+			b.kasten(Vector3(0, -0.02, 0), Vector3(0.48, 0.22, 1.0), Color(0.75, 0.75, 0.75, 0.3), 0.09)
+			b.kasten(Vector3(0, 0.16, -0.05), Vector3(0.42, 0.22, 0.52), Color(0.75, 0.75, 0.75, 0.3), 0.09)
 			b.kasten(Vector3(0, 0.17, -0.05), Vector3(0.44, 0.13, 0.42), GLAS, 0.03)
 			for k in 4:
 				b.kissen(Vector3(-0.23 + 0.46 * (k % 2), -0.13, -0.30 + 0.60 * (k / 2)), Vector3(0.1, 0.2, 0.2), Color(0.08, 0.08, 0.09, 0.6))
@@ -233,7 +232,7 @@ static func _kram(b: Stadtbau, name: String) -> void:
 				var a := k * 2.4
 				var r := 0.11 * sqrt(k)
 				var o := Vector3(sin(a) * r, 0.2 + 0.05 * (k % 3), cos(a) * r)
-				b.kissen(o + Vector3.DOWN * 0.08, Vector3(0.12, 0.14, 0.12), GRUEN)
+				b.kissen(o + Vector3.DOWN * 0.08, Vector3(0.12, 0.14, 0.12), LAUB)
 				b.kissen(o, Vector3(0.12, 0.08, 0.12), [KORALLE, SENF, CREME, Color(0.55, 0.32, 0.75, 0.5)][k % 4])
 		"Laterne":
 			b.kasten(Vector3(0, 1.0, 0), Vector3(0.09, 2.0, 0.09), PETROL, 0.03)
