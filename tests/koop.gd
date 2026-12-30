@@ -65,7 +65,8 @@ func _process(dt: float) -> void:
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
 	if _kram and _t < dauer:
-		if _schicht == 5: _kram5(dt)
+		if _schicht == 6: _kram6_schritt(dt)
+		elif _schicht == 5: _kram5(dt)
 		elif _schicht == 4: _kram4(dt)
 		else: _kram_schritt(dt)
 	elif _t < dauer:
@@ -156,7 +157,7 @@ func _kram_schritt(dt: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _kram_kaufen() -> void:
-	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KRAM_5 if _schicht == 5 else KRAM_4):
+	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
@@ -368,6 +369,18 @@ func _kram4(dt: float) -> void:
 
 const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterkette", "ueberraschungskugel", "schleimrutsche", "umbaubank", "blasenflug"]
 var _k5: Array[int] = []
+
+var _kram6: KoopKram6
+
+func _kram6_schritt(dt: float) -> void:
+	if welt.spieler.size() < 2 or welt.schichtwelt == null:
+		return
+	if _kram6 == null:
+		_kram6 = KoopKram6.new()
+		_kram6.welt = welt
+		_kram6.chef = rolle == "gastgeber"
+	if _kram6.schritt(dt):
+		_kram_kaufen()
 
 ## Alles in der Kaugummihöhle macht der Gast, der Gastgeber schaut zu. Danach pusten beide die Riesenblase auf.
 func _kram5(dt: float) -> void:

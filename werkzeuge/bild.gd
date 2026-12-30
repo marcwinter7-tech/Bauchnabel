@@ -1096,19 +1096,24 @@ func szene_grube() -> void:
 	if was in ["maus", "tasche", "trommel", "fundkarte", "greifstrahl", "magnetsturm", "splitterschlag", "nase"]:
 		kaufen(["magnet", "schrubbi"])
 		if was == "maus":
-			var p := ich.ort + ich.blick() * Vector3(5, 0, 5)
-			sw.maus._springt(p.x, p.z, ich.gier + PI * 0.7)
+			sw.gross._wegnehmen()
+			freiraeumen(Vector3(0, 0, 9), 9.0)
+			stelle(0.0, 12.0, Vector3(0, welt.gelaende.hoehe(0, 7) + 0.4, 7))
+			sw.maus._springt(-1.5, 8.0, PI * 0.5)
 		elif was == "tasche":
 			sw.tasche._starten(int(_arg.get("saat", "5")), welt.fusselfeld.kennungen_holen(54))
 			var o := sw.tasche._orte[0]
 			o.y = welt.gelaende.hoehe(o.x, o.z)
-			stelle(-o.x * 0.5, -o.z * 0.5, o + Vector3.UP * 2.0)
+			sw.gross._wegnehmen()
+			freiraeumen(o * 0.4, 8.0)
+			stelle(-o.x * 0.25, -o.z * 0.25, o + Vector3.UP * 2.0)
 		elif was == "trommel":
 			kaufen(["bauchtrommel"])
 			sw.trommel._aufstellen()
 			await warte(0.5)
 			var o := sw.trommel._ort
-			stelle(o.x * 0.68, o.z * 0.68, o + Vector3.UP * 0.8)
+			freiraeumen(o, 5.0)
+			stelle(o.x - 2.4, o.z + 0.6, o + Vector3.UP * 0.7)
 			o.y = sw.trommel._ort.y
 			sw.trommel.wartet = 0.0
 			if not _arg.has("ruht"):

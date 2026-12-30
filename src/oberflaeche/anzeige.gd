@@ -335,6 +335,9 @@ func _aufforderung_zeigen() -> void:
 	if t != "" and t != _aufforderung_text.text:
 		_aufforderung_text.text = t
 		_mittig(_aufforderung, 0.0)
+	# beim Trommeln muss man das Fell sehen, dann rutscht der Kasten nach unten
+	var trommelt := welt.schichtwelt != null and welt.schichtwelt.trommel.dabei()
+	_aufforderung.position.y = _wurzel.size.y * 0.5 + (330.0 if trommelt else 120.0)
 
 ## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt.
 var _harke_benutzt := false
