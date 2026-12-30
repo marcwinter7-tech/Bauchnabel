@@ -71,8 +71,14 @@ func _dose_zeigen(dt: float) -> void:
 		if not Spiel.frei("deorakete"):
 			return
 		_dose = Modelle.laden("deo_rakete")
-		(_modell.find_child("Brust", true, false) as Node3D).add_child(_dose)
-		_dose.position = Vector3(0, 0.92, 0.345)
+		var gerippe := _modell.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var knochen := gerippe.find_bone("Brust")
+		var halter := BoneAttachment3D.new() # Brust ist ein Knochen: Die Dose schwingt mit dem Rumpf
+		halter.bone_name = "Brust"
+		gerippe.add_child(halter)
+		halter.add_child(_dose)
+		var zur_figur := _modell.global_transform.affine_inverse() * gerippe.global_transform
+		_dose.transform = (zur_figur * gerippe.get_bone_global_rest(knochen)).affine_inverse() * Transform3D(Basis(), Vector3(0, 0.92, 0.345))
 		_dose_ap = _dose.find_child("AnimationPlayer", true, false)
 		_dose_ap.get_animation("schub").loop_mode = Animation.LOOP_LINEAR
 	if raketet:

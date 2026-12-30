@@ -220,7 +220,10 @@ func ziel() -> String:
 	return ""
 
 func benutzen() -> void:
-	_will.rpc_id(1, welt.ich.ort, welt.ich.blick()) if Netz.verbunden and not Spiel.bin_gastgeber() else _will(welt.ich.ort, welt.ich.blick())
+	if Netz.verbunden and not Spiel.bin_gastgeber():
+		_will.rpc_id(1, welt.ich.ort, welt.ich.blick())
+	else:
+		_will(welt.ich.ort, welt.ich.blick())
 
 @rpc("any_peer", "call_remote", "reliable")
 func _will(p: Vector3, blick: Vector3) -> void:

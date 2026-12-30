@@ -374,7 +374,7 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Glückskeks knacken"
 		elif sw.fahrzeug_nah(welt.ich.ort):
 			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
-		elif sw.schlitten.nah(welt.ich.ort):
+		elif sw.schlitten.nah(welt.ich.ort) and not sw.e_vergeben(welt.ich.ort):
 			t = "E: In den Chips-Schlitten steigen"
 		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
