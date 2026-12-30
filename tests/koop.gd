@@ -1,5 +1,6 @@
 extends Node
-## Zwei echte Programme spielen zusammen: rolle=gastgeber | gast. Aufruf über werkzeuge/koop.sh.
+## Zwei echte Programme spielen zusammen: rolle=gastgeber | gast. Aufruf über werkzeuge/koop.sh. rolle=allein läuft ohne Netz.
+## weg=gastgeber|gast|allein: Der verlässt das Spiel mitten im Nieser, bei Sekunde weg_t.
 ## Beide schreiben alle 10 s ihren Stand, am Ende müssen beide gleich sein.
 
 var auto := Autospieler.new()
@@ -13,24 +14,30 @@ var _schicht := 1
 var _kram := false                # kram=1: Schlitten und Glückskeks zu zweit
 var _nies := false                # nieser=1: Großer Nieser zu zweit, danach neue Welt und Hatschis
 var _stufe := 0
+var _weg := ""
+var _weg_t := 8.0
+var _vorher := {}
 var _k_uhr := 0.0
 var _weit := 0.0
 var _alt := Vector3.INF
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("weg=")) else Node.PROCESS_MODE_INHERIT
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("rolle="): rolle = a.substr(6)
 		if a.begins_with("dauer="): dauer = float(a.substr(6))
 		if a.begins_with("schicht="): _schicht = int(a.substr(8))
+		if a.begins_with("weg="): _weg = a.substr(4)
+		if a.begins_with("weg_t="): _weg_t = float(a.substr(6))
 		if a == "kram=1": _kram = true
 		if a == "nieser=1": _nies = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
-	if rolle == "gastgeber":
-		Spiel.neues_spiel(97)
+	if rolle != "gast":
+		Spiel.neues_spiel(97 if _weg == "" else Speicher.PROBE_PLATZ)
 		if _schicht > 1:
 			Ausgangsstand.setzen(_schicht)
-		assert(Netz.gastgeber_werden() == OK)
+		assert(rolle == "allein" or Netz.gastgeber_werden() == OK)
 		_los()
 	else:
 		await get_tree().create_timer(3.0).timeout
@@ -155,7 +162,9 @@ func _kram_kaufen() -> void:
 ## Der Gast lädt, zielt und feuert die Pfefferkanone, beide halten sich fest. Danach räumen beide in derselben neuen Welt weiter.
 func _nies_schritt(dt: float) -> void:
 	_k_uhr += dt
-	var gast := rolle == "gast"
+	var gast := rolle == "gast" or rolle == "allein"
+	if _weg != "" and _stufe >= 4 and _stufe < 9 and _weg_schritt():
+		return
 	if not is_instance_valid(welt) or not welt.is_inside_tree():
 		var sz := get_tree().root.get_node_or_null("Spielszene")
 		for k in get_tree().root.get_children():
@@ -168,7 +177,7 @@ func _nies_schritt(dt: float) -> void:
 	st.benutzen_neu = false
 	match _stufe:
 		0:
-			if welt.spieler.size() < 2:
+			if welt.spieler.size() < 2 and rolle != "allein":
 				_k_uhr = 0.0
 			elif _k_uhr > 1.0:
 				Spiel.stand.geschafft = 3
@@ -179,7 +188,7 @@ func _nies_schritt(dt: float) -> void:
 				Spiel.werte_geaendert.emit()
 				_stufe = 1
 		1:
-			var p := Vector2(-6.4, 28.6) if gast else Vector2(-3.4, 31.0)
+			var p := Pfefferkanone.ORT + (Vector2(-0.4, 2.6) if gast else Vector2(2.6, 5.0))
 			ich.ort = Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y)
 			if _k_uhr > 3.0 and gast:
 				welt.kanone.benutzen() # laden
@@ -218,6 +227,16 @@ func _nies_schritt(dt: float) -> void:
 			if _k_uhr > _weit + 6.0:
 				_schreiben("NEU")
 				print("NIES %s: Nieser %d, Hatschis %d, Pfad %s, gebunden %s, geführt %s, Tempo %.2f" % [rolle, Spiel.stand.nieser, Spiel.stand.hatschi_gesamt, welt.get_path(), ich.gebunden, ich.gefuehrt.is_valid(), Engine.time_scale])
+				var tafel: Tafel = welt.get_parent().get("tafel")
+				tafel.oeffnen()
+				await get_tree().create_timer(2.5).timeout
+				var ab := 0
+				var lose := 0
+				for k: TafelKnopf in tafel._brett.knoepfe.values():
+					ab += 1 if k.visible and k.ist_abgefallen() else 0
+					lose += 1 if k._lose > 0.0 else 0
+				print("NIES %s Tafel: %d Knöpfe abgefallen, %d davon hängen lose" % [rolle, ab, lose])
+				tafel.schliessen()
 				if gast: Spiel.alles_zurueckkaufen()
 				_stufe = 7
 		7:
@@ -231,3 +250,32 @@ func _nies_schritt(dt: float) -> void:
 				_stufe = 9
 				await get_tree().create_timer(4.0 if rolle == "gastgeber" else 0.5).timeout
 				get_tree().quit()
+
+## Einer geht mitten im Nieser. Beim Gastgeber muss der Nieser zählen, wer bleibt, darf nicht hängen.
+func _weg_schritt() -> bool:
+	if _stufe == 4 and is_instance_valid(welt) and welt.anfall.laeuft and welt.anfall.t < _weg_t:
+		return false
+	if _vorher.is_empty():
+		_vorher = {"nieser": Spiel.stand.nieser, "uhr": _k_uhr}
+		print("NIES %s: %s geht jetzt, Nieser bisher %d, einmalige Käufe %d" % [rolle, _weg, Spiel.stand.nieser, _einmalige(Spiel.stand)])
+		if _weg == rolle:
+			if rolle == "gast":
+				get_tree().quit()
+				return true
+			Spiel.speichern_erlaubt = true
+			Spiel.stand_sofort_sichern()
+			Spiel._notification(NOTIFICATION_WM_CLOSE_REQUEST)
+			var s := Speicher.laden(Speicher.PROBE_PLATZ)
+			print("%s %s: gespeichert mit Nieser %d, Hatschis %d, Schicht %d, einmalige Käufe %d, Geld %.0f" % ["ENDE" if s.nieser == int(_vorher["nieser"]) + 1 else "FEHLER", rolle, s.nieser, s.hatschi_gesamt, s.schicht_nr, _einmalige(s), s.geld])
+			get_tree().quit()
+			return true
+	if _k_uhr < float(_vorher["uhr"]) + 16.0:
+		return false
+	_stufe = 9
+	var blende := is_instance_valid(Nieserblende.da)
+	print("ENDE %s blieb: Nieser %d, Pause %s, Tempo %.2f, Blende noch da %s, verbunden %s" % [rolle, Spiel.stand.nieser, get_tree().paused, Engine.time_scale, blende, Netz.verbunden])
+	get_tree().quit()
+	return true
+
+func _einmalige(s: Spielstand) -> int:
+	return s.stufen.keys().filter(func(id: String) -> bool: return Kaeufe.ist_einmalig(Spiel.bal.nach_id[id])).size()

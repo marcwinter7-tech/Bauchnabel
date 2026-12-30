@@ -131,6 +131,7 @@ func packen() -> Dictionary:
 	d["mobil"] = mobil.packen()
 	if knoten:
 		d["faeden"] = knoten.packen()
+	if finger:
 		d["finger"] = finger.vorbei
 	if regen:
 		d["schweiss"] = snappedf(_schweiss, 1.0)

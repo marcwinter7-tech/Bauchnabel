@@ -7,7 +7,7 @@ signal getroffen                       # der Pfeffer sitzt in der Nase
 
 enum Z { LEER, LAEDT, GELADEN, FLIEGT }
 
-const ORT := Vector2(-6.0, 26.0)
+const ORT := Vector2(-9.0, 28.0)
 const RADIUS := 1.75
 const NAH := 3.1
 const LADEN_S := 1.8

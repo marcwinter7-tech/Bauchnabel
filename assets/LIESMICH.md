@@ -127,3 +127,25 @@ Alle drei mit Ursprung am Boden und Front nach +Z. Auf dem runden Bauch schräg 
 - **trampolin**: `Matte` ist einzeln, beim Landen `Look.trampolin_federn(matte, wucht)` aufrufen. Durchmesser 3,9 m, Sprungtuch auf 0,92 m Höhe, Bücher als Tritt vorne.
 - **lampions**: 8 m breit, 3,4 m hoch, `Lampion1` bis `Lampion7` mit `Schein1` bis `Schein7`. Jedes Bild `Look.lampions_wiegen(wurzel, zeit, wind)`. Drei Marker `Licht_0` bis `Licht_2` für `Look.lampen`.
 - Beispielplätze im Prüfstand (x, z): Umbaubank (-9.6, 28.6), Trampolin (-10.2, 38.2), Lampions (-13.4, 33.6).
+
+## Schicht 6: Fundgrube (Bilder 37 bis 41)
+**Zuerst in project.godot:** Abschnitt `[threading]` mit `worker_pool/max_threads=16`. Ohne das blieb Godot 4.8 auf vier Kernen beim Laden oft für immer stehen.
+
+**Aufbau** (Reihenfolge wie in quellen/grube.gd, Funktion `fundgrube()`): `Look.tiefe_setzen(6)`, `Look.wand_bauen(self, -56, -84, 6)`, `Look.nabel_licht(self, 6)`, `Look.wand_fundgrube(true)` (Münzabdrücke und wandernde Goldflecken; beim Verlassen der Schicht mit `false` aufrufen).
+- **Boden** Stoff `fundgrube_boden` mit `hoehen`, `halb`, `schritt` wie die anderen Böden. Schön sind wenige lange Dünen mit flachem Anstieg und steiler Seite, nicht viele kleine Spitzen.
+- **Gerümpelhaufen** `gestein_geruempel.glb`: GeruempelNah0 bis 3, Mittel, Fern. Stoff `geruempel` für Nah, `geruempel_fern` für Mittel und Fern. INSTANCE_CUSTOM: r = Lücken 0 bis 1 (ganze Teile fallen weg, darunter sitzt ein glatter Kern aus altem Pfefferminzbonbon; er steckt schon im selben Netz), g = aufgestellt 0 bis 1, b = Inhalt aus `Look.INHALT` (krempel, metall, fund, feder), a = Zufall.
+- **Aufgerichtetes Metall** `metallstachel.glb`, Netze Metall0 bis 3, Stoff `metallstachel`: ein zweites MultiMesh mit denselben Lagen und Zusatzwerten wie die Haufen, nur solange ein Magnet in der Nähe ist (6.300 Dreiecke je Haufen). Bei g > 0 blendet der Haufen einen Teil seines Metalls von selbst aus, Kunststoff und Perlen bleiben liegen. `Look.magnet_setzen(Weltlage der Pole)` jedes Bild, ohne Magnet `Vector3(0, -999, 0)`. Beim Einschalten g in 0,4 bis 0,6 s von 0 auf 1.
+- **Kleinkram** `gestein_kleinkram.glb`: 0 Münze, 1 Schraube, 2 Perle, 3 Knopf, 4 Glöckchen, 5 Bauklotz. Stoffe `kleinkram` (Nah) und `kleinkram_fern`. Nah-Netze nie mit dem Fern-Stoff verwenden, die Bilder passen nicht zueinander. Größe 0,12 bis 0,34, Perlen halb so groß. Instanzfarbe tönt: Münze Color(.95, 1.15, 1.9) wird silbern, Color(.92, .62, .62) kupfern.
+- **Röntgenbrille** `Look.roentgen_setzen(0 bis 1)`, weich in 0,3 s. Die Zeichen in den Haufen: QuadMesh 2 x 2 m als MultiMesh mit denselben Lagen und Zusatzwerten, Stoff `roentgen_inhalt`, nur sichtbar mit Brille. Würfel = Krempel, Hufeisen = Metall, Stern = Fund, Feder = Springfeder.
+- **Hüpfen** `Look.huepfen_setzen(0 bis 1)` für Trommel und Magenknurren.
+- **Ketten** an der Wand baut `wand_bauen` selbst. Haufen an der Wand: Lage mit `Look.wandstelle(ort)` holen, um 0,75 x Größe nach innen rücken, dann `var k := Look.haufen_kette(eltern, ort, radius)`. Fällt der Haufen, `k.queue_free()`. Eigene Ketten: `Look.kette_bauen(eltern, von, bis, durchhang, gliedlänge)`; sie weichen den Hautfalten aus.
+
+## Lager wächst nach Schicht 6: fundbuero.glb, fundregal.glb, muenzpflaster.glb
+Ursprung am Boden, Front +Z, wie die anderen nach dem Boden kippen, `Look.einkleiden`, `Look.lampen`.
+- **fundbuero**: Bonbondose, 5 m breit, 3,7 m hoch, Vordach reicht 3 m nach vorn. Marker `Licht_0`, `Zettel_0` bis `Zettel_5` (Gebotszettel an der Leine), `Pult` (Platz fürs Auktionspult links), `Kunde` (wo man steht).
+- **fundregal**: 5,1 m breit, 4 m hoch. Marker `Fach_00` bis `Fach_39`, oben links beginnend, zeilenweise. Ein Fach ist innen 0,57 breit, 0,57 hoch, 0,55 tief: Funde (1,2 m) auf etwa 0,4 verkleinern. Leere Fächer zeigen von selbst einen sauberen Abdruck im Staub.
+- **muenzpflaster**: nicht selbst einhängen, sondern `Look.pflaster_legen(eltern, [Vector2(x, z), ...], boden)`, ein Punkt alle rund 2 m, `boden(x, z)` = Höhe. Die Platten kippen mit dem Bauch und atmen mit. Fell auf dem Weg freihalten (Radius 1,9 m).
+- Beispielplätze im Prüfstand (x, z): Fundbüro (-2.2, 43.9), Fundregal (-7.7, 42.9), Weg (3.0, 36.0) (2.2, 38.0) (1.0, 39.8) (-0.6, 41.2). Fell frei: Radius 5,6 um (-2.2, 44.4) und 5,2 um (-7.9, 43.8). Ein einzelnes dickes Haar bei etwa (-1, 41) steht vor dem Büro und darf dort weg.
+
+## Grelle Blitzpunkte (30.12., 10:20)
+Haare, Haut und mehrere andere Shader konnten in seltenen Bildpunkten durch null teilen, das gab einen schwarzen Punkt mit weißem Hof. Behoben in haar, haar_farbe, haut, fell, flaum, boden, brocken, honig, kaugummi, schlammsee. Suchen lässt sich so etwas mit bauchnabel-quellen/nanpruef.py an Bildern.

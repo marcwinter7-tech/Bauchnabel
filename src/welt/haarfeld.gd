@@ -444,6 +444,14 @@ func hinlegen(h: Haar) -> void:
 	_eintragen_liegend(h)
 
 ## Aus dem Spielstand: schon eingesaugt.
+## Hier wird gebaut: Haare im Umkreis verschwinden, ohne gemäht zu sein.
+func raeumen(ort: Vector3, radius: float) -> void:
+	for h in haare:
+		if h.zustand == Z.STEHT and Vector2(h.wurzel.x - ort.x, h.wurzel.z - ort.z).length() < radius:
+			if not h.dick:
+				(_stehend[_zelle(h.wurzel)] as Array[Haar]).erase(h)
+			ausblenden(h)
+
 func entfernen(h: Haar) -> void:
 	if not h.dick:
 		(_stehend[_zelle(h.wurzel)] as Array[Haar]).erase(h)

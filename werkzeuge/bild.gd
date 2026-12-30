@@ -730,13 +730,14 @@ func _niesreif() -> void:
 ## Die Pfefferkanone im Lager: von der Seite, vom Start aus, durchs Fernrohr
 func szene_kanone() -> void:
 	_niesreif()
-	stelle(-4.0, 36.0, Vector3(-3, 4, 20))
+	stelle(-4.0, 36.0, Vector3(-5, 4, 20))
 	await warte(1.6)
 	await knips("kanone_start")
-	stelle(-2.6, 31.2, Vector3(-6.6, 2.6, 22))
+	if _arg.has("kurz"): return
+	stelle(-5.6, 33.2, Vector3(-9.6, 2.6, 24))
 	await warte(0.5)
 	await knips("kanone_nah")
-	stelle(-6.4, 28.6, Vector3(-6, 1, 20))
+	stelle(-9.4, 30.6, Vector3(-9, 1, 22))
 	welt.kanone.benutzen()
 	await warte(2.2)
 	welt.kanone.benutzen()
@@ -862,3 +863,16 @@ func szene_tafel_danach() -> void:
 			get_viewport().disable_3d = true
 		get_viewport().get_texture().get_image().save_png("%s/tafel_danach_%d.png" % [_arg["aus"], i])
 		print("Bild ", i)
+
+## Das gewachsene Lager. was=garage|hundehuette|badeteich|alle, waechst=1 zeigt das Aufploppen
+func szene_lagerneu() -> void:
+	Spiel.stand.stufen["saugmobil"] = 1
+	Spiel.stand.geschafft = 4
+	welt.lager.zuwachs.wachsen()
+	await warte(1.6)
+	for w: String in (str(_arg.get("was", "garage,hundehuette,badeteich"))).split(","):
+		var o: Vector2 = Lagerausbau.TEILE[w][0]
+		var hin := (Vector2(Gelaende.START.x, Gelaende.START.y) - o).normalized() * (float(Lagerausbau.TEILE[w][1]) + 2.5)
+		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
+		await warte(0.4)
+		await knips("lager_" + w)

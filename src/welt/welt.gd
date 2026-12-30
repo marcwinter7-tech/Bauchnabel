@@ -191,7 +191,10 @@ func _im_lager(p: Vector3, plus: float) -> bool:
 	var radius := float(Spiel.bal.start()["lager"]["radius_m"])
 	if q.distance_to(Gelaende.LAGER) < radius + plus or q.distance_to(Gelaende.START) < 4.0 + plus:
 		return true
-	for ziel: Vector2 in [Gelaende.LAGER, Gelaende.MUEHLE]: # freie Sicht vom Start auf Lager und Mühle
+	for f in Lagerausbau.freie_stellen(Spiel.stand.geschafft):
+		if q.distance_to(Vector2(f.x, f.z)) < f.y + plus:
+			return true
+	for ziel: Vector2 in [Gelaende.LAGER, Gelaende.MUEHLE, Pfefferkanone.ORT]: # freie Sicht vom Start auf Lager, Mühle und Kanone
 		if Geometry2D.get_closest_point_to_segment(q, ziel, Gelaende.START).distance_to(q) < 2.8 + plus:
 			return true
 	return Geometry2D.get_closest_point_to_segment(q, Gelaende.LAGER, Vector2(0.0, 18.0)).distance_to(q) < 4.6 + plus
@@ -236,7 +239,9 @@ func _bepflanzen() -> void:
 	lianen.aufbauen(self)
 	haarfeld.fertigstellen()
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
-	flaum.aufbauen([Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23), Vector3(Pfefferkanone.ORT.x, 3.0, Pfefferkanone.ORT.y)])
+	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23), Vector3(Pfefferkanone.ORT.x, 3.0, Pfefferkanone.ORT.y)]
+	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
+	flaum.aufbauen(kahl)
 	flaum.aus_text(st.flaum)
 	_fusseln_verteilen(z)
 
@@ -933,6 +938,9 @@ func _durchbruch_zeigen(nr: int) -> void:
 				s.ort.y = schichtwelt.see.masse.spiegel - 1.6
 	elif nr < Spiel.LETZTE_SCHICHT:
 		schicht_oeffnen(nr + 1)
+	if lager.zuwachs.wachsen():
+		_hindernisse.append_array(lager.zuwachs.hindernisse())
+		get_tree().create_timer(9.0, false).timeout.connect(func() -> void: hinweis.emit("Oben im Lager steht etwas Neues."))
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
 	if not Netz.verbunden and nr != 3:

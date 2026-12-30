@@ -1,7 +1,7 @@
 # Schicht 7: Die Milbenstadt, mit dem dritten Großen Nieser
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 7, Upgrades mit `"schicht": 7`, Blöcke `milben`, `milbenstadt`, `beifussel` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **41 Minuten**, Beginn bei etwa **3:21 Stunden**, danach der dritte Große Nieser bei etwa **4:03 Stunden**.
+Gerechnete Dauer: **42 Minuten**, Beginn bei etwa **3:21 Stunden**, danach der dritte Große Nieser bei etwa **4:03 Stunden**.
 
 **Was der Spieler sagen soll:** "Ich hab gepfiffen, und dreihundert kleine Leute haben sich gleichzeitig umgedreht!"
 
@@ -56,7 +56,8 @@ Ein Teil zählt hier 2,09 Mio. Fusseln. Nötig sind 23 Mrd. Fusseln (55 %), also
 
 **So rechnet es** (Block `milben`):
 - Start mit 30, das Volk verdoppelt sich etwa jede Minute bis zur Zahl der Plätze. Plätze: 100 durch die Milbenpfeife, je befreitem Haus 4 % mehr, je Stufe Milbenhäuser × 1,5. Am Ende der Schicht rund 340.
-- `Leistung = 0,0131 × Milben^0,1926 × milben_leistung^0,5 × eure Saugkraft`. Viele Milben sehen gewaltig aus, bleiben aber Helfer. Zusammen mit den Schrubbis verdienen sie hier etwa die Hälfte.
+- Alle Helfer zusammen, auch die Schrubbis, ab dieser Schicht: `Fusseln je s = 0,6 × Tank^0,8 × Milben^0,1926 × milben_leistung^0,5 × (1 + helfer_anteil × helfer_tempo)`. Tank ist die volle Größe (`tank × groesse`). Vorher, in Schicht 4 bis 6, gilt weiter `helfer_anteil × helfer_tempo × Saugkraft`.
+- Viele Milben sehen gewaltig aus, bleiben aber Helfer: Sie räumen etwa die Hälfte der Menge und bringen 25 bis 35 % des Geldes. Das Volk wächst mit euch, aber etwas langsamer. Wer Zünfte und Häuser kauft, holt es wieder heran.
 - Später werden daraus Tausende (Schicht 8), Zehntausende (10), Millionen (14) und am Ende Milliarden. Gezeichnet werden nie mehr als 300, dazu Gewusel als Fläche.
 
 **Milbenpfeife.** Ein Werkzeug (Mausrad), drei Pfiffe:
@@ -118,53 +119,53 @@ Aufträge nehmen nur Können, das jeder Spielstand hier sicher hat. Sonst wird e
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Milbenpfeife | Helfer und Milben | Neues Können | 3,6 Bio. € | 1 | Ein Pfiff, und die Milben räumen, wohin ihr zeigt. |
-| Milbenhäuser | Helfer und Milben | Mehr Kraft | 1,4 Bio. € | 2, +2 je Schicht | Platz für 50 % mehr Milben je Stufe. |
-| Zunft der Träger | Helfer und Milben | Neues Können | 9,1 Bio. € | 1 | Träger bilden Ketten und bringen Haufen allein zum Trichter. |
-| Aufträge | Helfer und Milben | Neues Können | 9,6 Bio. € | 1 | Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten. |
-| Zunft der Gräber | Helfer und Milben | Neues Können | 10 Bio. € | 1 | Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst. |
-| Reitmilbe | Bewegung | Neues Können | 10 Bio. € | 1 | Sattelt eine große Milbe. Sie klettert Wände hoch und frisst unterwegs Fusseln. |
-| Milbenbahn | Helfer und Milben | Neues Können | 10 Bio. € | 1 | Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager. |
-| Zunft der Händler | Helfer und Milben | Neues Können | 10 Bio. € | 1 | Händler verkaufen besser und feilschen um eure Funde. |
-| Laufrad-Motor | Sauger | Andere Spielweise | 10 Bio. € | 1 | Milben rennen im Laufrad eures Saugers. Je voller das Volk, desto stärker, bis +60 %. |
-| Milbenmühle | Mühle und Fusion | Neues Können | 18 Bio. € | 1 | Eine zweite Mühle, die nur für die Milben mahlt, mit eigenem Schwung. |
-| Milbenkinder | Helfer und Milben | Andere Spielweise | 22 Bio. € | 1 | Milben vermehren sich doppelt so schnell. Die Kleinen kullern im Weg herum. |
-| Basar | Glück und Funde | Neues Können | 23 Bio. € | 1 | Tauscht doppelte Funde gegen Knöpfe und Seltenes. |
-| Kitzelchor | Der Riese | Neues Können | 24 Bio. € | 1 | Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst. |
-| Nachtschicht | Helfer und Milben | Andere Spielweise | 25 Bio. € | 1 | Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt. |
-| Milbenarche (nach dem 3. Nieser) | Helfer und Milben | Neues Können | 37 Mrd. € | 1 | Vor dem Nieser klettern die Milben in eine Nussschale und landen gemeinsam wieder. Unterwegs angeln sie Fusseln. |
-| Flugpost (nach dem 3. Nieser) | Glück und Funde | Neues Können | 49 Bio. € | 1 | Der Nieser hat Funde über den Bauch verstreut. Leuchtraketen zeigen, wo sie gelandet sind. |
+| Milbenpfeife | Helfer und Milben | Neues Können | 2,2 Bio. € | 1 | Ein Pfiff, und die Milben räumen, wohin ihr zeigt. |
+| Milbenhäuser | Helfer und Milben | Mehr Kraft | 1,1 Bio. € | 2, +2 je Schicht | Platz für 50 % mehr Milben je Stufe. |
+| Zunft der Träger | Helfer und Milben | Neues Können | 7,9 Bio. € | 1 | Träger bilden Ketten und bringen Haufen allein zum Trichter. |
+| Aufträge | Helfer und Milben | Neues Können | 8,3 Bio. € | 1 | Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten. |
+| Zunft der Gräber | Helfer und Milben | Neues Können | 8,7 Bio. € | 1 | Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst. |
+| Reitmilbe | Bewegung | Neues Können | 9 Bio. € | 1 | Sattelt eine große Milbe. Sie klettert Wände hoch und frisst unterwegs Fusseln. |
+| Milbenbahn | Helfer und Milben | Neues Können | 8,4 Bio. € | 1 | Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager. |
+| Zunft der Händler | Helfer und Milben | Neues Können | 8,6 Bio. € | 1 | Händler verkaufen besser und feilschen um eure Funde. |
+| Laufrad-Motor | Sauger | Andere Spielweise | 9 Bio. € | 1 | Milben rennen im Laufrad eures Saugers. Je voller das Volk, desto stärker, bis +60 %. |
+| Milbenmühle | Mühle und Fusion | Neues Können | 14 Bio. € | 1 | Eine zweite Mühle, die nur für die Milben mahlt, mit eigenem Schwung. |
+| Milbenkinder | Helfer und Milben | Andere Spielweise | 20 Bio. € | 1 | Milben vermehren sich doppelt so schnell. Die Kleinen kullern im Weg herum. |
+| Basar | Glück und Funde | Neues Können | 21 Bio. € | 1 | Tauscht doppelte Funde gegen Knöpfe und Seltenes. |
+| Kitzelchor | Der Riese | Neues Können | 22 Bio. € | 1 | Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst. |
+| Nachtschicht | Helfer und Milben | Andere Spielweise | 24 Bio. € | 1 | Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt. |
+| Milbenarche (nach dem 3. Nieser) | Helfer und Milben | Neues Können | 35 Mrd. € | 1 | Vor dem Nieser klettern die Milben in eine Nussschale und landen gemeinsam wieder. Unterwegs angeln sie Fusseln. |
+| Flugpost (nach dem 3. Nieser) | Glück und Funde | Neues Können | 34 Bio. € | 1 | Der Nieser hat Funde über den Bauch verstreut. Leuchtraketen zeigen, wo sie gelandet sind. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war in Schicht 1 bis 3 rund ein Viertel schneller, das ist hier eingerechnet.
 
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
-| Milbenpfeife | 1:00 | unter 2 min |
-| Zunft der Träger | 4:15 | 2 bis 5 min |
-| Aufträge | 7:35 | 5 bis 9 min |
-| Zunft der Gräber | 11:00 | 7 bis 12 min |
-| Reitmilbe | 13:45 | 9 bis 15 min |
-| Milbenbahn | 16:30 | 11 bis 18 min |
-| Zunft der Händler | 19:15 | 13 bis 21 min |
-| Laufrad-Motor | 21:30 | 15 bis 23 min |
-| Milbenmühle | 24:10 | 17 bis 26 min |
-| Milbenkinder | 27:20 | 19 bis 29 min |
-| Basar | 30:40 | 22 bis 33 min |
-| Kitzelchor | 33:55 | 24 bis 36 min |
-| Nachtschicht | 37:05 | 27 bis 39 min |
-| **Durchbruch** | **41:30** | **29 bis 37 min, längste Pause ohne Kauf unter 5 min** |
+| Milbenpfeife | 0:20 | unter 1 min |
+| Zunft der Träger | 5:15 | 3 bis 7 min |
+| Aufträge | 8:35 | 6 bis 10 min |
+| Milbenbahn | 11:45 | 8 bis 13 min |
+| Zunft der Händler | 14:55 | 10 bis 16 min |
+| Zunft der Gräber | 17:40 | 12 bis 19 min |
+| Reitmilbe | 19:55 | 14 bis 22 min |
+| Laufrad-Motor | 22:15 | 15 bis 24 min |
+| Milbenmühle | 24:40 | 17 bis 27 min |
+| Milbenkinder | 27:55 | 20 bis 30 min |
+| Basar | 31:20 | 22 bis 34 min |
+| Kitzelchor | 34:40 | 25 bis 37 min |
+| Nachtschicht | 38:05 | 28 bis 40 min |
+| **Durchbruch** | **42:10** | **30 bis 38 min, längste Pause ohne Kauf unter 5 min** |
 
-Dazu 13 Stufenkäufe. Außerdem messen und melden:
+Dazu 15 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
 | Eine Runde | 9 bis 13 s |
-| Zeit für ein Haus | 62 s am Anfang, 27 s nach 4 min, 18 s nach 10 min, 10 s ab 20 min |
+| Zeit für ein Haus | 75 s am Anfang, 22 s nach 4 min, 12 s ab 20 min |
 | Befreite Häuser je Minute | im Schnitt 1,5 (Mensch), 2 (automatisch) |
 | Milben | 100 nach 3 min, rund 340 am Ende |
-| Anteil der Helfer am Geld | 50 bis 60 % |
-| Geld je Minute | etwa 2,9 Bio. nach 4 min, 4,6 Bio. nach 20 min, 8,2 Bio. am Ende |
+| Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
+| Geld je Minute | etwa 2,5 Bio. nach 4 min, 4,1 Bio. nach 20 min, 7,7 Bio. am Ende |
 | Aufträge | 4 bis 8 je Durchgang |
 | Bildrate mit 300 Milben und Festbeleuchtung | nicht unter dem Wert aus Schicht 2 |
 

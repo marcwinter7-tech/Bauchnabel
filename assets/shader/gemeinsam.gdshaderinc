@@ -13,6 +13,9 @@ vec3 umgebungslicht(vec3 ort, vec3 n) {
 	vec3 glut = nabel_glut * im_nabel * (1. - smoothstep(nabel_boden - 1., nabel_boden + 15., ort.y)) * (.72 - .28 * n.y);
 	return mix(licht_unten, licht_oben, n.y * .5 + .5) * tief * mix(vec3(1.), nabel_ton, im_nabel) + glut;
 }
+// Roentgenbrille: 0 = aus, 1 = auf. Setzt Look.roentgen_setzen(). Welt wird tiefblau mit hellen Raendern, Metall leuchtet
+uniform float roentgen = 0.;
+void roentgen_an(inout vec3 a, inout vec3 e, vec3 n, vec3 v, float metall, vec3 ort) { if (roentgen <= 0.) return; float r = pow(1. - clamp(abs(dot(n, v)), 0., 1.), 2.2); float zeile = .93 + .07 * sin(ort.y * 40.); vec3 x = (vec3(.012, .045, .115) + vec3(.10, .34, .62) * r * .55 + vec3(.42, .86, 1.) * metall * (.10 + .55 * r)) * zeile; e = mix(e, x, roentgen); a *= 1. - roentgen; }
 float zufall3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float rau3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 	return mix(mix(mix(zufall3(i), zufall3(i + vec3(1,0,0)), f.x), mix(zufall3(i + vec3(0,1,0)), zufall3(i + vec3(1,1,0)), f.x), f.y), mix(mix(zufall3(i + vec3(0,0,1)), zufall3(i + vec3(1,0,1)), f.x), mix(zufall3(i + vec3(0,1,1)), zufall3(i + vec3(1,1,1)), f.x), f.y), f.z); }

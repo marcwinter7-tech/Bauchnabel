@@ -18,7 +18,7 @@ void fragment() {
 	vec3 a = haar_farbe(s, z);
 	if (schnitt > .5) a = mix(innen, innen * .55, smoothstep(.55, 1., length(UV - .5) * 2.));
 	// feine Laengsrillen und Schuppen wie bei echtem Haar, nur an dicken nahen Halmen
-	float w = atan(quer.y, quer.x), nah = smoothstep(26., 6., length(VERTEX)) * smoothstep(2., 5., dk); float ri = rau3(vec3(w * 7., s * 5. + z * 40., z * 9.)) * .6 + rau3(vec3(w * 17., s * 14., z * 5.)) * .4; float sch = smoothstep(.55, .95, fract(s * dk * 2.6 + rau3(vec3(w * 3., s * 9., z)) * .8)) ;
+	float w = atan(quer.y, quer.x + 1e-5), nah = smoothstep(26., 6., length(VERTEX)) * smoothstep(2., 5., dk); float ri = rau3(vec3(w * 7., s * 5. + z * 40., z * 9.)) * .6 + rau3(vec3(w * 17., s * 14., z * 5.)) * .4; float sch = smoothstep(.55, .95, fract(s * dk * 2.6 + rau3(vec3(w * 3., s * 9., z)) * .8)) ;
 	a *= mix(1., mix(.72, 1.22, ri) * (1. - .09 * sch), nah); ALBEDO = a; ROUGHNESS = mix(.42, .62, nah * (1. - ri)); SPECULAR = .4; NORMAL = normalize(NORMAL + (ri - .5) * .55 * nah * normalize(cross(NORMAL, vec3(0., 1., 0.)) + 1e-4)); vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz);
 	float dicht = mix(1. - dichte_schatten, 1., smoothstep(0., .6, s)); AO = dicht; AO_LIGHT_AFFECT = .5;
 	EMISSION = a * umgebungslicht(wp, n) * dicht * 1.05;

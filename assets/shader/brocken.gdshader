@@ -26,4 +26,4 @@ void fragment() { sch = 0.; vec3 sgl = vec3(0.);
 	AO = ao; AO_LIGHT_AFFECT = .3; BACKLIGHT = durchfarbe * durchschein;
 }
 void light() { float n = dot(NORMAL, LIGHT); vec3 wr = mix(vec3(.22, .12, .06), vec3(.75, .68, .60), sch); vec3 w = clamp((n + wr) / (1.1 + wr), 0., 1.) + BACKLIGHT * clamp(-n * .8 + .25, 0., 1.); DIFFUSE_LIGHT += w * (1. - .42 * sch) * ATTENUATION * LIGHT_COLOR / PI;
-	vec3 h = normalize(LIGHT + VIEW); float a2 = pow(ROUGHNESS, 4.), nh = clamp(dot(NORMAL, h), 0., 1.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += min(mix(1., .1, smoothstep(.45, .8, ROUGHNESS)) * SPECULAR_AMOUNT * glanzkraft * .25 * a2 / (q * q), glanzgrenze) * max(n, 0.) * ATTENUATION * LIGHT_COLOR / PI; }
+	vec3 h = normalize(LIGHT + VIEW + 1e-5); float a2 = pow(ROUGHNESS, 4.), nh = clamp(dot(NORMAL, h), 0., 1.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += min(mix(1., .1, smoothstep(.45, .8, ROUGHNESS)) * SPECULAR_AMOUNT * glanzkraft * .25 * a2 / (q * q), glanzgrenze) * max(n, 0.) * ATTENUATION * LIGHT_COLOR / PI; }

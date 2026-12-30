@@ -2,7 +2,7 @@ class_name Haarkatapult
 extends Node3D
 ## Gebogene Haare: draufspringen, spannen, fliegen. Geht erst nach dem Kauf.
 
-const ORTE: Array[Vector2] = [Vector2(-5.0, 33.5), Vector2(-22.0, 29.0), Vector2(24.0, 30.0), Vector2(-13.0, 39.0), Vector2(14.5, 39.5)]
+const ORTE: Array[Vector2] = [Vector2(-9.0, 37.0), Vector2(-22.0, 29.0), Vector2(24.0, 30.0), Vector2(-13.0, 39.0), Vector2(14.5, 39.5)]
 const SPANNEN := 0.4
 const WEITE := 19.0
 

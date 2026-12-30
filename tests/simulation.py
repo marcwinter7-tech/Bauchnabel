@@ -46,8 +46,9 @@ class Spiel:
         u=s.k*R["wirkzeit"]/tz
         voll=R["schwung_tank_anteil"]*T/max(.5,G["schwung_je_fussel"]/s.D["muehle"]["schwung_je_fussel"]); m=min(1,T/voll)/2 if T<=voll else 1-voll/2/T
         wert=l["wert"]*G["preis"]*D_f(s.D,k)*(1+G["gold_bonus"])*(1+G["funde_bonus"])*(1+s.D['nieswurz']['bonus_je_hatschi']*s.H)
-        he=(G["helfer_anteil"]*G["helfer_tempo"]+s.D["milben"]["anteil"]*s.milben**s.D["milben"]["hoch"]*G["milben_leistung"]**s.D["milben"]["leistung_hoch"])
-        h=he*S
+        M=s.D["milben"];ro=G["helfer_anteil"]*G["helfer_tempo"]
+        # Bis zur Milbenpfeife zaehlen nur die Roboter (Anteil eurer Saugkraft). Danach fahren sie die Milben: ein Volk, das langsamer waechst als euer Tank
+        h=M["anteil"]*T**M["tank_hoch"]*s.milben**M["hoch"]*G["milben_leistung"]**M["leistung_hoch"]*(1+ro) if s.milben else ro*S
         zus=1+s.R["koop_nutzen"]*(s.n-1)
         r=1+G["rausch_bonus"]*G["rausch_x"]
         schw=1+G["schwung_bonus_max"]*m*G["schwung_x"]

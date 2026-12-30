@@ -109,7 +109,7 @@ Ein Teil zählt hier 35.500 Fusseln. Nötig sind 390 Mio. Fusseln (55 %), rund 1
 | Selbstpresser | Mühle und Fusion | Andere Spielweise | 33 Mrd. € | 1 | Die Presse arbeitet von allein, während ihr weitersaugt. |
 | Längeres Lachen | Der Riese | Mehr Kraft | 35 Mrd. € | 1 | Der Kitzelrausch dauert 10 Sekunden länger. |
 | Eiskratzer für Schrubbi | Helfer und Milben | Andere Spielweise | 37 Mrd. € | 1 | Roboter lösen jetzt auch festes Zeug, statt nur aufzusammeln. |
-| Zweiter Anlauf (nach dem 2. Nieser) | Werkzeuge | Andere Spielweise | 590 Mio. € | 1 | Wer eine alte Schicht schneller räumt als letztes Mal, bekommt einen Goldregen und schärfere Werkzeuge. |
+| Zweiter Anlauf (nach dem 2. Nieser) | Werkzeuge | Andere Spielweise | 580 Mio. € | 1 | Wer eine alte Schicht schneller räumt als letztes Mal, bekommt einen Goldregen und schärfere Werkzeuge. |
 | Schleimrutsche (nach dem 2. Nieser) | Bewegung | Neues Können | 120 Mrd. € | 1 | Zieht eine Rutsche von Falte zu Falte. Auch Knäuel rutschen darauf bis vor die Mühle. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
@@ -139,7 +139,7 @@ Dazu 18 Stufenkäufe. Außerdem messen und melden:
 | Eine Runde (saugen, lösen, schießen) | 12 bis 16 s, in der ersten Minute bis 40 s |
 | Zeit für einen Klumpen | 1:30 min neu, 16 s nach 9 min, 8 s am Ende |
 | Klumpen je Kette mit Splitterkette | im Schnitt 2 bis 4 |
-| Anteil der Helfer am Geld | 40 bis 50 %. Das ist viel, die Milben gleichen es ab Schicht 7 wieder aus |
+| Helfer | knapp die Hälfte der Menge, 20 bis 30 % des Geldes |
 | Geld je Minute | etwa 2,6 Mrd. nach 9 min, 10 Mrd. nach 18 min, 13 Mrd. am Ende |
 | Zeit in der Luft | nach dem Trampolin mindestens 10 % |
 

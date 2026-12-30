@@ -73,12 +73,26 @@ func _abdruck() -> Dictionary:
 	var nest := 0
 	for k in welt.nester.liste.size(): nest += welt.nester.menge(k)
 	z.merge({"nester": nest, "lose": welt.fusselfeld.lose, "tank": welt.ich.tank.menge, "geld": roundf(Spiel.stand.geld), "geräumt": Spiel.stand.geraeumt, "stufen": str(Spiel.stand.stufen), "knopf": Spiel.stand.knopf_rot, "zeit": roundf(Spiel.stand.spielzeit)})
+	var sw := welt.schichtwelt
+	if sw:
+		var rest := 0.0
+		var arbeit := 0.0
+		var frei := 0
+		for b in sw.brocken.liste:
+			rest += b.rest; arbeit += b.arbeit; frei += 1 if b.frei else 0
+		z.merge({"schicht": sw.thema.nr, "masse": roundf(sw.masse.flocken()), "brocken": [roundf(rest), snappedf(arbeit, 0.1), frei], "trichter": sw.trichter.liste.map(func(t: Variant) -> Vector2: return Vector2(t.x, t.z).snappedf(0.1)), "lage": roundf(Spiel.stand.lage()["geraeumt"]), "boot": sw.boot.packen(), "mobil": sw.mobil.packen(), "finger": sw.finger.vorbei if sw.finger else false, "schweiss": roundf(sw._schweiss)})
+		if sw.see:
+			z.merge({"brei": roundf(sw.see.masse.brei + sw.see.blasen.unterwegs()), "spiegel": snappedf(sw.see.masse.spiegel, 0.1), "ente": [sw.see.ente.geleert, sw.see.ente.gesehen], "stoepsel": floorf(sw.stoepsel.arbeit)})
+	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
 ## Mitten in der Schicht speichern, alles abbauen, neu laden: es muss genau gleich aussehen.
 func _neu_laden() -> void:
+	Spiel.speichern_erlaubt = true
+	Spiel.platz = 97 # nie den Stand überschreiben, von dem aus gespielt wird
 	var vorher := _abdruck()
 	Spiel.sichern()
+	Spiel.speichern_erlaubt = false
 	remove_child(_szene)
 	_szene.free()
 	assert(Spiel.spiel_laden(97))

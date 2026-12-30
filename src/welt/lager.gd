@@ -15,9 +15,13 @@ var _klingel := Feder.new(200.0, 6.0)
 var _tafel: Node3D
 var _theke := Vector3.INF
 var ausbau := Ausbau.new()
+var zuwachs := Lagerausbau.new()
 
 func aufbauen() -> void:
 	add_child(ausbau)
+	zuwachs.welt = welt
+	add_child(zuwachs)
+	zuwachs.aufbauen()
 	var huette := _stellen("huette", HUETTE)
 	_tafel = _stellen("tafel", TAFEL)
 	_stellen("feuer", FEUER)
@@ -56,7 +60,9 @@ func _stellen(name: String, wo: Vector2) -> Node3D:
 	return n
 
 func hindernisse() -> Array[Vector3]:
-	return [Vector3(HUETTE.x, 3.0, HUETTE.y), Vector3(TAFEL.x, 0.9, TAFEL.y), Vector3(FEUER.x, 1.0, FEUER.y), Vector3(ZELT.x, 1.9, ZELT.y)]
+	var l: Array[Vector3] = [Vector3(HUETTE.x, 3.0, HUETTE.y), Vector3(TAFEL.x, 0.9, TAFEL.y), Vector3(FEUER.x, 1.0, FEUER.y), Vector3(ZELT.x, 1.9, ZELT.y)]
+	l.append_array(zuwachs.hindernisse())
+	return l
 
 ## Steht jemand vor der Tafel oder an der Theke der Hütte und schaut hin?
 func an_tafel(ort: Vector3, blick: Vector3) -> bool:

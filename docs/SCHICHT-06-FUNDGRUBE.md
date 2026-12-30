@@ -87,7 +87,7 @@ Im Schnitt ist die Arbeit genau gleich wie ohne Inhalte.
 **Doppelter Boden** (Knopf). Jeder fünfte Fund ist eine Matroschka. Aufdrehen, darin steckt noch ein Fund, und der hat wieder eine Chance von einem Fünftel. Höchstens vier ineinander.
 
 ## 7. Schneller sein, mehr daraus machen
-**Angelhaken.** V schießt ihn bis 22 m weit. Trifft er Wand, Haufen oder Großding, zieht er einen mit 16 m/s hin. Trifft er etwas bis 3 m Größe, kommt es zu einem. Trifft er einen Mitspieler, rasen beide aufeinander zu und klatschen ab. Loslassen mitten im Zug wirft einen im Bogen weiter, das ist die schnellste Art zu reisen.
+**Angelhaken.** Y schießt ihn bis 22 m weit. Trifft er Wand, Haufen oder Großding, zieht er einen mit 16 m/s hin. Trifft er etwas bis 3 m Größe, kommt es zu einem. Trifft er einen Mitspieler, rasen beide aufeinander zu und klatschen ab. Loslassen mitten im Zug wirft einen im Bogen weiter, das ist die schnellste Art zu reisen.
 
 **Deo-Rakete.** In der Luft Umschalt halten: 1,4 s Schub in Blickrichtung mit 13 m/s, Blütenduft hinter einem. Am Boden lädt sie in 2,5 s nach. Leer hustet sie zweimal. Mit Haken und Blasenflug aus Schicht 5 kommt man damit überall hin. Der Schwarm fliegt mit und zieht einen Bogen.
 
@@ -109,17 +109,17 @@ Im Schnitt ist die Arbeit genau gleich wie ohne Inhalte.
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Magnet | Werkzeuge | Neues Können | 83 Mrd. € | 1 | Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her. |
-| Röntgenbrille | Werkzeuge | Neues Können | 250 Mrd. € | 1 | Schaut durch den Haufen und zeigt, wo sich das Graben lohnt. |
-| Angelhaken | Bewegung | Neues Können | 490 Mrd. € | 1 | Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch. |
-| Münzkanone | Mühle und Fusion | Neues Können | 560 Mrd. € | 1 | Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus. |
-| Walfischmaul | Sauger | Neues Können | 770 Mrd. € | 1 | Ganze Spielzeugautos verschwinden am Stück im Sauger. |
+| Magnet | Werkzeuge | Neues Können | 78 Mrd. € | 1 | Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her. |
+| Röntgenbrille | Werkzeuge | Neues Können | 240 Mrd. € | 1 | Schaut durch den Haufen und zeigt, wo sich das Graben lohnt. |
+| Angelhaken | Bewegung | Neues Können | 470 Mrd. € | 1 | Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch. |
+| Münzkanone | Mühle und Fusion | Neues Können | 540 Mrd. € | 1 | Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus. |
+| Walfischmaul | Sauger | Neues Können | 750 Mrd. € | 1 | Ganze Spielzeugautos verschwinden am Stück im Sauger. |
 | Greifstrahl (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,4 Bio. € | 1 | Der Magnet hält ein einzelnes Riesending und schwingt es als Abrissbirne. |
 | Magnetsturm (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,4 Bio. € | 1 | Metallteile kreisen um euch und schmirgeln alles ab. |
-| Schatzkarte | Glück und Funde | Neues Können | 1,7 Bio. € | 1 | Drei Kartenstücke zeigen einen Großfund, den nur alle zusammen bergen. |
-| Deo-Rakete | Bewegung | Neues Können | 1,9 Bio. € | 1 | Eine Deodose auf dem Rücken: kurze Flüge mit Blütenduft. |
-| Schwungspeicher | Mühle und Fusion | Andere Spielweise | 2 Bio. € | 1 | Speichert vollen Schwung und gibt ihn auf Knopfdruck frei. |
-| Doppelter Boden | Glück und Funde | Andere Spielweise | 2,2 Bio. € | 1 | Jeder fünfte Fund enthält noch einen Fund, und der vielleicht noch einen. |
+| Schatzkarte | Glück und Funde | Neues Können | 1,6 Bio. € | 1 | Drei Kartenstücke zeigen einen Großfund, den nur alle zusammen bergen. |
+| Deo-Rakete | Bewegung | Neues Können | 1,8 Bio. € | 1 | Eine Deodose auf dem Rücken: kurze Flüge mit Blütenduft. |
+| Schwungspeicher | Mühle und Fusion | Andere Spielweise | 1,9 Bio. € | 1 | Speichert vollen Schwung und gibt ihn auf Knopfdruck frei. |
+| Doppelter Boden | Glück und Funde | Andere Spielweise | 2,1 Bio. € | 1 | Jeder fünfte Fund enthält noch einen Fund, und der vielleicht noch einen. |
 | Bauchtrommel | Der Riese | Neues Können | 2,3 Bio. € | 1 | Trommelt im Takt auf den Bauch und löst Magenknurren selbst aus. |
 | Versteigerung | Glück und Funde | Neues Können | 2,4 Bio. € | 1 | Funde im Lager versteigern: sofort nehmen oder auf ein höheres Gebot warten. |
 | Schrubbis Spürnase | Helfer und Milben | Andere Spielweise | 2,5 Bio. € | 1 | Roboter bringen gefundene Kisten ins Lager. |
@@ -144,16 +144,16 @@ Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war in Schich
 | Schrubbis Spürnase | 36:10 | 26 bis 38 min |
 | **Durchbruch** | **40:30** | **28 bis 36 min, längste Pause ohne Kauf unter 5 min** |
 
-Dazu 16 Stufenkäufe. Außerdem messen und melden:
+Dazu 14 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
 | Eine Runde (ziehen, saugen, pressen, schießen) | 9 bis 13 s, in der ersten Minute bis 30 s |
-| Zeit für einen Haufen | gut 2½ min neu, 24 s nach 4 min, 16 s ab 20 min |
+| Zeit für einen Haufen | gut 2½ min neu, 21 s nach 4 min, 14 s ab 20 min |
 | Teile im Schwarm beim Einsaugen | im Schnitt mindestens 15 |
 | Sichtbare Fusseln im Sog | mindestens 60 je Sekunde (siehe Abschnitt 15) |
-| Anteil der Helfer am Geld | 45 bis 60 % |
-| Geld je Minute | etwa 220 Mrd. nach 4 min, 630 Mrd. nach 20 min, 1,1 Bio. am Ende |
+| Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
+| Geld je Minute | etwa 220 Mrd. nach 4 min, 610 Mrd. nach 20 min, 800 Mrd. am Ende |
 | Tempo im Mittel | nach der Deo-Rakete über 8 m/s |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
@@ -257,7 +257,7 @@ Musik: Melodie der Schicht auf Glöckchen und Spieldose, im Hintergrund ein Schl
 - Großfunde und Murmel sind einfache feste Körper beim Gastgeber, Lage zehnmal je Sekunde. Ziehkraft aller Seile addieren.
 - Greifstrahl: Pendel mit fester Länge, kein echtes Seil. Arbeit läuft wie beim Halten der Taste auf und wird beim Treffer abgegeben, höchstens 2,5 s.
 - Geldregen, Münzhüpfen und Lichtflecken macht jeder Rechner selbst.
-- Gebraucht werden vier neue Tasten: X Brille, V Haken, B Schwungspeicher, Umschalt in der Luft für die Deo-Rakete. In Einstellungen und Tastenliste eintragen.
+- Gebraucht werden vier neue Tasten: X Brille, Y Haken (V ist im Spiel schon die Tauchpumpe), B Schwungspeicher, Umschalt in der Luft für die Deo-Rakete. In Einstellungen und Tastenliste eintragen.
 - Bremsen nach Reihenfolge, wenn es ruckelt: Lichtflecken, Beifusseln, Funkeln des Bodens.
 
 ## 16. Speichern

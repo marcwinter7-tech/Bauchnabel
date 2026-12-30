@@ -41,4 +41,4 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz); ALBEDO = a; EMISSION = emi; ROUGHNESS = rau_; SPECULAR = .5; AO = ao; AO_LIGHT_AFFECT = .3; BACKLIGHT = filter_ * (1. - eis * .6);
 }
 void light() { float an = LIGHT_IS_DIRECTIONAL && wp.y < -50. ? 0. : 1.; float n = dot(NORMAL, LIGHT); vec3 wr = BACKLIGHT * .45 + .05; vec3 w = clamp((n + wr) / (1. + wr), 0., 1.) + BACKLIGHT * clamp(.35 - n * .75, 0., 1.) * .8; DIFFUSE_LIGHT += an * w * ATTENUATION * LIGHT_COLOR / PI;
-	vec3 h = normalize(LIGHT + VIEW); float a2 = pow(ROUGHNESS, 4.), nh = clamp(dot(NORMAL, h), 0., 1.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += an * min(.035 * a2 / (q * q), 2.2) * max(n, 0.) * ATTENUATION * LIGHT_COLOR / PI; }
+	vec3 h = normalize(LIGHT + VIEW + 1e-5); float a2 = pow(ROUGHNESS, 4.), nh = clamp(dot(NORMAL, h), 0., 1.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += an * min(.035 * a2 / (q * q), 2.2) * max(n, 0.) * ATTENUATION * LIGHT_COLOR / PI; }

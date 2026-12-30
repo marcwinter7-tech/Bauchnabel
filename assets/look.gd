@@ -17,9 +17,9 @@ const FELL_STUFEN := {"niedrig": {"deck": 0.58, "unter": 0.80, "nah": 8.0, "scha
 const GEBAECK := {"insel": {"toenung": Color(0.96, 0.98, 0.96), "glanzgrenze": 0.8, "glanzkraft": 0.14, "schaumfarbe": Color("#ece2d2"), "glatt_rau": 0.26, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "batzen": {"toenung": Color(0.96, 0.98, 0.96), "glanzgrenze": 0.8, "glanzkraft": 0.14, "schaumfarbe": Color("#ece2d2"), "glatt_rau": 0.26, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "ente": {"haftet": 0.0, "eigenrand": -0.17, "toenung": Color(1.06, 1.0, 0.86), "glanzgrenze": 0.10, "durchschein": 0.35, "durchfarbe": Color("#ffb31a"), "glatt_rau": 0.50, "rau": 0.72, "korn": 0.12}, "keks": {"glatt_rau": 0.30, "toenung": Color(1.0, 0.95, 0.84)}, "zwieback": {"rau": 0.95, "toenung": Color(1.0, 0.96, 0.86)}, "chips": {"rau": 0.50, "glatt_rau": 0.34, "durchschein": 0.75, "korn": 0.5}, "kristall": {"rau": 0.2, "glatt_rau": 0.16, "durchschein": 0.55, "durchfarbe": Color("#ffe6c4"), "funkeln": 1.0, "korn": 0.15}}
 const SEE := {"schlamm": {"hell": "#3a3f3c", "dunkel": "#152429", "kruste": "#8d7a6c", "himmel": "#4fa9b4", "strahlfarbe": "#d8ecea", "zelle": 5.2, "blasen": 0.42, "ruhe": 1.0, "schaumfarbe": "#ece2d2"}, "glitzer": {"hell": "#7b4a8c", "dunkel": "#241536", "kruste": "#b58ac0", "glitzer": 1.0, "schimmer": "#1c0c30"}}
 const WAND := {"dunkel": "#c49c93", "mitte": "#dab8ad", "hell": "#efd8ce", "tief": "#98645f"} # Haut tief im Nabel, etwas rosiger
-const BODEN := {"schlamm_boden": {"kachel": 7.0, "tiefe_m": 0.2, "mulden": 0.6, "woelbung": 0.7, "nassglanz": 0.35, "tonung": Color(1.04, 0.97, 0.88), "spiegel": -38.0, "nass_bis": -38.0}, "keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "kaugummi_boden": {"kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.75, "weich": 0.55, "woelbung": 1.0, "nassglanz": 0.55, "glatt_rau": 0.26, "innenlicht": Color("#ff6cb4"), "tonung": Color(0.98, 0.98, 1.22)}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.45, "mulden": 0.40, "weich": 0.35, "woelbung": 1.7, "scharf": 1.0, "ballenfarben": true, "farben": ["#2b7fb5", "#3b93bd", "#24508a", "#d8552f", "#dd9f2e", "#cfc2a8"]}}
+const BODEN := {"schlamm_boden": {"kachel": 7.0, "tiefe_m": 0.2, "mulden": 0.6, "woelbung": 0.7, "nassglanz": 0.35, "tonung": Color(1.04, 0.97, 0.88), "spiegel": -38.0, "nass_bis": -38.0}, "keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "kaugummi_boden": {"kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.75, "weich": 0.55, "woelbung": 1.0, "nassglanz": 0.55, "glatt_rau": 0.26, "innenlicht": Color("#ff6cb4"), "tonung": Color(0.98, 0.98, 1.22)}, "fundgrube_boden": {"kachel": 6.0, "tiefe_m": 0.20, "mulden": 0.55, "woelbung": 1.0, "nassglanz": 1.0, "glatt_rau": 0.34, "metall": 1.0, "tonung": Color(1.0, 1.0, 1.0)}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.45, "mulden": 0.40, "weich": 0.35, "woelbung": 1.7, "scharf": 1.0, "ballenfarben": true, "farben": ["#2b7fb5", "#3b93bd", "#24508a", "#d8552f", "#dd9f2e", "#cfc2a8"]}}
 # Licht je Tiefe: Höhe des Bodens, warmer Schein von unten, Restlicht. Strahl = Lichtkegel durch das Loch oben
-const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}}
+const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}, 6: {"boden": -84.0, "glut": "#ffcf6a", "glut_kraft": 0.36, "rest": 0.34, "ton": "#8fd0d4", "strahl": "#fff4d8", "laterne": "#ffd27a", "wand": Vector3(0.74, 1, 0.40)}}
 const WIND_STAERKE := 0.35
 const FUSSEL := [["#2b7fb5", 5.0], ["#4fa3c9", 4.0], ["#2a5a94", 3.0], ["#8fc7cf", 2.4], ["#f0e4cd", 2.0], ["#f0683f", 1.1], ["#f5b93e", 0.8]]
 const KEKS := ["#8a4a1e", "#c98a45", "#e2b06c", "#f1d6a0"]
@@ -52,6 +52,7 @@ const STOFFE := {
 	"Nuss": ["#8a5426", 0.42, 0.0, 0.35, "#d6a266", 0.7, {"maser": 0.4}], "Erbse": ["#7db043", 0.28, 0.0, 0.6, "#c4e08a", 0.4, {"durchschein": 0.6}], "Auge": ["#f6f1e6", 0.05, 0.0, 1.0, "#ffffff", 0.0, {"leuchten": 0.12}], "Iris": ["#17707a", 0.08, 0.0, 1.0, "#3fb3b8", 0.5, {"leuchten": 0.10}],
 	"Bleistift": ["#ffc02e", 0.34, 0.0, 0.6, "#dcbd8a", 0.6, {}],
 	"Shampoo": ["#2f8f8a", 0.30, 0.0, 0.6, "#9fe0d2", 0.5, {"durchschein": 0.5}], "ShampooInnen": ["#cfeae0", 0.5, 0.0, 0.2, "#eafaf4", 0.3, {"durchschein": 0.15}], "Schaumweiss": ["#fbf6ee", 0.35, 0.0, 0.5, "#ffffff", 0.3, {"durchschein": 0.5}], "Etikett": ["#f6ecd8", 0.5, 0.0, 0.2, "#ffffff", 0.3, {}], "Porzellan": ["#f1ead9", 0.14, 0.0, 0.8, "#ffffff", 0.3, {}], "SeifeRosa": ["#f2a7a0", 0.4, 0.0, 0.4, "#ffd8d0", 0.4, {"durchschein": 0.6}],
+	"Staub": ["#b9a99a", 1.0, 0.0, 0.0, "#e6d8c8", 0.5, {}],
 	"Altgold": ["#a06d2a", 0.36, 1.0, 0.0, "#ffd98c", 0.9, {}],
 	"Visier": ["#0b1c26", 0.08, 0.0, 1.0, "#26414d", 0.2, {}], "Perlmutt": ["#f1e4e2", 0.14, 0.25, 1.0, "#ffffff", 0.5, {}], "PerlmuttRosa": ["#f4cfcd", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "PerlmuttGruen": ["#cbe6dc", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "Schokolade": ["#46210f", 0.36, 0.0, 0.25, "#8a5230", 0.6, {}], "Schaum": ["#e9e2d6", 0.88, 0.0, 0.0, "#ffffff", 0.15, {"durchschein": 0.5}], "Eis": ["#c4e8ee", 0.10, 0.0, 1.0, "#ffffff", 0.6, {"durchschein": 0.6}], "Seil": ["#e9d3a2", 0.8, 0.0, 0.0, "#fff0cc", 0.4, {"weben": 1.0}], "Diamant": ["#f4fbff", 0.02, 0.6, 1.0, "#ffffff", 0.0, {}],
 }
@@ -87,7 +88,7 @@ static func material(name: String) -> Material:
 			m = material("haut").duplicate(); m.set_shader_parameter("wand", true)
 			for q in WAND: m.set_shader_parameter(q, Color(WAND[q]))
 			for q in _licht_werte(): m.set_shader_parameter(q, _licht_werte()[q])
-		"keks_boden", "fussel_boden", "schlamm_boden", "kaugummi_boden":
+		"keks_boden", "fussel_boden", "schlamm_boden", "kaugummi_boden", "fundgrube_boden":
 			var bo: Dictionary = BODEN[name]; m = shader_material("boden", _licht_werte().merged({"bild": load(T + "boden_" + name.trim_suffix("_boden") + "_farbe.png"), "relief": load(T + "boden_" + name.trim_suffix("_boden") + "_relief.png"), "rausch": load(T + "rausch3d.res")}).merged(bo))
 			if name == "schlamm_boden": m.set_shader_parameter("risse", load(T + "haut_hfr.png"))
 			if bo.has("farben"): m.set_shader_parameter("farben", PackedVector3Array(bo.farben.map(_v3)))
@@ -97,6 +98,11 @@ static func material(name: String) -> Material:
 			else: m.set_shader_parameter("bild", load(T + "gestein_" + name + "_farbe.png")); m.set_shader_parameter("relief", load(T + "gestein_" + name + "_relief.png"))
 			m.set_shader_parameter("lampen", _gummilampen)
 		"kaugummi_blase": m = shader_material("kaugummiblase", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "lampen": _gummilampen})); m.render_priority = -1; m.next_pass = shader_material("kaugummiblase_vorn", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "lampen": _gummilampen}))
+		"geruempel", "geruempel_fern", "kleinkram", "kleinkram_fern":
+			m = shader_material("kram", _licht_werte().merged({"bild": load(T + "gestein_" + name + "_farbe.png"), "relief": load(T + "gestein_" + name + "_relief.png"), "rausch": load(T + "rausch3d.res"), "haufen": name.begins_with("geruempel"), "boden_folgen": name.begins_with("kleinkram")}).merged({"teil": load(T + "gestein_" + name + "_teil.png")} if name.begins_with("geruempel") else {}))
+		"muenzweg_gold", "muenzweg_messing", "muenzweg_stahl", "muenzweg_kupfer": m = shader_material("kette", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "pflaster": true, "grund": {"gold": Color("#f2b83f"), "messing": Color("#d99c3a"), "stahl": Color("#c9ced2"), "kupfer": Color("#c47a4c")}[name.get_slice("_", 1)]}))
+		"metallstachel", "kette": m = shader_material(name, _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
+		"roentgen_inhalt": m = shader_material("roentgen_inhalt", {})
 		"eissplitter": m = shader_material("eissplitter", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "lampen": _gummilampen}))
 		"schlamm_see": m = shader_material("schlammsee", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}).merged(farbwerte(SEE.schlamm)).merged({"relief": load(T + "boden_schlamm_relief.png")}))
 		"glitzermoor": m = shader_material("schlammsee", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}).merged(farbwerte(SEE.glitzer)).merged({"relief": load(T + "boden_schlamm_relief.png")}))
@@ -348,10 +354,14 @@ static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int
 	var w := Node3D.new(); w.name = "Wand"; eltern.add_child(w); var z := RandomNumberGenerator.new(); z.seed = saat; var d := FileAccess.get_file_as_bytes(M + "wand.bin").to_float32_array(); var y := y_oben; var teile := {}
 	while y > y_unten + 0.1:
 		var r := MeshInstance3D.new(); r.mesh = netz("wand", "Wand"); r.material_override = material("wand"); r.position.y = y - 14.0; r.rotation.y = 0.0; w.add_child(r)
+		var hw := MeshInstance3D.new(); var zy := CylinderMesh.new(); zy.top_radius = 19.5; zy.bottom_radius = 19.5; zy.height = 14.0; zy.cap_top = false; zy.cap_bottom = false; zy.radial_segments = 48; zy.flip_faces = true; hw.mesh = zy; hw.material_override = material("wand"); hw.position.y = y - 7.0; w.add_child(hw) # Rueckwand, damit an den Nahtstellen nie der Himmel durchscheint
 		for i in range(0, d.size(), 8):
 			var p := Vector3(d[i], d[i + 1] + y - 14.0, d[i + 2]); var n := Vector3(d[i + 3], d[i + 4], d[i + 5]); var sims := d[i + 6] > 0.5; var x := z.randf(); var haufen := sin(atan2(p.z, p.x) * 5.0 + y * 0.7) + sin(atan2(p.z, p.x) * 11.0 + p.y * 1.3 + 2.0) * 0.8 + sin(atan2(p.z, p.x) * 23.0 - p.y) * 0.4; if x > smoothstep(0.1, 1.5, haufen) * (0.62 if sims else 0.8): continue
 			var art := "fussel%d" % z.randi_range(0, 4); var g := (0.2 + 1.35 * pow(z.randf(), 2.6)) * (1.0 if sims else 0.7) * smoothstep(-0.4, 1.6, haufen); var f := fussel_farbe(z); var cu := Color(1, 1, 1, z.randf())
-			if schicht >= 5 and z.randf() < 0.8: art = "kugel" + str(z.randi_range(1, 3)); g *= 0.8; f = kaugummi_farbe(z); cu = Color(0, 0, 0, z.randf())
+			if schicht >= 6:
+				if z.randf() < 0.35 or n.y < 0.8: continue
+				art = "kleinkram" + str(z.randi_range(0, 5)); g *= 0.62; f = Color.WHITE; cu = Color(0, 0, 0, z.randf())
+			elif schicht >= 5 and z.randf() < 0.8: art = "kugel" + str(z.randi_range(1, 3)); g *= 0.8; f = kaugummi_farbe(z); cu = Color(0, 0, 0, z.randf())
 			elif schicht >= 3 and schicht < 5 and z.randf() < 0.72: art = ["keks", "keks", "zwieback", "chips", "kristall"][z.randi_range(0, 4)] + str(z.randi_range(0, 3)); g *= 0.75; f = Color.WHITE; cu = Color(0, 0, 0, z.randf())
 			elif not sims: g *= 1.1
 			if not teile.has(art): teile[art] = []
@@ -361,9 +371,59 @@ static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int
 		var fu: bool = art.begins_with("fussel"); var na: String = art.left(-1); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("fussel", "FusselMittel" + art.right(1)) if fu else netz("gestein_" + na, na.capitalize() + "Mittel" + art.right(1)); mm.instance_count = teile[art].size()
 		for i in teile[art].size(): mm.set_instance_transform(i, teile[art][i][0]); mm.set_instance_color(i, teile[art][i][1]); mm.set_instance_custom_data(i, teile[art][i][2])
 		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = material("fussel" if fu else na + "_fern"); w.add_child(x)
+	if schicht >= 6: wandketten(w, d, y_oben, y_unten, z); return w
 	for i in 26:
 		var f := MeshInstance3D.new(); f.mesh = netz("wand", "Faden%d" % (i % 3)); var a := z.randf() * TAU; f.position = Vector3(cos(a) * 18.4, z.randf_range(y_unten + 5.0, y_oben - 1.0), sin(a) * 18.4); f.rotation.y = -a - PI / 2 + z.randf_range(-0.3, 0.3); f.material_override = stoff(["StoffRot", "StoffCreme", "StoffPetrol"][z.randi_range(0, 2)]); w.add_child(f)
 	return w
+
+# Haengen gebliebene Ketten ab Schicht 6: Girlanden von Falte zu Falte und einzelne Enden, an denen noch etwas baumelt
+static func wandketten(w: Node3D, d: PackedFloat32Array, y_oben: float, y_unten: float, z: RandomNumberGenerator) -> void:
+	var n := 0; var v := 0
+	while n < 20 and v < 400:
+		v += 1; var y := y_oben - 14.0 * z.randi_range(0, maxi(0, int(ceil((y_oben - y_unten) / 14.0)) - 1)); var i := z.randi_range(0, d.size() / 8 - 1) * 8; var a := Vector3(d[i], d[i + 1] + y - 14.0, d[i + 2])
+		if a.y < y_unten + 7.0 or a.y > y_oben - 1.0 or d[i + 6] > 0.5: continue
+		if n % 3 == 0: kette_bauen(w, a, a + Vector3(0, -z.randf_range(1.8, 4.2), 0) - Vector3(a.x, 0, a.z).normalized() * 0.5, 0.0, 0.42, true); n += 1; continue
+		for t in 60:
+			var j := z.randi_range(0, d.size() / 8 - 1) * 8; var b := Vector3(d[j], d[j + 1] + y - 14.0, d[j + 2]); var l := a.distance_to(b)
+			if l > 4.5 and l < 10.0 and absf(a.y - b.y) < 2.2 and d[j + 6] < 0.5: kette_bauen(w, a, b, l * 0.22, 0.46); n += 1; break
+# Kette von a nach b (Lage im Elternknoten). glied = Laenge eines Glieds in m. durchhang in m. ende = unten haengt eine Muenze. Haengende Haufen: haufen_kette()
+static func kette_bauen(eltern: Node3D, a: Vector3, b: Vector3, durchhang := 0.0, glied := 0.30, ende := false, oese := true) -> Node3D:
+	var k := Node3D.new(); k.name = "Kette"; eltern.add_child(k); var weg := PackedVector3Array(); var lang := PackedFloat32Array(); var s := 0.0
+	for i in 41:
+		var t := i / 40.0; var p := a.lerp(b, t) + Vector3(0, -4.0 * durchhang * t * (1.0 - t), 0); var ra := Vector2(p.x, p.z).length()
+		if ra > 15.0: var q := (wandradius(p) - glied * 0.36) / ra; if q < 1.0: p.x *= q; p.z *= q
+		if i > 0: s += p.distance_to(weg[i - 1])
+		weg.append(p); lang.append(s)
+	var n := maxi(1, roundi(s / glied)); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = netz("kette", "Kettenglied"); mm.instance_count = n; var j := 0; var quer := (b - a).cross(Vector3.UP); quer = quer.normalized() if quer.length() > 0.3 else Vector3.RIGHT
+	for i in n:
+		var m := (i + 0.5) / n * s
+		while j < 39 and lang[j + 1] < m: j += 1
+		var p := weg[j].lerp(weg[j + 1], clampf((m - lang[j]) / maxf(lang[j + 1] - lang[j], 0.0001), 0.0, 1.0)); var r := (weg[j + 1] - weg[j]).normalized(); var x := (quer - r * quer.dot(r)).normalized(); var bs := Basis(x, r, x.cross(r)).rotated(r, (PI / 2 if i % 2 else 0.0) + 0.35 * sin(i * 1.7)); mm.set_instance_transform(i, Transform3D(bs.scaled_local(Vector3.ONE * s / n), p))
+	var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.material_override = material("kette"); var ton: Color = [Color("#d9a03c"), Color("#c3cbd0"), Color("#c3cbd0"), Color("#b9764c")][int(absf(a.x * 7.0)) % 4]; g.set_instance_shader_parameter("ton", ton); k.add_child(g)
+	for q in ([a] if ende or durchhang <= 0.0 else [a, b]) if oese else []:
+		var o := MeshInstance3D.new(); o.mesh = netz("kette", "Wandoese"); o.material_override = g.material_override; o.set_instance_shader_parameter("ton", ton); k.add_child(o); var h := Vector3(q.x, 0, q.z).normalized(); o.transform = Transform3D(Basis(Vector3.UP.cross(-h), Vector3.UP, -h).scaled(Vector3.ONE * glied * 2.4), q - h * glied * 0.5)
+	if ende: var c := MeshInstance3D.new(); c.mesh = netz("gestein_kleinkram", "KleinkramNah" + ["0", "4", "3"][int(absf(a.z * 5.0)) % 3]); c.material_override = material("kleinkram"); var hb := Vector3(b.x, 0, b.z).normalized(); var bo := b + Vector3(0, -glied * 1.55, 0); bo -= hb * maxf(0.0, Vector2(bo.x, bo.z).length() - wandradius(bo) + glied * 0.8); c.transform = Transform3D(Basis(Vector3.UP.cross(-hb), Vector3.UP, -hb) if int(absf(a.z * 5.0)) % 3 == 1 else Basis(-hb.cross(Vector3.UP), -hb, Vector3.UP), bo).scaled_local(Vector3.ONE * glied * 3.0); k.add_child(c)
+	return k
+
+# Zwei Ketten, die einen Haufen an der Wand halten: ort = Mitte des Haufens, r = sein Radius. Liefert den Knoten "Haufenkette"; loesen, wenn der Haufen faellt
+static func haufen_kette(eltern: Node3D, ort: Vector3, r := 1.0) -> Node3D:
+	var k := Node3D.new(); k.name = "Haufenkette"; eltern.add_child(k); var h := Vector3(ort.x, 0, ort.z).normalized(); var q := h.cross(Vector3.UP)
+	for s in [-1.0, 1.0]: var o := wandstelle(ort + q * s * (1.1 + 0.5 * r) + Vector3(0, 2.6 + 0.5 * s + r, 0)); kette_bauen(k, o, ort + q * s * r * 0.55 + Vector3(0, r * 0.62, 0), 0.12, 0.46, false)
+	return k
+# Wie weit die Falten-Wand an dieser Stelle in die Hoehle ragt (Abstand von der Mittelachse in m); damit steckt nichts in den Hautfalten
+static var _wandmass := PackedFloat32Array()
+static func wandradius(ort: Vector3) -> float:
+	if _wandmass.is_empty():
+		_wandmass.resize(120 * 56); _wandmass.fill(18.6); var v: PackedVector3Array = netz("wand", "Wand").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for p in v:
+			var a := int(fposmod(atan2(p.z, p.x) / TAU, 1.0) * 120.0) % 120; var h := clampi(int(p.y * 4.0), 0, 55); var r := Vector2(p.x, p.z).length()
+			for k: int in [0, 1]: var i: int = h * 120 + (a + k) % 120; _wandmass[i] = minf(_wandmass[i], r)
+	return _wandmass[int(fposmod(ort.y, 14.0) * 4.0) % 56 * 120 + int(fposmod(atan2(ort.z, ort.x) / TAU, 1.0) * 120.0) % 120]
+# Naechste Stelle auf der Falten-Wand zu einem Ort (die Wand wiederholt sich alle 14 m)
+static func wandstelle(ort: Vector3) -> Vector3:
+	var d := FileAccess.get_file_as_bytes(M + "wand.bin").to_float32_array(); var g := 1e9; var e := ort
+	for i in range(0, d.size(), 8): var p := Vector3(d[i], d[i + 1], d[i + 2]); p.y += roundf((ort.y - p.y) / 14.0) * 14.0; var l := p.distance_squared_to(ort) + (9.0 if d[i + 6] > 0.5 else 0.0); if l < g: g = l; e = p
+	return e
 
 # See der Schicht 4 (oder "glitzermoor"): Platte mit feinem Netz. Spiegel senken = y des Knotens senken. Werte am Material: blasen 0 bis 1, strudel 0 bis 1, maske (Bild: r Schaum, g verflüssigt, b Rinne)
 static func see_bauen(eltern: Node, y: float, art := "schlamm_see") -> MeshInstance3D:
@@ -449,11 +509,11 @@ static func blase_stellen(duenn: float, beben := 0.0) -> void:
 # T-Shirt-Nacht in der Kaugummihoehle, 0 = Tag, 1 = Nacht: alles sinkt ins Blaudunkle, nur das Eis schimmert. Nach tiefe_setzen(5) aufrufen, weich ueberblenden (rund 2 s).
 # li = Rueckgabe von nabel_licht, orte = dieselben Lampen wie bei kaugummi_licht
 static func hoehle_nacht(n: float, li := {}, orte := []) -> void:
-	var e: Dictionary = TIEFEN[5]; var g := _v3(e.glut) * float(e.glut_kraft); var blau := Vector3(0.030, 0.040, 0.095)
-	_tiefe.merge({"nabel_glut": g.lerp(blau, n), "nabel_rest": lerpf(e.rest, 0.09, n), "nabel_ton": _v3(e.ton).lerp(Vector3(0.55, 0.70, 1.25), n)}, true)
+	var e: Dictionary = TIEFEN[5]; var g := _v3(e.glut) * float(e.glut_kraft); var blau := Vector3(0.065, 0.085, 0.185)
+	_tiefe.merge({"nabel_glut": g.lerp(blau, n), "nabel_rest": lerpf(e.rest, 0.17, n), "nabel_ton": _v3(e.ton).lerp(Vector3(0.55, 0.70, 1.25), n)}, true)
 	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest", "nabel_ton"]: m.set_shader_parameter(q, _tiefe[q])
 	for q in ["klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_decke", "kaugummi_faden"]: material(q).set_shader_parameter("nacht", n)
-	var il: Color = BODEN.kaugummi_boden.innenlicht; material("kaugummi_boden").set_shader_parameter("innenlicht", il.lerp(Color(0.10, 0.06, 0.20), n)); kaugummi_licht(orte, Vector3(0, -56.2, 0), lerpf(1.0, 0.16, n))
+	var il: Color = BODEN.kaugummi_boden.innenlicht; material("kaugummi_boden").set_shader_parameter("innenlicht", il.lerp(Color(0.22, 0.13, 0.42), n)); kaugummi_licht(orte, Vector3(0, -56.2, 0), lerpf(1.0, 0.16, n))
 	if li.has("strahl"):
 		if not li.has("tag"): li.tag = [li.strahl.light_energy, li.laternen.map(func(o): return o.light_energy)]
 		li.strahl.light_energy = li.tag[0] * lerpf(1.0, 0.07, n); li.strahl.light_color = Color(e.strahl).lerp(Color("#9fc0ff"), n); li.kegel.visible = n < 0.5
@@ -471,3 +531,26 @@ static func lampions_wiegen(wurzel: Node3D, zeit: float, wind := 0.35) -> void:
 			var k: Node3D = wurzel.find_child(n, true, false); if not k: continue
 			if not k.has_meta("ruhe"): k.set_meta("ruhe", k.basis)
 			k.basis = Basis.from_euler(a) * (k.get_meta("ruhe") as Basis)
+
+# Weg aus Muenzen: punkte = Vector2(x, z) alle rund 2 m, boden(x, z) = Hoehe. Die Platten kippen mit dem Bauch und atmen mit
+static func pflaster_legen(eltern: Node3D, punkte: Array, boden: Callable) -> Node3D:
+	var w := Node3D.new(); w.name = "Muenzweg"; eltern.add_child(w); var i := 0
+	for p: Vector2 in punkte:
+		var k := MeshInstance3D.new(); k.mesh = netz("muenzpflaster", "Pflaster%d" % (i % 3)); w.add_child(k)
+		for f in k.mesh.get_surface_count(): var n: String = k.mesh.surface_get_material(f).resource_name.to_lower(); k.set_surface_override_material(f, material("muenzweg_" + (n if n in ["gold", "messing", "stahl", "kupfer"] else "gold")))
+		var nn := Vector3(float(boden.call(p.x - 1.0, p.y)) - float(boden.call(p.x + 1.0, p.y)), 2.0, float(boden.call(p.x, p.y - 1.0)) - float(boden.call(p.x, p.y + 1.0))).normalized()
+		k.transform = Transform3D(Basis(Quaternion(Vector3.UP, nn)) * Basis(Vector3.UP, i * 1.7), Vector3(p.x, float(boden.call(p.x, p.y)) + 0.03, p.y)); i += 1
+	return w
+
+# ---------- Schicht 6: Fundgrube ----------
+# Roentgenbrille: x von 0 (ab) bis 1 (auf), weich in rund 0,3 s. Gilt fuer Boden, Wand, Haufen, Kleinkram und die Zeichen im Haufen
+static func roentgen_setzen(x: float) -> void:
+	_tiefe["roentgen"] = x; for m in _mat.values(): if m is ShaderMaterial: m.set_shader_parameter("roentgen", x)
+# Muenzen huepfen im Takt (Trommel, Magenknurren), 0 bis 1
+static func huepfen_setzen(x: float) -> void: for n in ["fundgrube_boden", "kleinkram", "kleinkram_fern"]: material(n).set_shader_parameter("huepfen", x)
+# Weltlage der Magnetpole, damit sich das aufgestellte Metall dorthin neigt. Ohne Magnet: Vector3(0, -999, 0)
+static func magnet_setzen(ort: Vector3) -> void: material("metallstachel").set_shader_parameter("magnet", ort)
+# Inhalt eines Haufens fuer INSTANCE_CUSTOM.b
+const INHALT := {"krempel": 0.25, "metall": 0.5, "fund": 0.75, "feder": 1.0}
+# Muenzabdruecke und wandernde Lichtflecken an der Wand, ab Schicht 6. Beim Wechsel der Schicht aufrufen
+static func wand_fundgrube(an: bool) -> void: material("wand").set_shader_parameter("abdruecke", 1.0 if an else 0.0); material("wand").set_shader_parameter("lichtflecken", 0.55 if an else 0.0)

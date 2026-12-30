@@ -1,0 +1,18 @@
+shader_type spatial;
+// Fundgrube: Geruempelhaufen und loser Kleinkram aus Bildern (Farbe + Schatten, Relief + Glanz; Glanz ueber .62 = blankes Metall). COLOR = Ton je Instanz.
+// INSTANCE_CUSTOM: r = Luecken 0..1, g = aufgestellt 0..1 (Metall reckt sich zum Magneten und zittert), b = Inhalt (nur fuer Roentgenbild), a = Zufall
+render_mode ambient_light_disabled, cull_back;
+#include "gemeinsam.gdshaderinc"
+#include "metall.gdshaderinc"
+uniform sampler2D bild : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D relief : filter_linear_mipmap_anisotropic; uniform sampler2D teil : filter_nearest; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
+uniform bool boden_folgen = false; uniform bool haufen = false; uniform float huepfen = 0.; uniform vec3 kleber : source_color = vec3(.16, .50, .47);
+varying vec3 op; varying vec3 wp; varying vec3 wn; varying flat vec4 cu; varying mat3 tb; varying flat float lu; varying float me;
+void vertex() { op = VERTEX; cu = INSTANCE_CUSTOM; float gr = length(MODEL_MATRIX[0].xyz); lu = haufen ? step(1.5, UV.x) : 0.; // lu = 1: glatter Bonbonkern unter den Teilen
+	tb = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)); wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	float hu = huepfen * .22 * abs(sin(TIME * 11. + cu.a * 1.2)); if (boden_folgen) hu += boden_versatz(MODEL_MATRIX[3].xz); if (hu != 0.) VERTEX += (inverse(MODEL_MATRIX) * vec4(0., hu, 0., 0.)).xyz; }
+void fragment() { vec4 f = texture(bild, UV), r = texture(relief, UV); vec3 n = normalize(tb * (r.xyz * 2. - 1.)); vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz); vec3 a = f.rgb * COLOR.rgb; float ao = f.a, gl = r.a; float ab = smoothstep(.40, .62, texture(rausch, op * .7 + cu.a * 3.).r);
+	if (haufen && lu < .5) { float t = texture(teil, UV).r; if (t > .985 || cu.r * 1.05 > t || (gl > .62 && t < .5 && cu.g > .15 + t)) discard; } // ganze Teile fallen weg; mit Magnet uebernimmt das aufgestellte Metall
+	if (lu > .5) { vec3 q = op * 2.1 + cu.a * 5.; float zu = texture(rausch, q * .45).r; vec3 dn = vec3(texture(rausch, q * .8).r, texture(rausch, q * .8 + .37).r, texture(rausch, q * .8 + .71).r) - .5; n = normalize(normalize(wn) + dn * .55); float ke = pow(1. - clamp(dot(n, v), 0., 1.), 2.); float wi = sin(atan(op.z, op.x) * 3. + op.y * 3.4 + zu * 5. + cu.a * 6.); a = mix(kleber * .72, vec3(.74, .90, .76), smoothstep(.35, .80, wi) * .62) * COLOR.rgb; a = mix(a, vec3(.60, .95, .82), ke * .35); ao = .62 + .38 * smoothstep(.40, .60, texture(rausch, q * .30).r); gl = .56; }
+	me = smoothstep(.60, .74, gl); a *= mix(1., mix(1., .72, ab), me); vec3 um = umgebungslicht(wp, n); vec3 e = a * um * mix(.30, 1.08, ao); e = mix(e, metall_glanz(rausch, a, n, v, wp, ao), me); float ran = pow(1. - clamp(dot(n, v), 0., 1.), 4.); e += um * ran * smoothstep(.30, .55, gl) * (1. - me) * .5 * ao;
+	vec3 al = a * mix(1., .42, me); roentgen_an(al, e, n, v, me * .9, wp); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz); ALBEDO = al; EMISSION = e; ROUGHNESS = mix(mix(.85, .32, smoothstep(.1, .55, gl)), mix(.22, .40, ab), me); AO = ao; AO_LIGHT_AFFECT = .4; }
+void light() { float so = sonne_da(LIGHT_IS_DIRECTIONAL, wp.y); float n = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += so * clamp((n + .12) / 1.12, 0., 1.) * ATTENUATION * LIGHT_COLOR / PI; vec3 h = normalize(LIGHT + VIEW + 1e-5); float a2 = pow(ROUGHNESS, 4.), nh = clamp(dot(NORMAL, h), 0., 1.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += so * (1. - roentgen) * mix(vec3(.04), ALBEDO * 2.2, me) * min(a2 / (q * q) * .5, 8.) * max(n, 0.) * ATTENUATION * LIGHT_COLOR / PI; }
