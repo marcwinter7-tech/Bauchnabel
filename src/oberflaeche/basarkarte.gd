@@ -114,7 +114,7 @@ func _tauschseite() -> Control:
 	_knopffenster = _schaufenster(v)
 	_knopf = Node3D.new()
 	var k := Modelle.laden("perlmuttknopf")
-	k.rotation.x = -0.15
+	k.rotation.x = -0.15 # das Modell steht, so schaut sein Gesicht zur Kamera
 	_knopf.add_child(k)
 	_knopffenster.add_child(_knopf)
 	_haben = _zeile(v, 24)

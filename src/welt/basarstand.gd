@@ -5,7 +5,7 @@ extends Node3D
 const MARKT := 1.0                    # Winkel des Marktstands, siehe Look.stadt_stellen
 const LAGER := Vector2(-8.6, 29.8)
 const PLATZ_R := 1.5
-const NAH := 2.9
+const NAH := 3.4
 
 var welt: Welt
 var _im_lager: Node3D
@@ -35,12 +35,14 @@ func _orte() -> Array[Transform3D]:
 
 ## Steht jemand davor?
 func nah(p: Vector3) -> bool:
-	if not offen():
-		return false
-	for t in _orte():
-		if (t * Vector3(0, 0, 1.2)).distance_to(p) < NAH:
-			return true
-	return false
+	return offen() and _orte().any(func(t: Transform3D) -> bool: return _davor(t).distance_to(p) < NAH)
+
+## Der Stand, vor dem man steht
+func stand(p: Vector3) -> Vector3:
+	return _orte().reduce(func(a: Transform3D, t: Transform3D) -> Transform3D: return t if _davor(t).distance_to(p) < _davor(a).distance_to(p) else a).origin
+
+func _davor(t: Transform3D) -> Vector3:
+	return t * Vector3(0, 0, 1.2)
 
 func _lager_bauen() -> void:
 	_im_lager = Node3D.new()

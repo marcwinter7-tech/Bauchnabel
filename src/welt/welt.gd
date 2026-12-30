@@ -34,6 +34,7 @@ var bank := Umbaubank.new()
 var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
 var reitmilbe := Reitmilbe.new()
+var blickwahl := Blickwahl.new(self)
 var seilbahn := Milbenbahn.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
@@ -683,13 +684,13 @@ func _benutzen_im_nabel() -> void:
 			schichtwelt.bohnen.benutzen()
 	elif st.benutzen_neu and not ich.sitzt and schichtwelt.muehlen.nah(ich.ort):
 		schichtwelt.muehlen.benutzen()
-	elif st.benutzen_neu and schichtwelt.licht and not ich.sitzt and (schichtwelt.licht.staender_nah(ich.ort) or ich.werkzeug == "laserpointer" and schichtwelt.fahrzeug_nah(ich.ort) == null and schichtwelt.trichter.in_der_naehe(ich.ort) < 0) and schichtwelt.licht.benutzen():
+	elif st.benutzen_neu and schichtwelt.licht and not ich.sitzt and (schichtwelt.licht.staender_nah(ich.ort) or ich.werkzeug == "laserpointer" and blickwahl.ist("")) and schichtwelt.licht.benutzen():
 		pass
 	elif st.benutzen_neu and st.rutschen and schichtwelt.laeufer_rufbar():
 		schichtwelt.laeufer.rufen()
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
-	elif st.benutzen_neu and not ich.gebunden and not ich.sitzt and schichtwelt.fahrzeug_nah(ich.ort) == null:
+	elif st.benutzen_neu and blickwahl.ist("halm"):
 		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
 		if nr >= 0:
 			schichtwelt.fahren(nr)

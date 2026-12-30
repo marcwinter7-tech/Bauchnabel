@@ -524,6 +524,11 @@ var knalle := 0
 ## Erst liegt viel lose Asche da. Je dicker der Tank im Vergleich zur Kraft, desto mehr Zeit gehört den Platten.
 func _gas_dran() -> bool:
 	var asche := welt.schichtwelt.masse.flocken()
+	if welt.schichtwelt.licht: # der Ständer arbeitet weiter, also wird vor allem gesaugt, solange etwas herumliegt
+		var alles := 0.0
+		for m: Variant in zeiten:
+			alles += float(zeiten[m]) if m is int else 0.0
+		return welt.schichtwelt.licht.mein_staender() == null or asche < 250.0 or float(zeiten.get(M.HARKEN, 0.0)) < 0.22 * alles
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
 	if asche < 700.0:
