@@ -122,6 +122,7 @@ static func material(name: String) -> Material:
 		"haar": m = shader_material("haar", _licht_werte())
 		"haar_dick": m = shader_material("haar", _licht_werte().merged({"steif": 0.45}))
 		"flaum": m = shader_material("flaum", _licht_werte())
+		"kontakt": m = shader_material("kontakt", {}); m.render_priority = -5
 		"fell": m = shader_material("fell", _licht_werte())
 		"unterwolle": m = shader_material("fell", _licht_werte().merged({"dunkel": 0.62, "breite": 0.0105, "glanz": 0.25}))
 	if m is ShaderMaterial: for q in _tiefe: m.set_shader_parameter(q, _tiefe[q])
@@ -242,7 +243,8 @@ static func einkleiden(t: Node, werkzeug := false) -> void:
 	for n in netze(t):
 		for i in n.mesh.get_surface_count():
 			var m: Material = n.mesh.surface_get_material(i); var na := m.resource_name if m else "Creme"; n.set_surface_override_material(i, stoff(na, werkzeug))
-			if na.begins_with("Glas"): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if na.begins_with("Kontakt"): n.visibility_range_end = 60.0
+			if na.begins_with("Glas") or na.begins_with("Kontakt"): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func stoff(name: String, werkzeug := false) -> Material:
 	name = name.trim_prefix("X_").split(".")[0]; var k := "stoff_" + name + ("_w" if werkzeug else "")
@@ -250,7 +252,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name.begins_with("Fussel"):
 		if not werkzeug: return material("fussel")
 		var fm := material("fussel").duplicate() as ShaderMaterial; fm.set_shader_parameter("boden_folgen", false); fm.set_shader_parameter("werkzeug", true); fm.set_shader_parameter("dicke", 0.0026); fm.set_shader_parameter("kachel", 26.0); fm.set_shader_parameter("satt", 0.55); fm.set_shader_parameter("sichtfeld", WERKZEUG_SICHTFELD); _mat[k] = fm; return fm
-	if name == "Ente" or name == "Finger": return material(name.to_lower())
+	if name == "Ente" or name == "Finger" or name == "Kontakt": return material(name.to_lower())
 	if name.begins_with("Garn"): var ga := shader_material("garn", {"fnormal": load(T + "faser_normal.png"), "fhoehe": load(T + "faser_hoehe.png"), "rausch": load(T + "rausch3d.res"), "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD, "farbe": Color({"GarnRot": "#d9502f", "GarnCreme": "#efe3cc", "GarnPetrol": "#17616a"}.get(name, "#d9502f"))}); _mat[k] = ga; return ga
 	if name == "Keks" or name == "Chip" or name == "Zwieback":
 		var gb: Dictionary = {"Keks": {"farbe": Color("#d29a56"), "kruste": Color("#9a5522"), "hell": Color("#f0d3a0"), "skala": 1.0, "relief": 1.0, "relief_rinde": 0.9, "rinde": load(T + "rinde.png")}, "Chip": {"farbe": Color("#f2ad34"), "kruste": Color("#94450f"), "hell": Color("#fcd074"), "fleck": 0.4, "rillen": 0.4, "skala": 0.19, "relief": 0.7, "relief_rinde": 0.8, "rau_rinde": 0.42, "glanz": 0.5, "durchschein": 0.25, "rinde": load(T + "chip.png")}, "Zwieback": {"farbe": Color("#e3b877"), "kruste": Color("#9c5a26"), "hell": Color("#f6dfae"), "skala": 1.3, "relief": 1.1, "relief_rinde": 0.6, "rinde": load(T + "rinde.png")}}[name]

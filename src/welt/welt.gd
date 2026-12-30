@@ -384,7 +384,19 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 			effekte.zeigen("schnipsel", o + Vector3.UP * 0.3))
 
 ## haufen = auch von liegenden Haufen fernhalten. Der eigene Spieler steigt hinauf, statt abzuprallen.
-func hindernisse_weg(p: Vector3, r: float, haufen := true) -> Vector3:
+## von = wo der Spieler gerade steht. Steckt er schon in einem Hindernis, darf er jederzeit hinausgehen und wird nur sanft
+## geschoben. Sonst klemmt er zwischen zwei Dingen fest, die ihn abwechselnd ineinander drücken.
+func hindernisse_weg(p: Vector3, r: float, haufen := true, von := Vector3.INF, schub := 0.0) -> Vector3:
+	_raus_von = von
+	_raus_schub = schub
+	p = _alle_weg(p, r, haufen)
+	_raus_von = Vector3.INF
+	return p
+
+var _raus_von := Vector3.INF
+var _raus_schub := 0.0
+
+func _alle_weg(p: Vector3, r: float, haufen: bool) -> Vector3:
 	for h in _hindernisse:
 		p = _raus(p, h.x, h.z, h.y + r)
 	for h in haarfeld.dicke:
@@ -426,6 +438,8 @@ func _raus(p: Vector3, x: float, z: float, r: float) -> Vector3:
 	var dx := p.x - x
 	var dz := p.z - z
 	var l2 := dx * dx + dz * dz
+	if _raus_von != Vector3.INF:
+		r = minf(r, Vector2(_raus_von.x - x, _raus_von.z - z).length() + _raus_schub)
 	if l2 >= r * r or l2 < 0.00001:
 		return p
 	var l := sqrt(l2)

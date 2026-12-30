@@ -209,7 +209,7 @@ func _laufen(dt: float) -> void:
 	tempo = Vector3(flach.x, tempo.y - FALL * dt, flach.z)
 	var neu := ort + tempo * dt
 	neu = _sanft(neu, g.begrenzen(_in_den_schlund(neu), 0.7), dt)
-	neu = _sanft(neu, welt.hindernisse_weg(neu, 0.4, false), dt)
+	neu = _sanft(neu, welt.hindernisse_weg(neu, 0.4, false, ort, (SCHUB_GEHT if wunsch.length_squared() > 0.1 else SCHUB) * dt), dt)
 	var war_am_boden := am_boden
 	var t := tritt.schritt(ort, neu, tempo.y, war_am_boden, func(p: Vector3) -> float: return welt.standhoehe(p.x, p.z), dt)
 	neu = t[0]
@@ -247,6 +247,9 @@ func _laufen(dt: float) -> void:
 	if _stoss_uhr <= 0.0 and weg / maxf(dt, 0.001) > 1.0:
 		_stoss_uhr = 0.09
 		welt.fusselfeld.stossen(ort + Vector3.UP * 0.25, 0.75, tempo)
+
+const SCHUB := 2.4                    # Meter je Sekunde, so schnell rückt einen ein Hindernis hinaus, wenn man steht
+const SCHUB_GEHT := 0.3               # wer geht, muss auch gegen den Schub loslaufen können
 
 ## Hindernisse schieben sanft zur Seite, nie schneller, als man selbst laufen könnte, und nehmen das Tempo dagegen weg.
 func _sanft(neu: Vector3, frei: Vector3, dt: float) -> Vector3:

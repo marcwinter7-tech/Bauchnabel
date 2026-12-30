@@ -23,7 +23,7 @@ func _init() -> void:
 	k.add_point(Vector2(0.0, 0.25))
 	k.add_point(Vector2(0.35, 0.8))
 	k.add_point(Vector2(0.85, 1.0))
-	k.add_point(Vector2(1.0, 0.0))
+	k.add_point(Vector2(1.0, 0.04))
 	var kt := CurveTexture.new()
 	kt.curve = k
 	m.scale_curve = kt

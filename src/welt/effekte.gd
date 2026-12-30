@@ -57,7 +57,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 	var kurve := Curve.new()
 	kurve.add_point(Vector2(0.0, 0.5))
 	kurve.add_point(Vector2(0.15, 1.0))
-	kurve.add_point(Vector2(1.0, 0.0))
+	kurve.add_point(Vector2(1.0, 0.04)) # nie ganz auf null: Ein Teilchen ohne Größe leuchtet als weißer Ball auf
 	var kt := CurveTexture.new()
 	kt.curve = kurve
 	m.scale_curve = kt

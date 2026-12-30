@@ -10,6 +10,8 @@ signal nest_zittert(nr: int, anteil: float)
 
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
+const FLOCKEN_JE_S := 40.0             # Flöckchen, die niemandem gehören, zählen nichts und gehen nebenbei mit
+
 var sp: Spieler
 var an := false                 # Sauger läuft gerade
 var anlauf := 0.0               # 0 aus, 1 volle Drehzahl
@@ -23,6 +25,7 @@ var _angefragt: Dictionary = {}
 var _nest_nr := -1
 var _fels_uhr := 0.0
 var _nest_uhr := 0.0
+var _flocken := 0.0                    # so viele herumliegende Flöckchen darf der Sog gerade holen
 var _voll_gemeldet := false
 
 func _init(s: Spieler) -> void:
@@ -113,6 +116,9 @@ func _sog(dt: float) -> void:
 		_verschlucken(dt, weite)
 	_voll_gemeldet = false
 	_vorrat = minf(_vorrat + kraft * dt, maxf(1.0, kraft * 0.12))
+	if not taucht:
+		_flocken = minf(_flocken + dt * FLOCKEN_JE_S, 4.0)
+		_flocken -= sp.welt.beifussel.im_sog(von, hin, weite + 0.6, c, sp.id, int(_flocken))
 	var maul := Spiel.wert("schluckgroesse")
 	for k in mini(funde.size(), 60):
 		var i := funde[k]
@@ -230,6 +236,10 @@ func _greifen(dt: float) -> void:
 		_angefragt[feld.kennung(i)] = 0.8
 		sp.ansicht.greifen()
 		sp.welt.teil_ansaugen(feld.kennung(i))
+		return
+	if sp.welt.beifussel.im_sog(sp.auge() - Vector3.UP * 0.5, sp.blick(), 3.0, 0.8, sp.id, 10) > 0: # liegen gebliebene Flöckchen
+		_griff_uhr = Spiel.wert("hand_aufheben_s")
+		sp.ansicht.greifen()
 		return
 	var nr := sp.welt.nester.im_kegel(sp.auge(), sp.blick(), 3.4, 0.6)
 	if nr >= 0:

@@ -286,6 +286,46 @@ func test_masse() -> void:
 	wahr(m.auspacken(t), "lesbar")
 	wahr(absf(m.hoehe(1.3, 2.7) - h) < 0.02, "gespeicherter Hang kommt genauso zurück")
 
+func test_haarkatapult_weg() -> void:
+	var d := _frisch().als_daten()
+	d["version"] = 3
+	d["stufen"] = {"schuhe": 2, "haarkatapult": 1}
+	d["hoechst"] = {"haarkatapult": 1, "motor": 4}
+	var s := Spielstand.aus_daten(Speicher.umwandeln(d))
+	gleich(s.stufen, {"schuhe": 2}, "das Haarkatapult fällt weg, der Rest bleibt")
+	gleich(s.hoechst, {"motor": 4}, "auch beim Rückkauf")
+
+## Zwischen zwei Hindernissen, die sich überlappen, darf niemand festklemmen
+func test_nicht_eingeklemmt() -> void:
+	var w := Welt.new()
+	w._hindernisse = [Vector3(0, 2.0, 0), Vector3(3.0, 2.0, 0)]
+	w.haarfeld = Haarfeld.new()
+	for start: Vector3 in [Vector3(1.5, 0, 0.2), Vector3(1.2, 0, 0.0), Vector3(1.9, 0, -0.4)]:
+		for hin: Vector3 in [Vector3.BACK, Vector3.FORWARD]:
+			var p := start
+			for k in 400:
+				p = w.hindernisse_weg(p + hin * 1.0 / 60.0, 0.4, false, p, Spieler.SCHUB_GEHT / 60.0)
+			wahr(absf(p.z) > 4.0, "läuft aus der Klemme: %s" % p)
+	gleich(w.hindernisse_weg(Vector3(-2.2, 0, 0), 0.4, false, Vector3(-2.5, 0, 0), 0.02).x, -2.4, "von außen bleibt es fest")
+	w.haarfeld.free()
+	w.free()
+
+func test_flocken_einsaugbar() -> void:
+	var b := Beifussel.new()
+	b.gelaende = Gelaende.new()
+	b.muendungen = {1: {"ort": Vector3(0, 6, 30), "richtung": Vector3.DOWN}}
+	add_child(b)
+	b.streuen([[7, Vector3(4, 0, 30), Color.RED], [8, Vector3(12, 0, 30), Color.BLUE]])
+	var je: int = b._liegend[7].size()
+	var o := Vector3(4, b.gelaende.hoehe(4, 30) + 1.6, 30)
+	gleich(b.im_sog(o, Vector3.DOWN, 4.0, 0.0, 1, 999), je, "alle Flöckchen der weggerollten Fussel kommen mit")
+	gleich(b.im_sog(o, Vector3.DOWN, 4.0, 0.0, 1, 999), 0, "und keines zweimal")
+	b._flug.clear()
+	b.mitreissen(7, 1)
+	b.mitreissen(8, 1)
+	gleich(b._flug.size(), je, "die andere Fussel nimmt nur ihre eigenen mit")
+	b.queue_free()
+
 func test_alter_spielstand() -> void:
 	var d := _frisch().als_daten()
 	d["version"] = 1
