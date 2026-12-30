@@ -24,6 +24,9 @@ func _ready() -> void:
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, 0.5, 2, 50, 300)
 	else:
 		Einstellungen.werte["qualitaet"] = int(_arg.get("grafik", "2"))
+		if _arg.has("eigen"): # einzelne Grafikregler: eigen=haarwald:1,schatten:0
+			for w: String in str(_arg["eigen"]).split(","):
+				Einstellungen.werte["grafik_eigen"][w.get_slice(":", 0)] = int(w.get_slice(":", 1))
 		Grafik.anwenden(get_tree().root)
 	var t0 := Time.get_ticks_msec()
 	Steuerung.tasten_anlegen()
@@ -2111,7 +2114,7 @@ func szene_rocko() -> void:
 			"friseur":
 				welt.lager.zuwachs._stellen("friseursalon")
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
-				stelle(9.4, 24.8, Vector3(13.4, 2.0, 24.5))
+				stelle(4.4, 30.6, Vector3(9.4, 3.2, 23.8))
 				await warte(1.2)
 			"hand":
 				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
@@ -2122,7 +2125,7 @@ func szene_rocko() -> void:
 				Spiel.muehlenwerk.schwung = 1.0
 				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
 				welt.box._hinstellen()
-				stelle(-3.4, 33.6, Vector3(-2.4, welt.gelaende.hoehe(-2.6, 30.2) + 1.0, 30.2))
+				stelle(2.2, 34.4, Vector3(2.4, welt.gelaende.hoehe(3.1, 29.6) + 1.2, 29.6))
 				await warte(1.0)
 			"foen":
 				kaufen(["foenwind", "stachelschlucker"])
@@ -2237,6 +2240,71 @@ func szene_bauch() -> void:
 	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
 	await warte(0.8)
 	await knips("bauch_" + str(_arg.get("name", "1")))
+
+## Einstellungsfenster. wo=pause|menue, seiten=0,1,2,3, rollen=Punkte nach unten, zeigen=Nummer der Zeile unter der Maus
+func szene_einstellungen() -> void:
+	var seite: Einstellungsseite
+	if _arg.get("wo", "pause") == "menue":
+		get_child(0).free()
+		Spiel.laeuft = false
+		var start: Node = load("res://src/oberflaeche/start.tscn").instantiate()
+		add_child(start)
+		await warte(1.0)
+		seite = start.find_children("*", "Einstellungsseite", true, false)[0] if start.find_children("*", "Einstellungsseite", true, false) else null
+		for b: Button in start.find_children("*", "Button", true, false):
+			if b.text == "Einstellungen": b.pressed.emit()
+	else:
+		stelle(-2.0, 37.0, Vector3(-9, 1.0, 28))
+		await warte(4.6)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		var pause: Pausenmenue = get_child(0).get("pause")
+		pause.oeffnen()
+		for b: Button in pause.find_children("*", "Button", true, false):
+			if b.text == "Einstellungen": b.pressed.emit()
+		seite = pause._einstellungen
+	for s: String in str(_arg.get("seiten", "0,1,2,3")).split(","):
+		for r: String in str(_arg.get("rollen", "0")).split(","):
+			seite.zeigen(int(s))
+			for i in 3: await get_tree().process_frame
+			seite._rollen.scroll_vertical = int(r)
+			for i in 3: await get_tree().process_frame
+			await knips("einstellungen_%s_%s_%s" % [_arg.get("wo", "pause"), s, r])
+
+## Derselbe angehaltene Augenblick in jeder Grafikstufe, dazu die Rechenzeit. stufen=4,0,1,2,3 regler=1 misst stattdessen jeden Regler einzeln
+func szene_stufen() -> void:
+	for t: Array in VERGLEICH[int(_arg.get("schicht", "1"))]:
+		if _arg.has("nur") and not t[0] in str(_arg["nur"]).split(","): continue
+		get_tree().paused = false
+		stelle(t[1], t[2], t[3])
+		await warte(5.0)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE
+		get_tree().paused = true
+		(get_child(0).get("anzeige") as CanvasLayer).visible = false
+		if _arg.has("regler"):
+			Grafik.stufe_waehlen(2)
+			get_viewport().disable_3d = false
+			var voll := await _stufenzeit()
+			print("Bild %s Hoch %d ms" % [t[0], voll])
+			for k: String in Grafik.EINZEL:
+				if str(_arg["regler"]) != "1" and not k in str(_arg["regler"]).split(","): continue
+				Grafik.waehlen(k, 0)
+				var ms := await _stufenzeit()
+				print("Bild %s %s ganz unten: %d ms, spart %d %%" % [t[0], k, ms, roundi(100.0 * (voll - ms) / voll)])
+				if _arg.has("bilder"): get_viewport().get_texture().get_image().save_png("%s/regler_%s_%s.png" % [_arg["aus"], t[0], k])
+				Grafik.waehlen(k, Grafik.vorgabe(k))
+		else:
+			for st: String in str(_arg.get("stufen", "4,0,1,2,3")).split(","):
+				Grafik.stufe_waehlen(int(st))
+				get_viewport().disable_3d = false
+				var ms := await _stufenzeit()
+				print("Bild %s %s rechnet %d ms" % [t[0], Grafik.NAMEN[int(st)], ms])
+				await knips("stufe_%s_%s" % [t[0], Grafik.NAMEN[int(st)].to_lower()])
+		get_viewport().disable_3d = true
+
+func _stufenzeit() -> int:
+	for i in 2: await RenderingServer.frame_post_draw
+	return await _bildzeit()
 
 ## Admin-Modus: aus, an, von hoch oben, in Schicht 3, ganzer Skilltree, alle 21 Schichten mit Fragezeichen. ab=6 nur Schicht 3 und Skilltree, ab=8 nur das Fragezeichen, ab=rand den Bauchrand von oben.
 func szene_admin() -> void:

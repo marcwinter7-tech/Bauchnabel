@@ -5,6 +5,7 @@ extends RefCounted
 
 const BRUNO := 1
 const ROCKO := 2
+const BAUSTELLE := [ROCKO]             # Riesen mit Platzhaltern. Sobald die echten Modelle da sind, hier streichen
 const GEBAUT_BIS := {ROCKO: 12}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
 
 static func von_schicht(bal: Balancing, nr: int) -> int:
@@ -26,6 +27,10 @@ static func erste_schicht(bal: Balancing, riese: int) -> int:
 ## Beim Riesen dieser Runde ist das die oberste Schicht.
 static func beginnt_in(bal: Balancing, stand: Spielstand) -> int:
 	return erste_schicht(bal, nummer(bal, stand))
+
+## Hier wird noch gebaut: Normale Spieler kommen erst nach Schicht 10 hierher, im Admin-Modus darf man schon schauen.
+static func baustelle(bal: Balancing, nr: int) -> bool:
+	return von_schicht(bal, nr) in BAUSTELLE
 
 static func gebaut(bal: Balancing, nr: int) -> bool:
 	return nr <= int(GEBAUT_BIS.get(von_schicht(bal, nr), 0)) if von_schicht(bal, nr) != BRUNO else nr <= Spiel.LETZTE_SCHICHT
