@@ -94,7 +94,7 @@ func _zuruecksetzen() -> void:
 	werte_geaendert.emit()
 
 func sichern() -> void:
-	if not laeuft or not bin_gastgeber() or not speichern_erlaubt:
+	if not laeuft or not bin_gastgeber() or not speichern_erlaubt or Admin.baut: # beim Umbau gehört die Welt noch zum alten Stand
 		return
 	if lose_zaehlen.is_valid():
 		stand.lose = lose_zaehlen.call()
@@ -904,6 +904,7 @@ func stand_senden(an: int) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _stand_empfangen(daten: Dictionary, schwung: float) -> void:
 	stand = Spielstand.aus_daten(daten)
+	platz = Speicher.GAST_PLATZ # geht der Gastgeber, spielt man hier allein weiter. Der eigene Stand bleibt, wie er war
 	_zuruecksetzen()
 	muehlenwerk.schwung = schwung
 
@@ -915,3 +916,67 @@ func spielerzahl_setzen(n: int) -> void:
 func _spielerzahl(n: int) -> void:
 	stand.spielerzahl_preis = n
 	werte_geaendert.emit()
+
+# ---------- Admin-Modus (siehe admin.gd). Alles nur auf der Kopie, nie auf dem echten Stand ----------
+
+var kopie_von := 0                    # Platz des echten Stands
+
+## Sichert den laufenden Stand und spielt auf einer Kopie weiter. Nur wenn der echte Stand wirklich auf der Platte liegt.
+func auf_kopie_wechseln(ziel: int) -> bool:
+	sichern()
+	var da := Speicher.laden(platz)
+	if da == null or absf(da.spielzeit - stand.spielzeit) > 0.01 or platz == ziel:
+		return false
+	Speicher.loeschen(ziel)
+	kopie_von = platz
+	platz = ziel
+	sichern()
+	return true
+
+func stand_kopieren() -> Spielstand:
+	return Spielstand.aus_daten(stand.als_daten())
+
+## Ein anderer Stand für alle, die Welt wird dafür neu gebaut wie nach einem Nieser. zu_mehreren = Zahl der Spieler, 0 = allein
+func stand_austauschen(neu: Spielstand, neuer_platz: int, zu_mehreren := 0) -> void:
+	platz = neuer_platz
+	if zu_mehreren > 0:
+		neu.spielerzahl_preis = zu_mehreren
+	_runde_neu.rpc(neu.als_daten(), 0)
+
+func admin_geld(betrag: float) -> void:
+	if Admin.darf():
+		_bonus.rpc(roundf(betrag), "")
+
+func admin_marken(knoepfe: int, hatschis: int) -> void:
+	if Admin.darf():
+		_marken.rpc(knoepfe, hatschis)
+
+@rpc("authority", "call_local", "reliable")
+func _marken(knoepfe: int, hatschis: int) -> void:
+	stand.perlmutt += knoepfe
+	stand.hatschi_frei += hatschis
+	stand.hatschi_gesamt += hatschis
+	_werte_puffer.clear()
+	werte_geaendert.emit()
+
+## Die tiefste Schicht gilt als geräumt, das Finale darf beginnen.
+func admin_fertig() -> void:
+	if Admin.darf():
+		_fertig.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _fertig() -> void:
+	if stand.schicht_nr <= 1:
+		stand.geraeumt = maxf(stand.geraeumt, stand.gesamt)
+	else:
+		stand.lage()["geraeumt"] = maxf(float(stand.lage()["geraeumt"]), float(stand.lage()["noetig"]))
+	fortschritt_geaendert.emit(stand.anteil(bal))
+	_bereit_pruefen()
+
+## Bruno niest, auch wenn es eigentlich noch nicht so weit wäre.
+func admin_niesen() -> bool:
+	if not Admin.darf() or _niest:
+		return false
+	sichern()
+	_nieser_beginnt.rpc()
+	return true

@@ -520,6 +520,24 @@ func szene_hammer() -> void:
 	await warte(0.4)
 	await knips("hammer_c")
 
+## Presslufthammer im Dauerlauf, Bild für Bild: was=keks|kristall|zwieback|chips (art=)
+func szene_hammerfolge() -> void:
+	kaufen(["presslufthammer", "breitmeissel"])
+	await warte(6.0) # bis die Begrüßung verschwunden ist
+	var b := welt.schichtwelt.brocken
+	var k := -1
+	for i in b.liste.size():
+		if b.liste[i].frei and b.liste[i].sorte.art == _arg.get("art", "keks") and (k < 0 or b.liste[i].x * 0.3 + b.liste[i].z < b.liste[k].x * 0.3 + b.liste[k].z):
+			k = i
+	var o := b.ort(k)
+	var von := o + (Vector3(0, 0, 0) - o * Vector3(1, 0, 1)).normalized() * (b.groesse(b.liste[k]) + 2.2)
+	stelle(von.x, von.z, o)
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(3.0)
+	await reihe("hammerfolge_" + str(_arg.get("art", "keks")))
+
 ## Feuerring, Glückskeks mit Wahl, Schlitten
 func szene_kram() -> void:
 	kaufen(["presslufthammer", "feuerring", "glueckskeks", "chips_schlitten", "sprengbrause", "doppelsprung"])
@@ -1645,6 +1663,66 @@ func szene_bauch() -> void:
 	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
 	await warte(0.8)
 	await knips("bauch_" + str(_arg.get("name", "1")))
+
+## Admin-Modus: aus, an, von hoch oben, in Schicht 3, ganzer Skilltree, alle 21 Schichten mit Fragezeichen. ab=6 nur Schicht 3 und Skilltree, ab=8 nur das Fragezeichen.
+func szene_admin() -> void:
+	var sz := get_child(0)
+	Ausgangsstand.setzen(1, 1234.0)
+	stelle(2.0, 40.0, Vector3(7.5, 1.0, 30))
+	await warte(4.6)
+	var ganz := not _arg.has("ab")
+	sz.get("pause").oeffnen()
+	await warte(0.3)
+	if ganz: await knips("admin_1_pause")
+	sz.get("pause").zum_admin.emit()
+	await warte(0.3)
+	if ganz: await knips("admin_2_aus")
+	Spiel.speichern_erlaubt = true # sonst verweigert der Admin-Modus, weil er nichts sichern könnte
+	Admin.einschalten()
+	await warte(0.3)
+	if ganz: await knips("admin_3_an")
+	var menue: Adminmenue = sz.get("admin")
+	menue.schliessen()
+	Admin.flug_setzen(true)
+	welt.ich.ort = Vector3(4, 42, 78)
+	welt.ich.blicke_zu(Vector3(0, 0, 14))
+	await warte(0.4)
+	if ganz: await knips("admin_4_flug")
+	Admin.anzeige_setzen(true)
+	Admin.haende_setzen(true)
+	await warte(0.3)
+	if ganz: await knips("admin_5_ohne_anzeige")
+	Admin.anzeige_setzen(false)
+	Admin.haende_setzen(false)
+	if ganz: return
+	if int(_arg["ab"]) >= 8:
+		await _admin_ueberraschung(menue)
+		return
+	for umbau: Callable in [Admin.skilltree_voll, Admin.zur_schicht.bind(3)]:
+		umbau.call()
+		while Admin.baut: # die neue Welt schaltet die 3D-Ansicht wieder ein
+			get_viewport().disable_3d = true
+			await get_tree().process_frame
+	welt = Admin.welt()
+	sz = Admin.szene
+	menue = sz.get("admin")
+	await warte(5.0)
+	menue.oeffnen()
+	await warte(0.3)
+	await knips("admin_6_schicht3")
+	menue.schliessen()
+	sz.get("tafel").oeffnen()
+	await warte(0.8)
+	await knips("admin_7_skilltree")
+
+func _admin_ueberraschung(menue: Adminmenue) -> void:
+	var alle: Array[int] = []
+	for nr in range(1, 22): alle.append(nr)
+	menue.oeffnen()
+	menue.schichten_zeigen(alle)
+	(menue._schichten.get_child(-1) as Button).pressed.emit()
+	await warte(0.3)
+	await knips("admin_8_ueberraschung")
 
 ## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
 func szene_fall() -> void:
