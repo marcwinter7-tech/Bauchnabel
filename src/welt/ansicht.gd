@@ -4,7 +4,9 @@ extends Node3D
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
 const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel"} # wenn das Modell anders heißt als das Werkzeug
-const LAGE := {"rucksacksauger": Vector3(0.07, -0.085, -0.13), "fusselharke": Vector3(0.05, -0.11, 0.05)} # tiefer und weiter weg, damit das Bild frei bleibt
+const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05)} # tiefer und weiter weg, damit das Bild frei bleibt
+const KLEINER := {"rucksacksauger": 0.76} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
+const GRIFF := Vector3(0.2, -0.25, -0.4)
 const SCHNITT_S := 0.4 # so lang ist die Animation der Schere
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
 
@@ -37,10 +39,15 @@ func _modell(name: String) -> Node3D:
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
 	m = Look.werkzeug_laden(datei)
-	m.position += LAGE.get(datei, Vector3.ZERO)
+	_halter.add_child(m)
+	var klein: float = KLEINER.get(datei, 1.0)
+	m.scale *= klein
+	m.position = m.position * klein + GRIFF * (1.0 - klein) + LAGE.get(datei, Vector3.ZERO)
 	if name == "sauger":
 		_sauger = SaugerTeile.new(spieler, m)
-	_halter.add_child(m)
+		var schlauch := m.find_child("Schlauch", true, false) as Node3D
+		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
+			schlauch.global_basis = Basis(Vector3.BACK, -0.8) * schlauch.global_basis.scaled(Vector3.ONE * 0.8)
 	m.visible = false
 	_modelle[name] = m
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer

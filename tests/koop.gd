@@ -10,12 +10,18 @@ var _t := 0.0
 var _naechst := 10.0
 var _ruhe := false
 var _schicht := 1
+var _kram := false                # kram=1: Schlitten und Glückskeks zu zweit
+var _stufe := 0
+var _k_uhr := 0.0
+var _weit := 0.0
+var _alt := Vector3.INF
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("rolle="): rolle = a.substr(6)
 		if a.begins_with("dauer="): dauer = float(a.substr(6))
 		if a.begins_with("schicht="): _schicht = int(a.substr(8))
+		if a == "kram=1": _kram = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	if rolle == "gastgeber":
@@ -46,7 +52,9 @@ func _los() -> void:
 func _process(dt: float) -> void:
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
-	if _t < dauer:
+	if _kram and _t < dauer:
+		_kram_schritt(dt)
+	elif _t < dauer:
 		auto.schritt(dt)
 	elif not _ruhe: # alles loslassen und ankommen lassen
 		_ruhe = true
@@ -77,3 +85,64 @@ func _schreiben(was: String) -> void:
 			rest += b.rest
 			arbeit += b.arbeit
 		print("%s %-9s Schicht %d: Masse %.0f Flocken, Brocken Rest %.0f, Arbeit %.2f, Trichter %d, geräumt %.0f" % [was, rolle, s.schicht_nr, sw.masse.flocken(), rest, arbeit, sw.trichter.liste.size(), s.lage()["geraeumt"]])
+
+## Beide steigen zugleich in den Schlitten, der eine lenkt, der andere fährt mit. Danach knackt der Gast den Glückskeks.
+func _kram_schritt(dt: float) -> void:
+	var ich := welt.ich
+	var st := ich.steuerung
+	var chef := rolle == "gastgeber"
+	var sw := welt.schichtwelt
+	st.benutzen_neu = false
+	if welt.spieler.size() < 2 or sw == null:
+		return
+	_k_uhr += dt
+	var s := sw.schlitten
+	match _stufe:
+		0:
+			if chef:
+				for id: String in ["chips_schlitten", "glueckskeks"]:
+					Spiel.stand.stufen[id] = 1
+				_kram_kaufen()
+				_kram_kaufen.rpc()
+			_stufe = 1
+		1:
+			if s.da and _k_uhr > 3.0:
+				ich.ort = s.ort + Vector3(0.8 if chef else -0.8, 0.3, 0.8)
+				if _k_uhr > 4.0:
+					_stufe = 2
+					st.benutzen_neu = true
+		2:
+			if _k_uhr > 5.0:
+				print("KRAM %s sitzt auf Platz %d, Plätze %s" % [rolle, s.mein_platz(), s.sitze])
+				_alt = s.ort
+				_stufe = 3
+		3:
+			st.laufen.y = 1.0 if s.mein_platz() == 0 else 0.0
+			_weit += s.ort.distance_to(_alt)
+			_alt = s.ort
+			if s.mein_platz() == 0:
+				ich.gier += dt * 0.6
+			if _k_uhr > 13.0:
+				print("KRAM %s fuhr %.0f m, Schlitten bei %s, ich %.1f m daneben" % [rolle, _weit, s.ort.snapped(Vector3.ONE * 0.1), ich.ort.distance_to(s.ort)])
+				st.laufen = Vector2.ZERO
+				st.benutzen_neu = true
+				_stufe = 4
+		4:
+			if _k_uhr > 15.0:
+				print("KRAM %s ausgestiegen: %s, Plätze %s" % [rolle, not ich.gebunden, s.sitze])
+				if chef:
+					sw.glueck._legen.rpc(2.0, 2.0)
+				_stufe = 5
+		5:
+			if sw.glueck.da and not chef and _k_uhr > 17.0:
+				ich.ort = sw.glueck.ort + Vector3(1.5, 0.3, 0)
+			if _k_uhr > 23.0:
+				print("KRAM %s Wunsch noch %.0f s, Keks weg: %s, Werte %s" % [rolle, Spiel.wunsch_rest(), not sw.glueck.da, [Spiel.wert("saugkraft"), Spiel.wert("loesekraft"), Spiel.wert("lauftempo"), Spiel.wert("schwung_je_fussel")]])
+				_stufe = 6
+
+@rpc("any_peer", "reliable")
+func _kram_kaufen() -> void:
+	for id: String in ["chips_schlitten", "glueckskeks"]:
+		Spiel.stand.stufen[id] = 1
+	Spiel._werte_puffer.clear()
+	Spiel.werte_geaendert.emit()

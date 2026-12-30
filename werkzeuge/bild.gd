@@ -31,6 +31,8 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	if _arg.has("schicht"):
 		Ausgangsstand.setzen(int(_arg["schicht"]), 0.0)
+	if _arg.has("stand"): # ein echter Stand aus tests/durchspielen.tscn ... ablegen=98
+		assert(Spiel.spiel_laden(int(_arg["stand"])))
 	await Aufwaermen.alles(get_tree())
 	print("Aufgewärmt: %d ms" % (Time.get_ticks_msec() - t0))
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
@@ -247,8 +249,8 @@ func szene_bruch() -> void:
 	welt.ich.werkzeug_waehlen(1)
 	await warte(4.0)
 	await knips("bruch_oben")
-	stelle(4.0, 13.0, Vector3(-6, -23.5, -9))
-	await warte(1.2)
+	stelle(-4.0, 6.0, Vector3(5, -26, -6))
+	await warte(1.5)
 	await knips("bruch_mitte")
 
 func szene_hammer() -> void:
@@ -452,3 +454,53 @@ func fuellen_keks(n: int) -> void:
 	var f := Spiel.bal.flocke(3)
 	for k in n:
 		welt.ich.tank.fuellen({"menge": f, "wert": f, "farbe": Color.WHITE, "art": Tank.art_fuer(k % 4, 3)})
+
+func szene_nase() -> void:
+	stelle(-7.0, 33.0, Vector3(0, 20, -200))
+	await warte(0.5)
+	await knips("nase_a")
+	welt.ich.kamera.fov = 25.0
+	await knips("nase_b")
+
+## Alle Felssorten nebeneinander: oben die nahe Fassung, unten die ferne
+func szene_felsen() -> void:
+	var b := welt.schichtwelt.brocken
+	welt.ich.ansicht.visible = false
+	stelle(0.0, 12.0, Vector3(0, -14, 0))
+	await warte(0.5)
+	var auge := welt.ich.kamera.global_position
+	var z := RandomNumberGenerator.new()
+	for k in b.thema.grosse.size():
+		for fern in 2:
+			var n := b._bild_bauen(k, z)
+			b.add_child(n)
+			n.get_child(1 - fern).visible = false
+			(n.get_child(fern) as GeometryInstance3D).visibility_range_begin = 0.0
+			(n.get_child(fern) as GeometryInstance3D).visibility_range_end = 0.0
+			n.scale = Vector3.ONE * 1.5
+			n.rotation = Vector3(0.5, 0.6, 0.0)
+			n.position = auge + welt.ich.kamera.global_basis * Vector3((k - (b.thema.grosse.size() - 1) * 0.5) * 1.7, 1.1 - 2.2 * fern, -6.5)
+		print("Sorte ", k, " ", b.thema.grosse[k].namen, " ", b.thema.grosse[k].art)
+	await warte(0.6)
+	await knips("felsen")
+
+## Ein gespielter Stand (stand=98), der automatische Spieler macht kurz weiter: Bilder vom Saugen und Schießen
+func szene_spiel() -> void:
+	var auto := Autospieler.new()
+	auto.welt = welt
+	var gemacht := {}
+	while gemacht.size() < 2:
+		await get_tree().process_frame
+		auto.schritt(get_process_delta_time())
+		var ich := welt.ich
+		var was := "schiessen" if ich.steuerung.schiessen else ("saugen" if ich.steuerung.saugen else "")
+		if was == "" or gemacht.has(was) or ich.tank.anteil(Spiel.wert("tank")) < 0.35 or ich.im_nabel() != (Spiel.stand.schicht_nr > 1):
+			continue
+		var mitte := Vector3(0, welt.gelaende.hoehe(0, 0) + 0.5, 0)
+		if was == "saugen" and welt.schichtwelt and welt.schichtwelt.brocken.im_blick(ich.auge(), (mitte - ich.auge()).normalized(), 5.0) >= 0:
+			continue
+		gemacht[was] = true
+		if was == "saugen": # der Blick eines Menschen: nach vorn über den Bruch statt auf die Füße
+			ich.blicke_zu(mitte)
+		await warte(0.7)
+		await knips("spiel_" + was)

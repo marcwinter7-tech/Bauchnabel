@@ -6,7 +6,7 @@ uniform sampler2D fein : hint_normal, filter_linear_mipmap_anisotropic, repeat_e
 uniform vec3 dunkel : source_color; uniform vec3 mitte : source_color; uniform vec3 hell : source_color; uniform vec3 tief : source_color; uniform vec3 fleck : source_color; uniform vec3 ader : source_color;
 uniform float kachel = 4.4; uniform float furchen = .30; uniform float flecken = .5; uniform float struktur = .75; uniform float glanz = 1.; uniform float licht = 1.; uniform bool wand = false;
 uniform sampler2D fell_maske : filter_linear, repeat_disable, hint_default_black; global uniform vec4 haar_mitte;
-varying float fv; varying vec3 w; varying vec4 vc; varying vec3 wn;
+varying float fv; varying vec3 w; varying float nassglanz; varying vec4 vc; varying vec3 wn;
 float fbm(vec3 p) { return texture(rausch, p).r * .55 + texture(rausch, p * 2.07 + .3).r * .27 + texture(rausch, p * 4.3 + .7).r * .18; }
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vc = COLOR; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); VERTEX.y += boden_versatz(w.xz); }
 void fragment() {
@@ -25,9 +25,10 @@ void fragment() {
 	a = mix(a, fleck, .30 * smoothstep(.70, .75, texture(rausch, w * .17 + .2).r + .05 * dt.r)); // Sommersprossen
 	a *= mix(1.05, mix(1.05, .70, furchen), dt.g * .75) * (.93 + .14 * dt.r); a.gb *= 1. - .12 * dt.g * furchen;
 	vec2 fu = w.xz / 100. + .5; float fm = all(lessThan(abs(fu - .5), vec2(.499))) ? texture(fell_maske, fu).r : 0.; { vec2 kz = mat2(vec2(.6, .8), vec2(-.8, .6)) * w.xz; float st = texture(rausch, vec3(kz.x * 1.9, .3, kz.y * .35)).r * .6 + texture(rausch, vec3(kz.x * 5.3, .7, kz.y * .8)).r * .4; fv = fm * smoothstep(.25, .6, st + fm * .25); a = mix(a, haar_mitte.rgb * .8, fv * .62); }
+	vec2 sr = schlammrand(rausch, w, a, 1.); float nass = sr.x; nassglanz = sr.y;
 	N = normalize(N + kn * struktur * mix(1., .55, smoothstep(20., 80., d))); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.)).xyz);
 	vec3 irr = wand ? umgebungslicht(w, N) * vc.r : vc.rgb * vc.rgb * 4. * licht; ALBEDO = a; EMISSION = a * irr * (1. + .6 * dot(N - normalize(wn), vec3(-.3, .8, -.5))) * mix(1.03, mix(1.03, .72, furchen), dt.g) * mix(1., .45, fv);
-	ROUGHNESS = clamp(.30 + .42 * dt.b, .25, .8); SPECULAR = .45; SSS_STRENGTH = .30;
+	ROUGHNESS = mix(clamp(.30 + .42 * dt.b, .25, .8), mix(.75, .16, nassglanz), nass); SPECULAR = .45; SSS_STRENGTH = .30 * (1. - nass);
 }
 void light() {
 	float n = dot(NORMAL, LIGHT); vec3 wr = vec3(.34, .13, .07); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);

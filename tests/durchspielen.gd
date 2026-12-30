@@ -1,6 +1,6 @@
 extends Node
 ## Spielt Schicht 1 mit dem automatischen Spieler durch und schreibt, wann was passiert.
-## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6]
+## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=98]
 
 var auto := Autospieler.new()
 var welt: Welt
@@ -96,6 +96,10 @@ func _process(dt: float) -> void:
 		_haenger_menge = Spiel.stand.fussel_gesamt; _haenger_zeit = z
 	if (_fertig > 0.0 and z > _fertig + 8.0) or z > float(_arg["sekunden"]):
 		print("ERGEBNIS Durchbruch %s, längste Kaufpause %d s, Rechenzeit %d s, Käufe %s" % [_uhr(_fertig) if _fertig > 0 else "nie", _laengste, (Time.get_ticks_msec() - _echt) / 1000, Spiel.stand.stufen])
+		if _arg.has("ablegen"): # Stand für werkzeuge/bild.sh stand=<Platz>
+			Spiel.speichern_erlaubt = true
+			Spiel.platz = int(_arg["ablegen"])
+			Spiel.sichern()
 		get_tree().quit(0 if _fertig > 0.0 else 1)
 
 func _zeiten() -> String:

@@ -347,8 +347,10 @@ func _raus(p: Vector3, x: float, z: float, r: float) -> Vector3:
 
 func _process(dt: float) -> void:
 	_umgebung(dt)
+	fusselfeld.koerper.clear()
 	for id: int in spieler:
 		fusselfeld.muendungen[id] = (spieler[id] as Spieler).muendung()
+		fusselfeld.koerper.append((spieler[id] as Spieler).ort)
 	fusselfeld.blickpunkt = ich.auge()
 	katapulte.pruefen(ich)
 	_benutzen(dt)

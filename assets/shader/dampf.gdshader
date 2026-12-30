@@ -1,0 +1,6 @@
+shader_type spatial;
+// Weiche Dampfschwaden fuer Teilchen: zur Kamera gedreht, zerfasert, laufen sanft in Waende hinein
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform sampler2D tiefe : hint_depth_texture, filter_nearest; uniform vec3 farbe : source_color = vec3(.86, .74, .62); uniform float kraft = .30; varying vec4 vc; varying float z;
+void vertex() { vc = COLOR; z = INSTANCE_CUSTOM.y; float s = length(MODEL_MATRIX[0].xyz); float a = INSTANCE_CUSTOM.x + vc.r * 6.; mat2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))); vec4 m = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.); m.xy += r * VERTEX.xy * s; POSITION = PROJECTION_MATRIX * m; VERTEX = m.xyz; }
+void fragment() { vec2 p = UV * 2. - 1.; float n = texture(rausch, vec3(UV * .35 + vc.r, TIME * .015 + vc.r)).r * .65 + texture(rausch, vec3(UV * .9 + vc.r, TIME * .03)).r * .35; float f = smoothstep(1., .1, length(p) + (n - .5) * 1.3); vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2. - 1., texture(tiefe, SCREEN_UV).r, 1.); float ab = -q.z / q.w + VERTEX.z; ALBEDO = farbe * mix(.75, 1.15, n); ALPHA = f * vc.a * kraft * smoothstep(0., 2.5, ab) * smoothstep(1., 5., -VERTEX.z); }

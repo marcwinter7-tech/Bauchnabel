@@ -8,6 +8,7 @@ const NACHWACHSEN_S := 20.0
 const HOECHST := 19.0
 const NAH := 3.0
 const SENDEN_S := 0.066
+const ABGLEICH_S := 3.0
 
 var welt: Welt
 var ort := Vector3.INF
@@ -21,6 +22,7 @@ var _warten := 0.0
 var _bild: Node3D
 var _ap: AnimationPlayer
 var _sende := 0.0
+var _abgleich := 0.0
 var _hart := 0.0
 var _boden := false
 
@@ -49,11 +51,15 @@ func _process(dt: float) -> void:
 		if _warten <= 0.0:
 			_aufstellen()
 		return
+	_abgleich -= dt
+	if Netz.verbunden and Spiel.bin_gastgeber() and _abgleich <= 0.0: # auch für alle, die später dazukommen
+		_abgleich = ABGLEICH_S
+		_plaetze.rpc(sitze, -1)
 	var platz := mein_platz()
 	if platz < 0 and nah(welt.ich.ort) and welt.ich.steuerung.benutzen_neu and not welt.ich.gebunden:
-		_einsteigen.rpc()
+		_platz_bitte.rpc_id(1, true)
 	elif platz >= 0 and (welt.ich.steuerung.benutzen_neu or welt.ich.steuerung.springen):
-		_aussteigen.rpc()
+		_platz_bitte.rpc_id(1, false)
 		return
 	if platz == 0:
 		_fahren(dt)
@@ -174,19 +180,30 @@ func _zeigen(platz: int) -> void:
 		if tempo.length() > 6.0 and randf() < 0.2:
 			welt.effekte.zeigen("staub", ort - tempo.normalized() * 1.3)
 
+## Der Gastgeber vergibt die Plätze, sonst säßen zwei gleichzeitig am Lenker.
 @rpc("any_peer", "call_local", "reliable")
-func _einsteigen() -> void:
+func _platz_bitte(rein: bool) -> void:
+	if not Spiel.bin_gastgeber():
+		return
 	var wer := welt._absender()
 	var k := sitze.find(0)
-	if da and k >= 0 and not sitze.has(wer):
+	if not rein:
+		_aussteigen.rpc(wer)
+	elif da and k >= 0 and not sitze.has(wer):
 		sitze[k] = wer
+		_plaetze.rpc(sitze, k)
+
+@rpc("authority", "call_local", "reliable")
+func _plaetze(neu: Array[int], frisch: int) -> void:
+	sitze = neu.duplicate()
+	if frisch >= 0:
 		Klang.spiele("landen", ort)
-		if k == 0 and wer == welt.ich.id:
+		if frisch == 0 and mein_platz() == 0:
 			welt.hinweis.emit("W schiebt an, der Blick lenkt, E steigt aus")
 
-@rpc("any_peer", "call_local", "reliable")
-func _aussteigen() -> void:
-	_raus(welt._absender(), Vector3.UP * 6.0)
+@rpc("authority", "call_local", "reliable")
+func _aussteigen(wer: int) -> void:
+	_raus(wer, Vector3.UP * 6.0)
 
 func _raus(wer: int, schub: Vector3) -> void:
 	var k := sitze.find(wer)

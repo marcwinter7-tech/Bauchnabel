@@ -9,6 +9,9 @@ const OEFFNUNG := 2.95             # so hoch liegt der Rand im Modell
 const UEBER := 2.7                # so hoch steht die Öffnung über dem Boden
 const HALM_R := 0.62
 const BALG_TIEFE := 0.16
+const HALM_LUFT := 0.55  # so viel Platz bleibt zwischen Halm und Kamera
+const HALM_WEIT := 9.0   # weiter vom Trichter weg hängt der Halm über den Köpfen
+const KOPF_FREI := 2.6
 const ERSTER := Vector2(5.2, 9.6)
 
 class Stelle:
@@ -145,11 +148,15 @@ func getroffen(nr: int, menge: float) -> void:
 
 # ---------- Mitfahren ----------
 
-## Der Trichter steht im Weg, höher als sein Rand ist man drüber.
+## Der Trichter steht im Weg, höher als sein Rand ist man drüber. Um den Halm geht man herum.
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
 	for s in liste:
 		if p.y < s.y - 0.4:
 			p = welt._raus(p, s.x, s.z, 1.55 + r)
+		if Vector2(p.x - s.x, p.z - s.z).length() < HALM_WEIT:
+			for q in s.bahn.get_baked_points():
+				if q.y > p.y - 0.3 and q.y < p.y + KOPF_FREI:
+					p = welt._raus(p, q.x, q.z, HALM_R + HALM_LUFT + r)
 	return p
 
 func in_der_naehe(ort: Vector3) -> int:

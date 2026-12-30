@@ -66,6 +66,7 @@ func _ready() -> void:
 		ansicht = Ansicht.new()
 		ansicht.spieler = self
 		kamera.add_child(ansicht)
+		kamera.add_child(Stirnlampe.new(self))
 		werkzeug_waehlen(1)
 	else:
 		figur = Mitspieler.new()

@@ -14,11 +14,12 @@ const HAAR := {"wurzel": "#26100a", "mitte": "#7d3216", "spitze": "#d08a4c"}
 const HAAR_DICHTE := 1.0           # 0..1, dichtes Haar ringsum; kleiner = schneller
 # Grafikstufen fürs Fell: Raster in m (größer = weniger Büschel), nah = ab hier die sparsamen Netze, schatten = Fell wirft Schatten, wald = Anteil HAAR_DICHTE ringsum
 const FELL_STUFEN := {"niedrig": {"deck": 0.58, "unter": 0.80, "nah": 8.0, "schatten": false, "wald": 0.45}, "mittel": {"deck": 0.44, "unter": 0.55, "nah": 12.0, "schatten": true, "wald": 0.7}, "hoch": {"deck": 0.34, "unter": 0.40, "nah": 17.0, "schatten": true, "wald": 1.0}}
-const GEBAECK := {"keks": {"glatt_rau": 0.30, "toenung": Color(1.0, 0.95, 0.84)}, "zwieback": {"rau": 0.95, "toenung": Color(1.0, 0.96, 0.86)}, "chips": {"rau": 0.50, "glatt_rau": 0.34, "durchschein": 0.75, "korn": 0.5}, "kristall": {"rau": 0.2, "glatt_rau": 0.16, "durchschein": 0.55, "durchfarbe": Color("#ffe6c4"), "funkeln": 1.0, "korn": 0.15}}
+const GEBAECK := {"insel": {"toenung": Color(0.84, 0.92, 0.94), "glatt_rau": 0.17, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "batzen": {"toenung": Color(0.84, 0.92, 0.94), "glatt_rau": 0.17, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "ente": {"haftet": 0.35, "glatt_rau": 0.26, "rau": 0.78, "korn": 0.25}, "keks": {"glatt_rau": 0.30, "toenung": Color(1.0, 0.95, 0.84)}, "zwieback": {"rau": 0.95, "toenung": Color(1.0, 0.96, 0.86)}, "chips": {"rau": 0.50, "glatt_rau": 0.34, "durchschein": 0.75, "korn": 0.5}, "kristall": {"rau": 0.2, "glatt_rau": 0.16, "durchschein": 0.55, "durchfarbe": Color("#ffe6c4"), "funkeln": 1.0, "korn": 0.15}}
+const SEE := {"schlamm": {"hell": "#6b5145", "dunkel": "#1c1517", "kruste": "#8d7a6c", "himmel": "#7fa9b8"}, "glitzer": {"hell": "#7b4a8c", "dunkel": "#241536", "kruste": "#b58ac0", "glitzer": 1.0, "schimmer": "#1c0c30"}}
 const WAND := {"dunkel": "#c49c93", "mitte": "#dab8ad", "hell": "#efd8ce", "tief": "#98645f"} # Haut tief im Nabel, etwas rosiger
-const BODEN := {"keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.25, "mulden": 0.22, "weich": 1.0, "ballenfarben": true, "farben": ["#2f6fb4", "#1f8a94", "#1d3f86", "#c9503c", "#e0a63a", "#d9c7a6"]}}
+const BODEN := {"schlamm_boden": {"kachel": 7.0, "tiefe_m": 0.2, "mulden": 0.5, "spiegel": -38.0, "nass_bis": -38.0}, "keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.45, "mulden": 0.40, "weich": 0.35, "woelbung": 1.7, "scharf": 1.0, "ballenfarben": true, "farben": ["#2b7fb5", "#3b93bd", "#24508a", "#d8552f", "#dd9f2e", "#cfc2a8"]}}
 # Licht je Tiefe: Höhe des Bodens, warmer Schein von unten, Restlicht. Strahl = Lichtkegel durch das Loch oben
-const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}}
+const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#8fb4c4", "glut_kraft": 0.10, "rest": 0.34, "ton": "#bcd2de", "strahl": "#cfe6f2", "laterne": "#ffb066"}}
 const WIND_STAERKE := 0.35
 const FUSSEL := [["#2b7fb5", 5.0], ["#4fa3c9", 4.0], ["#2a5a94", 3.0], ["#8fc7cf", 2.4], ["#f0e4cd", 2.0], ["#f0683f", 1.1], ["#f5b93e", 0.8]]
 const KEKS := ["#8a4a1e", "#c98a45", "#e2b06c", "#f1d6a0"]
@@ -26,14 +27,6 @@ const SCHLAMM := {"hell": "#7a4a22", "dunkel": "#33200f"}
 const HONIG := {"farbe": "#f08a12", "leuchten": 0.5}
 # Name: [Farbe, Rauheit, Metall, Klarlack, Abriebfarbe, Abriebstärke, Zusatz]
 const STOFFE := {
-	"Weinrot": ["#a02a3e", 0.85, 0.0, 0.0, "#d9707a", 0.6, {}], "Himmel": ["#4a9ab6", 0.25, 0.0, 0.8, "#d8c9a8", 0.6, {}], "Schwamm": ["#efb63c", 0.92, 0.0, 0.0, "#ffdf8a", 0.5, {"durchschein": 0.4, "poren": 0.5}], "Vlies": ["#3f8f5a", 0.95, 0.0, 0.0, "#7fc08a", 0.5, {"poren": 0.6}], "Seife": ["#f0ada0", 0.30, 0.0, 0.45, "#ffe2d6", 0.5, {"durchschein": 0.7}], "Badesalz": ["#b98fd0", 0.75, 0.0, 0.1, "#e8d4f2", 0.4, {"poren": 0.5}], "Folie": ["#c8cdd0", 0.28, 0.9, 0.0, "#ffffff", 0.5, {}],
-	"GummiRot": ["#c7331f", 0.42, 0.0, 0.25, "#ec8a6a", 0.35, {}], "Kicherhaut": ["#e8836f", 0.48, 0.0, 0.3, "#ffd6c4", 0.0, {"leuchten": 0.10, "durchschein": 0.5}], "Kicherglut": ["#ff5f3c", 0.40, 0.0, 0.4, "#ffe0c0", 0.0, {"leuchten": 1.3}],
-	"Glueckskeks": ["#e9bd78", 0.62, 0.0, 0.25, "#a4571f", 1.0, {"poren": 0.35}], "Brezel": ["#8a4316", 0.36, 0.0, 0.45, "#c98a45", 0.6, {"poren": 0.15}], "HatschiKern": ["#f2fff8", 0.20, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.6}],
-	"Blatt": ["#3f7f45", 0.45, 0.0, 0.25, "#9cc06a", 0.5, {"durchschein": 0.5}], "BlattHell": ["#86b552", 0.45, 0.0, 0.25, "#d6e69a", 0.5, {"durchschein": 0.6}], "Bluete": ["#ee8496", 0.50, 0.0, 0.2, "#ffe0dc", 0.6, {"durchschein": 0.6}], "Erde": ["#43281a", 0.96, 0.0, 0.0, "#7a5238", 0.5, {"poren": 0.7}],
-	"Schaum": ["#e9e2d6", 0.88, 0.0, 0.0, "#ffffff", 0.15, {"durchschein": 0.5}],
-	"Eis": ["#c4e8ee", 0.10, 0.0, 1.0, "#ffffff", 0.6, {"durchschein": 0.6}],
-	"SchrubbiDose": ["#e2502f", 0.30, 0.0, 0.7, "#f2c9a5", 0.8, {}], "SchrubbineDose": ["#7cc3a4", 0.30, 0.0, 0.7, "#e6f2df", 0.8, {}],
-	"SchrubbiAuge": ["#f79a1c", 0.12, 0.0, 1.0, "#ffd97a", 0.0, {"leuchten": 0.55}], "SchrubbiWeiss": ["#fff4e0", 0.15, 0.0, 1.0, "#ffffff", 0.0, {"leuchten": 0.10}],
 	"Creme": ["#efe3cc", 0.30, 0.0, 0.7, "#8d8378", 0.8, {}], "Petrol": ["#0f5c63", 0.30, 0.0, 0.7, "#c9b48a", 0.8, {}], "Koralle": ["#e2502f", 0.34, 0.0, 0.6, "#f2c9a5", 0.8, {}],
 	"Weiss": ["#f4efe6", 0.45, 0.0, 0.2, "#b9ab98", 0.5, {}], "Gelb": ["#f0ab3c", 0.34, 0.0, 0.6, "#fbe3ae", 0.8, {}],
 	"Messing": ["#c8913f", 0.26, 1.0, 0.0, "#f3cf86", 0.7, {}], "Stahl": ["#8f979c", 0.30, 1.0, 0.0, "#dfe5e8", 0.7, {}], "Gold": ["#f7b84a", 0.16, 1.0, 0.0, "#ffe3a0", 0.4, {}],
@@ -45,7 +38,10 @@ const STOFFE := {
 	"Glut": ["#ff6a1e", 0.8, 0.0, 0.0, "#ffd08a", 0.6, {"leuchten": 2.2}],
 	"BKoralle": ["#ff5a2c", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BSenf": ["#ffb02a", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BCreme": ["#ffecc0", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BBlau": ["#4fc0d8", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.4}],
 	"Handschuh": ["#e8d9b8", 0.9, 0.0, 0.0, "#fff6e0", 0.25, {"weben": 0.8}], "Griffgummi": ["#1b6a70", 0.5, 0.0, 0.15, "#6fb0ad", 0.35, {}],
-	"Visier": ["#0b1c26", 0.08, 0.0, 1.0, "#26414d", 0.2, {}], "Perlmutt": ["#f1e4e2", 0.14, 0.25, 1.0, "#ffffff", 0.5, {}], "PerlmuttRosa": ["#f4cfcd", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "PerlmuttGruen": ["#cbe6dc", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "Schokolade": ["#46210f", 0.36, 0.0, 0.25, "#8a5230", 0.6, {}], "Seil": ["#e9d3a2", 0.8, 0.0, 0.0, "#fff0cc", 0.4, {"weben": 1.0}], "Diamant": ["#f4fbff", 0.02, 0.6, 1.0, "#ffffff", 0.0, {}],
+	"SchrubbiDose": ["#e2502f", 0.30, 0.0, 0.7, "#f2c9a5", 0.8, {}], "SchrubbineDose": ["#7cc3a4", 0.30, 0.0, 0.7, "#e6f2df", 0.8, {}], "SchrubbiAuge": ["#f79a1c", 0.12, 0.0, 1.0, "#ffd97a", 0.0, {"leuchten": 0.55}], "SchrubbiWeiss": ["#fff4e0", 0.15, 0.0, 1.0, "#ffffff", 0.0, {"leuchten": 0.10}], "GummiRot": ["#c7331f", 0.42, 0.0, 0.25, "#ec8a6a", 0.35, {}], "Kicherhaut": ["#e8836f", 0.48, 0.0, 0.3, "#ffd6c4", 0.0, {"leuchten": 0.10, "durchschein": 0.5}], "Kicherglut": ["#ff5f3c", 0.40, 0.0, 0.4, "#ffe0c0", 0.0, {"leuchten": 1.3}], "Glueckskeks": ["#e9bd78", 0.62, 0.0, 0.25, "#a4571f", 1.0, {"poren": 0.35}], "Brezel": ["#8a4316", 0.36, 0.0, 0.45, "#c98a45", 0.6, {"poren": 0.15}], "HatschiKern": ["#f2fff8", 0.20, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.6}], "Blatt": ["#3f7f45", 0.45, 0.0, 0.25, "#9cc06a", 0.5, {"durchschein": 0.5}], "BlattHell": ["#86b552", 0.45, 0.0, 0.25, "#d6e69a", 0.5, {"durchschein": 0.6}], "Bluete": ["#ee8496", 0.50, 0.0, 0.2, "#ffe0dc", 0.6, {"durchschein": 0.6}], "Erde": ["#43281a", 0.96, 0.0, 0.0, "#7a5238", 0.5, {"poren": 0.7}],
+	"Weinrot": ["#a02a3e", 0.85, 0.0, 0.0, "#d9707a", 0.6, {}], "Himmel": ["#4a9ab6", 0.25, 0.0, 0.8, "#d8c9a8", 0.6, {}], "Schwamm": ["#efb63c", 0.92, 0.0, 0.0, "#ffdf8a", 0.5, {"durchschein": 0.4, "poren": 0.5}], "Vlies": ["#3f8f5a", 0.95, 0.0, 0.0, "#7fc08a", 0.5, {"poren": 0.6}], "Seife": ["#f0ada0", 0.30, 0.0, 0.45, "#ffe2d6", 0.5, {"durchschein": 0.7}], "Badesalz": ["#b98fd0", 0.75, 0.0, 0.1, "#e8d4f2", 0.4, {"poren": 0.5}], "Folie": ["#c8cdd0", 0.28, 0.9, 0.0, "#ffffff", 0.5, {}],
+	"Daune": ["#f8efe2", 0.85, 0.0, 0.0, "#ffffff", 0.0, {"durchschein": 0.8, "leuchten": 0.16}], "DauneRosa": ["#f0a193", 0.85, 0.0, 0.0, "#ffd9cf", 0.0, {"durchschein": 0.8, "leuchten": 0.12}],
+	"Visier": ["#0b1c26", 0.08, 0.0, 1.0, "#26414d", 0.2, {}], "Perlmutt": ["#f1e4e2", 0.14, 0.25, 1.0, "#ffffff", 0.5, {}], "PerlmuttRosa": ["#f4cfcd", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "PerlmuttGruen": ["#cbe6dc", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "Schokolade": ["#46210f", 0.36, 0.0, 0.25, "#8a5230", 0.6, {}], "Schaum": ["#e9e2d6", 0.88, 0.0, 0.0, "#ffffff", 0.15, {"durchschein": 0.5}], "Eis": ["#c4e8ee", 0.10, 0.0, 1.0, "#ffffff", 0.6, {"durchschein": 0.6}], "Seil": ["#e9d3a2", 0.8, 0.0, 0.0, "#fff0cc", 0.4, {"weben": 1.0}], "Diamant": ["#f4fbff", 0.02, 0.6, 1.0, "#ffffff", 0.0, {}],
 }
 const WERKZEUG_SICHTFELD := 55.0
 const SCHLEIFEN := ["ruhe", "benutzen", "halten", "laufen", "drehen", "winken", "haengen"]
@@ -62,6 +58,9 @@ static func shader_material(name: String, werte := {}) -> ShaderMaterial:
 static func _licht_werte() -> Dictionary: return {"licht_oben": Vector3(LICHT_OBEN.r, LICHT_OBEN.g, LICHT_OBEN.b), "licht_unten": Vector3(LICHT_UNTEN.r, LICHT_UNTEN.g, LICHT_UNTEN.b)}
 
 # Fertige Materialien: haut, tal, fussel, nest, haar, haar_dick, flaum
+static func farbwerte(d: Dictionary) -> Dictionary:
+	var e := {}; for k in d: e[k] = Color(d[k]) if d[k] is String else d[k]
+	return e
 static func material(name: String) -> Material:
 	if _mat.has(name): return _mat[name]
 	var m: Material
@@ -74,9 +73,15 @@ static func material(name: String) -> Material:
 			m = material("haut").duplicate(); m.set_shader_parameter("wand", true)
 			for q in WAND: m.set_shader_parameter(q, Color(WAND[q]))
 			for q in _licht_werte(): m.set_shader_parameter(q, _licht_werte()[q])
-		"keks_boden", "fussel_boden":
+		"keks_boden", "fussel_boden", "schlamm_boden":
 			var bo: Dictionary = BODEN[name]; m = shader_material("boden", _licht_werte().merged({"bild": load(T + "boden_" + name.trim_suffix("_boden") + "_farbe.png"), "relief": load(T + "boden_" + name.trim_suffix("_boden") + "_relief.png"), "rausch": load(T + "rausch3d.res")}).merged(bo))
-			if bo.has("farben"): m.set_shader_parameter("farben", PackedColorArray(bo.farben.map(func(c): return Color(c))))
+			if name == "schlamm_boden": m.set_shader_parameter("risse", load(T + "haut_hfr.png"))
+			if bo.has("farben"): m.set_shader_parameter("farben", PackedVector3Array(bo.farben.map(_v3)))
+		"schlamm_see": m = shader_material("schlammsee", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}).merged(farbwerte(SEE.schlamm)).merged({"relief": load(T + "boden_schlamm_relief.png")}))
+		"glitzermoor": m = shader_material("schlammsee", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}).merged(farbwerte(SEE.glitzer)).merged({"relief": load(T + "boden_schlamm_relief.png")}))
+		"schlamm_bach": m = shader_material("schlammbach", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "relief": load(T + "boden_schlamm_relief.png"), "hell": Color(SEE.schlamm.hell), "dunkel": Color(SEE.schlamm.dunkel), "himmel": Color(SEE.schlamm.himmel)}))
+		"schaum_fleck": m = shader_material("schaumfleck", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
+		"dampf": m = shader_material("dampf", {"rausch": load(T + "rausch3d.res")})
 		"lichtstrahl": m = shader_material("lichtstrahl", {"rausch": load(T + "rausch3d.res")})
 		"faden": m = stoff("Seil").duplicate()
 		"fussel": m = shader_material("fussel", faser.merged(_licht_werte()).merged({"boden_folgen": true}))
@@ -85,7 +90,7 @@ static func material(name: String) -> Material:
 		"schlamm": m = shader_material("schlamm", {"rausch": load(T + "rausch3d.res"), "hell": Color(SCHLAMM.hell), "dunkel": Color(SCHLAMM.dunkel)})
 		"honig": m = shader_material("honig", {"rausch": load(T + "rausch3d.res"), "farbe": Color(HONIG.farbe), "leuchten": HONIG.leuchten})
 		"kruemel": m = shader_material("kruemel", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
-		"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern":
+		"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern", "ente", "ente_fern", "insel", "insel_fern", "batzen", "batzen_fern":
 			var art := name.trim_suffix("_fern"); m = shader_material("brocken", _licht_werte().merged({"bild": load(T + "gestein_" + name + "_farbe.png"), "relief": load(T + "gestein_" + name + "_relief.png"), "rausch": load(T + "rausch3d.res")}).merged(GEBAECK[art]))
 		"haar": m = shader_material("haar", _licht_werte())
 		"haar_dick": m = shader_material("haar", _licht_werte().merged({"steif": 0.45}))
@@ -218,6 +223,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name.begins_with("Fussel"):
 		if not werkzeug: return material("fussel")
 		var fm := material("fussel").duplicate() as ShaderMaterial; fm.set_shader_parameter("boden_folgen", false); fm.set_shader_parameter("werkzeug", true); fm.set_shader_parameter("dicke", 0.0026); fm.set_shader_parameter("kachel", 26.0); fm.set_shader_parameter("satt", 0.55); fm.set_shader_parameter("sichtfeld", WERKZEUG_SICHTFELD); _mat[k] = fm; return fm
+	if name == "Ente": return material("ente")
 	if name.begins_with("Garn"): var ga := shader_material("garn", {"fnormal": load(T + "faser_normal.png"), "fhoehe": load(T + "faser_hoehe.png"), "rausch": load(T + "rausch3d.res"), "farbe": Color({"GarnRot": "#d9502f", "GarnCreme": "#efe3cc", "GarnPetrol": "#17616a"}.get(name, "#d9502f"))}); _mat[k] = ga; return ga
 	if name == "Keks" or name == "Chip" or name == "Zwieback":
 		var gb: Dictionary = {"Keks": {"farbe": Color("#d29a56"), "kruste": Color("#9a5522"), "hell": Color("#f0d3a0"), "skala": 1.0, "relief": 1.0, "relief_rinde": 0.9, "rinde": load(T + "rinde.png")}, "Chip": {"farbe": Color("#f2ad34"), "kruste": Color("#94450f"), "hell": Color("#fcd074"), "fleck": 0.4, "rillen": 0.4, "skala": 0.19, "relief": 0.7, "relief_rinde": 0.8, "rau_rinde": 0.42, "glanz": 0.5, "durchschein": 0.25, "rinde": load(T + "chip.png")}, "Zwieback": {"farbe": Color("#e3b877"), "kruste": Color("#9c5a26"), "hell": Color("#f6dfae"), "skala": 1.3, "relief": 1.1, "relief_rinde": 0.6, "rinde": load(T + "rinde.png")}}[name]
@@ -282,20 +288,21 @@ static func fell_maske_setzen(maske: Texture2D) -> void: material("haut").set_sh
 
 # ---------- Tiefe Schichten ----------
 static var _tiefe := {}
+static func _v3(c: String) -> Vector3: var l := Color(c).srgb_to_linear(); return Vector3(l.r, l.g, l.b)
 # Bei jedem Schichtwechsel aufrufen (oder boden weich überblenden): stellt alle Materialien auf die neue Tiefe ein
 static func tiefe_setzen(schicht: int, boden := NAN) -> void:
 	var e: Dictionary = TIEFEN[mini(schicht, TIEFEN.keys().max())]; var g: Color = Color(e.glut).srgb_to_linear()
-	_tiefe = {"nabel_boden": e.boden if is_nan(boden) else boden, "nabel_glut": Vector3(g.r, g.g, g.b) * e.glut_kraft, "nabel_rest": e.rest}
+	_tiefe.merge({"nabel_boden": e.boden if is_nan(boden) else boden, "nabel_glut": Vector3(g.r, g.g, g.b) * e.glut_kraft, "nabel_rest": e.rest, "nabel_ton": _v3(e.get("ton", "#ffffff"))}, true)
 	for m in _mat.values(): if m is ShaderMaterial: for q in _tiefe: m.set_shader_parameter(q, _tiefe[q])
 
 # Lichtkegel von oben und warme Laternen an der Wand. Gibt {"strahl", "kegel", "laternen"} zurück, damit das Spiel sie mit dem Atmen bewegen kann
 static func nabel_licht(eltern: Node, schicht: int) -> Dictionary:
 	var e: Dictionary = TIEFEN[mini(schicht, TIEFEN.keys().max())]; var b: float = e.boden
-	var s := SpotLight3D.new(); s.position = Vector3(5, 6, 9); s.light_color = Color("#ffe8c8"); s.light_energy = 11.0 if schicht < 3 else 7.0; s.spot_range = 24.0 - b * 1.4; s.spot_angle = 17.0; s.spot_angle_attenuation = 0.7; s.spot_attenuation = 0.35; s.shadow_enabled = true; s.shadow_blur = 1.4; s.shadow_bias = 0.15; s.shadow_normal_bias = 4.0; s.light_specular = 0.6; eltern.add_child(s); s.look_at(Vector3(-2.5, b, -4))
-	var k := MeshInstance3D.new(); var c := CylinderMesh.new(); var weg := s.position.distance_to(Vector3(-2.5, b, -4)); c.height = weg; c.top_radius = 2.2; c.bottom_radius = weg * 0.24; c.radial_segments = 40; c.rings = 6; c.cap_top = false; c.cap_bottom = false; k.mesh = c; k.material_override = material("lichtstrahl"); k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var s := SpotLight3D.new(); s.position = Vector3(5, 6, 9); s.light_color = Color(e.get("strahl", "#ffe8c8")); s.light_energy = 11.0 if schicht < 3 else 7.0; s.spot_range = 24.0 - b * 1.4; s.spot_angle = 17.0; s.spot_angle_attenuation = 0.7; s.spot_attenuation = 0.35; s.shadow_enabled = true; s.shadow_blur = 1.4; s.shadow_bias = 0.15; s.shadow_normal_bias = 4.0; s.light_specular = 0.6; eltern.add_child(s); s.look_at(Vector3(-2.5, b, -4))
+	var k := MeshInstance3D.new(); var c := CylinderMesh.new(); var weg := s.position.distance_to(Vector3(-2.5, b, -4)); c.height = weg; c.top_radius = 2.2; c.bottom_radius = weg * 0.24; c.radial_segments = 40; c.rings = 6; c.cap_top = false; c.cap_bottom = false; k.mesh = c; k.material_override = material("lichtstrahl"); material("lichtstrahl").set_shader_parameter("farbe", s.light_color); material("lichtstrahl").set_shader_parameter("kraft", 0.16 if schicht < 4 else 0.07); k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(k); k.rotation.x = PI / 2; k.position.z = -weg / 2; var la := []
 	for i in 5:
-		var w := TAU * i / 5.0 + 0.5; var o := OmniLight3D.new(); o.position = Vector3(cos(w) * 14.5, b + 6.5 + 2.0 * (i % 2), sin(w) * 14.5); o.light_color = Color("#ffc48a"); o.light_energy = 1.7; o.omni_range = 15.0; o.omni_attenuation = 1.1; o.light_specular = 0.4; eltern.add_child(o); la.append(o)
+		var w := TAU * i / 5.0 + 0.5; var o := OmniLight3D.new(); o.position = Vector3(cos(w) * 14.5, b + 6.5 + 2.0 * (i % 2), sin(w) * 14.5); o.light_color = Color(e.get("laterne", "#ffc48a")); o.light_energy = 1.7 if schicht < 4 else 3.4; o.omni_range = 15.0 if schicht < 4 else 10.0; o.omni_attenuation = 1.1; o.light_specular = 0.4; eltern.add_child(o); la.append(o)
 	return {"strahl": s, "kegel": k, "laternen": la}
 
 # Nabelwand von y_oben bis y_unten aus stapelbaren Ringen, samt klebenden Resten. schicht bestimmt, was in den Falten hängt
@@ -318,3 +325,28 @@ static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int
 	for i in 26:
 		var f := MeshInstance3D.new(); f.mesh = netz("wand", "Faden%d" % (i % 3)); var a := z.randf() * TAU; f.position = Vector3(cos(a) * 18.4, z.randf_range(y_unten + 5.0, y_oben - 1.0), sin(a) * 18.4); f.rotation.y = -a - PI / 2 + z.randf_range(-0.3, 0.3); f.material_override = stoff(["StoffRot", "StoffCreme", "StoffPetrol"][z.randi_range(0, 2)]); w.add_child(f)
 	return w
+
+# See der Schicht 4 (oder "glitzermoor"): Platte mit feinem Netz. Spiegel senken = y des Knotens senken. Werte am Material: blasen 0 bis 1, strudel 0 bis 1, maske (Bild: r Schaum, g verflüssigt, b Rinne)
+static func see_bauen(eltern: Node, y: float, art := "schlamm_see") -> MeshInstance3D:
+	var s := MeshInstance3D.new(); s.name = "See"; var p := PlaneMesh.new(); p.size = Vector2(40, 40); p.subdivide_width = 199; p.subdivide_depth = 199; s.mesh = p; s.material_override = material(art); s.position.y = y; s.custom_aabb = AABB(Vector3(-20, -8, -20), Vector3(40, 12, 40)); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(s)
+	var d := GPUParticles3D.new(); d.name = "Dampf"; d.amount = 46; d.lifetime = 9.0; d.preprocess = 9.0; d.visibility_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 16, 40)); var q := QuadMesh.new(); q.size = Vector2(2, 2); q.material = material("dampf"); d.draw_pass_1 = q; d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING; m.emission_ring_axis = Vector3.UP; m.emission_ring_radius = 17.0; m.emission_ring_inner_radius = 1.0; m.emission_ring_height = 0.2; m.direction = Vector3.UP; m.spread = 12.0; m.initial_velocity_min = 0.25; m.initial_velocity_max = 0.7; m.gravity = Vector3(0, 0.03, 0); m.scale_min = 1.6; m.scale_max = 4.2; m.angle_min = 0.0; m.angle_max = 360.0; m.angular_velocity_min = -4.0; m.angular_velocity_max = 4.0
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.3, 1.0]); g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); var gt := GradientTexture1D.new(); gt.gradient = g; m.color_ramp = gt; var zg := Gradient.new(); zg.colors = PackedColorArray([Color(0, 1, 1, 1), Color(1, 1, 1, 1)]); var zt := GradientTexture1D.new(); zt.gradient = zg; m.color_initial_ramp = zt; d.process_material = m; s.add_child(d); return s
+
+# Nasser Schlammrand an Wand und Brocken: oben = Stand zu Beginn, jetzt = heutiger Spiegel. Beim Senken laufend aufrufen
+static func schlammrand(oben: float, jetzt: float) -> void:
+	_tiefe["schlamm_oben"] = oben; _tiefe["schlamm_jetzt"] = jetzt
+	for m in _mat.values(): if m is ShaderMaterial: m.set_shader_parameter("schlamm_oben", oben); m.set_shader_parameter("schlamm_jetzt", jetzt)
+
+# Grundnetz für Schaumflecken (Durchmesser 2 m), Material "schaum_fleck", am besten als MultiMesh mit Zusatzwert r = Größe, g = Alter, a = Zufall
+static func schaumfleck_netz() -> PlaneMesh:
+	var p := PlaneMesh.new(); p.size = Vector2(2.2, 2.2); p.subdivide_width = 30; p.subdivide_depth = 30; p.custom_aabb = AABB(Vector3(-1.2, -0.1, -1.2), Vector3(2.4, 1.0, 2.4)); return p
+
+# Band für Bach oder Rinne entlang von Punkten. Material danach je Bach duplizieren, wenn "voll" verschieden sein soll
+static func bach_netz(punkte: PackedVector3Array, breite := 1.2) -> ArrayMesh:
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var t := PackedFloat32Array(); var ix := PackedInt32Array(); var weg := 0.0; var q := 8
+	for i in punkte.size():
+		var d := (punkte[mini(i + 1, punkte.size() - 1)] - punkte[maxi(i - 1, 0)]).normalized(); var s := d.cross(Vector3.UP).normalized(); var o := s.cross(d).normalized(); if i > 0: weg += punkte[i].distance_to(punkte[i - 1])
+		for j in q + 1: var x := j / float(q); v.append(punkte[i] + s * (x - 0.5) * breite); n.append(o); u.append(Vector2(x, weg)); t.append_array(PackedFloat32Array([s.x, s.y, s.z, 1.0]))
+		if i > 0: for j in q: var a := (i - 1) * (q + 1) + j; ix.append_array(PackedInt32Array([a, a + q + 1, a + 1, a + 1, a + q + 1, a + q + 2]))
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TANGENT] = t; a[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m

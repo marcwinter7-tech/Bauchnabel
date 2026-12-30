@@ -9,6 +9,7 @@ signal angesaugt(kennung: int, spieler: int)
 signal geroestet(ort: Vector3, ring: int)
 signal aufgekommen(ort: Vector3, wucht: float)
 
+const KOERPER_R := 1.15      # so viel Platz schafft sich ein Putzer in einem Haufen
 enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS, DECKE } # DECKE gehört zur Oberfläche einer Schicht, siehe decke.gd
 
 const MAX := 6000
@@ -26,6 +27,7 @@ var decke: Decke
 var _wer_saugt := 0
 var trichter_radius := 2.5
 var zielhilfe := 1.0
+var koerper: Array[Vector3] = []   # Füße aller Spieler in Ruhehöhe
 var muendungen: Dictionary = {}     # Spieler -> {"ort": Vector3, "richtung": Vector3} in Ruhelage
 var blickpunkt := Vector3.ZERO      # für die Feinheit beim Zeichnen
 var lose := 0                       # liegende und rollende Teile
@@ -266,7 +268,7 @@ static func _groesse_fuer(menge: float, art: int) -> float:
 		return 0.95 + 0.2 * stufe
 	var schicht := Tank.schicht_von(art)
 	var g := randf_range(0.42, 0.68) * pow(maxf(menge / float(Tank.flocke.get(schicht, 1.0)), 0.2), 0.33)
-	return g if schicht == 1 else g * 1.5
+	return g if schicht == 1 else minf(g * 1.5, 1.25) # größer würde es die Sicht versperren
 
 ## Ein Teil der Schichtdecke: liegt, kostet nichts, bewegt sich nur, wenn decke.gd es sagt.
 func decke_anlegen(ort: Vector3, groesse: float, menge: float, wert: float, farbe: Color, art: int, kennung_nr: int) -> int:
@@ -507,6 +509,8 @@ func _process(dt: float) -> void:
 func schritt(dt: float) -> void:
 	_bild += 1
 	_feinheit_pruefen()
+	for fuss in koerper:
+		_beiseite(fuss, dt)
 	var n := 0
 	var vorher := _aktiv.size()
 	for k in vorher:
@@ -524,6 +528,21 @@ func schritt(dt: float) -> void:
 		_aktiv[n] = _aktiv[k]
 		n += 1
 	_aktiv.resize(n)
+
+## Wer durch einen Haufen läuft, schiebt die großen Teile zur Seite. Sonst steckt der Kopf mitten in einem Keks.
+func _beiseite(fuss: Vector3, dt: float) -> void:
+	for i in im_kegel(fuss + Vector3.UP * 1.3, Vector3.UP, 3.0, -1.0):
+		if _z[i] == Z.DECKE or _groesse[i] < 0.75:
+			continue
+		var ab := Vector3(_ort[i].x - fuss.x, 0, _ort[i].z - fuss.z)
+		var l := ab.length()
+		var platz := KOERPER_R + _groesse[i] * 0.5
+		if l >= platz:
+			continue
+		ab = ab / l if l > 0.05 else Vector3(sin(i), 0, cos(i))
+		zupfen(i, ab * minf(2.0, (platz - l) * 18.0 * dt) + Vector3.UP * 3.0 * dt)
+		_ort[i] += ab * (platz - l) * minf(1.0, dt * 9.0)
+		_einsortieren(i)
 
 func _zeigen(i: int, b: Basis) -> void:
 	_lage[i] = Transform3D(b, _ort[i])
@@ -661,7 +680,7 @@ func _fliegen(i: int, dt: float) -> bool:
 	_ort[i] = q
 	_tempo[i] = v
 	var l := v.length()
-	var g := _groesse[i] * smoothstep(0.0, 0.12, _uhr[i] + 0.03)
+	var g := _groesse[i] * smoothstep(-0.05, 0.4, _uhr[i]) # wächst erst im Flug, sonst verdeckt es das Bild
 	var vz := v / maxf(l, 0.001)
 	var seite := vz.cross(Vector3.UP if absf(vz.y) < 0.95 else Vector3.RIGHT).normalized()
 	var hoch := seite.cross(vz)

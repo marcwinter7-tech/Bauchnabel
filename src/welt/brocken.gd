@@ -70,7 +70,7 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, adern_
 				eng = eng or Vector2(b.x - sin(Knoten.ENDEN[q]) * Knoten.ENDE_R, b.z - cos(Knoten.ENDEN[q]) * Knoten.ENDE_R).length() < 4.2
 			if not eng and (t.nr != 2 or absf(atan2(b.x, b.z)) > 0.3): # die Rutsche bleibt frei
 				break
-		b.radius = z.randf_range(1.85, 2.45) if not t.stein else z.randf_range(1.5, 2.6)
+		b.radius = z.randf_range(1.85, 2.45) if not t.stein else z.randf_range(1.35, 2.05)
 		var h := t.oberflaeche(b.x, b.z)
 		var grund := m.boden[m._punkt(b.x, b.z)]
 		b.y0 = h + b.radius * z.randf_range(-0.1, 0.35) if oben else lerpf(grund + b.radius, h - b.radius, z.randf())

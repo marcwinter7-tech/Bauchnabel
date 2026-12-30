@@ -91,14 +91,13 @@ func aufbauen(w: Welt, nr: int) -> void:
 	_magen = float(d.get("magen", 200.0))
 
 func packen() -> Dictionary:
-	# Herumliegendes wird beim Speichern der Masse zugeschlagen, damit nichts verloren geht
 	var m := masse.packen()
 	var feld := welt.fusselfeld
-	var flocke := Spiel.bal.flocke(thema.nr)
 	var lose := []
 	for i in Fusselfeld.MAX:
 		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT] and Tank.schicht_von(feld._art[i]) == thema.nr:
-			lose.append([snappedf(feld._ort[i].x, 0.1), snappedf(feld._ort[i].z, 0.1), snappedf(feld._menge[i] / flocke, 0.01)])
+			var o := feld._ort[i]
+			lose.append([snappedf(o.x, 0.1), snappedf(o.y, 0.1), snappedf(o.z, 0.1), feld._menge[i], feld._wert[i], feld._art[i], feld._farbe[i].to_html(false)])
 	var d := {"masse": m, "lose": lose, "brocken": brocken.packen(), "trichter": trichter.packen(), "magen": _magen, "adern": brocken.adern_offen()}
 	if knoten:
 		d["faeden"] = knoten.packen()
@@ -111,10 +110,16 @@ func packen() -> Dictionary:
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
 	return trichter.hindernis_weg(brocken.hindernis_weg(knoten.hindernis_weg(p, r) if knoten else p, r), r)
 
-## Nach dem Laden: was lose herumlag, liegt wieder auf der Masse.
+## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
 func lose_zurueck() -> void:
+	if not Spiel.bin_gastgeber():
+		return
 	for a: Array in Spiel.stand.lagen[thema.nr]["welt"].get("lose", []):
-		masse.schuetten(a[0], a[1], a[2])
+		if a.size() == 3: # alte Stände kannten nur die Menge
+			masse.schuetten(a[0], a[1], a[2], 6.0)
+			continue
+		var p := Vector3(a[0], maxf(a[1], welt.gelaende.hoehe(a[0], a[2]) + 0.2), a[2])
+		welt.fusselfeld.anlegen(p, Vector3.ZERO, a[3], a[4], Color(str(a[6])), int(a[5]))
 
 func _process(dt: float) -> void:
 	if not Spiel.laeuft or not Spiel.bin_gastgeber() or Spiel.stand.unten_offen():
