@@ -700,6 +700,7 @@ func test_takt() -> void:
 		wahr(frueh == range(frueh.size()) and frueh.size() - gezaehlt.size() in [0, 1], "Klänge zum Schlag kommen vorher, auch nur einmal")
 		var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
 		wahr(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)) < 0.04, "Schicht %d: Uhr läuft mit dem Ton" % schicht)
+		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
 		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
 	u.starte(11, 47.5) # wer später dazukommt, steigt mitten im Lied ein
 	gleich(floori(u.schlag()), 76, "Einstieg beim Gastgeber")

@@ -106,6 +106,11 @@ func bis(zeit := -1) -> float:
 	var s := schlag()
 	return ((ceilf(s) if zeit < 0 else ceilf((s - zeit) / 4.0) * 4.0 + zeit) - s) * schlag_s()
 
+## Wie lange warten, damit ein Klang genau auf dem nächsten Rasterpunkt sitzt? teile je Schlag: 1 Viertel, 2 Achtel, 4 Sechzehntel.
+func raster(teile := 1) -> float:
+	var s := (_zeit + vorlauf_s()) * _bpm / 60.0 * teile
+	return (floorf(s + 0.02) + 1.0 - s) / teile * schlag_s()
+
 ## Wie gut sitzt ein Treffer genau jetzt? 0 daneben, 1 im Takt, 2 genau.
 func treffer() -> int:
 	return bewerten(_zeit, _bpm, float(Spiel.bal.roh["takt"]["fenster_s"]), float(Spiel.bal.roh["takt"]["genau_s"])) if laeuft() else 0
