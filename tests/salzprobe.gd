@@ -197,6 +197,9 @@ func _process(dt: float) -> void:
 				_n = int(Spiel.stand.salz.get("kristalle", 0))
 			ich.blicke_zu(_ks().raum.mitte[_k] + Vector3.UP * 1.0)
 			st.saugen = _seit > 0.5
+			if ich.tank.menge > 0.9 * _m: # umherliegende Splitter dürfen den Platz nicht wegnehmen
+				ich.tank.inhalt.clear()
+				ich.tank.menge = 0.0
 			if _ks().liste[_k].rest <= 0.0 or _seit > 12.0:
 				_wahr(_ks().liste[_k].rest <= 0.0 and int(Spiel.stand.salz.get("kristalle", 0)) == _n + 1 and Spiel.wert("tank") > _m, "Schlund: Kristall weg %s, Tank %.0f auf %.0f, gezählt %d, maul %.0f, Werkzeug %s, Blick %d, schluckbar %s, voll %.0f" % [_ks().liste[_k].rest <= 0.0, _m, Spiel.wert("tank"), int(Spiel.stand.salz.get("kristalle", 0)), Spiel.wert("schluckgroesse"), ich.werkzeug, _ks().im_blick(ich.auge(), ich.blick(), 9.0) - _k, _ks().schluckbar(_k), ich.tank.menge])
 		9: # Lichtmühle: ein Strahl hält den Schwung

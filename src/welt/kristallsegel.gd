@@ -73,7 +73,7 @@ func _umschalten(an: bool) -> void:
 		add_child(_modell)
 		_ap = _modell.find_child("AnimationPlayer", true, false)
 		_ap.get_animation("gleiten").loop_mode = Animation.LOOP_LINEAR
-		_modell.position = Vector3(0, 1.45, 0.25)
+		_modell.position = Vector3(0, 2.8, -0.95) if sp.lokal else Vector3(0, 1.45, 0.25) # man selbst sieht die Flügel links und rechts über sich
 		_bogen_bauen()
 	_modell.visible = true
 	_bogen.visible = an

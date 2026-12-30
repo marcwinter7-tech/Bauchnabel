@@ -25,6 +25,7 @@ var _dreh := 0.0                      # Drehtempo, rad/s
 var _sende := 0.0
 var _abgleich := 0.0
 var _hart := 0.0
+var _daheim := Vector3i.MAX            # hier hat es sich zuletzt selbst hingestellt
 var _verlassen := 0.0
 var _gier_alt := 0.0
 var _wippt := Feder.new(60.0, 6.0)
@@ -101,10 +102,14 @@ func _treiben(dt: float) -> void:
 	ort.y = _hoehe(ort)
 	if Spiel.bin_gastgeber():
 		var weg := welt.spieler.values().all(func(s: Spieler) -> bool: return s.ort.distance_to(ort) > WEIT_WEG)
-		_verlassen = _verlassen + dt if weg or _fest() else 0.0
+		_verlassen = _verlassen + dt if (weg and _daheim != _platz_jetzt()) or _fest() else 0.0 # steht es schon daheim, bleibt es dort: Die Platzsuche ist teuer
 		if _verlassen > ZURUECK_S:
 			_verlassen = 0.0
 			_heim.rpc(randf_range(-0.2, 0.2))
+
+## Wo es steht, zusammen mit der Schicht: Nach einem Durchbruch sucht es sich einmal neu einen Platz.
+func _platz_jetzt() -> Vector3i:
+	return Vector3i(roundi(ort.x), Spiel.stand.schicht_nr, roundi(ort.z))
 
 func _hoehe(p: Vector3) -> float:
 	return welt.gelaende.hoehe(p.x, p.z)
@@ -139,6 +144,7 @@ func _aufstellen(extra := 0.0) -> void:
 		gier = gesichert[2]
 	else:
 		ort = _platz_suchen(a + abstand() + extra)
+		_daheim = _platz_jetzt()
 	ort.y = _hoehe(ort)
 	_gier_alt = gier
 	neigung = Basis(Vector3.UP, gier)

@@ -541,7 +541,7 @@ static func salzdrusen(w: Node3D, d: PackedFloat32Array, y_oben: float, y_unten:
 		n += 1; var fa := posmod(int(floorf(atan2(o.z, o.x) / TAU * 7.0 + z.randf_range(-0.6, 0.6))), 7); var gr := lerpf(2.3, 0.7, smoothstep(1.0, 8.0, h)) * z.randf_range(0.6, 1.3)
 		for k in z.randi_range(6, 11):
 			var ri := (nr + Vector3(z.randfn(), z.randfn() + 0.5, z.randfn()) * (0.10 + 0.22 * minf(k, 3) / 3.0)).normalized(); var g := gr * z.randf_range(0.35, 1.0) * (1.0 if k else 1.3); var x := ri.cross(Vector3(0.3, 0.8, 0.5)).normalized(); var f: int = [3, 3, 0, 4][z.randi_range(0, 3)]; var br: float = g * [0.9, 1.0, 1.0, 1.5, 0.6][f]
-			var fach: int = f + (10 if h < 4.4 else 0); if not tr.has(fach): tr[fach] = [] # die unteren sind einsaugbar, die oberen fest
+			var fach: int = f + (10 if o.y < TIEFEN[9].boden + 4.0 else 0); if not tr.has(fach): tr[fach] = [] # die unteren sind einsaugbar, die oberen fest
 			tr[fach].append([Transform3D(Basis(x, ri, x.cross(ri)) * Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(br, g, br)), o - nr * 0.30 * gr + (Vector3(z.randfn(), z.randfn() * 0.5, z.randfn()) * 0.16 * gr).slide(nr)), salz_wert(0, 0, fa, z.randf())])
 	for f in tr:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("gestein_salz", "SalzFern%d" % (f % 10)); mm.instance_count = tr[f].size()
