@@ -1058,7 +1058,7 @@ func szene_stadt() -> void:
 			await warte(1.2)
 			kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte, 1.0, ich.ort)
 	match was:
-		"leben": # Laufrad, Chor, Kinder. sicht=chor|kinder|laufrad|nacht
+		"leben": # Laufrad, Chor, Kinder. sicht=chor|kinder|laufrad|nacht|basar|karte|feilschen|mineure|muehle|ankunft|reiten|bahn|arche|archefall|viertel|post|milbenkarte
 			kaufen(["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler", "umbaubank", "sprengbrause"])
 			Spiel.stand.milben = 120.0
 			await warte(1.0)
@@ -1091,6 +1091,49 @@ func szene_stadt() -> void:
 				await warte(1.0)
 				ich.mineure.ziel = ich.mineure.zeigt_auf()
 				welt.volk.mineure_los(ich.auge() + ich.blick(), ich.mineure.ziel)
+			elif sicht == "ankunft":
+				welt.volk.ankunft.beginnen()
+			elif sicht == "reiten": # hinter der eigenen Reitmilbe, mit auf=1 im Sattel
+				kaufen(["reitmilbe"])
+				await warte(0.2)
+				welt.reitmilbe.rufen()
+				if _arg.has("auf"):
+					await warte(2.6)
+					welt.reitmilbe.aufsteigen()
+					ich.steuerung.laufen = Vector2(0, -1)
+				else:
+					ich.blicke_zu(welt.reitmilbe.meine().ort + Vector3.UP)
+			elif sicht in ["bahn", "bahnoben", "bahnfahrt"]:
+				kaufen(["milbenbahn"])
+				await warte(0.3)
+				welt.seilbahn._baut = 1.0
+				var m: Vector3 = welt.seilbahn._masten()[1 if sicht == "bahnoben" else 0]
+				var hin := -Vector3(m.x, 0, m.z).normalized() * float(_arg.get("weit", "5"))
+				stelle(m.x + hin.x, m.z + hin.z, m + Vector3.UP * float(_arg.get("hoch", "2.5")))
+				if sicht == "bahnfahrt":
+					welt.seilbahn._einsteigen(0)
+			elif sicht in ["arche", "archeinnen", "archefall"]:
+				kaufen(["milbenarche"])
+				await warte(0.5)
+				var o := Milbenarche.ORT
+				var weit := float(_arg.get("weit", "5"))
+				stelle(o.x - weit * 0.5, o.y + weit * 0.87, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
+				if sicht == "archefall":
+					welt.volk.arche.landen()
+			elif sicht == "viertel":
+				Spiel.stand.geschafft = 7
+				welt.lager.zuwachs.wachsen()
+				var o: Vector2 = Lagerausbau.TEILE["milbenviertel"][0]
+				var hin := (Gelaende.START - o).normalized() * float(_arg.get("weit", "8"))
+				stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
+			elif sicht == "post":
+				kaufen(["flugpost"])
+				welt.volk.post.verstreuen()
+				await warte(0.3)
+				var f: Array = Spiel.stand.post[0]
+				stelle(f[1] + 2.4, f[2] + 2.4, Vector3(f[1], welt.gelaende.hoehe(f[1], f[2]) + 0.5, f[2]))
+			elif sicht == "milbenkarte":
+				(welt.get_parent().get("milbenkarte") as Milbenkarte).oeffnen(welt.reitmilbe.daten(ich.id))
 			elif sicht == "muehle":
 				var o := Milbenmuehle.ORT
 				stelle(o.x + 2.6, o.y + 2.8, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 0.9, o.y))
