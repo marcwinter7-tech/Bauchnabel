@@ -17,6 +17,7 @@ var _tank: Tankglas
 var _kreuz: Fadenkreuz
 var _band: Fortschrittsband
 var _bestzeit: Label
+var _glatt: Label
 var _titel: Label
 var _knopf_ecke: PanelContainer
 var _wackeln := 0.0
@@ -90,6 +91,9 @@ func _oben_mitte() -> void:
 	_bestzeit = Stil.schrift("", 25, Stil.GARN, true, 9)
 	_bestzeit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_bestzeit)
+	_glatt = Stil.schrift("", 25, Stil.CREME, true, 9)
+	_glatt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_glatt)
 	_setzen(v, Control.PRESET_CENTER_TOP, Vector2(0, 26))
 
 func _unten_rechts() -> void:
@@ -208,6 +212,8 @@ func _process(dt: float) -> void:
 		var noch := Stoppuhr.rest()
 		_bestzeit.text = "Bestzeit %s, noch %s" % [Stoppuhr.uhr(st.bestzeit[st.schicht_nr]), Stoppuhr.uhr(noch)] if noch > 0.0 else "Bestzeit %s ist vorbei" % Stoppuhr.uhr(st.bestzeit[st.schicht_nr])
 		_bestzeit.modulate = Color.WHITE if noch > 0.0 else Color(1, 1, 1, 0.55)
+	_glatt.text = welt.glatthaut.zeile()
+	_glatt.visible = _glatt.text != ""
 	_titel.rotation = sin(_uhr * 47.0) * 0.012 if welt.vorwarnung > 0.0 else 0.0
 	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
 	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0

@@ -30,6 +30,7 @@ var schneiden: Schneiden
 var harke: Harke
 var hammer: Hammer
 var schaum: Schaum
+var hobel: Rasierhobel
 var feder: Kitzelfeder
 var angel: Angel
 var frost: Frost
@@ -72,6 +73,7 @@ func _ready() -> void:
 	harke = Harke.new(self)
 	hammer = Hammer.new(self)
 	schaum = Schaum.new(self)
+	hobel = Rasierhobel.new(self)
 	feder = Kitzelfeder.new(self)
 	angel = Angel.new(self)
 	frost = Frost.new(self)
@@ -125,7 +127,9 @@ func werkzeug_waehlen(platz: int) -> void:
 		if Spiel.frei("kitzelrausch"): reihe.append(5)
 		if Spiel.frei("angel"): reihe.append(6)
 		if not Spiel.stand.umbauten.is_empty(): reihe.append(7)
-		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
+		var oben := Spiel.frei("glattrasur") and not im_nabel()
+		if oben: reihe.append_array([8, 9])
+		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "schaum": 8 if oben else 2, "hobel": 9}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
 		platz = reihe[posmod(jetzt + (1 if platz == 3 else -1), reihe.size())]
 	var neu := werkzeug
 	if platz == 1:
@@ -136,6 +140,10 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "angel"
 	elif platz == 7 and Umbau.getragen(Spiel.stand, Spiel.profil) != "":
 		neu = Umbau.getragen(Spiel.stand, Spiel.profil)
+	elif platz == 8:
+		neu = "schaum"
+	elif platz == 9:
+		neu = "hobel"
 	elif platz == 2:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
@@ -174,6 +182,7 @@ func _process(dt: float) -> void:
 			harke.schritt(dt)
 			hammer.schritt(dt)
 			schaum.schritt(dt)
+			hobel.schritt(dt)
 			frost.schritt(dt)
 			magnet.schritt(dt)
 			lawine.schritt(dt)
@@ -194,8 +203,9 @@ func _process(dt: float) -> void:
 		position = ort + Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)
 		spuelung.schritt(dt)
 
-func _schauen(_dt: float) -> void:
-	gier = wrapf(gier + steuerung.dreh.x, -PI, PI)
+func _schauen(dt: float) -> void:
+	var dreh := clampf(steuerung.dreh.x, -Rasierhobel.DREH_S * dt, Rasierhobel.DREH_S * dt) if hobel.an else steuerung.dreh.x # die Klinge schwenkt nicht wie ein Besen
+	gier = wrapf(gier + dreh, -PI, PI)
 	nick = clampf(nick + steuerung.dreh.y, -1.5, 1.5)
 
 func _laufen(dt: float) -> void:
@@ -219,6 +229,8 @@ func _laufen(dt: float) -> void:
 		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
 	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal()
+	if hobel.an:
+		wunsch = wunsch.limit_length(hobel.tempo())
 	var flach := Vector3(tempo.x, 0, tempo.z)
 	if rutscht:
 		pass # die Wollsocken bestimmen das Tempo

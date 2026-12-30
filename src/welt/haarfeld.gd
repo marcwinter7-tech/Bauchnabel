@@ -44,6 +44,7 @@ class Haar:
 	var weg := 0.0               # schon eingesaugter Anteil
 	var block := 0
 	var im_block := 0
+	var glatt := false           # Rasierhobel: hier bleibt kein Stoppel stehen
 
 var gelaende: Gelaende
 var muendungen: Dictionary = {}
@@ -252,7 +253,15 @@ func _schreiben(h: Haar) -> void:
 func _verbergen(h: Haar) -> void:
 	_mm[h.block].set_instance_transform(h.im_block, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -300, 0)))
 
+## Hier war der Rasierhobel: Der Stoppel verschwindet, auch der, den ein später gefälltes Haar hinterließe.
+func glaetten(h: Haar) -> void:
+	if not h.glatt:
+		h.glatt = true
+		_mm_stoppel.set_instance_transform(h.nr, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -300, 0)))
+
 func _stoppel_setzen(h: Haar) -> void:
+	if h.glatt:
+		return
 	var hoch := 0.55 if h.dick else 0.2
 	var r := (h.ruhe[1] - h.ruhe[0]).normalized()
 	var seite := r.cross(Vector3.FORWARD).normalized()
