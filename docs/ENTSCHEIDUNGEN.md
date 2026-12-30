@@ -37,6 +37,9 @@
 - 30.12.2026 Taste E gehört erst Bohnenkanone und Orgel, dann Fahrzeugen, Schlitten und Milbenbahn (`Schichtwelt.e_vergeben`). Den Laufsauger ruft man mit Umschalt und E.
 - 30.12.2026 Fundregal: Es hat 40 Fächer, ab Schicht 8 gibt es mehr Fundstücke. Dann teilen sich zwei ein Fach, schräg versetzt und kleiner.
 - 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.
+- 30.12.2026 Titelbildschirm neu (Marc: komisch, laggy, zu starr): in Blender gerechnete Ebenen statt eines Standbilds, alles hängt an Brunos Atem. Keine 3D-Szene, damit er auch auf schwachen Rechnern flüssig bleibt. Das alte Bild ruckelte, weil Godot es nur in ganzen Bildpunkten verschob: 4 neue Bilder je Sekunde statt 60.
+- 30.12.2026 Grafikeinstellungen: Eine Stufe gibt für jeden Regler einen Platz vor, eigene Änderungen liegen getrennt darüber (`grafik_eigen`). So bleiben Einstellungen gültig, wenn sich eine Stufe später ändert. Vorgabe ist Hoch, Punkt für Punkt dasselbe Bild wie vorher.
+- 30.12.2026 Tonregler je Sorte wirken auf die einzelne Stimme statt über eigene Busse: Hall, Verdichter und Busplan bleiben, wie Marc sie abgenommen hat.
 - 30.12.2026 Der Admin-Modus läuft immer auf einer Kopie des Spielstands (Platz 91). Der echte Stand wird vorher gesichert und erst beim Zurückgehen wieder gelesen, so kann nichts Ausprobiertes hineingeraten.
 - 30.12.2026 Zu zweit schaltet nur der Gastgeber den Admin-Modus ein und verändert den Stand, das gilt für alle. Fliegen und Anzeige hat jeder für sich, die Zeit lässt sich nur allein verstellen.
 - 30.12.2026 Gäste führen den Stand des Gastgebers auf Platz 92. Vorher konnte er den eigenen ersten Spielstand überschreiben, wenn der Gastgeber ging.

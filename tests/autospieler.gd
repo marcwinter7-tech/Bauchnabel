@@ -34,6 +34,7 @@ func schritt(dt: float) -> void:
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
 	st.springen = false; st.springen_halten = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false; st.rutschen = false
+	_bohne_spaeter -= dt
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -67,9 +68,17 @@ func schritt(dt: float) -> void:
 		M.ANGELN: _angeln(dt)
 		M.BOHNE:
 			var bk := welt.schichtwelt.bohnen
-			if _geradeaus(bk._platz, dt, 2.2):
-				sp.steuerung.benutzen_neu = true
+			var tr := welt.schichtwelt.trichter.liste[0]
+			var aussen := bk._platz + (Vector3(bk._platz.x - tr.x, 0, bk._platz.z - tr.z)).normalized() * 3.5
+			if _uhr < 9.0 and not bk.nah(sp.ort) and not _aussen: # von außen heran, zwischen Trichter und Fahrzeugen klemmt es
+				_aussen = _geradeaus(aussen, dt, 1.6)
+			elif _geradeaus(bk._platz, dt, 2.2) or bk.nah(sp.ort):
+				sp.steuerung.benutzen_neu = fmod(_uhr, 0.4) < dt
 			if not bk.bereit() or _uhr > 15.0:
+				if bk.bereit():
+					_bohne_spaeter = 60.0
+					print("Bohne verpasst: %.1f m weg, sitzt %s, gebunden %s, %s" % [Vector2(sp.ort.x - bk._platz.x, sp.ort.z - bk._platz.z).length(), sp.sitzt, sp.gebunden, sp.ort.snappedf(0.1)])
+				_aussen = false
 				_wechsel(M.DENKEN)
 		M.DENKEN: _denken()
 		M.SAMMELN: _sammeln(dt)
@@ -311,7 +320,9 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 					h.append(Vector3(s[0].x, s[1] + 0.35, s[0].z))
 		if welt.schichtwelt.schlote:
 			for m in welt.schichtwelt.schlote.muendung:
-				h.append(Vector3(m.x, 3.3, m.z))
+				h.append(Vector3(m.x, 2.85, m.z))
+		if welt.schichtwelt.bohnen and welt.schichtwelt.bohnen.da() and modus != M.BOHNE:
+			h.append(Vector3(welt.schichtwelt.bohnen._platz.x, 1.9, welt.schichtwelt.bohnen._platz.z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
 			for q in s.bahn.get_baked_points(): # das Rohr kommt schräg herunter
@@ -345,7 +356,7 @@ func _denken_im_nabel() -> void:
 	if Spiel.frei("kitzelrausch") and welt.kitzel.regel.pause <= 0.0 and not welt.kitzel.lacht() and not welt.kitzel._verhindert():
 		_wechsel(M.KITZELN)
 		return
-	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit():
+	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit() and _bohne_spaeter <= 0.0:
 		_wechsel(M.BOHNE)
 		return
 	if Spiel.frei("angel") and welt.ich.angel._pause <= 0.0 and _runde % 6 == 5 and not welt.kitzel.lacht():
@@ -372,6 +383,8 @@ func _denken_im_nabel() -> void:
 
 var _runde := 0
 var _gedacht := 0
+var _bohne_spaeter := 0.0
+var _aussen := false
 var _tank_alt := 0.0
 var _leer_uhr := 0.0
 var _brocken := -1
@@ -608,7 +621,7 @@ func _gas_dran() -> bool:
 		return welt.schichtwelt.licht.mein_staender() == null or float(zeiten.get(M.HARKEN, 0.0)) < anteil_licht * alles
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
-	if asche < 700.0:
+	if asche < 8.0 * Spiel.wert("tank") / Spiel.bal.flocke(8): # keine acht Tankfüllungen mehr da
 		anteil = 0.75
 	var z := 0.0
 	for m: Variant in zeiten:
@@ -881,6 +894,8 @@ func _faden(dt: float) -> void:
 
 ## Orgelakkord: Korken holen, zwischen zwei Puffs hineinschlagen, mit der Schnur außen herum, zünden
 var _orgel_uhr := 0.0
+var _orgel_phase := -1
+var _orgel_melden := 0.0
 var _winkel := 0.0
 
 func _orgeln(dt: float) -> void:
@@ -888,6 +903,11 @@ func _orgeln(dt: float) -> void:
 	var s := welt.schichtwelt.schlote
 	var sp := welt.ich
 	_orgel_uhr -= dt
+	_orgel_melden -= dt
+	if o.phase != _orgel_phase or _orgel_melden <= 0.0:
+		_orgel_phase = o.phase
+		_orgel_melden = 15.0
+		print("Orgel %s, %.0f s, trägt %d, verkorkt %d, steht %s, Aufforderung '%s'" % [Orgel.P.keys()[o.phase], o.uhr, o.traegt(sp.id), s.korken, sp.ort.snappedf(0.1), o.aufforderung()])
 	var e := false
 	match o.phase:
 		Orgel.P.KORKEN:
@@ -896,7 +916,7 @@ func _orgeln(dt: float) -> void:
 				for c in o.korken:
 					if c.art == Orgel.K.LIEGT and c.ort.distance_to(sp.ort) < best.distance_to(sp.ort):
 						best = c.ort
-				e = best.is_finite() and _geradeaus(best, dt, 2.4)
+				e = best.is_finite() and _geradeaus(best, dt, 2.4) or o.aufforderung().begins_with("E: Korken")
 			else:
 				var ziel := Vector3.INF
 				for k in 5:
@@ -914,11 +934,11 @@ func _orgeln(dt: float) -> void:
 				e = _geradeaus(o.trichter(), dt, 3.4)
 			elif o.haelt_ende(sp.id) < 0:
 				var p: Vector3 = o.straenge[0].punkte[-1]
-				e = _geradeaus(p, dt, 1.8)
+				e = _geradeaus(p, dt, 1.8) or o.aufforderung().begins_with("E: Zündschnur")
 				_winkel = atan2(p.z, p.x)
 			else:
 				var hier := atan2(sp.ort.z, sp.ort.x)
-				_geradeaus(Vector3(cos(hier + 0.35), 0, sin(hier + 0.35)) * (Pupsschlote.AUSSEN_M + 0.4), dt, 0.2)
+				_geradeaus(Vector3(cos(hier + 0.35), 0, sin(hier + 0.35)) * (Pupsschlote.AUSSEN_M + 0.9), dt, 0.2)
 	if e and _orgel_uhr <= 0.0:
 		_orgel_uhr = 0.8
 		sp.steuerung.benutzen_neu = true

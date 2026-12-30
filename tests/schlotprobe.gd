@@ -107,9 +107,9 @@ func _process(dt: float) -> void:
 				_m = 0.0
 				for q in sw.brocken.liste: _m += q.rest
 			ich.blicke_zu(_o + Vector3.UP * 0.6)
-			if _seit > 0.4 and _n == 0:
+			if _seit > 0.4 + 1.2 * _n and _n < 3 and sw.gas.ballons.size() > 0: # fängt eine Wolke den Funken ab, wirft man eben noch einen
 				st.schiessen = true
-				_n = 1
+				_n += 1
 			if _seit > 5.0:
 				var rest := 0.0
 				var arbeit := 0.0
