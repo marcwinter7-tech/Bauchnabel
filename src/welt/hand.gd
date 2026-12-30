@@ -41,6 +41,8 @@ func _init(rocko := false) -> void:
 			stoff.set_shader_parameter(f, Color(haut[f]))
 		for f: String in ["dunkel", "mitte"]: # glatt und hell wie sein Bauch
 			stoff.set_shader_parameter(f, Color(haut[f]).lerp(Color(haut["hell"]), 0.6))
+		stoff.set_shader_parameter("fleck", Color(haut["fleck"]).lerp(Color(haut["hell"]), 0.6))
+		stoff.set_shader_parameter("sprossen", 0.47)
 		stoff.set_shader_parameter("hell", Color(haut["hell"]).lightened(0.12))
 		stoff.set_shader_parameter("schein_tief", Vector3(0.40, 0.26, 0.29))
 		stoff.set_shader_parameter("schein_oben", Vector3(0.98, 0.66, 0.62))

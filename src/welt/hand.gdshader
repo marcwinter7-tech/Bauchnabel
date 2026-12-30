@@ -25,6 +25,7 @@ float fbm(vec3 p) { return texture(rausch, p).r * .55 + texture(rausch, p * 2.07
 uniform vec3 beuge = vec3(0.);    // Zeigefinger: Grundgelenk, Mittelgelenk, Endgelenk
 uniform vec4 rest = vec4(0.);     // Mittelfinger, Ringfinger, Daumen, Handgelenk
 uniform vec4 grund = vec4(0., 1., 0., -1000.); // Boden unter der Kuppe im Raum der Hand: Richtung und Hoehe
+uniform float sprossen = .17; // je groesser, desto feiner die Sommersprossen
 uniform vec3 schein_tief = vec3(.20, .145, .125); uniform vec3 schein_oben = vec3(.50, .335, .275); // Widerschein der Umgebung, bei Rocko das Buehnenlicht
 void drehe(inout vec3 p, inout vec3 n, vec3 m, vec3 a, float wi) { float c = cos(wi), s = sin(wi); vec3 q = p - m; p = m + q * c + cross(a, q) * s + a * dot(a, q) * (1. - c); n = n * c + cross(a, n) * s + a * dot(a, n) * (1. - c); }
 void vertex() {
@@ -57,7 +58,7 @@ void fragment() {
 	vec3 a = mix(dunkel, mitte, smoothstep(.34, .50, n)); a = mix(a, hell, smoothstep(.50, .66, n)); a = mix(a, tief, t * .85);
 	{ float r1 = texture(rausch, wo * .055 + .13).r, r2 = texture(rausch, wo * .13 + .61).r; a *= mix(vec3(1.), vec3(1.07, .86, .82), smoothstep(.50, .68, r1) * flecken); a *= mix(vec3(1.), vec3(1.05, 1.06, 1.02), smoothstep(.52, .70, r2) * flecken); } // gut durchblutete und blasse Stellen
 	a = mix(a, ader, .16 * smoothstep(.055, .0, abs(n2 - .5)) * (1. - t)); // feine Aederchen unter der Haut
-	a = mix(a, fleck, .30 * smoothstep(.70, .75, texture(rausch, wo * .17 + .2).r + .05 * dt.r)); // Sommersprossen
+	a = mix(a, fleck, .30 * smoothstep(.70, .75, texture(rausch, wo * sprossen + .2).r + .05 * dt.r)); // Sommersprossen
 	a *= mix(1.05, mix(1.05, .70, furchen), dt.g * .75) * (.93 + .14 * dt.r); a.gb *= 1. - .12 * dt.g * furchen;
 	vec2 fu = w.xz / 100. + .5; float fm = objekt ? 0. : all(lessThan(abs(fu - .5), vec2(.499))) ? texture(fell_maske, fu).r : 0.; { vec2 kz = mat2(vec2(.6, .8), vec2(-.8, .6)) * w.xz; float st = texture(rausch, vec3(kz.x * 1.9, .3, kz.y * .35)).r * .6 + texture(rausch, vec3(kz.x * 5.3, .7, kz.y * .8)).r * .4; fv = fm * smoothstep(.25, .6, st + fm * .25); a = mix(a, haar_mitte.rgb * .8, fv * .62); }
 	if (wand && !objekt) a = mix(vec3(dot(a, vec3(.35, .45, .2))), a, nabel_wand.z) * mix(vec3(1.), vec3(.86, 1.02, 1.04), 1. - nabel_wand.z) * nabel_wand.x;
