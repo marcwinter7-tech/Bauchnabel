@@ -58,7 +58,7 @@ func _draw() -> void:
 	draw_line(glas.position + Vector2(16, 30), glas.position + Vector2(16, glas.size.y - 44), Color(1, 1, 1, 0.35), 6.0, true)
 	var deckel := Rect2(6, 12 - _huepf * 9.0 - _rot * 5.0 * absf(sin(Time.get_ticks_msec() * 0.04)), s.x - 12, 28)
 	draw_colored_polygon(Filzkasten.form(deckel, 10), Color("0f5c63").lerp(Stil.KORALLE, _rot * 0.6))
-	draw_colored_polygon(Filzkasten.form(Rect2(deckel.position, Vector2(deckel.size.x, 9)), 6), Color(1, 1, 1, 0.14))
+	draw_colored_polygon(Filzkasten.form(Rect2(deckel.position, Vector2(deckel.size.x, 9)), 4), Color(1, 1, 1, 0.14))
 	var t := "%s / %s" % [Zahlen.kurz(spieler.tank.menge), Zahlen.kurz(spieler.saugen.tankgroesse())]
 	var fnt := Stil.anzeige()
 	var b := fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x

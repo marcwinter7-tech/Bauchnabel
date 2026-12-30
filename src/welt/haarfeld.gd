@@ -335,10 +335,10 @@ func liegende_im_kegel(ort: Vector3, richtung: Vector3, weite: float, cos_winkel
 			for h: Haar in _liegend[c]:
 				if h.zustand != Z.LIEGT or funde.has(h):
 					continue
-				for i: int in [0, 3, 6, 9, 11]:
+				for i in PUNKTE:
 					var d := h.p[i] - ort
 					var l := d.length()
-					if l < weite and (l < 1.6 or d.dot(richtung) > l * cos_winkel):
+					if l < weite and (l < 2.0 or d.dot(richtung) > l * cos_winkel):
 						funde[h] = l
 						break
 	var liste: Array[Haar] = []
