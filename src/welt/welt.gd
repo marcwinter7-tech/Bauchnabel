@@ -209,6 +209,8 @@ const KRUEMELTON := {"keks": Color("e3b87c"), "zwieback": Color("dba862"), "chip
 ## Woraus das ist, was der Hammer gerade trifft
 func _gehaemmert() -> String:
 	var h := ich.hammer
+	if schichtwelt.thema.schlote:
+		return "kruste"
 	return "chips" if h.riss >= 0 else schichtwelt.brocken.liste[h.ziel].sorte.art if h.ziel >= 0 else "keks"
 
 # ---------- Bepflanzen ----------
@@ -467,7 +469,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("watte_schritt" if s.im_nabel() and schichtwelt.wolken and Wolkenwolle.im_himmel(s.ort) else "moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "salz_schritt" if s.im_nabel() and schichtwelt.thema.salz else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schritt_hall" if schichtwelt and schichtwelt.zimmer and schichtwelt.zimmer.hallt() else "watte_schritt" if s.im_nabel() and schichtwelt.wolken and Wolkenwolle.im_himmel(s.ort) else "moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "salz_schritt" if s.im_nabel() and schichtwelt.thema.salz else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		if schichtwelt and schichtwelt.wolken and s.im_nabel():
 			schichtwelt.wolken.gelandet(s, w)
@@ -525,6 +527,23 @@ func _alle_weg(p: Vector3, r: float, haufen: bool) -> Vector3:
 		p = schichtwelt.hindernis_weg(p, r, haufen)
 	return p
 
+## Aus einem Kasten hinaus, an der nächsten Seite. halb = halbe Breite und Tiefe samt Abstand
+func aus_kasten(p: Vector3, mitte: Vector3, halb: Vector2, gier: float) -> Vector3:
+	var q := (p - mitte).rotated(Vector3.UP, -gier)
+	var tief := minf(halb.x - absf(q.x), halb.y - absf(q.z))
+	if tief <= 0.0:
+		return p
+	if _raus_von != Vector3.INF: # wer schon drinsteckt, wird nur sanft geschoben
+		var v := (_raus_von - mitte).rotated(Vector3.UP, -gier)
+		tief -= maxf(0.0, minf(halb.x - absf(v.x), halb.y - absf(v.z)) - _raus_schub)
+		if tief <= 0.0:
+			return p
+	if halb.x - absf(q.x) < halb.y - absf(q.z):
+		q.x += tief * (1.0 if q.x >= 0.0 else -1.0)
+	else:
+		q.z += tief * (1.0 if q.z >= 0.0 else -1.0)
+	return mitte + q.rotated(Vector3.UP, gier)
+
 ## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
 func standhoehe(x: float, z: float) -> float:
 	if schichtwelt and schichtwelt.wolken and ich and ich.ort.y < Gelaende.LIPPE:
@@ -578,7 +597,7 @@ func _process(dt: float) -> void:
 	fusselfeld.koerper.clear()
 	for id: int in spieler:
 		var m := (spieler[id] as Spieler).muendung()
-		if schichtwelt and (spieler[id] as Spieler).werkzeug == "sauger":
+		if schichtwelt and (spieler[id] as Spieler).werkzeug in ["sauger", "beutel", "zuckerwattenmaschine"]:
 			var q := schichtwelt.sogquelle(id)
 			if not q.is_empty():
 				m = q
@@ -731,6 +750,8 @@ func _benutzen_im_nabel() -> void:
 		ich.gebunden = true
 	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ereignisse.hand_nah(ich.ort):
 		schichtwelt.moor.ereignisse.hand_ziehen.rpc()
+	elif schichtwelt.zimmer and st.benutzen and schichtwelt.zimmer.benutzen(st.benutzen_neu):
+		pass
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
@@ -755,9 +776,8 @@ func _benutzen_im_nabel() -> void:
 		pass # E lässt die Böe los
 	elif st.benutzen_neu and schichtwelt.orgel and not ich.sitzt and (schichtwelt.orgel.nah(ich.ort) or schichtwelt.orgel.traegt(ich.id) >= 0):
 		schichtwelt.orgel.benutzen()
-	elif st.benutzen_neu and schichtwelt.bohnen and not ich.sitzt and schichtwelt.bohnen.nah(ich.ort) and schichtwelt.fahrzeug_nah(ich.ort) == null:
-		if schichtwelt.bohnen.bereit():
-			schichtwelt.bohnen.benutzen()
+	elif st.benutzen_neu and blickwahl.ist("bohne"):
+		schichtwelt.bohnen.benutzen()
 	elif st.benutzen_neu and not ich.sitzt and schichtwelt.muehlen.nah(ich.ort):
 		schichtwelt.muehlen.benutzen()
 	elif st.benutzen_neu and schichtwelt.licht and not ich.sitzt and (schichtwelt.licht.staender_nah(ich.ort) or ich.werkzeug == "laserpointer" and blickwahl.ist("")) and schichtwelt.licht.benutzen():
@@ -854,6 +874,8 @@ func _schuss(nr: int, ort: Vector3, tempo: Vector3, menge: float, wert: float, f
 func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> void:
 	if trichter_nr > 0 and schichtwelt:
 		schichtwelt.trichter.getroffen(trichter_nr - 1, teil["menge"] / Spiel.bal.flocke(Tank.schicht_von(teil["art"])))
+	if schichtwelt and schichtwelt.zimmer:
+		schichtwelt.zimmer.getroffen(_ort)
 	if Tank.stufe_von(teil["art"]) > 0:
 		Klang.spiele("knaeuel_trifft", _ort)
 	if Spiel.frei("schlammkugeln") and Tank.schicht_von(teil["art"]) >= 4:
@@ -1175,6 +1197,26 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Die Bohnenkanone steht am Trichter. E schießt, dann heißt es warten.")
 	elif id == "glutpresse":
 		hinweis.emit("F halten: 100 Superfusseln werden ein Megafussel. Er raucht ein wenig.")
+	elif id == "schwarzes_loch_im_beutel":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Teebeutel mit Loch: linke Taste halten, dann fliegt er an der Schnur hinaus. Das Mausrad gibt Schnur nach.")
+	elif id == "moebelschlucker":
+		hinweis.emit("Stühle und Kommoden gehen nach dem ersten Knick ganz hindurch, Schränke etwas später.")
+	elif id == "staubfaenger":
+		hinweis.emit("Unter Brunos Bett steht jetzt ein Schild. Schaut mal nach.")
+	elif id == "kissenschlacht":
+		hinweis.emit("Springt auf ein Kissen! Oder E: aufheben, rechte Maustaste: werfen.")
+	elif id == "wecker":
+		hinweis.emit("Brunos Wecker steht neben der Tür. Er klingelt alle drei Minuten, mit E auch früher.")
+	elif id == "milbenumzug":
+		hinweis.emit("Das ganze Volk packt mit an. Die Beschriftung stimmt nicht.")
+	elif id == "erinnerungsstuecke":
+		hinweis.emit("Im Haus schimmert etwas. Haltet es ans Ohr (E).")
+	elif id == "schlafwandler":
+		hinweis.emit("C lange halten: „Umdrehen!“ Alles rutscht dorthin, wohin ihr schaut. Danach schläft er vier Minuten fest.")
+	elif id == "moebelpresse":
+		hinweis.emit("Am Trichter klappen die Pakete jetzt auf, eins stößt das nächste an.")
 	elif id == "roentgenbrille":
 		hinweis.emit("X: Brille auf und ab. Blau geht schnell, Gold ist ein Fund, bei Rosa lieber Abstand halten.")
 	elif id == "angelhaken":
@@ -1368,6 +1410,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.moor.ball.von_selbst()
 	elif nr == 19 and schichtwelt.wolken:
 		schichtwelt.wolken.amboss.von_selbst()
+	elif nr == 17 and schichtwelt.zimmer:
+		schichtwelt.zimmer.auszug.von_selbst()
 
 # ---------- Mitspieler ----------
 
@@ -1425,6 +1469,7 @@ func _mitspieler_weg(id: int) -> void:
 ## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
 @rpc("any_peer", "call_remote", "reliable")
 func welt_anfragen() -> void:
+	Netz.welt_steht(multiplayer.get_remote_sender_id())
 	if ich: # er soll gleich sehen, was man schon in der Hand hat
 		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
 	if Spiel.bin_gastgeber():

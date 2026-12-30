@@ -57,6 +57,7 @@ var kugelwerfer: Kugelwerfer
 var blitzgabel: Blitzgabel        # Schicht 19
 var flug: Flug
 var windhose: Windhose
+var beutel: Lochbeutel
 var gleitet := false              # auf Spiegelstiefeln übers Moor
 var tritt := Tritt.new()
 var tank := Tank.new()
@@ -115,6 +116,7 @@ func _ready() -> void:
 	blitzgabel = Blitzgabel.new(self)
 	flug = Flug.new(self)
 	windhose = Windhose.new(self)
+	beutel = Lochbeutel.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -155,6 +157,8 @@ func blicke_zu(ziel: Vector3) -> void:
 	nick = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.5, 1.5)
 
 func werkzeug_waehlen(platz: int) -> void:
+	if beutel.rad(platz):
+		return
 	if platz in [3, 4]: # Mausrad: reihum durch alles, was man hat
 		var reihe := [1, 2]
 		if Spiel.frei("kitzelrausch"): reihe.append(5)
@@ -209,6 +213,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
 				elif welt.schichtwelt.thema.moor and Spiel.frei("discokugel") and werkzeug != "discokugel": # noch einmal 2: der alte Hammer
 					neu = "discokugel"
+				elif welt.schichtwelt.thema.nr >= 17 and Spiel.frei("schwarzes_loch") and werkzeug != "beutel": # noch einmal 2: der alte Hammer
+					neu = "beutel"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 		if Spiel.frei("nasenhaarpeitsche") and im_nabel() and (neu == werkzeug or werkzeug in ["taschenspiegel", "zuender"]): # als Letztes in der Reihe
@@ -234,6 +240,7 @@ func _process(dt: float) -> void:
 		if steuerung.werkzeug > 0 and not (welt.schichtwelt and not welt.schichtwelt.glueck.wahl.is_empty()) and welt.schnuppen.wahl.is_empty():
 			werkzeug_waehlen(steuerung.werkzeug)
 		if not gebunden:
+			beutel.schritt(dt)
 			saugen.schritt(dt)
 			schneiden.schritt(dt)
 			harke.schritt(dt)
@@ -508,6 +515,7 @@ func kraftschub() -> void:
 	wackeln(0.9)
 	ansicht.rueckstoss(Vector3(0, 0.5, 1.9), Vector3(1.4, 0, 0))
 
+var kippen := 0.0                      # dasselbe nach vorne, wenn sich der dritte Riese umdreht
 var schunkeln := 0.0                   # Neigung des Bildes im Kitzelrausch, Bogenmaß
 
 func kopfstoss(v: Vector3) -> void:
@@ -546,7 +554,7 @@ func _kamera_stellen(dt: float) -> void:
 	var w := _wackel * _wackel
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
-	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln + flug.schraeg)
+	kamera.rotation = Vector3(nick - kippen + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln + flug.schraeg)
 	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
 	_schub = maxf(0.0, _schub - dt / 1.6)

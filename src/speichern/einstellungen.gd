@@ -15,9 +15,9 @@ const STANDARD := {
 	"fensterart": 0, "fenstergroesse": 1, "bildschirm": -1, "bildsperre": 1, "fps_grenze": 0, "fps_hintergrund": 0, "zaehler": 0,
 	"taktring": true, "taktkreis": true, "klang_versatz_ms": 0.0, # Rockos Takt, siehe taktgefuehl.gd
 	"ruhiger_flug": false, "dichter_boden": false, # Schicht 19, siehe flug.gd und himmelsblick.gd
+	"gelernt": {}, # Hinweise, die schon einmal da waren, siehe anzeige.gd
 	"helligkeit": 1.0, "kontrast": 1.0, "farbkraft": 1.0,
 	"qualitaet": 2, "grafik_eigen": {},
-	"gelernt": {}, # Hinweise, die schon einmal da waren, siehe anzeige.gd
 }
 enum { VOLLBILD, VOLLBILD_ALLEIN, FENSTER }
 const FENSTERGROESSEN := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3200, 1800)]
@@ -58,6 +58,11 @@ func aus_datei(c: ConfigFile) -> void:
 func setzen(name: String, wert: Variant) -> void:
 	mehrere_setzen({name: wert})
 
+## Nur aufschreiben, ohne Grafik und Ton neu einzustellen
+func merken(name: String, wert: Variant) -> void:
+	werte[name] = wert
+	_sichern_in = SPARPAUSE_S
+
 func mehrere_setzen(neu: Dictionary) -> void:
 	var anders: Array[String] = []
 	for k: String in neu:
@@ -74,11 +79,6 @@ func mehrere_setzen(neu: Dictionary) -> void:
 	_bremse()
 	_ton()
 	geaendert.emit()
-
-## Nur aufschreiben, ohne Grafik und Ton neu einzustellen
-func merken(name: String, wert: Variant) -> void:
-	werte[name] = wert
-	_sichern_in = SPARPAUSE_S
 
 func hole(name: String) -> Variant:
 	return werte[name]

@@ -60,6 +60,7 @@ func _ready() -> void:
 	Netz.getrennt.connect(func(grund: String) -> void:
 		pause.oeffnen(grund))
 	if Netz.verbunden and not Spiel.bin_gastgeber():
+		Netz.eigene_welt_steht()
 		welt.welt_anfragen.rpc() # der Gastgeber schickt die Welt, alle zeigen ihr Werkzeug
 	if Spiel.frische_hatschis > 0:
 		_nach_dem_nieser()

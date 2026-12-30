@@ -10,9 +10,12 @@ const PORT := 24517
 
 var mitspieler: Array[int] = [1]
 var verbunden := false
+var laedt: Array[int] = []       # Mitspieler, deren Welt noch gebaut wird: Was die Welt angeht, bekommen sie erst danach
+var _welt_da := false            # die eigene Welt steht, wer jetzt kommt, ist also nach uns dran
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().set_multiplayer(Leitung.new())
 	multiplayer.peer_connected.connect(_dazu)
 	multiplayer.peer_disconnected.connect(_weg)
 	multiplayer.connected_to_server.connect(func() -> void:
@@ -31,6 +34,8 @@ func gastgeber_werden() -> Error:
 		return e
 	multiplayer.multiplayer_peer = p
 	mitspieler = [1]
+	laedt.clear()
+	_welt_da = true
 	verbunden = true
 	return OK
 
@@ -40,6 +45,8 @@ func beitreten(adresse: String) -> Error:
 	if e != OK:
 		return e
 	multiplayer.multiplayer_peer = p
+	laedt.clear()
+	_welt_da = false
 	verbunden = true
 	return OK
 
@@ -48,6 +55,7 @@ func trennen(grund := "") -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	verbunden = false
+	laedt.clear()
 	mitspieler = [1]
 	if grund != "":
 		getrennt.emit(grund)
@@ -55,8 +63,18 @@ func trennen(grund := "") -> void:
 func _dazu(id: int) -> void:
 	if not mitspieler.has(id):
 		mitspieler.append(id)
+	if _welt_da:
+		laedt.append(id)
 	mitspieler_da.emit(id)
 
 func _weg(id: int) -> void:
 	mitspieler.erase(id)
+	laedt.erase(id)
 	mitspieler_weg.emit(id)
+
+## Der Mitspieler hat seine Welt gebaut und fragt nach dem Stand darin.
+func welt_steht(id: int) -> void:
+	laedt.erase(id)
+
+func eigene_welt_steht() -> void:
+	_welt_da = true

@@ -34,6 +34,7 @@ func schritt(dt: float) -> void:
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
 	st.springen = false; st.springen_halten = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false; st.rutschen = false
+	_bohne_spaeter -= dt
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -67,9 +68,17 @@ func schritt(dt: float) -> void:
 		M.ANGELN: _angeln(dt)
 		M.BOHNE:
 			var bk := welt.schichtwelt.bohnen
-			if _geradeaus(bk._platz, dt, 2.2):
-				sp.steuerung.benutzen_neu = true
+			var tr := welt.schichtwelt.trichter.liste[0]
+			var aussen := bk._platz + (Vector3(bk._platz.x - tr.x, 0, bk._platz.z - tr.z)).normalized() * 3.5
+			if _uhr < 9.0 and not bk.nah(sp.ort) and not _aussen: # von außen heran, zwischen Trichter und Fahrzeugen klemmt es
+				_aussen = _geradeaus(aussen, dt, 1.6)
+			elif _geradeaus(bk._platz, dt, 2.2) or bk.nah(sp.ort):
+				sp.steuerung.benutzen_neu = fmod(_uhr, 0.4) < dt
 			if not bk.bereit() or _uhr > 15.0:
+				if bk.bereit():
+					_bohne_spaeter = 60.0
+					print("Bohne verpasst: %.1f m weg, sitzt %s, gebunden %s, %s" % [Vector2(sp.ort.x - bk._platz.x, sp.ort.z - bk._platz.z).length(), sp.sitzt, sp.gebunden, sp.ort.snappedf(0.1)])
+				_aussen = false
 				_wechsel(M.DENKEN)
 		M.DENKEN: _denken()
 		M.SAMMELN: _sammeln(dt)
@@ -298,7 +307,7 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		var b := welt.schichtwelt.brocken
 		var h: Array[Vector3] = [Vector3(0, 4.6 if welt.schichtwelt.knoten else 0.0, 0)]
 		for k in b.liste.size():
-			if not welt.schichtwelt.schlote and not welt.schichtwelt.licht and b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
+			if not welt.schichtwelt.schlote and not welt.schichtwelt.licht and not welt.schichtwelt.zimmer and b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
 		if welt.schichtwelt.licht: # unter einem Bogen geht man hindurch
 			var ro := (b as Kristalle).raum
@@ -311,7 +320,9 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 					h.append(Vector3(s[0].x, s[1] + 0.35, s[0].z))
 		if welt.schichtwelt.schlote:
 			for m in welt.schichtwelt.schlote.muendung:
-				h.append(Vector3(m.x, 3.3, m.z))
+				h.append(Vector3(m.x, 2.85, m.z))
+		if welt.schichtwelt.bohnen and welt.schichtwelt.bohnen.da() and modus != M.BOHNE:
+			h.append(Vector3(welt.schichtwelt.bohnen._platz.x, 1.9, welt.schichtwelt.bohnen._platz.z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
 			for q in s.bahn.get_baked_points(): # das Rohr kommt schräg herunter
@@ -328,6 +339,9 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 				var zu := p.length() > _rand() + 0.3 or eben and absf(Look.stadt_hoehe(x, y) - hier) > 1.5
 				for q in h:
 					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
+				if welt.schichtwelt.zimmer and not zu: # Möbel und Wände sind Kästen, Türen bleiben offen
+					var q3 := Vector3(x, welt.ich.ort.y, y)
+					zu = b.im_weg(q3, 0.45) or welt.schichtwelt.zimmer.hindernis_weg(q3, 0.45) != q3
 				_tal.set_point_solid(Vector2i(x, y), zu and p.distance_to(o) > 0.8)
 		_tal_weg = _tal.get_point_path(Vector2i(clampi(roundi(o.x), -20, 20), clampi(roundi(o.y), -20, 20)), Vector2i(clampi(roundi(z.x), -20, 20), clampi(roundi(z.y), -20, 20)), true)
 	if _tal_weg.is_empty() or _tal_weg[-1].distance_to(z) > 3.0: # zugestellt: drüberklettern
@@ -345,7 +359,7 @@ func _denken_im_nabel() -> void:
 	if Spiel.frei("kitzelrausch") and welt.kitzel.regel.pause <= 0.0 and not welt.kitzel.lacht() and not welt.kitzel._verhindert():
 		_wechsel(M.KITZELN)
 		return
-	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit():
+	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit() and _bohne_spaeter <= 0.0:
 		_wechsel(M.BOHNE)
 		return
 	if Spiel.frei("angel") and welt.ich.angel._pause <= 0.0 and _runde % 6 == 5 and not welt.kitzel.lacht():
@@ -374,10 +388,17 @@ func _denken_im_nabel() -> void:
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
 			return
+	if welt.schichtwelt.zimmer and Spiel.frei("schwarzes_loch") and _runde % 4 != 3:
+		_brocken = _naechster_brocken()
+		if _brocken >= 0:
+			_wechsel(M.HARKEN)
+			return
 	_wechsel(M.SAMMELN)
 
 var _runde := 0
 var _gedacht := 0
+var _bohne_spaeter := 0.0
+var _aussen := false
 var _tank_alt := 0.0
 var _leer_uhr := 0.0
 var _brocken := -1
@@ -412,6 +433,8 @@ func _loeser() -> String:
 		return "discolaser"
 	if welt.schichtwelt.thema.moor and Spiel.frei("discokugel"):
 		return "discokugel"
+	if welt.schichtwelt.thema.zimmer and Spiel.frei("schwarzes_loch"):
+		return "beutel"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
 
 ## Laserpointer: Kristall aussuchen, hinleuchten, das nächste angeschnittene Stück zuerst. Danach auf den Ständer damit,
@@ -614,7 +637,7 @@ func _gas_dran() -> bool:
 		return welt.schichtwelt.licht.mein_staender() == null or float(zeiten.get(M.HARKEN, 0.0)) < anteil_licht * alles
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
-	if asche < 700.0:
+	if asche < 8.0 * Spiel.wert("tank") / Spiel.bal.flocke(8): # keine acht Tankfüllungen mehr da
 		anteil = 0.75
 	var z := 0.0
 	for m: Variant in zeiten:
@@ -862,9 +885,32 @@ func _blitzen(dt: float) -> void:
 	if da and _schau(ziel, dt) < 0.12:
 		sp.steuerung.schiessen = true
 
+## Beutel hinaus und hängen lassen: Er faltet und saugt zugleich.
+func _beuteln(dt: float) -> void:
+	var sp := welt.ich
+	var b := welt.schichtwelt.brocken
+	if sp.beutel.aussen and sp.beutel.ziel >= 0:
+		_brocken = sp.beutel.ziel
+	if _voll() >= 0.97 or _brocken < 0 or not b.liste[_brocken].frei or _uhr > 60.0:
+		_runde += 1
+		_wechsel(M.LEEREN if _voll() > 0.75 else M.DENKEN)
+		return
+	if sp.werkzeug != "beutel":
+		sp.steuerung.werkzeug = 2
+		return
+	var o := b.ort(_brocken)
+	if o.distance_to(sp.auge()) > 11.0:
+		_geradeaus(o, dt)
+	else:
+		_schau(o, dt)
+	sp.steuerung.saugen = o.distance_to(sp.auge()) < 14.0
+
 func _harken(dt: float) -> void:
 	if welt.schichtwelt.wolken:
 		_blitzen(dt)
+		return
+	if _loeser() == "beutel":
+		_beuteln(dt)
 		return
 	if welt.schichtwelt.thema.lack:
 		_kaemmen(dt)
@@ -946,6 +992,11 @@ func _faden(dt: float) -> void:
 		if _geradeaus(Vector3(0, 0, 0), dt, 2.6):
 			welt.ich.steuerung.benutzen = true
 		return
+	if welt.schichtwelt.zimmer:
+		var a := welt.schichtwelt.zimmer.auszug
+		if a.phase == Auszug.P.SCHALTER and _geradeaus(a.schalter_ort() + Vector3.RIGHT * 1.2, dt, 1.4):
+			welt.ich.steuerung.benutzen = true
+		return
 	if welt.schichtwelt.moor:
 		var ball := welt.schichtwelt.moor.ball
 		if ball.phase == Buehnenkugel.P.ZIEHEN:
@@ -980,6 +1031,8 @@ func _faden(dt: float) -> void:
 
 ## Orgelakkord: Korken holen, zwischen zwei Puffs hineinschlagen, mit der Schnur außen herum, zünden
 var _orgel_uhr := 0.0
+var _orgel_phase := -1
+var _orgel_melden := 0.0
 var _winkel := 0.0
 
 func _orgeln(dt: float) -> void:
@@ -987,6 +1040,11 @@ func _orgeln(dt: float) -> void:
 	var s := welt.schichtwelt.schlote
 	var sp := welt.ich
 	_orgel_uhr -= dt
+	_orgel_melden -= dt
+	if o.phase != _orgel_phase or _orgel_melden <= 0.0:
+		_orgel_phase = o.phase
+		_orgel_melden = 15.0
+		print("Orgel %s, %.0f s, trägt %d, verkorkt %d, steht %s, Aufforderung '%s'" % [Orgel.P.keys()[o.phase], o.uhr, o.traegt(sp.id), s.korken, sp.ort.snappedf(0.1), o.aufforderung()])
 	var e := false
 	match o.phase:
 		Orgel.P.KORKEN:
@@ -995,7 +1053,7 @@ func _orgeln(dt: float) -> void:
 				for c in o.korken:
 					if c.art == Orgel.K.LIEGT and c.ort.distance_to(sp.ort) < best.distance_to(sp.ort):
 						best = c.ort
-				e = best.is_finite() and _geradeaus(best, dt, 2.4)
+				e = best.is_finite() and _geradeaus(best, dt, 2.4) or o.aufforderung().begins_with("E: Korken")
 			else:
 				var ziel := Vector3.INF
 				for k in 5:
@@ -1013,11 +1071,11 @@ func _orgeln(dt: float) -> void:
 				e = _geradeaus(o.trichter(), dt, 3.4)
 			elif o.haelt_ende(sp.id) < 0:
 				var p: Vector3 = o.straenge[0].punkte[-1]
-				e = _geradeaus(p, dt, 1.8)
+				e = _geradeaus(p, dt, 1.8) or o.aufforderung().begins_with("E: Zündschnur")
 				_winkel = atan2(p.z, p.x)
 			else:
 				var hier := atan2(sp.ort.z, sp.ort.x)
-				_geradeaus(Vector3(cos(hier + 0.35), 0, sin(hier + 0.35)) * (Pupsschlote.AUSSEN_M + 0.4), dt, 0.2)
+				_geradeaus(Vector3(cos(hier + 0.35), 0, sin(hier + 0.35)) * (Pupsschlote.AUSSEN_M + 0.9), dt, 0.2)
 	if e and _orgel_uhr <= 0.0:
 		_orgel_uhr = 0.8
 		sp.steuerung.benutzen_neu = true
@@ -1153,7 +1211,7 @@ func _sammeln(dt: float) -> void:
 	var sp := welt.ich
 	if sp.im_nabel() and _spiegeln(dt):
 		return
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "blitzgabel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "blitzgabel", "beutel", "zuckerwattenmaschine"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -1197,7 +1255,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "blitzgabel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "blitzgabel", "beutel", "zuckerwattenmaschine"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

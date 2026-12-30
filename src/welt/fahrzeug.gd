@@ -153,9 +153,10 @@ func _gebaut() -> void:
 	pass
 
 func _platz_suchen(a: float) -> Vector3:
+	var mehr := 3.0 if welt.schichtwelt.zimmer else 0.0 # niemand parkt im Schlafzimmer
 	for k in 24:
 		var w := a + (k / 2) * 0.22 * (1.0 if k % 2 == 0 else -1.0)
-		var p := _auf_kreis(w, 10.5 - (k % 5) * 1.3)
+		var p := _auf_kreis(w, 10.5 + mehr - (k % 5) * 1.3)
 		if _frei(p):
 			gier = w
 			return p
@@ -164,15 +165,17 @@ func _platz_suchen(a: float) -> Vector3:
 		for k in 58:
 			var w := a + (k / 2) * 0.11 * (1.0 if k % 2 == 0 else -1.0)
 			for r: float in [9.2, 7.9, 10.5, 6.6, 5.3]:
-				if _frei(_auf_kreis(w, r), luft):
+				if _frei(_auf_kreis(w, r + mehr), luft):
 					gier = w
-					return _auf_kreis(w, r)
-	return _auf_kreis(a, 8.0)
+					return _auf_kreis(w, r + mehr)
+	return _auf_kreis(a, 8.0 + mehr)
 
 func _auf_kreis(w: float, r: float) -> Vector3:
 	return Vector3(sin(w) * r, 0, cos(w) * r)
 
 func _frei(p: Vector3, luft := 0.4) -> bool:
+	if welt.schichtwelt.zimmer and absf(p.x) < Hausplan.HALB.x + 1.0 and p.z < Hausplan.HALB.y + 1.0 and p.z > -Hausplan.HALB.y - 1.0:
+		return false
 	p.y = _hoehe(p)
 	return welt.schichtwelt.hindernis_weg(p, breite() + luft).distance_to(p) < 0.05
 

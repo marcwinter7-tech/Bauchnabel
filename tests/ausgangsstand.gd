@@ -157,8 +157,8 @@ static func groesster(mit_nieswurz := true) -> void:
 	st.tiefste = 16
 	st.schicht_nr = 16
 	st.lage_beginnen(Spiel.bal, 16)
-	st.hatschi_gesamt = 2740
-	st.milben = 4.07e7
+	st.hatschi_gesamt = 1938
+	st.milben = 2.7e7
 	st.nieswurz.clear()
 	if mit_nieswurz:
 		st.nieswurz.assign(NIESWURZ_2)
@@ -198,3 +198,15 @@ static func wolken(nr := 19) -> void:
 	for k in range(17, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr
+
+## Danach: Umschlag genommen, Loch und alle bekannten Stufen gekauft, wie nach den ersten zwei Minuten
+static func eingerichtet() -> void:
+	var b := Spiel.bal
+	var st := Spiel.stand
+	Spiel._umschlag_anfragen()
+	st.tiefste = 17
+	st.stufen["schwarzes_loch_im_beutel"] = 1
+	for r: Array in Nieser.bezahlbar(b, st):
+		st.geld -= float(r[1])
+		st.stufen[r[0]] = Kaeufe.stufe(st, r[0]) + 1
+	Spiel._werte_puffer.clear()

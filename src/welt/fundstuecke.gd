@@ -14,6 +14,7 @@ const ARTEN := {
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
 	19: [["drachenschnur", "Drachenschnur", "drachen"], ["pilotenbrille", "Pilotenbrille", "pilotenbrille"], ["luftballon", "Verirrter Luftballon", "ballon"], ["wetterhahn", "Wetterhahn", "wetterhahn"], ["schirm", "Regenschirm von innen nach außen", "schirm_umgeklappt"], ["flaschenpost", "Flaschenpost mit einer Wolke darin", "flaschenpost"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
+	17: [["zahnbuerste", "Brunos Zahnbürste", "zahnbuerste"], ["pantoffel", "Pantoffel, der linke", "pantoffel"], ["tuerschluessel", "Haustürschlüssel", "schluessel"], ["ringschachtel", "Leere Ringschachtel", "ringschachtel"], ["schnarchtasse", "Tasse „Bester Schnarcher“", "tasse"], ["fernbedienung", "Fernbedienung. Weit weg geht etwas an", "fernbedienung"]],
 }
 
 const SIGNIERT := "autogramm_"
@@ -37,6 +38,8 @@ static func name_von(id: String) -> String:
 		return "Ein graues Haar"
 	if signiert(id):
 		return Haarspray.AUTOGRAMME[int(id.trim_prefix(SIGNIERT))][0] + ", signiert"
+	if id.begins_with(Erinnerungen.VORNE):
+		return Erinnerungen.LISTE[int(id.trim_prefix(Erinnerungen.VORNE))][0]
 	if Hauruck.TITEL.has(id):
 		return Hauruck.TITEL[id]
 	if id == "russdiamant":
@@ -78,7 +81,7 @@ func _naechster() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 19]) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 17, 19]) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:

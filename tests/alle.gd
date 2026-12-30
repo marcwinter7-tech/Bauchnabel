@@ -1308,12 +1308,12 @@ func test_groesster_umzug() -> void:
 		var s := Spiel.stand
 		gleich(s.schicht_nr, 17, "die Runde beginnt in Schicht 17")
 		wahr(Riese.bei_groesstem() and Riese.glatt() and Riese.gebaut(b, 17) and not Riese.gebaut(b, 20), "beim dritten Riesen, bis Schicht 19 gebaut")
-		gleich(Nieser.reserve(b, s), 1.5e29 if Kaeufe.voraussetzung_ok(s, b.nach_id["schwarzes_loch_im_beutel"]) else 0.0, "Preis des Lochs bleibt liegen")
-		gleich(s.umschlag, 1e30, "Umschlag von Rockos Mutter")
+		gleich(Nieser.reserve(b, s), float(b.nach_id["schwarzes_loch_im_beutel"]["preis"]) if Kaeufe.voraussetzung_ok(s, b.nach_id["schwarzes_loch_im_beutel"]) else 0.0, "Preis des Lochs bleibt liegen")
+		gleich(s.umschlag, float(b.roh["nieswurz"]["umzugsgeld"]["3"]), "Umschlag von Rockos Mutter")
 		var kopie := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
-		gleich(kopie.umschlag, 1e30, "Umschlag überlebt das Speichern")
+		gleich(kopie.umschlag, float(b.roh["nieswurz"]["umzugsgeld"]["3"]), "Umschlag überlebt das Speichern")
 		Spiel._umschlag_anfragen()
-		gleich(s.geld, 1e30, "genommen")
+		gleich(s.geld, float(b.roh["nieswurz"]["umzugsgeld"]["3"]), "genommen")
 		kopie = Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
 		gleich(kopie.umschlag, 0.0, "nach dem Laden kein zweiter")
 		var n := 0
@@ -1321,7 +1321,7 @@ func test_groesster_umzug() -> void:
 			s.geld -= float(r[1])
 			s.stufen[r[0]] = Kaeufe.stufe(s, r[0]) + 1
 			n += 1
-		wahr(s.geld >= 1.5e29, "nach allen bekannten Stufen reicht es noch für das Loch")
+		wahr(s.geld >= float(b.nach_id["schwarzes_loch_im_beutel"]["preis"]), "nach allen bekannten Stufen reicht es noch für das Loch")
 		s.tiefste = 17
 		wahr(Kaeufe.kaufen(b, s, "schwarzes_loch_im_beutel"), "das Loch lässt sich kaufen")
 		gleich(Nieser.reserve(b, s), 0.0, "danach wird nichts mehr zurückgehalten")
@@ -1377,6 +1377,35 @@ func test_schlafzimmer_regeln() -> void:
 	gleich(Schlafzimmer.neigung(b, 3.0, false), 15.0, "15 Grad")
 	gleich(Schlafzimmer.neigung(b, 3.0, true), 2.0, "mit Weniger Wackeln 2 Grad")
 	gleich(Schlafzimmer.neigung(b, 6.0, false), 0.0, "danach wieder gerade")
+
+func test_hausplan() -> void:
+	for n: int in [40, 109, 180]:
+		var l := Hausplan.plan(n)
+		var m := Hausplan.plan(n)
+		gleich(l.size(), n, "%d Möbel finden Platz" % n)
+		var gleiche := 0
+		var stecken := 0
+		var im_weg := 0
+		for k in n:
+			var s := l[k]
+			gleiche += int(s.form == m[k].form and s.x == m[k].x and s.z == m[k].z and s.gier == m[k].gier and s.unter == m[k].unter)
+			if s.unter >= 0:
+				wahr(s.unter < k, "worauf es steht, kommt vorher")
+				continue
+			if n > 109 or k < Hausplan.ZIMMER.size(): # bei sehr vielen Mitspielern stehen Stühle dicht an dicht
+				continue
+			var ohne := l.duplicate()
+			ohne.remove_at(k)
+			for t: Hausplan.Stueck in ohne:
+				var tief := t.unter < 0 and absf(t.x - s.x) < t.breit().x + s.breit().x and absf(t.z - s.z) < t.breit().y + s.breit().y
+				if tief: print("        steckt: %d %s %.1f %.1f in %s %.1f %.1f" % [k, s.form, s.x, s.z, t.form, t.x, t.z])
+				stecken += int(tief)
+			if not Hausplan.frei([] as Array[Hausplan.Stueck], s, 0.0):
+				print("        im Weg: %d %s %.1f %.1f" % [k, s.form, s.x, s.z])
+				im_weg += 1
+		gleich(gleiche, n, "bei allen Mitspielern dasselbe Haus")
+		gleich(stecken, 0, "nichts steckt ineinander")
+		gleich(im_weg, 0, "Türen, Eingang und Trichter bleiben frei")
 
 func test_umzug() -> void:
 	var b := Spiel.bal
