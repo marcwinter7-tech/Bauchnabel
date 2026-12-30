@@ -14,7 +14,7 @@ const UNTERWEGS := [
 	"magnet_fern", "milbe", "milbe_mittel", "milbenarche", "milbenbahn", "milbenkind", "milbenmuehle", "milben_mineure_welt", "milbe_fern", "milbenpfeife", "milbenpfeife_fern", "mitspieler", "muenzboden", "muenze", "muenzpraege", "nieswurz", "papierschirm", "reitmilbe",
 	"pegellatte", "pfefferkanone", "rasierhobel", "rasierhobel_fern", "riesenmurmel", "roentgenbrille", "roentgenbrille_fern", "rucksackblase", "sauger_verstopft",
 	"saugmobil_fern", "splitterschlag", "splitterschlag_fern", "stoepsel", "stoppuhr", "taschentuch", "trampolin", "ueberraschungskugel", "umbaubank", "umbaubank_dach",
-	"alter_spiegel", "autogramme", "buehnenhaken", "buehnenkugel", "dankesbrief", "discokugel_welt", "discolaser_welt", "discozelt", "ehering", "einmachglas",
+	"alter_spiegel", "andenken_1", "autogramme", "buehnenhaken", "buehnenkugel", "dankesbrief", "discokugel_welt", "discolaser_welt", "discozelt", "ehering", "einmachglas",
 	"friseursalon", "frisuren", "funde_11", "funde_12", "funde_13", "funde_16", "funde_9", "fundregal_2", "fusseljunges", "gestein_rostkrume", "gestein_rostplatte",
 	"glitzerbombe", "glitzerfilter", "glockenring", "glockenturm", "goldkissen", "gummihandschuh", "haarhurrikan", "haarhurrikan_fern", "haarsprayfackel",
 	"haarsprayfackel_fern", "hemd", "hochzeitsglocken", "hochzeitstorte_stueck", "kassette_mutti", "klangprisma", "klangprisma_fern", "kletterseil", "kristallsegel",

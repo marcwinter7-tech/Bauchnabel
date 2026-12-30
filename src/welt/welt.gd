@@ -778,6 +778,7 @@ func _benutzen_im_nabel() -> void:
 		_am_faden = true
 		ich.gebunden = true
 	elif schichtwelt.wurmhoehle and st.benutzen_neu and schichtwelt.wurmhoehle.ereignisse.benutzen():
+		pass
 	elif schichtwelt.zimmer and st.benutzen and schichtwelt.zimmer.benutzen(st.benutzen_neu):
 		pass
 	elif schichtwelt.festplatz and schichtwelt.festplatz.benutzen(st):
