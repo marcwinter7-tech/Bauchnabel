@@ -8,7 +8,7 @@ godot --headless --path . --import > /dev/null 2>&1 || true
 godot --headless --path . res://werkzeuge/vorab.tscn 2>&1 | grep "^Vorab: .*gespeichert"
 # Nicht --headless: Nur mit (gerechneter) Grafikkarte übersetzt Godot die Shader schon hier. Sonst muss das jeder Rechner beim ersten Start selbst tun
 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json} xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-driver vulkan --audio-driver Dummy --export-release Windows bau/Nabelschau/Nabelschau.exe > bau/export.txt 2>&1 || true
-grep -E "ERROR|SCRIPT" bau/export.txt || true
+grep -E "ERROR|SCRIPT" bau/export.txt | grep -v "p_pass\|p_name.is_empty" || true # die beiden meldet Godot selbst beim Durchsehen der Partikel, harmlos
 cat > bau/Nabelschau/LIES-MICH.txt <<T
 NABELSCHAU  -  Stand $(date +%d.%m.%Y), $(git rev-parse --short HEAD)
 
