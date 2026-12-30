@@ -160,6 +160,6 @@ static func _wert(x: float, art: String) -> String:
 	return _zahl(x) + art
 
 static func _zahl(x: float) -> String:
-	if x >= 100.0 or is_equal_approx(x, roundf(x)):
+	if x >= 30.0 or is_equal_approx(x, roundf(x)):
 		return Zahlen.kurz(roundf(x))
 	return (("%.1f" if x >= 10.0 else "%.2f") % x).trim_suffix("0").replace(".", ",")

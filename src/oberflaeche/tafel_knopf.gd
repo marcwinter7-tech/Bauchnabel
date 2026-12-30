@@ -171,6 +171,8 @@ func _draw() -> void:
 	if ist_kaufbar():
 		var puls := 0.5 + 0.5 * sin(_uhr * 3.4 + _saat * 6.0)
 		_bild_malen(bild("schein"), schub, gr * (1.95 + 0.12 * puls), 0.0, Color(1.0, 0.82, 0.45, (0.8 + 0.2 * puls) * ein), Vector2.ONE)
+	if blitz > 0.0:
+		_bild_malen(bild("schein"), schub, gr * (2.0 + 0.9 * _fest), 0.0, Color(1.2, 1.0, 0.6, blitz * ein), Vector2.ONE)
 	_bild_malen(bild("schatten_" + art), schub + Vector2(5, 9) + Vector2(0.7, 1.0) * hoehe * 0.9, gr * 1.44, 0.0, Color(0.02, 0.0, 0.02, 0.8 * ein), quetsch)
 	var toene := Color(1, 1, 1, ein)
 	if getauscht:
@@ -189,7 +191,9 @@ func _draw() -> void:
 		_nadel_malen(ort, gr, ein)
 	if blitz > 0.0:
 		var a := 1.0 - _fest
-		draw_arc(schub, gr * (1.05 + 0.75 * ease(_fest, 0.35)), 0.0, TAU, 64, Color(1.0, 0.9, 0.62, a * 0.7), 9.0 * a + 1.0, true)
+		var weit := gr * (1.02 + 0.7 * ease(_fest, 0.35))
+		draw_arc(schub, weit, 0.0, TAU, 64, Color(1.0, 0.86, 0.55, a * a * 0.22), 26.0 * a + 2.0, true)
+		draw_arc(schub, weit, 0.0, TAU, 64, Color(1.0, 0.95, 0.78, a * 0.75), 3.5 * a + 0.8, true)
 
 func _garnfarbe() -> Color:
 	return Color(1.5, 1.15, 0.45) if stufe >= 10 and stufe % 10 == 0 else Color(1.42, 1.3, 1.08)

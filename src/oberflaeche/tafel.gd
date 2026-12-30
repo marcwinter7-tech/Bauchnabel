@@ -20,6 +20,8 @@ var _bretter: Dictionary = {}
 var _brett: TafelBrett
 var _schilder: Control
 var _zettel: TafelZettel
+var _zettel_seite := Vector2.ZERO   # auf welcher Seite des Knopfes er liegt
+var _zettel_neu := 0
 var _geld: Label
 var _titel: Label
 var _untertitel: Label
@@ -271,11 +273,11 @@ func _gekauft(id: String, _stufe: int) -> void:
 	k.festziehen()
 	k.tempo = minf(k.tempo * 1.25, 4.0) if k.halten else 1.0
 	_brett.delle(k.position, 1.0)
-	_flusen(k.position)
+	_flusen(k.position, k.garn)
 	Klang.spiele_flach("naht_fest")
 	Klang.spiele_flach("kauf")
 
-func _flusen(ort: Vector2) -> void:
+func _flusen(ort: Vector2, garn: Color) -> void:
 	var p := CPUParticles2D.new()
 	p.texture = TafelKnopf.bild("flocke")
 	p.position = ort
@@ -295,10 +297,10 @@ func _flusen(ort: Vector2) -> void:
 	p.angular_velocity_min = -200.0
 	p.angular_velocity_max = 200.0
 	p.angle_max = 360.0
-	p.scale_amount_min = 0.25
-	p.scale_amount_max = 0.6
+	p.scale_amount_min = 0.3
+	p.scale_amount_max = 0.85
 	var g := Gradient.new()
-	g.colors = PackedColorArray([Color("fff1d6"), Color(1, 0.94, 0.84, 0.0)])
+	g.colors = PackedColorArray([garn.lightened(0.45), Color(garn.lightened(0.3), 0.0)])
 	p.color_ramp = g
 	_brett.add_child(p)
 	p.emitting = true
@@ -438,6 +440,7 @@ func _waehlen(k: TafelKnopf) -> void:
 	if _aktiv:
 		_aktiv.gewaehlt = false
 	_aktiv = k
+	_zettel_neu = 3
 	_zettel.visible = k != null
 	if k:
 		k.gewaehlt = true
@@ -489,16 +492,31 @@ func _process(dt: float) -> void:
 	if _aktiv:
 		_zettel_legen()
 
+## Der Zettel liegt dort neben dem Knopf, wo er die wenigsten anderen Knöpfe verdeckt.
 func _zettel_legen() -> void:
 	var p := _zum_bild(_aktiv.position / E)
-	var r := (_aktiv.radius() + 0.42) * _zoom
+	var r := (_aktiv.radius() + 0.45) * _zoom
 	var g := _zettel.size
-	# nach außen, damit die Nachbarknöpfe frei bleiben
-	var links := p.x < _zum_bild(Vector2.ZERO).x - 1.5 * _zoom
-	var x := p.x - r - g.x if links else p.x + r
-	if x < 180.0 or x + g.x > _wurzel.size.x - 24.0:
-		x = p.x + r if links else p.x - r - g.x
-	_zettel.position = Vector2(clampf(x, 24.0, _wurzel.size.x - g.x - 24.0), clampf(p.y - g.y * 0.42, 24.0, _wurzel.size.y - g.y - 24.0))
+	if _zettel_neu > 0:   # die ersten Bilder, bis die Größe feststeht; danach bleibt er liegen
+		_zettel_neu -= 1
+		var ziel := (_aktiv.position / E - _ziel_ort) * _ziel_zoom + _bildmitte()
+		var wert := INF
+		for s: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(1, 0.8), Vector2(-1, 0.8), Vector2(1, -0.8), Vector2(-1, -0.8), Vector2(0, 1), Vector2(0, -1)]:
+			var feld := Rect2(_zettel_ort(ziel, r, g, s), g)
+			var w := 40.0 * absf(s.y) * 0.1
+			if feld.grow(-4.0).intersects(Rect2(ziel - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4)):
+				w += 200.0
+			for k: TafelKnopf in _brett.knoepfe.values():
+				if k.visible and k != _aktiv and feld.grow(0.5 * _zoom).has_point((k.position / E - _ziel_ort) * _ziel_zoom + _bildmitte()):
+					w += 1.0 if k.stufe > 0 or k.status == Kaeufe.Status.RAETSEL else 4.0
+			if w < wert:
+				wert = w
+				_zettel_seite = s
+	_zettel.position = _zettel_ort(p, r, g, _zettel_seite)
+
+func _zettel_ort(p: Vector2, r: float, g: Vector2, seite: Vector2) -> Vector2:
+	var o := p - g * 0.5 + Vector2(seite.x * (r + g.x * 0.5), seite.y * (g.y * 0.5 if seite.x != 0.0 else r + g.y * 0.5))
+	return Vector2(clampf(o.x, 190.0, _wurzel.size.x - g.x - 24.0), clampf(o.y, 24.0, _wurzel.size.y - g.y - 24.0)).round()
 
 func _schilder_malen() -> void:
 	## Preise in Bildgröße, damit sie bei jedem Zoom scharf bleiben
