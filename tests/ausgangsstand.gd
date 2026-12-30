@@ -16,6 +16,7 @@ static func setzen(nr: int, geld := -1.0) -> void:
 			st.stufen[id] = MIT_2[id]
 	st.durchbruch = true
 	st.schicht_nr = nr
+	st.geschafft = nr - 1
 	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0}.get(nr, 0.0)
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)

@@ -2,7 +2,7 @@ class_name Spielstand
 extends RefCounted
 ## Alles, was gespeichert wird. Keine Anzeige, keine 3D-Objekte.
 
-const VERSION := 2
+const VERSION := 3
 
 var geld := 0.0
 var verdient := 0.0
@@ -10,8 +10,15 @@ var spielzeit := 0.0
 var stufen: Dictionary = {}
 var spieler: Dictionary = {}        # Profil -> {"wahl": {gruppe: id}, "tank": []}
 var spielerzahl_preis := 1          # Koop-Faktor für Preise
-var schicht_nr := 1                 # tiefste erreichte Schicht
+var schicht_nr := 1                 # tiefste erreichte Schicht dieser Runde
+var tiefste := 1                    # tiefste je erreichte Schicht, davon hängt die Tafel ab
+var geschafft := 0                  # tiefste je durchbrochene Schicht
 var nieser := 0                     # Zahl der Großen Nieser
+var runde_ab := 0.0                 # "verdient" beim Beginn dieser Runde
+var hatschi_gesamt := 0             # alle je gefangenen Hatschis, davon hängt der Geldbonus ab
+var hatschi_frei := 0               # noch nicht in den Nieswurz gesteckt
+var nieswurz: Array[String] = []    # blühende Knoten
+var hoechst: Dictionary = {}        # Stufenknopf -> höchste je erreichte Stufe
 var letzter_knopf := 0.0            # Spielzeit, als zuletzt etwas Neues angenäht wurde
 var perlmutt := 0                   # Perlmuttknöpfe, Währung für Umbauten
 var funde: Dictionary = {}          # Fundstück -> Anzahl
@@ -36,15 +43,16 @@ var flaum := ""                     # gemähte Stellen, klein gepackt
 func schicht_beginnen(bal: Balancing, anzahl_spieler: int) -> void:
 	spielerzahl_menge = anzahl_spieler
 	spielerzahl_preis = anzahl_spieler
-	var f := bal.koop_menge(anzahl_spieler)
+	var f := bal.koop_menge(anzahl_spieler) * Nieser.menge(bal, self, 1)
+	var fest := bal.koop_menge(anzahl_spieler) * Nieser.festes(bal, self, 1)
 	geraeumt = 0.0
 	gesamt = 0.0
 	for name: String in bal.start()["objekte"]:
 		var o := bal.objekt(name)
-		gesamt += roundf(float(o["anzahl"]) * f) * (float(o["fussel"]) + float(o.get("laesst_fallen_fussel", 0)))
+		gesamt += roundf(float(o["anzahl"]) * (fest if name == "haar_dick" else f)) * (float(o["fussel"]) + float(o.get("laesst_fallen_fussel", 0)))
 	lose = int(roundf(float(bal.objekt("fussel_lose")["anzahl"]) * f))
 	haare_duenn = _voll(bal, "haar_duenn", "schnittpunkte", f)
-	haare_dick = _voll(bal, "haar_dick", "schnittpunkte", f)
+	haare_dick = _voll(bal, "haar_dick", "schnittpunkte", fest)
 	nester = _voll(bal, "fusselnest", "fussel", f)
 	ereignisse = {}
 	zeit_seit_sauger = -1.0
@@ -74,8 +82,26 @@ static func _auspacken(t: String) -> PackedFloat32Array:
 
 ## Legt eine Schicht ab Nummer 2 frisch an. Die Welt füllt Masse und Brocken selbst ein und meldet sie beim Speichern.
 func lage_beginnen(bal: Balancing, nr: int) -> void:
-	lagen[nr] = {"geraeumt": 0.0, "noetig": float(bal.schicht(nr)["masse"]) * bal.koop_menge(spielerzahl_preis), "spieler": spielerzahl_preis,
-		"verdient": 0.0, "zeit": 0.0, "durchbruch": false, "welt": {}}
+	lagen[nr] = {"geraeumt": 0.0, "noetig": float(bal.schicht(nr)["masse"]) * bal.koop_menge(spielerzahl_preis) * Nieser.menge(bal, self, nr), "spieler": spielerzahl_preis,
+		"verdient": 0.0, "zeit": 0.0, "durchbruch": false, "welt": {}, "menge": Nieser.menge(bal, self, nr), "fest": Nieser.festes(bal, self, nr)}
+	tiefste = maxi(tiefste, nr)
+
+## Vor dem Nieser und beim Laden: Wie weit war jeder Stufenknopf schon?
+func hoechste_merken(bal: Balancing) -> void:
+	for id: String in stufen:
+		if bal.nach_id.has(id) and not Kaeufe.ist_einmalig(bal.nach_id[id]):
+			hoechst[id] = maxi(int(hoechst.get(id, 0)), int(stufen[id]))
+
+## Nur was Preise bestimmt, für Proberechnungen.
+func uebernehmen_fuer_preise(s: Spielstand) -> void:
+	stufen = s.stufen.duplicate()
+	hoechst = s.hoechst
+	spielerzahl_preis = s.spielerzahl_preis
+	schicht_nr = s.schicht_nr
+	tiefste = s.tiefste
+	nieser = s.nieser
+	spielzeit = s.spielzeit
+	letzter_knopf = s.letzter_knopf
 
 func lage() -> Dictionary:
 	return lagen.get(schicht_nr, {})
@@ -84,7 +110,7 @@ func lage() -> Dictionary:
 func anteil(bal: Balancing) -> float:
 	if schicht_nr >= 2:
 		return clampf(float(lage()["geraeumt"]) / maxf(1.0, float(lage()["noetig"])), 0.0, 1.0)
-	return clampf(geraeumt / maxf(1.0, gesamt * float(bal.start()["durchbruch_anteil"])), 0.0, 1.0)
+	return clampf(geraeumt / maxf(1.0, gesamt * Nieser.oeffnet_bei(bal, self)), 0.0, 1.0)
 
 func geraeumt_buchen(nr: int, menge: float) -> void:
 	if nr <= 1:
@@ -106,6 +132,8 @@ func als_daten() -> Dictionary:
 		"version": VERSION, "geld": geld, "verdient": verdient, "spielzeit": spielzeit,
 		"stufen": stufen.duplicate(), "spieler": spieler.duplicate(true),
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
+		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
+		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
 		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "funde": funde.duplicate(), "lagen": _lagen_text(),
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
@@ -132,6 +160,14 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.spieler = (d.get("spieler", {}) as Dictionary).duplicate(true)
 	s.spielerzahl_preis = int(d.get("spielerzahl_preis", 1))
 	s.schicht_nr = int(d.get("schicht_nr", 1))
+	s.tiefste = int(d.get("tiefste", s.schicht_nr))
+	s.geschafft = int(d.get("geschafft", s.schicht_nr - 1))
+	s.runde_ab = float(d.get("runde_ab", 0.0))
+	s.hatschi_gesamt = int(d.get("hatschi_gesamt", 0))
+	s.hatschi_frei = int(d.get("hatschi_frei", 0))
+	s.nieswurz.assign(d.get("nieswurz", []))
+	for id: String in d.get("hoechst", {}):
+		s.hoechst[id] = int(d["hoechst"][id])
 	s.fussel_gesamt = int(d.get("fussel_gesamt", 0))
 	s.nieser = int(d.get("nieser", 0))
 	s.letzter_knopf = float(d.get("letzter_knopf", 0.0))

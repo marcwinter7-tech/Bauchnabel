@@ -354,6 +354,7 @@ func _process(dt: float) -> void:
 	fusselfeld.blickpunkt = ich.auge()
 	katapulte.pruefen(ich)
 	_benutzen(dt)
+	_alte_schicht(dt)
 	_dauerklang()
 	_plopp_uhr -= dt
 	_salve_nachschiessen(dt)
@@ -816,6 +817,33 @@ func _durchbruch_zeigen(nr: int) -> void:
 	if nr < Spiel.LETZTE_SCHICHT:
 		var t := Thema.fuer(nr + 1)
 		get_tree().create_timer(1.6, false).timeout.connect(func() -> void: einblendung.emit(t.titel, t.unter))
+
+## Nach einem Nieser: Wer eine Schicht schon kennt, muss ihr Ende nicht noch einmal von Hand öffnen.
+var _alt_uhr := 0.0
+
+func _alte_schicht(dt: float) -> void:
+	var nr := Spiel.stand.schicht_nr
+	if not Spiel.bin_gastgeber() or not Spiel.ist_bereit() or not Nieser.ist_alt(Spiel.stand, nr):
+		_alt_uhr = 0.0
+		return
+	var vorher := _alt_uhr
+	_alt_uhr += dt
+	if vorher < 0.5 and _alt_uhr >= 0.5:
+		_von_selbst.rpc(nr)
+	if nr == 1 and vorher < 1.6 and _alt_uhr >= 1.6:
+		durchbruch()
+	elif nr == 3 and schichtwelt.chip and int(vorher / 0.35) != int(_alt_uhr / 0.35):
+		for k in 5:
+			if schichtwelt.chip.offen(k):
+				schichtwelt.chip_hauen(k, Chipboden.RISS_S)
+				break
+
+@rpc("authority", "call_local", "reliable")
+func _von_selbst(nr: int) -> void:
+	hinweis.emit("Den Weg kennt ihr schon. Er geht von selbst auf!")
+	if nr == 2 and schichtwelt.knoten:
+		schichtwelt.knoten.geloest.fill(true)
+		schichtwelt.knoten.rollen()
 
 # ---------- Mitspieler ----------
 

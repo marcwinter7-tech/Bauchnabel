@@ -14,7 +14,7 @@ static func ist_einmalig(u: Dictionary) -> bool:
 ## Bis hierher gilt der normale Preis. Mit jeder Schicht und jedem Nieser wächst die Grenze.
 static func hoechststufe(bal: Balancing, stand: Spielstand, id: String) -> int:
 	var u: Dictionary = bal.nach_id[id]
-	return int(u["stufen"]) + int(u.get("stufen_je_schicht", 0)) * maxi(0, stand.schicht_nr - int(u["schicht"])) + int(u.get("stufen_je_nieser", 0)) * stand.nieser
+	return int(u["stufen"]) + int(u.get("stufen_je_schicht", 0)) * maxi(0, stand.tiefste - int(u["schicht"])) + int(u.get("stufen_je_nieser", 0)) * stand.nieser
 
 static func preis(bal: Balancing, stand: Spielstand, id: String) -> float:
 	var u: Dictionary = bal.nach_id[id]
@@ -29,6 +29,8 @@ static func preis(bal: Balancing, stand: Spielstand, id: String) -> float:
 		p *= pow(float(bal.roh["ueberstufen"]["preis_faktor"]), maxi(0, n + 1 - hoechststufe(bal, stand, id)))
 	if ist_einmalig(u):
 		p *= angebot(bal, stand)
+	elif n < int(stand.hoechst.get(id, 0)): # hatte man vor dem Nieser schon einmal
+		p *= float(bal.roh["nieswurz"]["rueckkauf"])
 	return maxf(1.0, roundf(p))
 
 ## Sonderangebot: Dauert der nächste neue Knopf zu lange, wird er immer billiger. 1 = normaler Preis.
@@ -42,7 +44,7 @@ static func angebot(bal: Balancing, stand: Spielstand) -> float:
 static func muerbe(bal: Balancing, stand: Spielstand) -> float:
 	var m: Dictionary = bal.roh["muerbe"]
 	var x := (stand.spielzeit - stand.letzter_knopf - float(m["wartezeit_s"])) / float(m["verdopplung_s"])
-	if x <= 0.0 or stand.schicht_nr < 2:
+	if x <= 0.0 or stand.schicht_nr < 2 or stand.schicht_nr <= stand.geschafft:
 		return 1.0
 	for u in bal.upgrades:
 		if ist_einmalig(u) and status(bal, stand, u["id"]) in [Status.KAUFBAR, Status.ZU_TEUER]:
@@ -64,7 +66,7 @@ static func gruppe_gekauft(bal: Balancing, stand: Spielstand, gruppe: String) ->
 
 static func status(bal: Balancing, stand: Spielstand, id: String) -> Status:
 	var u: Dictionary = bal.nach_id[id]
-	if int(u.get("schicht", 1)) > stand.schicht_nr:
+	if int(u.get("schicht", 1)) > stand.tiefste:
 		return Status.VERSTECKT
 	if int(u.get("nach_nieser", 0)) > stand.nieser:
 		return Status.VERSTECKT
@@ -138,6 +140,7 @@ static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictiona
 	w["schussweite"] = minf(float(w["schussweite_max"]), float(w["schussweite"]) + float(w.get("schussweite_je_druckkessel", 0.0)) * stufe(stand, "druckkessel"))
 	if float(w.get("fundalbum", 0.0)) > 0.0: # jede gefundene Art zählt einmal
 		w["preis"] *= 1.0 + float(bal.roh["funde"].get("album_je_art", 0.02)) * stand.funde.size()
+	w["preis"] *= Nieser.geldbonus(bal, stand)
 	if stand.knopf_rot:
 		w["preis"] *= 1.0 + float(bal.start()["knopf_rot"]["bonus_preis"])
 	return w

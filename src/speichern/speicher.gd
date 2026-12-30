@@ -41,6 +41,9 @@ static func loeschen(platz: int) -> void:
 	for p: String in [pfad(platz), pfad(platz) + ".alt", pfad(platz) + ".neu"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
+	for n in range(1, 11):
+		if FileAccess.file_exists("%s.vor_nieser%d" % [pfad(platz), n]):
+			DirAccess.remove_absolute("%s.vor_nieser%d" % [pfad(platz), n])
 
 ## Hebt alte Spielstände auf die heutige Version. Für jede neue Version kommt hier ein Schritt dazu.
 static func umwandeln(d: Dictionary) -> Dictionary:
@@ -49,8 +52,22 @@ static func umwandeln(d: Dictionary) -> Dictionary:
 		return {} # aus einem neueren Spiel, lieber nicht anfassen
 	if v == 1:
 		d = _von_1_auf_2(d)
+	if v <= 2:
+		d = _von_2_auf_3(d)
 	d["version"] = Spielstand.VERSION
 	return d
+
+## Version 3: der Große Nieser. Wer schon weiter war, bekommt "geschafft" aus den offenen Schichten.
+static func _von_2_auf_3(d: Dictionary) -> Dictionary:
+	var nr := int(d.get("schicht_nr", 1))
+	d["tiefste"] = nr
+	d["geschafft"] = nr if bool((d.get("lagen", {}) as Dictionary).get(str(nr), {}).get("durchbruch", false)) else nr - 1
+	return d
+
+## Vor jedem Großen Nieser bleibt der alte Stand daneben liegen.
+static func kopie_vor_nieser(platz: int, nieser: int) -> void:
+	if FileAccess.file_exists(pfad(platz)):
+		DirAccess.copy_absolute(pfad(platz), "%s.vor_nieser%d" % [pfad(platz), nieser + 1])
 
 ## Version 2: ab Schicht 2 hat jede Schicht ihren eigenen Block. Wer schon durch den Haarpfropf war, steht jetzt in Schicht 2.
 static func _von_1_auf_2(d: Dictionary) -> Dictionary:

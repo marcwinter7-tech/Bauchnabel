@@ -36,20 +36,23 @@ func aufbauen(w: Welt, nr: int) -> void:
 	var g := w.gelaende
 	var d: Dictionary = Spiel.stand.lagen[nr]["welt"]
 	var l := Spiel.bal.schicht(nr)
-	var koop := Spiel.bal.koop_menge(int(Spiel.stand.lagen[nr]["spieler"]))
+	var lage: Dictionary = Spiel.stand.lagen[nr]
+	var koop := Spiel.bal.koop_menge(int(lage["spieler"]))
+	var menge := koop * float(lage.get("menge", 1.0)) # nach einem Nieser liegt in alten Schichten nur ein Rest
+	var festes := koop * float(lage.get("fest", 1.0))
 	# Lose liegt nur so viel, dass man für den Durchbruch auch große Brocken lösen muss (Anteil "fest_anteil")
 	var lose := float(l["masse"]) / Spiel.bal.flocke(nr) * (1.0 - float(l["fest_anteil"])) * RESERVE
 	Masse.rand = thema.rand
 	if nr == 3:
 		chip = Chipboden.new()
 		var grund := Chipboden.grund_bauen()
-		masse.anlegen(func(x: float, z: float) -> float: return grund[masse._punkt(x, z)], thema.oberflaeche, lose * koop)
+		masse.anlegen(func(x: float, z: float) -> float: return grund[masse._punkt(x, z)], thema.oberflaeche, lose * menge)
 		# Die Hälfte des Raums gehört den Felsen: Er sinkt ein, wo einer herausbricht
 		var fels := masse.raum() * FELS_RAUM
 		masse.flocke_m3 *= 1.0 - FELS_RAUM
-		brocken.m3_je_flocke = fels / (float(l["brocken"][2]["anzahl"]) * float(l["brocken"][2]["flocken"]) * 0.75 * koop)
+		brocken.m3_je_flocke = fels / (float(l["brocken"][2]["anzahl"]) * float(l["brocken"][2]["flocken"]) * 0.75 * festes)
 	else:
-		masse.anlegen(g.haut, thema.oberflaeche, lose * koop)
+		masse.anlegen(g.haut, thema.oberflaeche, lose * menge)
 	if d.has("masse"):
 		masse.auspacken(d["masse"])
 	masse.beruhigen(60)
@@ -61,7 +64,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	add_child(decke)
 	add_child(brocken)
 	add_child(trichter)
-	brocken.aufbauen(w, masse, thema, roundi(float(l["brocken"][2]["anzahl"]) * koop), d.get("brocken", []), d.get("adern", []))
+	brocken.aufbauen(w, masse, thema, roundi(float(l["brocken"][2]["anzahl"]) * festes), d.get("brocken", []), d.get("adern", []))
 	decke.aufbauen(w, masse, thema)
 	decke.fuellen()
 	trichter.aufbauen(w, d.get("trichter", []))

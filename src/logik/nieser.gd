@@ -1,0 +1,153 @@
+class_name Nieser
+extends RefCounted
+## Der Große Nieser: Wann Bruno niesen kann, was er bringt und was danach neu beginnt.
+## "Angenäht ist angenäht. Nur die Stufen fallen ab."
+
+static func _zahlen(bal: Balancing) -> Dictionary:
+	return bal.roh["nieswurz"]
+
+## Diese Schicht muss durchbrochen sein, damit die Nase kitzelt.
+static func noetige_schicht(bal: Balancing, stand: Spielstand) -> int:
+	var l: Array = _zahlen(bal)["niesreiz_voll_nach_schicht"]
+	return int(l[mini(stand.nieser, l.size() - 1)])
+
+## Niesreiz, 0 bis 1. Er füllt sich nur mit Schichten, die noch nie jemand geräumt hat.
+static func reiz(bal: Balancing, stand: Spielstand) -> float:
+	var ab := 0
+	if stand.nieser > 0:
+		ab = int((_zahlen(bal)["niesreiz_voll_nach_schicht"] as Array)[stand.nieser - 1])
+	var bis := noetige_schicht(bal, stand)
+	var weit := float(stand.geschafft)
+	if stand.schicht_nr == stand.geschafft + 1:
+		weit += stand.anteil(bal) * 0.98
+	return clampf((weit - ab) / maxf(1.0, bis - ab), 0.0, 1.0)
+
+static func bereit(bal: Balancing, stand: Spielstand) -> bool:
+	return stand.geschafft >= noetige_schicht(bal, stand)
+
+## So viele Hatschis ist das Geld dieser Runde wert, zusammen mit allen, die man schon hat.
+static func hatschis_fuer(bal: Balancing, rundengeld: float, koop: float) -> int:
+	var n := _zahlen(bal)
+	return int(floorf(float(n["basis"]) * pow(maxf(0.0, rundengeld) / maxf(1.0, koop) / float(n["geld_basis"]), float(n["hoch"])) + 0.0001))
+
+## Was dieser Nieser gutschreibt: nur der Unterschied zu dem, was schon da ist, mindestens 1.
+static func ertrag(bal: Balancing, stand: Spielstand) -> int:
+	return maxi(1, hatschis_fuer(bal, stand.verdient - stand.runde_ab, bal.koop_preis(stand.spielerzahl_preis)) - stand.hatschi_gesamt)
+
+static func geldbonus(bal: Balancing, stand: Spielstand) -> float:
+	return 1.0 + float(_zahlen(bal)["bonus_je_hatschi"]) * stand.hatschi_gesamt
+
+## Schon einmal geräumte Schichten sind nach einem Nieser nur dünn eingestaubt.
+static func ist_alt(stand: Spielstand, nr: int) -> bool:
+	return stand.nieser > 0 and nr <= stand.geschafft
+
+static func menge(bal: Balancing, stand: Spielstand, nr: int) -> float:
+	return float(_zahlen(bal)["alt_menge"]) if ist_alt(stand, nr) else 1.0
+
+static func festes(bal: Balancing, stand: Spielstand, nr: int) -> float:
+	return float(_zahlen(bal)["alt_fest"]) if ist_alt(stand, nr) else 1.0
+
+## Anteil, ab dem Schicht 1 aufgeht.
+static func oeffnet_bei(bal: Balancing, stand: Spielstand) -> float:
+	var normal := float(bal.start()["durchbruch_anteil"])
+	return minf(normal, 0.4) if ist_alt(stand, 1) and hat(stand, "offene_falten") else normal
+
+# ---------- Nieswurz ----------
+
+## Diese Knoten blühen schon. Die anderen wachsen mit den Schichten, die noch gebaut werden.
+const BLUEHT := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis"]
+
+static func hat(stand: Spielstand, id: String) -> bool:
+	return stand.nieswurz.has(id)
+
+static func knoten(bal: Balancing, id: String) -> Dictionary:
+	for k: Dictionary in _zahlen(bal)["knoten"]:
+		if k["id"] == id:
+			return k
+	return {}
+
+## Der Knoten davor im selben Ast muss schon blühen.
+static func davor(bal: Balancing, id: String) -> String:
+	var letzter := ""
+	var ast: String = knoten(bal, id)["ast"]
+	for k: Dictionary in _zahlen(bal)["knoten"]:
+		if k["id"] == id:
+			return letzter
+		if k["ast"] == ast:
+			letzter = k["id"]
+	return ""
+
+static func kaufbar(bal: Balancing, stand: Spielstand, id: String) -> bool:
+	var k := knoten(bal, id)
+	if k.is_empty() or hat(stand, id) or id not in BLUEHT or stand.hatschi_frei < int(k["preis"]):
+		return false
+	var v := davor(bal, id)
+	return v == "" or hat(stand, v)
+
+static func kaufen(bal: Balancing, stand: Spielstand, id: String) -> bool:
+	if not kaufbar(bal, stand, id):
+		return false
+	stand.hatschi_frei -= int(knoten(bal, id)["preis"])
+	stand.nieswurz.append(id)
+	return true
+
+## Gratis-Stufen am Rundenstart
+static func startstufen(bal: Balancing, stand: Spielstand) -> int:
+	var n := 0
+	for id: String in stand.nieswurz:
+		for m: Dictionary in knoten(bal, id).get("modell", []):
+			if m["wert"] == "startstufen":
+				n += int(m["je_stufe"])
+	return n
+
+# ---------- Neue Runde ----------
+
+## Macht aus dem Stand den Anfang der nächsten Runde. Können, Funde, Knöpfe und Lager bleiben.
+static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
+	var plus := ertrag(bal, stand)
+	stand.hatschi_gesamt += plus
+	stand.hatschi_frei += plus
+	stand.nieser += 1
+	stand.runde_ab = stand.verdient
+	stand.geld = 0.0
+	stand.hoechste_merken(bal)
+	for id: String in stand.stufen.keys():
+		if not Kaeufe.ist_einmalig(bal.nach_id[id]):
+			stand.stufen.erase(id)
+	var gratis := startstufen(bal, stand)
+	if gratis > 0:
+		stufen_schenken(bal, stand, gratis)
+	for p: String in stand.spieler:
+		stand.spieler[p]["tank"] = []
+	stand.schicht_nr = 1
+	stand.lagen.clear()
+	stand.schicht_beginnen(bal, stand.spielerzahl_preis)
+	stand.flaum = ""
+	stand.letzter_knopf = stand.spielzeit
+	return plus
+
+static func stufen_schenken(bal: Balancing, stand: Spielstand, n: int) -> void:
+	for u in bal.upgrades:
+		var id: String = u["id"]
+		if not Kaeufe.ist_einmalig(u) and int(u["schicht"]) <= stand.tiefste and Kaeufe.voraussetzung_ok(stand, u):
+			stand.stufen[id] = maxi(Kaeufe.stufe(stand, id), mini(n, Kaeufe.hoechststufe(bal, stand, id)))
+
+## Stufen, die man schon einmal hatte und jetzt für wenig Geld wiederbekommt: [Kennung, Preis], günstigste zuerst.
+static func rueckkaeufe(bal: Balancing, stand: Spielstand) -> Array:
+	var probe := Spielstand.new()
+	probe.uebernehmen_fuer_preise(stand)
+	var aus := []
+	for sicher in 400:
+		var bester := ""
+		var preis := INF
+		for id: String in stand.hoechst:
+			if Kaeufe.stufe(probe, id) < int(stand.hoechst[id]) and Kaeufe.voraussetzung_ok(probe, bal.nach_id[id]):
+				var p := Kaeufe.preis(bal, probe, id)
+				if p < preis:
+					preis = p
+					bester = id
+		if bester == "":
+			break
+		probe.stufen[bester] = Kaeufe.stufe(probe, bester) + 1
+		aus.append([bester, preis])
+	return aus

@@ -25,6 +25,7 @@ func _ready() -> void:
 	pause.zum_menue.connect(_zum_menue)
 	ende.zum_menue.connect(_zum_menue)
 	_ende_gezeigt = _alles_geschafft()
+	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_aufbauen.call_deferred())
 	if welt.autospieler == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Netz.getrennt.connect(func(grund: String) -> void:
@@ -43,9 +44,23 @@ func _zum_menue() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred("res://src/oberflaeche/start.tscn")
 
-## Die letzte Schicht, die es bisher gibt, ist durchbrochen.
+## Nach dem Großen Nieser steht eine frische Welt da. Der Name bleibt, damit sich alle Mitspieler wiederfinden.
+func _neu_aufbauen() -> void:
+	var eltern := get_parent()
+	var neu: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
+	neu.get_node("Welt").autospieler = welt.autospieler
+	neu.name = name
+	var war_szene := get_tree().current_scene == self
+	var baum := get_tree()
+	eltern.remove_child(self)
+	queue_free()
+	eltern.add_child(neu)
+	if war_szene:
+		baum.current_scene = neu
+
+## Die letzte Schicht, die es bisher gibt, ist nach dem Nieser noch einmal durchbrochen.
 func _alles_geschafft() -> bool:
-	return Spiel.stand.schicht_nr >= Spiel.LETZTE_SCHICHT and Spiel.stand.unten_offen()
+	return Spiel.stand.nieser > 0 and Spiel.stand.schicht_nr >= Spiel.LETZTE_SCHICHT and Spiel.stand.unten_offen()
 
 func _process(dt: float) -> void:
 	if not _ende_gezeigt and _alles_geschafft():

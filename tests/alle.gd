@@ -270,3 +270,52 @@ func test_alter_spielstand() -> void:
 	var s := Spielstand.aus_daten(Speicher.umwandeln(d))
 	gleich(s.schicht_nr, 2, "wer durch war, steht jetzt in Schicht 2")
 	wahr(s.lage().has("noetig"), "Schicht 2 ist angelegt")
+
+func test_grosser_nieser() -> void:
+	var b := Spiel.bal
+	var s := _frisch()
+	gleich(Nieser.hatschis_fuer(b, 25.0e6, 1.0), 10, "Basis")
+	gleich(Nieser.hatschis_fuer(b, 50.0e6, 2.0), 10, "zu zweit geteilt")
+	wahr(not Nieser.bereit(b, s), "am Anfang kitzelt nichts")
+	for id: String in ["handsauger", "motor", "tank", "rasierer", "presslufthammer", "pfefferkanone"]:
+		s.stufen[id] = 1
+	s.stufen["motor"] = 6
+	s.schicht_nr = 3; s.geschafft = 2
+	for k in [2, 3]: s.lage_beginnen(b, k)
+	gleich(s.tiefste, 3, "tiefste Schicht gemerkt")
+	wahr(Nieser.reiz(b, s) < 0.7, "zwei von drei Schichten")
+	s.geschafft = 3
+	wahr(Nieser.bereit(b, s), "nach Schicht 3 bereit")
+	gleich(Nieser.reiz(b, s), 1.0, "Anzeige voll")
+	s.verdient = 22.0e6; s.geld = 5.0e6; s.funde = {"ring": 2}; s.perlmutt = 6; s.knopf_rot = true
+	var gesamt := s.gesamt
+	var preis_neu := float(b.nach_id["motor"]["preis"])
+	var plus := Nieser.neue_runde(b, s)
+	gleich(plus, 9, "erster Nieser bringt etwa neun")
+	gleich(s.hatschi_frei, 9, "frei")
+	gleich(s.nieser, 1, "gezählt")
+	gleich(s.geld, 0.0, "Geld weg")
+	gleich(Kaeufe.stufe(s, "presslufthammer"), 1, "Können bleibt")
+	gleich(Kaeufe.stufe(s, "motor"), 0, "Stufen fallen ab")
+	gleich(s.hoechst["motor"], 6, "höchste Stufe gemerkt")
+	gleich(Kaeufe.preis(b, s, "motor"), maxf(1.0, roundf(preis_neu * 0.02)), "Rückkauf für zwei Prozent")
+	wahr(Kaeufe.status(b, s, "presslufthammer") == Kaeufe.Status.FERTIG, "Tafel bleibt offen")
+	wahr(s.funde.size() == 1 and s.perlmutt == 6 and s.knopf_rot, "Funde und Knöpfe bleiben")
+	wahr(s.gesamt < gesamt * 0.36 and s.gesamt > gesamt * 0.25, "Schicht 1 nur dünn eingestaubt")
+	s.lage_beginnen(b, 2)
+	gleich(s.lagen[2]["noetig"], float(b.schicht(2)["masse"]) * 0.3, "Schicht 2 auch")
+	gleich(Kaeufe.werte(b, s, "gastgeber")["preis"] / (1.0 + float(b.start()["knopf_rot"]["bonus_preis"])) / b.grundwerte()["preis"], 1.9, "neun Hatschis: +90 Prozent")
+	wahr(Nieser.reiz(b, s) < 0.01, "Niesreiz wieder leer")
+	gleich(Nieser.ertrag(b, s), 1, "dieselbe Runde lohnt nicht noch einmal")
+	var r := Nieser.rueckkaeufe(b, s)
+	gleich(r.size(), 6 + 1, "alle Stufen von Motor und Tank stehen zum Rückkauf")
+	wahr(Nieser.kaufen(b, s, "warm_angezogen"), "Nieswurz wächst")
+	gleich(s.hatschi_frei, 5, "vier Hatschis gesteckt")
+	gleich(s.hatschi_gesamt, 9, "der Bonus bleibt")
+	wahr(not Nieser.kaufen(b, s, "offene_falten"), "zu teuer")
+	gleich(Nieser.startstufen(b, s), 3, "drei Gratis-Stufen")
+	Nieser.stufen_schenken(b, s, 3)
+	gleich(Kaeufe.stufe(s, "motor"), 3, "geschenkt")
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	for f: String in ["nieser", "hatschi_gesamt", "hatschi_frei", "nieswurz", "hoechst", "tiefste", "geschafft", "runde_ab"]:
+		gleich(str(t.get(f)), str(s.get(f)), "übersteht Speichern und Laden: " + f)

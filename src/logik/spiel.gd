@@ -15,6 +15,9 @@ signal fund_gemacht(id: String, betrag: float)
 signal kaufbar_geworden(id: String)
 signal stand_ersetzt
 signal nachrieseln(anzahl: int)
+signal nieser_beginnt                                         # der Schuss sitzt, Bruno holt Luft
+signal runde_neu(hatschis: int)                               # neuer Stand nach dem Nieser, die Welt muss neu gebaut werden
+signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
 const LETZTE_SCHICHT := 3           # so weit ist das Spiel gebaut
@@ -79,6 +82,7 @@ func _zuruecksetzen() -> void:
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
 	_bereit_gemeldet = stand.unten_offen()
+	_niest = false
 	laeuft = true
 	stand_ersetzt.emit()
 	werte_geaendert.emit()
@@ -333,7 +337,11 @@ func durchbruch_ausloesen() -> void:
 		return
 	var p: Dictionary = bal.start()["haarpfropf"]
 	var verdient: float = stand.verdient if stand.schicht_nr == 1 else float(stand.lage()["verdient"])
-	_durchbruch.rpc(stand.schicht_nr, roundf(maxf(float(p["belohnung_min"]), verdient * float(p["belohnung_geld_anteil"]))))
+	var lohn := maxf(float(p["belohnung_min"]), verdient * float(p["belohnung_geld_anteil"]))
+	# Nach der Schicht, auf die der Nieser folgt, reicht es immer für die Pfefferkanone
+	if stand.schicht_nr >= Nieser.noetige_schicht(bal, stand) and Kaeufe.stufe(stand, "pfefferkanone") == 0:
+		lohn = maxf(lohn, Kaeufe.preis(bal, stand, "pfefferkanone") - stand.geld)
+	_durchbruch.rpc(stand.schicht_nr, roundf(lohn))
 	sichern()
 
 @rpc("authority", "call_local", "reliable")
@@ -342,7 +350,9 @@ func _durchbruch(nr: int, belohnung: float) -> void:
 		stand.durchbruch = true
 	else:
 		stand.lagen[nr]["durchbruch"] = true
-		stand.perlmutt += int(bal.roh["knoepfe_waehrung"]["je_schicht_erstmals"])
+		if nr > stand.geschafft:
+			stand.perlmutt += int(bal.roh["knoepfe_waehrung"]["je_schicht_erstmals"])
+	stand.geschafft = maxi(stand.geschafft, nr)
 	stand.geld += belohnung
 	stand.verdient += belohnung
 	if nr < LETZTE_SCHICHT:
@@ -353,6 +363,106 @@ func _durchbruch(nr: int, belohnung: float) -> void:
 	geld_geaendert.emit(stand.geld, belohnung)
 	werte_geaendert.emit()
 	durchbruch_geschafft.emit(belohnung, nr)
+
+# ---------- Der Große Nieser ----------
+
+var frische_hatschis := 0           # schweben nach dem Neubau der Welt noch herunter
+var _niest := false
+
+func kann_niesen() -> bool:
+	return frei("nieser") and Nieser.bereit(bal, stand) and not _niest
+
+## Der Pfeffer hat getroffen. Ab hier gilt der Nieser als geschehen, auch wenn jemand geht.
+func nieser_starten() -> void:
+	if bin_gastgeber() and kann_niesen():
+		sichern()
+		if speichern_erlaubt:
+			Speicher.kopie_vor_nieser(platz, stand.nieser)
+		_nieser_beginnt.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _nieser_beginnt() -> void:
+	_niest = true
+	nieser_beginnt.emit()
+
+## Mitten im weißen Bild: alter Stand weg, neue Runde da.
+func nieser_vollenden() -> void:
+	if bin_gastgeber() and _niest:
+		var plus := Nieser.neue_runde(bal, stand)
+		_runde_neu.rpc(stand.als_daten(), plus)
+		stand_sofort_sichern()
+
+func stand_sofort_sichern() -> void:
+	if speichern_erlaubt:
+		Speicher.sichern(stand, platz)
+
+@rpc("authority", "call_local", "reliable")
+func _runde_neu(daten: Dictionary, hatschis: int) -> void:
+	_niest = false
+	stand = Spielstand.aus_daten(daten)
+	frische_hatschis = hatschis
+	_zuruecksetzen()
+	runde_neu.emit(hatschis)
+
+func nieswurz_kaufen(id: String) -> void:
+	if bin_gastgeber():
+		_nieswurz_anfragen(id)
+	else:
+		_nieswurz_anfragen.rpc_id(1, id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _nieswurz_anfragen(id: String) -> void:
+	if not bin_gastgeber() or not Nieser.kaufen(bal, stand, id):
+		return
+	# Gratis-Stufen gelten gleich, nicht erst beim nächsten Nieser
+	if stand.nieser > 0:
+		Nieser.stufen_schenken(bal, stand, Nieser.startstufen(bal, stand))
+	_nieswurz_gebucht.rpc(id, stand.hatschi_frei, stand.nieswurz, stand.stufen)
+	sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _nieswurz_gebucht(id: String, frei_noch: int, alle: Array, stufen: Dictionary) -> void:
+	stand.hatschi_frei = frei_noch
+	stand.nieswurz.assign(alle)
+	stand.stufen = stufen.duplicate()
+	_werte_puffer.clear()
+	nieswurz_gewachsen.emit(id)
+	werte_geaendert.emit()
+
+## "Alles zurückkaufen": so viele frühere Stufen, wie das Geld hergibt, die günstigsten zuerst.
+func alles_zurueckkaufen() -> void:
+	if bin_gastgeber():
+		_rueckkauf_anfragen()
+	else:
+		_rueckkauf_anfragen.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rueckkauf_anfragen() -> void:
+	if not bin_gastgeber():
+		return
+	var n := 0
+	for r: Array in Nieser.rueckkaeufe(bal, stand):
+		if stand.geld < float(r[1]):
+			break
+		stand.geld -= float(r[1])
+		stand.stufen[r[0]] = Kaeufe.stufe(stand, r[0]) + 1
+		n += 1
+	if n > 0:
+		_rueckkauf_gebucht.rpc(stand.stufen, stand.geld, n)
+		sichern()
+
+signal zurueckgekauft(anzahl: int)
+
+@rpc("authority", "call_local", "reliable")
+func _rueckkauf_gebucht(stufen: Dictionary, geld_neu: float, anzahl: int) -> void:
+	var vorher := stand.geld
+	stand.stufen = stufen.duplicate()
+	stand.geld = geld_neu
+	_werte_puffer.clear()
+	_kaufbar_pruefen()
+	werte_geaendert.emit()
+	geld_geaendert.emit(stand.geld, stand.geld - vorher)
+	zurueckgekauft.emit(anzahl)
 
 # ---------- Beitritt eines Mitspielers ----------
 

@@ -5,7 +5,7 @@ extends Node
 var _teile: Array = []      # [Node3D, id, Stufe, Zielgröße, Feder oder null]
 
 func _ready() -> void:
-	Spiel.gekauft.connect(func(_id: String, _s: int) -> void: _abgleichen(true))
+	Spiel.werte_geaendert.connect(func() -> void: _abgleichen(true))
 	Spiel.stand_ersetzt.connect(func() -> void: _abgleichen(false))
 
 func aufnehmen(modell: Node) -> void:

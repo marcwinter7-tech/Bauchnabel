@@ -45,7 +45,7 @@ func schritt(dt: float) -> void:
 			modus = M.HINUNTER
 		elif Spiel.ist_bereit():
 			modus = M.FADEN
-		elif modus in [M.HINUNTER, M.MAEHEN, M.PFROPF, M.KNOPF]:
+		elif modus in [M.HINUNTER, M.MAEHEN, M.PFROPF, M.KNOPF, M.FADEN]:
 			_wechsel(M.DENKEN)
 	elif Spiel.ist_bereit():
 		modus = M.PFROPF
@@ -87,6 +87,12 @@ func _einkaufen(dt: float) -> bool:
 	if _kauf_uhr < 1.0:
 		return false
 	_kauf_uhr = 0.0
+	if Spiel.stand.nieser > 0: # der Knopf "Alles zurückkaufen"
+		var r := Nieser.rueckkaeufe(Spiel.bal, Spiel.stand)
+		if not r.is_empty() and Spiel.stand.geld >= float(r[mini(2, r.size() - 1)][1]):
+			Spiel.alles_zurueckkaufen()
+			_pause = 0.8
+			return true
 	var beste := ""
 	var bp := INF
 	for u in Spiel.bal.upgrades:
@@ -159,7 +165,8 @@ func _frei(a: Vector2, b: Vector2) -> bool:
 
 func _voll() -> float:
 	var sp := welt.ich
-	return (sp.tank.menge + sp.saugen._unterwegs) / maxf(1.0, sp.saugen.tankgroesse())
+	# Nach einem Nieser passt mehr in den Tank, als in Schicht 1 noch liegt
+	return (sp.tank.menge + sp.saugen._unterwegs) / maxf(1.0, minf(sp.saugen.tankgroesse(), 250.0 if Spiel.stand.schicht_nr == 1 else INF))
 
 # ---------- Im Nabel ----------
 
@@ -401,7 +408,7 @@ func _leeren(dt: float) -> void:
 		_runde += 1
 		_wechsel(M.DENKEN); return
 	if sp.tank.pressbar(int(Spiel.wert("fusionsstufe")), 100.0) >= 1 and Spiel.frei("fusionsstufe"):
-		sp.steuerung.pressen = true # vor dem Schießen pressen
+		sp.steuerung.pressen = not sp.presse._gesperrt # vor dem Schießen pressen, dazwischen loslassen
 		return
 	var t := welt.fusselfeld.trichter[0]
 	for q in welt.fusselfeld.trichter: # der nächste zählt
@@ -426,7 +433,7 @@ func _maehen(dt: float) -> void:
 		_hat_ziel = true
 		_maeh_start = welt.haare_gefaellt
 		_maeh_ziel = _naechstes_haar()
-	var genug := Spiel.wert("tank") if Spiel.frei("handsauger") else 5.0
+	var genug := minf(Spiel.wert("tank"), 120.0) if Spiel.frei("handsauger") else 5.0
 	if welt.haare_gefaellt - _maeh_start > genug * 0.9 or _uhr > 14.0:
 		_wechsel(M.DENKEN); return
 	var baum := sp.schneiden.ziel

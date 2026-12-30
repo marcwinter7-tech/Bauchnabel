@@ -1,6 +1,6 @@
 extends Node
 ## Spielt Schicht 1 mit dem automatischen Spieler durch und schreibt, wann was passiert.
-## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80]
+## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80] [nieser=1 vor_nieser=81] [stand=81]
 
 var auto := Autospieler.new()
 var welt: Welt
@@ -27,19 +27,34 @@ func _ready() -> void:
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
+	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
+		assert(Spiel.spiel_laden(int(_arg["stand"])))
+		Spiel.speichern_erlaubt = false
 	_szene_bauen()
 	_echt = Time.get_ticks_msec()
-	auto.kauf.connect(func(id: String, z: float) -> void:
-		if id != "handsauger": _laengste = maxf(_laengste, z - _letzte)
-		print("%s  Kauf %-14s Stufe %d  (Pause %2.0f s)  Rest %s" % [_uhr(z), id, Kaeufe.stufe(Spiel.stand, id), z - _letzte, Zahlen.geld(Spiel.stand.geld)])
-		_letzte = z)
+	auto.kauf.connect(_kauf_schreiben)
+	Spiel.runde_neu.connect(func(h: int) -> void:
+		print("%s  GROSSER NIESER, %d Hatschis, Runde brachte %s" % [_uhr(Spiel.stand.spielzeit), h, Zahlen.geld(Spiel.stand.runde_ab)])
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_szene = get_node("Spielszene")
+		welt = _szene.get_node("Welt")
+		auto = Autospieler.new()
+		auto.kauf.connect(_kauf_schreiben)
+		auto.welt = welt)
+	Spiel.zurueckgekauft.connect(func(n: int) -> void: print("%s  %d Stufen zurückgekauft, Rest %s" % [_uhr(Spiel.stand.spielzeit), n, Zahlen.geld(Spiel.stand.geld)]))
 	Spiel.ereignis.connect(func(id: String) -> void: print("%s  Ereignis %s" % [_uhr(Spiel.stand.spielzeit), id]))
 	Spiel.knopf_gefunden.connect(func() -> void: print("%s  Roter Knopf" % _uhr(Spiel.stand.spielzeit)))
 	Spiel.bereit_fuer_durchbruch.connect(func() -> void: print("%s  55 %% geschafft" % _uhr(Spiel.stand.spielzeit)))
 	Spiel.durchbruch_geschafft.connect(func(b: float, nr: int) -> void:
-		if nr >= int(_arg.get("bis", "1")):
+		if nr >= int(_arg.get("bis", "1")) and Spiel.stand.nieser >= int(_arg.get("nieser", "0")):
 			_fertig = Spiel.stand.spielzeit
 		print("%s  DURCHBRUCH Schicht %d, Belohnung %s, längste Kaufpause bis hier %d s" % [_uhr(Spiel.stand.spielzeit), nr, Zahlen.geld(b), _laengste]))
+
+func _kauf_schreiben(id: String, z: float) -> void:
+	if id != "handsauger": _laengste = maxf(_laengste, z - _letzte)
+	print("%s  Kauf %-14s Stufe %d  (Pause %2.0f s)  Rest %s" % [_uhr(z), id, Kaeufe.stufe(Spiel.stand, id), z - _letzte, Zahlen.geld(Spiel.stand.geld)])
+	_letzte = z
 
 func _szene_bauen() -> void:
 	_szene = load("res://src/oberflaeche/spielszene.tscn").instantiate()
@@ -77,11 +92,20 @@ func _uhr(s: float) -> String:
 	return "%2d:%02d" % [int(s) / 60, int(s) % 60]
 
 func _process(dt: float) -> void:
+	if not is_instance_valid(welt) or not welt.is_inside_tree(): # die Welt wird gerade neu gebaut
+		_haenger_zeit = Spiel.stand.spielzeit
+		return
 	if _arg.has("laden") and Spiel.stand.spielzeit > float(_arg["laden"]):
 		_arg.erase("laden")
 		_neu_laden()
 		return
 	auto.schritt(dt)
+	if Spiel.stand.nieser < int(_arg.get("nieser", "0")) and Spiel.kann_niesen(): # ohne Schauspiel, nur die Regeln
+		if _arg.has("vor_nieser"):
+			_ablegen(int(_arg["vor_nieser"]))
+		Spiel.nieser_starten()
+		Spiel.nieser_vollenden()
+		return
 	if _arg.has("spur") and Spiel.stand.spielzeit > float(_arg["spur"]) and Engine.get_process_frames() % 60 == 0: # Spur ab Sekunde
 		print("SPUR %s %s zug %s weg %s ort %s ziel %s maeh %s tank %.0f uhr %.1f weg %d" % [_uhr(Spiel.stand.spielzeit), Autospieler.M.keys()[auto.modus], [auto._brocken, welt.ich.harke.ziel, welt.ich.harke.an, snappedf(welt.schichtwelt.brocken.liste[auto._brocken].arbeit, 0.01), roundi(welt.schichtwelt.brocken.liste[auto._brocken].rest), roundi(Spiel.wert("loesekraft")), welt.schichtwelt.brocken.haerte] if welt.schichtwelt else [], auto._tal_weg.slice(0, 4), welt.ich.ort.snappedf(0.1), auto._ziel.snappedf(0.1), auto._maeh_ziel.snappedf(0.1), welt.ich.tank.menge, auto._uhr, auto._weg.size()])
 	var z := Spiel.stand.spielzeit
@@ -96,11 +120,16 @@ func _process(dt: float) -> void:
 		_haenger_menge = Spiel.stand.fussel_gesamt; _haenger_zeit = z
 	if (_fertig > 0.0 and z > _fertig + 8.0) or z > float(_arg["sekunden"]):
 		print("ERGEBNIS Durchbruch %s, längste Kaufpause %d s, Rechenzeit %d s, Käufe %s" % [_uhr(_fertig) if _fertig > 0 else "nie", _laengste, (Time.get_ticks_msec() - _echt) / 1000, Spiel.stand.stufen])
-		if _arg.has("ablegen"): # Stand für werkzeuge/bild.sh stand=<Platz>
-			Spiel.speichern_erlaubt = true
-			Spiel.platz = int(_arg["ablegen"])
-			Spiel.sichern()
+		if _arg.has("ablegen"):
+			_ablegen(int(_arg["ablegen"]))
 		get_tree().quit(0 if _fertig > 0.0 else 1)
+
+## Stand für werkzeuge/bild.sh stand=<Platz> oder zum Weiterspielen
+func _ablegen(platz: int) -> void:
+	Spiel.speichern_erlaubt = true
+	Spiel.platz = platz
+	Spiel.sichern()
+	Spiel.speichern_erlaubt = false
 
 func _zeiten() -> String:
 	var t: Array[String] = []

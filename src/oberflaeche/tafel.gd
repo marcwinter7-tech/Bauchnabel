@@ -197,7 +197,7 @@ func _brett_von(nr: int) -> TafelBrett:
 func _bestes_brett() -> int:
 	var nr := 1
 	for u in Spiel.bal.upgrades:
-		if int(u["schicht"]) <= Spiel.stand.schicht_nr:
+		if int(u["schicht"]) <= Spiel.stand.tiefste:
 			nr = maxi(nr, int(u["tafel"]["brett"]))
 	return nr
 
@@ -209,7 +209,7 @@ func _brett_waehlen(nr: int, springen: bool) -> void:
 	_brett.visible = true
 	_brett.set_process(true)
 	_loslassen()
-	var schicht := maxi(_brett.lage.offen(Spiel.stand.schicht_nr), _brett.lage.schichten[0])
+	var schicht := maxi(_brett.lage.offen(Spiel.stand.tiefste), _brett.lage.schichten[0])
 	var alt := int(_gezeigt.get(nr, schicht))
 	_gezeigt[nr] = schicht
 	_brett.auffrischen()
@@ -231,7 +231,7 @@ func _brett_waehlen(nr: int, springen: bool) -> void:
 func _kopf_auffrischen() -> void:
 	var name: String = TafelBrett.NAMEN[_brett.lage.brett]
 	_titel.text = ("%ss Nabel" % name) if _brett.lage.brett < 3 else "Der größte Nabel"
-	var s: int = clampi(Spiel.stand.schicht_nr, _brett.lage.schichten[0], _brett.lage.schichten[-1])
+	var s: int = clampi(Spiel.stand.tiefste, _brett.lage.schichten[0], _brett.lage.schichten[-1])
 	var sname := ""
 	for d: Dictionary in Spiel.bal.roh.get("schichten", []):
 		if int(d["nr"]) == s:
