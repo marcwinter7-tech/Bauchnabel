@@ -124,6 +124,8 @@ func _process(dt: float) -> void:
 	if _ab > 1 and _rolle != "gast" and f.bild == 0 and _gesamt > 0.5 and _bild <= 0 and not _laden_lief:
 		if _rolle == "": f._zeigen(_ab)
 		else: f._zeigen.rpc(_ab)
+	if _bild == 8 and f.bild == 0 and _seit < 60.0: # der Gast erfährt erst kurz danach von der neuen Runde
+		return
 	if f.bild != _bild:
 		if _bild > 0:
 			_dauer[_bild] = snappedf(_seit, 0.1)
@@ -254,12 +256,12 @@ func _b7(b: BildAndenken) -> void:
 	if b._entschieden == "":
 		if _seit > 2.0 and _geh(b._orte[1], 2.2):
 			ich.blicke_zu(b._orte[1] + Vector3.UP * 0.5)
-			if b._nahes() >= 0 and b._stimmen.is_empty(): _e()
+			if b._nahes() >= 0 and not b._stimmen.has(ich.id): _e()
 		return
 	if _einmal("wahl"):
 		_wahr(Spiel.stand.andenken.has(b._entschieden), "Andenken %s kommt mit" % b._entschieden)
 		_merk["id"] = b._entschieden
-	if b._gold.is_empty():
+	if not b._gold.has(ich.id):
 		if ich.werkzeug not in Andenken.VERGOLDBAR:
 			ich.werkzeug_waehlen(1)
 		if _seit > 6.0 and _geh(Vector3(Umbaubank.ORT.x, 0, Umbaubank.ORT.y), 3.4): _e()
