@@ -46,6 +46,7 @@ func _modell(name: String) -> Node3D:
 	m.position = m.position * klein + GRIFF * (1.0 - klein) + LAGE.get(datei, Vector3.ZERO)
 	if name == "sauger":
 		_sauger = SaugerTeile.new(spieler, m)
+		Laufrad.anbauen(spieler, m)
 		var schlauch := m.find_child("Schlauch", true, false) as Node3D
 		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
 			schlauch.global_basis = Basis(Vector3.BACK, -0.8) * schlauch.global_basis.scaled(Vector3.ONE * 0.8)

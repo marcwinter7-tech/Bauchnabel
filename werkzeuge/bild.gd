@@ -1058,6 +1058,22 @@ func szene_stadt() -> void:
 			await warte(1.2)
 			kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte, 1.0, ich.ort)
 	match was:
+		"leben": # Laufrad, Chor, Kinder. sicht=chor|kinder|laufrad|nacht
+			kaufen(["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht"])
+			Spiel.stand.milben = 120.0
+			await warte(1.0)
+			var sicht := str(_arg.get("sicht", "chor"))
+			if sicht == "chor":
+				var c := welt.volk.chor
+				var ziel := c.global_position + c._sitz(1, 0.5)
+				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "7")) / 17.0)
+				stelle(ab.x, ab.z, ziel)
+			elif sicht == "kinder":
+				for i in welt.volk.kinder._kinder:
+					var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * randf_range(1.6, 4.5) + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.2, 1.2))
+					i.ort = vor
+			elif sicht == "nacht":
+				welt.nacht._los()
 		"seufzer", "glocke", "finger":
 			sw.ereignisse._starten(["seufzer", "glocke", "finger"].find(was) + 1, sw.ereignisse._haus_fuer_finger())
 			if was == "finger":

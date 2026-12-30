@@ -68,6 +68,9 @@ var klammern := false                 # Wäscheklammer auf der Nase
 var huete_weg := false                # die Bö hat sie mitgenommen
 var sturm := 0.0                      # Bruno seufzt: alle halten sich fest
 
+var chor := Kitzelchor.new()
+var kleine_muehle := Milbenmuehle.new()
+var kinder := Milbenkinder.new()
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
 var _figuren: Array[Figur] = []
@@ -89,6 +92,9 @@ var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
 var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
+	for n: Node in [chor, kleine_muehle, kinder]:
+		n.set("welt", welt)
+		add_child(n)
 	for k in TRUPPS:
 		trupps.append(Trupp.new())
 	for h: String in HUETE:
@@ -431,12 +437,15 @@ func _process(dt: float) -> void:
 	_feier -= dt
 	_reihen()
 	var auge := welt.ich.auge()
+	var eile := _nachtschicht(dt)
+	for f in _figuren:
+		f.ap.speed_scale = eile
 	for m in liste:
 		var weit := m.ort.distance_squared_to(auge)
 		if weit < 200.0:
-			_leben(m, dt)
+			_leben(m, dt * eile)
 		elif (_bild + m.nr) % 3 == 0: # weit weg reicht jedes dritte Bild
-			_leben(m, dt * 3.0)
+			_leben(m, dt * eile * 3.0)
 	_figuren_verteilen(auge, dt)
 	_zeichnen()
 	_klingen(auge, dt)
@@ -451,6 +460,33 @@ func _wechsel(m: Milbe, tat: T, dauer := 2.0) -> void:
 	m.dauer = dauer
 	m.laeuft = false
 	m.rennt = false
+
+## Nachtschicht: Unter dem Shirt leuchten sie wie Glühwürmchen, und alles geht doppelt so schnell.
+func _nachtschicht(dt: float) -> float:
+	var n := welt.nacht.dunkel() if Spiel.frei("nachtschicht") else 0.0
+	if absf(n - _leuchtet) > 0.004 or n == 0.0 and _leuchtet > 0.0:
+		_leuchtet = n
+		(Look.material("milbe") as ShaderMaterial).set_shader_parameter("nachtglanz", lerpf(0.35, 3.2, n))
+		if _gluehen.is_empty() and n > 0.0:
+			for k in GLUEHT:
+				var l := OmniLight3D.new()
+				l.light_color = Color("ffd070")
+				l.omni_range = 5.0
+				l.shadow_enabled = false
+				add_child(l)
+				_gluehen.append(l)
+	for k in _gluehen.size():
+		var l := _gluehen[k]
+		var m: Milbe = liste[k * 7 % liste.size()] if not liste.is_empty() else null
+		l.visible = m != null and _leuchtet > 0.02
+		if l.visible:
+			l.position = l.position.lerp(m.ort + Vector3.UP * 0.9, 1.0 - exp(-dt * 5.0))
+			l.light_energy = 1.5 * _leuchtet
+	return lerpf(1.0, float(Milben.stadt(Spiel.bal)["nachtschicht"]["tempo_bild_mal"]), n)
+
+const GLUEHT := 5
+var _leuchtet := 0.0
+var _gluehen: Array[OmniLight3D] = []
 
 func _leben(m: Milbe, dt: float) -> void:
 	m.uhr += dt
