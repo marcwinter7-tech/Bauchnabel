@@ -1764,3 +1764,63 @@ func szene_rocko() -> void:
 				welt.get_parent().get_node("Rockoankunft").t = {"dunkel": 11.6, "reisst": 20.2, "danach": 28.3}[was]
 				await warte(1.4)
 		await knips("rocko_" + was)
+
+## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
+func szene_moor() -> void:
+	var sw := welt.schichtwelt
+	var m := sw.moor
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(["glitzerfilter"] if was == "ankunft" else ["glitzerfilter", "discokugel", "spiegelstiefel", "roadies", "glitzerbombe", "glitzerpresse", "schatzglanz", "schunkelkitzel"])
+	m.ereignisse.hand = Moorereignisse.H.BEFREIT
+	var nass := 1.0 - float(_arg.get("trocken", "0"))
+	if nass < 1.0:
+		for k in 1600:
+			var r := 18.0 * sqrt(randf()) * (1.0 - nass)
+			var a := randf() * TAU
+			m.karte.trocknen(sin(a) * r, cos(a) * r, 1.6, 0.6)
+	var von: PackedStringArray = str(_arg.get("von", "7,12")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-2,-3")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "2.5")), float(zu[1])))
+	freiraeumen(Vector3(float(von[0]), 0, float(von[1])), float(_arg.get("frei", "3")))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(0.6)
+	var ort := Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + 7.0, float(zu[1]))
+	if was in ["kugel", "tanz", "bombe", "regen", "gleiten"]:
+		welt.ich.werkzeug_waehlen(2)
+		m.kugeln.haengen(welt.ich.id, ort, m.kugeln.platz(ort), true)
+	match was:
+		"laser":
+			Spiel.stand.umbauten.append("discolaser")
+			welt.ich.werkzeug = "discolaser"
+			welt.ich.ansicht.wechseln("discolaser")
+		"bombe":
+			m.kugeln.bombe(ort + Vector3.DOWN * 3.0, Vector3.ZERO)
+		"regen":
+			m.ereignisse._starten(Moorereignisse.E.REGEN, 0, PackedInt32Array())
+		"fund":
+			sw.funde.legen("rollschuh", float(zu[0]), float(zu[1]))
+		"roadies":
+			sw.trichter.setzen(0, float(zu[0]) - 4.0, float(zu[1]))
+			sw.roadies._tragen(0, Vector2(float(zu[0]) - 4.0, float(zu[1])), Vector2(float(zu[0]) + 4.0, float(zu[1])))
+		"nebel":
+			kaufen(["buehnennebel"])
+			Spiel.stand.nieser = 6
+			Spiel.stand.spielzeit = 240.0 * 110 - 29.0
+		"finale":
+			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+			await warte(1.0)
+			if m.ball.phase == Buehnenkugel.P.WARTET:
+				m.ball._beginnt()
+			for z in int(_arg.get("zuege", "0")):
+				m.ball._zug(z + 1)
+				await warte(0.8)
+			if _arg.has("trocknet"):
+				m.ball._trocknet()
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			if was in ["kugel", "tanz", "bombe", "regen"]:
+				m.kugeln.anleuchten(welt.ich.id, 1.0)
+		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])

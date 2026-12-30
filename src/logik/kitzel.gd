@@ -29,6 +29,11 @@ func schritt(z: Dictionary, dt: float, feder: float, punkt: float, schwung_voll:
 		return
 	anzeige = minf(float(z["voll"]), anzeige + mal * (feder * float(z["feder_je_s"]) + punkt * float(z["kicherpunkt_je_s"]) + (float(z["serie_je_s"]) * dt if schwung_voll else 0.0) + chor_je_s * dt))
 
+## Eine Ladung Konfetti aus der Glitzerpresse
+func dazu(z: Dictionary, punkte: float) -> void:
+	if rausch <= 0.0 and pause <= 0.0:
+		anzeige = minf(float(z["voll"]), anzeige + punkte)
+
 func starten(z: Dictionary, mit_punkten: bool) -> bool:
 	if not voll(z):
 		return false

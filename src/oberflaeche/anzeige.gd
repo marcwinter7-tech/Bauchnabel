@@ -368,6 +368,8 @@ func _aufforderung_zeigen() -> void:
 			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
 		elif welt.ich.presse.fortschritt > 0.02:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
+		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
+			t = sw.moor.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):

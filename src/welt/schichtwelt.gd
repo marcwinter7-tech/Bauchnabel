@@ -38,10 +38,13 @@ var mobil := Saugmobil.new()
 var kugel := Ueberraschung.new()
 var bahnen := Eisbahn.new()
 var rutschen := Schleimrutsche.new()
+var roadies := Roadies.new()
+var nebel := Buehnennebel.new()
 var stadt: Stadt                  # Schicht 7
 var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
 var haarspray: Haarspraywald     # Schicht 11
+var moor: Moor                    # Schicht 12
 var brett: Brett                  # Wünsche der Milben
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
@@ -76,6 +79,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Geruempel.new()
 	elif thema.lack:
 		brocken = Stachelwald.new()
+	elif thema.moor:
+		brocken = Moorklumpen.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -128,7 +133,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, roadies, nebel]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -192,6 +197,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		haarspray = Haarspraywald.new()
 		add_child(haarspray)
 		haarspray.aufbauen(w, d.get("haarspray", {}))
+	if thema.moor:
+		moor = Moor.new()
+		add_child(moor)
+		moor.aufbauen(w, d.get("moor", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -247,6 +256,8 @@ func packen() -> Dictionary:
 		d["brett"] = brett.packen()
 	if haarspray:
 		d["haarspray"] = haarspray.packen()
+	if moor:
+		d["moor"] = moor.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -332,7 +343,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or haarspray and haarspray.laeuft() or welt.takt.droppt())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or welt.takt.droppt())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -838,7 +849,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "moor": moor.welt_packen() if moor else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -846,5 +857,7 @@ func welt_auspacken(d: Dictionary) -> void:
 	if see:
 		see.masse.brei = float(d["see"]["brei"])
 		see.ente.leer_zeigen(bool(d["see"].get("ente", false)))
+	if moor:
+		moor.welt_auspacken(d["moor"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

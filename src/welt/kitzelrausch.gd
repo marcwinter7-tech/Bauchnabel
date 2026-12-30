@@ -134,6 +134,7 @@ func _lachen(dt: float) -> void:
 	var vorher := _t
 	_t += dt
 	var lang := dauer()
+	_schunkeln(dt)
 	schweben = minf(1.0, schweben + dt * 1.2) if _t < lang - 0.8 else maxf(0.0, schweben - dt * 1.3)
 	welt._knurr_soll = 0.5 if _t < lang - 1.0 else 0.0
 	# Jedes "Ha" ist ein Stoß in den Bauch
@@ -164,12 +165,66 @@ func _lachen(dt: float) -> void:
 	_schweben_zeigen(dt)
 	if _t >= lang:
 		_t = -1.0
+		welt.ich.schunkeln = 0.0
+		Klang.schleife("schunkeln", 0.0)
 		welt._knurr_soll = 0.0
 		_schnauft = SCHWER_S
 		Klang.spiele_flach("bruno_erschoepft")
 		welt.hinweis.emit("Bruno schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % roundi(regel.pause / 60.0))
 		if see:
 			see.beben = 0.0
+
+## Schunkelkitzel: Der Bauch schaukelt im Takt, alles Lose schwappt zum Trichter, die Hälfte der eigenen Leistung fällt dazu hinein.
+var _schunkel_menge := 0.0
+var _schunkel_seite := 0
+
+func _schunkeln(dt: float) -> void:
+	var sw := welt.schichtwelt
+	if sw == null or not Spiel.frei("schunkeln") or Spiel.stand.unten_offen():
+		return
+	var schlag := Klang.takt.schlag() if Klang.takt.laeuft() else _t * 1.6
+	var an := smoothstep(0.0, 1.5, _t) * (1.0 - smoothstep(dauer() - 1.5, dauer(), _t))
+	welt.ich.schunkeln = deg_to_rad(Glitzermoor.neigung(Spiel.bal, schlag, not Einstellungen.hole("wackeln"))) * an if welt.ich.im_nabel() else 0.0
+	Klang.schleife("schunkeln", 0.6 * an if welt.ich.im_nabel() else 0.0)
+	if int(floorf(schlag)) != _schunkel_seite:
+		_schunkel_seite = int(floorf(schlag))
+		for k in range(1, welt.fusselfeld.trichter.size()):
+			var o := welt.fusselfeld.trichter[k]
+			var von := o + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 5.0
+			welt.fusselfeld.stossen(von, 5.0, (o - von) * 0.8 + Vector3.UP * 4.0)
+			sw.trichter.getroffen(k - 1, 40.0)
+			welt.effekte.zeigen("glitzer", o)
+	if not Spiel.bin_gastgeber():
+		return
+	var l := Spiel.eigene_leistung()
+	_schunkel_menge += dt
+	if _schunkel_menge >= 0.5 and l.x > 0.0:
+		var menge := Glitzermoor.schunkel_menge(Spiel.bal, l.x, _schunkel_menge)
+		Spiel.helfer_buchen(menge, menge * l.y / l.x, Spiel.stand.schicht_nr)
+		_schunkel_menge = 0.0
+
+# ---------- Glitzerpresse ----------
+
+const LADUNG_S := 8.0                 # so viele Sekunden liegen mindestens zwischen zwei Ladungen eines Spielers
+var _ladung: Dictionary = {}          # Spieler -> Spielzeit
+
+## Ein gepresstes Stück ist in der Mühle angekommen: Konfetti! Je Ladung zählt nur das erste.
+func gepresst(ort: Vector3) -> void:
+	if Spiel.frei("glitzerpresse") and Spiel.stand.spielzeit - float(_ladung.get(0, -99.0)) > LADUNG_S:
+		_ladung[0] = Spiel.stand.spielzeit
+		_konfetti.rpc(ort)
+
+@rpc("any_peer", "call_local", "reliable")
+func _konfetti(ort: Vector3) -> void:
+	if not ort.is_finite():
+		return
+	Klang.spiele("konfetti", ort)
+	for k in 3:
+		welt.effekte.zeigen("glitzer", ort + Vector3.UP * (0.5 + k * 1.1))
+	var wer := welt._absender()
+	if Spiel.bin_gastgeber() and Spiel.frei("glitzerpresse") and Spiel.stand.spielzeit - float(_ladung.get(wer, -99.0)) > LADUNG_S * 0.8:
+		_ladung[wer] = Spiel.stand.spielzeit
+		regel.dazu(zahlen(), float(Glitzermoor.zahlen(Spiel.bal)["presse"]["kitzel_je_ladung"]))
 
 func _fontaene_los(o: Vector3, see: Schlammsee) -> void:
 	if see.masse.im_schlamm(o.x, o.z):

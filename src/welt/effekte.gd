@@ -22,6 +22,7 @@ const ARTEN := {
 	"eisstaub": {"n": 26, "zeit": 1.1, "tempo": 6.5, "streu": 180.0, "schwere": 8.0, "gross": 0.09, "farbe": Color("dff4ff"), "vorrat": 12, "form": "funke"},
 	"bluete": {"n": 9, "zeit": 1.3, "tempo": 2.2, "streu": 60.0, "schwere": 0.8, "gross": 0.15, "farbe": Color("ffbfd8"), "vorrat": 16, "form": "span"},
 	"konfetti": {"n": 30, "zeit": 2.6, "tempo": 5.5, "streu": 70.0, "schwere": 3.2, "gross": 0.13, "farbe": Color("e8563a"), "vorrat": 8, "form": "span", "bunt": true},
+	"glitzer": {"n": 26, "zeit": 1.6, "tempo": 5.5, "streu": 85.0, "schwere": 4.5, "gross": 0.11, "farbe": Color("ffffff"), "vorrat": 14, "form": "span", "bunt": true},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
