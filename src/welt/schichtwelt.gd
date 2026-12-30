@@ -48,6 +48,10 @@ var laeufer: Laufsauger
 var bohnen: Bohnenkanone
 var blasen: Gasblasen             # Umbau Blubberbombe, in jeder Schicht
 var orgel: Orgel                  # Ende von Schicht 8
+var licht: Lichtwerk                  # Schicht 9: Laserpointer, Strahlen, Spiegel
+var kathedrale: Kathedrale            # Licht, Klang und Ereignisse ringsum
+var schnitt: Regenbogenschnitt        # Ende von Schicht 9
+var muehlen := Salzmuehlen.new()      # Lichtmühle, Spieluhr und Niesklappe am Trichter, in jeder Schicht
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
 var karte: Schatzkarte
@@ -144,7 +148,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, muehlen]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -152,7 +156,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	blasen.welt = w
 	blasen.name = "Gasblasen"
 	add_child(blasen)
-	if nr in [2, 4, 5, 6, 8]:
+	if nr in [2, 4, 5, 6, 8, 9]:
 		finger = Finger.new()
 		finger.welt = w
 		finger.vorbei = d.get("finger", false)
@@ -233,6 +237,17 @@ func aufbauen(w: Welt, nr: int) -> void:
 		orgel = Orgel.new()
 		add_child(orgel)
 		orgel.aufbauen(w, d.get("orgel", {}))
+	if thema.salz:
+		licht = Lichtwerk.new()
+		add_child(licht)
+		licht.aufbauen(w, d.get("licht", {}))
+		licht.ton_gehoert.connect(muehlen.gehoert)
+		kathedrale = Kathedrale.new()
+		add_child(kathedrale)
+		kathedrale.aufbauen(w, d.get("kathedrale", {}))
+		schnitt = Regenbogenschnitt.new()
+		add_child(schnitt)
+		schnitt.aufbauen(w, d.get("schnitt", {}))
 	trommel.wartet = float(d.get("trommel", trommel.wartet))
 	kugel.auspacken(d.get("kugel", {}))
 	rutschen.aufbauen(w, d.get("rutschen", []))
@@ -248,6 +263,8 @@ func packen() -> Dictionary:
 		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT, Fusselfeld.Z.SCHWARM] and Tank.schicht_von(feld._art[i]) == thema.nr:
 			var o := feld._ort[i]
 			lose.append([snappedf(o.x, 0.1), snappedf(o.y, 0.1), snappedf(o.z, 0.1), feld._menge[i], feld._wert[i], feld._art[i], feld._farbe[i].to_html(false)])
+	if thema.salz:
+		lose.append_array((brocken as Kristalle).fallendes())
 	var d := {"masse": m, "lose": lose, "brocken": brocken.packen(), "trichter": trichter.packen(), "magen": _magen, "adern": brocken.adern_offen()}
 	d["boot"] = boot.packen()
 	d["mobil"] = mobil.packen()
@@ -281,6 +298,10 @@ func packen() -> Dictionary:
 		d["laeufer"] = laeufer.packen()
 		d["bohnen"] = bohnen.packen()
 		d["orgel"] = orgel.packen()
+	if licht:
+		d["licht"] = licht.packen()
+		d["kathedrale"] = kathedrale.packen()
+		d["schnitt"] = schnitt.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -303,6 +324,10 @@ func sogquelle(id: int) -> Dictionary:
 func e_vergeben(p: Vector3) -> bool:
 	if bohnen and bohnen.bereit() and bohnen.nah(p):
 		return true
+	if licht and (licht.staender_nah(p) or schnitt.kino() or schnitt.phase == Regenbogenschnitt.P.SPIEGEL and schnitt.nah(p) >= 0):
+		return true
+	if muehlen.nah(p):
+		return true
 	return orgel != null and orgel.laeuft() and (orgel.kino() or orgel.traegt(welt.ich.id) >= 0 or orgel.nah(p))
 
 ## Das Fahrzeug, in das man von hier aus einsteigen kann
@@ -313,6 +338,21 @@ func fahrzeug_nah(p: Vector3) -> Fahrzeug:
 		if f and f.nah(p):
 			return f
 	return null
+
+## Der große Moment am Ende einer Schicht trägt nur die Leute, nicht ihre Fahrzeuge.
+func alle_absteigen() -> void:
+	var ich := welt.ich
+	for f: Fahrzeug in [laeufer, boot, mobil]:
+		if f:
+			f.raus(ich.id)
+	schlitten._raus(ich.id, Vector3.ZERO)
+	trichter.fahrt.erase(ich.id)
+	if welt.seilbahn.faehrt >= 0:
+		welt.seilbahn.aussteigen()
+	if welt.reitmilbe.reitet:
+		welt.reitmilbe.absteigen(false)
+	welt.lianen.an = -1
+	ich.sitzt = false
 
 ## Steht man am Trichter und der Laufsauger ist weit weg, kann man ihn rufen.
 func laeufer_rufbar() -> bool:
@@ -331,6 +371,9 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if haufen or hoehle or stadt or thema.salz: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
+	p = muehlen.hindernis_weg(p, r)
+	if schnitt:
+		p = schnitt.hindernis_weg(p, r)
 	if schlote:
 		p = schlote.hindernis_weg(p, r)
 		if bohnen: # beim Aufbauen fragt schon jemand, bevor alles steht
@@ -388,7 +431,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -893,7 +936,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -905,5 +948,9 @@ func welt_auspacken(d: Dictionary) -> void:
 		schlote.auspacken(d["schlote"])
 		gas.auspacken(d["gas"])
 		orgel.auspacken(d["orgel"])
+	if licht:
+		licht.auspacken(d["licht"])
+		kathedrale.auspacken(d["kathedrale"])
+		schnitt.auspacken(d["schnitt"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

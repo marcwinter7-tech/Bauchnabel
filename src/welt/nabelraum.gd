@@ -9,6 +9,7 @@ const STRAHL_KRAFT := 0.35               # oben scheint die Sonne noch mit herei
 const WAND_OBEN := -2.0                  # hinter der Hautlippe fangen die Falten an
 
 var welt: Welt
+var hinauf := 0.0                    # Regenbogenschnitt: Die Scheibe sinkt, im Bild steigt der Raum
 var _nr := 2
 var _unten := 0.0
 var _licht: Dictionary
@@ -39,7 +40,7 @@ func lichter() -> Dictionary:
 
 func _process(_dt: float) -> void:
 	var g := welt.gelaende
-	position.y = g.luft # sonst klafft beim Niesen ein Spalt unter der Hautlippe
+	position.y = g.luft + hinauf # sonst klafft beim Niesen ein Spalt unter der Hautlippe
 	var a := g.atem_phase - 0.6
 	_licht["strahl"].basis = Basis(Vector3.RIGHT, sin(a) * STRAHL_WIEGEN) * Basis(Vector3.BACK, cos(a * 0.7) * STRAHL_WIEGEN) * _strahl_ruhe
 	for i in _laternen_ruhe.size():
