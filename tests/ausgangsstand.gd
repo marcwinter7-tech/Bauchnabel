@@ -79,6 +79,10 @@ static func rocko(mit_nieswurz := true) -> void:
 		st.haus_licht.append(k)
 	if mit_nieswurz:
 		st.nieswurz.assign(NIESWURZ)
+	for nr: int in Fundstuecke.ARTEN: # nach sechseinhalb Stunden ist das Album fast voll
+		if nr <= 10:
+			for a: Array in Fundstuecke.ARTEN[nr]:
+				st.funde[a[0]] = 1
 	st.umbauten.assign(["eislawine", "splitterschlag", "milben_mineure"])
 	st.spielzeit = 6.53 * 3600.0
 	Nieser.neue_runde(Spiel.bal, st)
@@ -104,3 +108,5 @@ static func moor(geld := -1.0) -> void:
 	st.geld = geld if geld >= 0.0 else 2.3e20
 	st.milben = 118000.0
 	st.spielzeit = 7.03 * 3600.0
+	st.letzter_knopf = st.spielzeit
+	st.umschlag = 0.0

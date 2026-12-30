@@ -38,6 +38,8 @@ var mobil := Saugmobil.new()
 var kugel := Ueberraschung.new()
 var bahnen := Eisbahn.new()
 var rutschen := Schleimrutsche.new()
+var roadies := Roadies.new()
+var nebel := Buehnennebel.new()
 var stadt: Stadt                  # Schicht 7
 var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
@@ -131,7 +133,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, roadies, nebel]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)

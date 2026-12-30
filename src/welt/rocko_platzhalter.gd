@@ -599,6 +599,86 @@ func _buehnenkugel() -> Node3D:
 		m.basis = Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(g, g, 0.45))
 	return n
 
+func _funde_12() -> Node3D:
+	var n := Node3D.new()
+	var neu := func(name: String) -> Node3D:
+		var f := Node3D.new()
+		f.name = "Fund_" + name
+		n.add_child(f)
+		return f
+	var f: Node3D = neu.call("plateauschuh")
+	teil(f, kasten(0.42, 0.26, 1.1), "BSenf", Vector3(0, -0.36, 0))
+	teil(f, kugel(0.3), "Koralle", Vector3(0, -0.08, 0.26), Vector3.ZERO, Vector3(0.7, 0.62, 1.1))
+	teil(f, rolle(0.2, 0.25, 0.62), "Koralle", Vector3(0, 0.12, -0.3))
+	f = neu.call("mikrofon")
+	teil(f, rolle(0.08, 0.13, 0.8), "Kohle", Vector3(0, -0.22, 0))
+	teil(f, kugel(0.24), "Stahl", Vector3(0, 0.34, 0))
+	teil(f, reif(0.2, 0.03), "Gold", Vector3(0, 0.22, 0))
+	f = neu.call("discobrille")
+	for s: float in [-0.32, 0.32]:
+		teil(f, reif(0.25, 0.06), "LampionRosa", Vector3(s, 0, 0), Vector3(PI * 0.5, 0, 0))
+		teil(f, rolle(0.23, 0.23, 0.03, 26), "Petrol", Vector3(s, 0, 0), Vector3(PI * 0.5, 0, 0))
+		teil(f, kasten(0.05, 0.05, 0.6), "LampionRosa", Vector3(s * 1.8, 0, -0.3))
+	teil(f, kasten(0.16, 0.06, 0.06), "LampionRosa")
+	f = neu.call("stirnband")
+	teil(f, reif(0.45, 0.10), "Koralle", Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(1, 1.6, 1))
+	teil(f, reif(0.46, 0.05), "Creme", Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(1, 1.5, 1))
+	f = neu.call("rollschuh")
+	teil(f, kasten(0.32, 0.12, 0.95), "Creme", Vector3(0, -0.24, 0))
+	teil(f, kugel(0.26), "Creme", Vector3(0, -0.02, 0.24), Vector3.ZERO, Vector3(0.7, 0.75, 1.1))
+	teil(f, rolle(0.18, 0.22, 0.7), "Creme", Vector3(0, 0.2, -0.26))
+	for k in 4:
+		teil(f, rolle(0.13, 0.13, 0.1), "Koralle", Vector3(-0.16 if k % 2 else 0.16, -0.42, -0.32 if k < 2 else 0.32), Vector3(0, 0, PI * 0.5))
+	f = neu.call("gaesteliste")
+	teil(f, kasten(0.8, 1.1, 0.05), "HolzDunkel")
+	teil(f, kasten(0.68, 0.92, 0.06), "Papier", Vector3(0, -0.05, 0))
+	teil(f, kasten(0.3, 0.12, 0.1), "Stahl", Vector3(0, 0.5, 0))
+	for k in 6:
+		teil(f, kasten(0.5, 0.025, 0.065), "Koralle" if k == 3 else "Kohle", Vector3(0, 0.26 - 0.12 * k, 0))
+	return n
+
+## Flacher Hügel aus Pailletten mit einem Schimmer darüber (Schatzglanz)
+static func glitzerhuegel() -> Node3D:
+	var n := Node3D.new()
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = rolle(0.13, 0.13, 0.02, 7)
+	mm.instance_count = 130
+	for k in mm.instance_count:
+		var r := 1.7 * sqrt(z.randf())
+		var o := Vector3.RIGHT.rotated(Vector3.UP, z.randf() * TAU) * r + Vector3.UP * (0.55 * (1.0 - r / 1.7) * z.randf_range(0.4, 1.0) + 0.05)
+		mm.set_instance_transform(k, Transform3D(Basis.from_euler(Vector3(z.randf_range(-0.7, 0.7), z.randf() * TAU, z.randf_range(-0.7, 0.7))), o))
+		mm.set_instance_color(k, Discokugeln.BUNT[z.randi() % Discokugeln.BUNT.size()])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var s := StandardMaterial3D.new()
+	s.vertex_color_use_as_albedo = true
+	s.metallic = 0.6
+	s.roughness = 0.22
+	s.emission_enabled = true
+	s.emission = Color(0.35, 0.28, 0.4)
+	mi.material_override = s
+	n.add_child(mi)
+	var p := Discokugeln.wolkenbild(1.0, 26)
+	p.position.y = 1.6
+	n.add_child(p)
+	var schein := MeshInstance3D.new()
+	schein.mesh = rolle(0.5, 0.05, 9.0, 16)
+	schein.position.y = 5.0
+	var q := StandardMaterial3D.new()
+	q.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	q.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.albedo_color = Color(1.0, 0.8, 0.95, 0.10)
+	schein.material_override = q
+	schein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(schein)
+	return n
+
 static func moorschlamm() -> StandardMaterial3D:
 	if not _stoffe.has("moorschlamm"):
 		var m := StandardMaterial3D.new()

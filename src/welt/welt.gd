@@ -350,6 +350,10 @@ func nach_dem_nieser(anzahl: int) -> void:
 	hatschis.aufbauen(self, anzahl)
 	volk.arche.landen()
 	volk.post.verstreuen()
+	if Riese.bei_rocko() and Spiel.stand.geschafft > 11: # Rocko ist im eigenen Nieser schon wieder eingeschlafen
+		get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
+			Klang.spiele_flach("garderobe_ruft")
+			hinweis.emit("Von nebenan: „Alles gut, Rocko?“ Er schläft schon wieder."))
 	if Nieser.hat(Spiel.stand, "taschentuch"):
 		_gold_rest = GOLD_S
 
@@ -762,6 +766,8 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 		_kugel_schlaegt_ein(_ort, trichter_nr)
 	if wer == ich.id:
 		sogklang.treffen(_ort)
+		if Tank.stufe_von(teil["art"]) > 0:
+			kitzel.gepresst(_ort)
 		_salve_merken(teil["wert"], _ort)
 		Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
 
@@ -1102,6 +1108,10 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Gepresster Glitzer wird in der Mühle zu Konfetti und lädt die Kitzelanzeige.")
 	elif id == "schatzglanz":
 		hinweis.emit("Funde ziehen jetzt Glitzer an. Haltet Ausschau nach funkelnden Hügeln.")
+	elif id == "schalldaempfer":
+		hinweis.emit("Ein Strumpf über dem Auspuff: Der Sauger flüstert. Fast voll brüllt er und zieht kräftiger.")
+	elif id == "buehnennebel":
+		hinweis.emit("Alle vier Minuten zieht Niesnebel durch die Falten. Was noch festsitzt, leuchtet.")
 	elif id == "schunkelkitzel":
 		hinweis.emit("Im nächsten Kitzelrausch schaukelt der ganze Bauch, und alles schwappt zum Trichter.")
 	elif id == "blasenflug":

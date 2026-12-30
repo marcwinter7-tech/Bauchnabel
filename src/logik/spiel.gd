@@ -84,6 +84,7 @@ func _zuruecksetzen() -> void:
 	_einnahmen.clear()
 	_sekunden.clear()
 	_ruhige.clear()
+	_selbst.clear()
 	_gemessen_ab = stand.spielzeit
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
@@ -310,6 +311,8 @@ func _treffer_anfragen(menge: float, wert_roh: float, schicht: int) -> void:
 
 func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh, stand.schicht_nr)
+	if schicht == stand.schicht_nr:
+		_selbst.append([stand.spielzeit, menge, wert_roh])
 	if Nachwirkung.hat(stand, "echo"):
 		_echo_dazu(betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
@@ -351,6 +354,17 @@ func _glattgeld(betrag: float) -> void:
 	stand.glattrasur["geld"] = float(stand.glattrasur.get("geld", 0.0)) + betrag
 	_bonus(betrag, "")
 	gutgeschrieben.emit(betrag, 0.0, muehlenwerk.schwung)
+
+var _selbst: Array = []               # [Zeit, Fusseln, Wert] der eigenen Treffer der letzten Minute, alle Spieler zusammen
+
+## Was die Spieler selbst schaffen: Fusseln und roher Wert je Sekunde, Mittel der letzten Minute. Nur beim Gastgeber.
+func eigene_leistung() -> Vector2:
+	while not _selbst.is_empty() and _selbst[0][0] < stand.spielzeit - 60.0:
+		_selbst.pop_front()
+	var s := Vector2.ZERO
+	for e: Array in _selbst:
+		s += Vector2(e[1], e[2])
+	return s / 60.0
 
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:

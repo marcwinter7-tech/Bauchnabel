@@ -11,6 +11,7 @@ const LICHT_HAELT_S := 0.4            # so lange gilt eine Meldung "ich leuchte 
 const DREHT_JE_S := 0.55
 const UMHAENGEN_S := 60.0             # so lange ohne Klumpen im Licht, dann rückt sie weiter
 const FLUG_S := 0.55
+const HELL := 2.2                     # Leuchtkraft eines Lichtpunkts
 const FLECKEN := 72                   # höchstens so viele werden gezeichnet
 const BUNT := [Color(1.0, 0.45, 0.8), Color(0.5, 0.85, 1.0), Color(1.0, 0.85, 0.45), Color(0.75, 0.6, 1.0), Color(0.6, 1.0, 0.8)]
 const LASER_HOCH := 3.1               # so weit schwebt der Discolaser über den Füßen
@@ -48,26 +49,41 @@ var wolken: Array[Wolke] = []
 var gedreht_s := 0.0                  # nur zum Messen: Sekunden mit und ohne Drehung
 var gestanden_s := 0.0
 var _tick := 0.0
-var _flecken := MultiMesh.new()
+var _flecken: Array[Decal] = []
 var _nr := 0
+var _nr_alt := 0
 
 func aufbauen(w: Welt, t: Trockenkarte) -> void:
 	welt = w
 	karte = t
 	name = "Discokugeln"
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 2.2
-	_flecken.transform_format = MultiMesh.TRANSFORM_3D
-	_flecken.use_colors = true
-	_flecken.mesh = q
-	_flecken.instance_count = FLECKEN
-	_flecken.visible_instance_count = 0
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = _flecken
-	mi.material_override = fleckstoff()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-22, -60, -22), Vector3(44, 60, 44))
-	add_child(mi)
+	for k in FLECKEN:
+		var d := Decal.new()
+		d.texture_emission = fleckbild()
+		d.albedo_mix = 0.0
+		d.size = Vector3(2.6, 3.0, 2.6)
+		d.upper_fade = 0.2
+		d.lower_fade = 0.2
+		d.visible = false
+		add_child(d)
+		_flecken.append(d)
+
+static var _fleckbild: GradientTexture2D
+
+## Weicher runder Lichtpunkt auf Schwarz. Ein Aufkleber aus Licht schmiegt sich an Boden, Klumpen und Wand.
+static func fleckbild() -> GradientTexture2D:
+	if _fleckbild == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.55, 0.85, 1.0])
+		g.colors = PackedColorArray([Color.WHITE, Color(0.75, 0.75, 0.75), Color(0.12, 0.12, 0.12), Color.BLACK])
+		_fleckbild = GradientTexture2D.new()
+		_fleckbild.gradient = g
+		_fleckbild.width = 128
+		_fleckbild.height = 128
+		_fleckbild.fill = GradientTexture2D.FILL_RADIAL
+		_fleckbild.fill_from = Vector2(0.5, 0.5)
+		_fleckbild.fill_to = Vector2(1.0, 0.5)
+	return _fleckbild
 
 static var _fleck: StandardMaterial3D
 
@@ -275,7 +291,9 @@ func _process(dt: float) -> void:
 			wegnehmen(wer)
 			continue
 		_bewegen(liste[wer], dt)
-	_flecken.visible_instance_count = _nr
+	for i in range(_nr, _nr_alt):
+		_flecken[i].visible = false
+	_nr_alt = _nr
 	_tick += dt
 	if _tick >= TICK_S:
 		if Spiel.bin_gastgeber():
@@ -352,9 +370,12 @@ func _leuchten(k: Kugel, dt: float) -> void:
 			var n: Vector3 = t[1]
 			var seite := n.cross(d).normalized() if absf(n.dot(d)) < 0.99 else Vector3.RIGHT
 			var schraeg := clampf(1.0 / maxf(0.35, absf(n.dot(d))), 1.0, 2.2)
-			_flecken.set_instance_transform(_nr, Transform3D(Basis(seite, n.cross(seite) * schraeg, n), o + n * 0.06 + Vector3.UP * welt.gelaende.versatz(o.x, o.z)))
-			var c: Color = BUNT[i % BUNT.size()]
-			_flecken.set_instance_color(_nr, Color(c.r, c.g, c.b, 0.55 * minf(1.0, k.hell)))
+			var f := _flecken[_nr]
+			f.transform = Transform3D(Basis(seite, n, seite.cross(n)), o + Vector3.UP * welt.gelaende.versatz(o.x, o.z))
+			f.size.z = 2.6 * schraeg
+			f.modulate = BUNT[i % BUNT.size()]
+			f.emission_energy = HELL * minf(1.2, k.hell)
+			f.visible = true
 			_nr += 1
 	if jetzt:
 		k.trocknet = 0.0
@@ -397,7 +418,7 @@ func _arbeiten(k: Kugel, zeit: float) -> void:
 	if an <= 0.0 or Spiel.stand.unten_offen():
 		return
 	var br := welt.schichtwelt.brocken as Moorklumpen
-	var im_licht := br.im_kreis(k.ort, reichweite(k))
+	var im_licht := br.im_licht(k.ort, reichweite(k))
 	var kraft := kraft_von(k.wer)
 	var teile := Glitzermoor.licht_teilen(kraft * an * zeit, im_licht, br.naechster(k.ort))
 	for q: int in teile:

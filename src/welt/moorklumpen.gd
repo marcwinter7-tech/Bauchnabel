@@ -23,6 +23,12 @@ func im_kreis(o: Vector3, r: float, nur_angetrocknet := false) -> PackedInt32Arr
 			aus.append(k)
 	return aus
 
+## Dieselben, der nächste zuerst
+func im_licht(o: Vector3, r: float) -> PackedInt32Array:
+	var l := Array(im_kreis(o, r))
+	l.sort_custom(func(a: int, b: int) -> bool: return ort(a).distance_squared_to(o) < ort(b).distance_squared_to(o))
+	return PackedInt32Array(l)
+
 func naechster(o: Vector3) -> int:
 	var best := INF
 	var aus := -1

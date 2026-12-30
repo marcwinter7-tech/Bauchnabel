@@ -330,7 +330,8 @@ func _denken_im_nabel() -> void:
 				return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
-	if Spiel.frei(_loeser()) and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < 160):
+	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
+	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < 160):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -650,7 +651,7 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -690,7 +691,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "discokugel", "discolaser"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

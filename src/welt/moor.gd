@@ -70,6 +70,23 @@ func welt_auspacken(d: Dictionary) -> void:
 	for a: Array in d["kugeln"]:
 		kugeln.haengen(a[0], a[1], a[1], true)
 
+## Was gerade am Bildrand steht, "" = nichts
+func aufforderung(s: Spieler) -> String:
+	var t := ball.aufforderung()
+	if t != "" or not s.im_nabel():
+		return t
+	if ereignisse.hand_nah(s.ort):
+		return "E halten: An der Hand ziehen"
+	if steckt(s) and s.steuerung.laufen.length_squared() < 0.1 and s.tempo.length() < 0.5 and karte.anteil() < 0.05 and s.werkzeug != "discokugel":
+		return "Leertaste: herausploppen"
+	if s.werkzeug == "discokugel":
+		var k: Discokugeln.Kugel = kugeln.liste.get(s.id)
+		if k == null or k.laser:
+			return "Linke Maustaste: Kugel aufhängen"
+		if not s.kugelwerfer.an and k.hell < 0.9 and Spiel.stand.anteil(Spiel.bal) < 0.4:
+			return "Auf die Kugel zielen und die linke Maustaste halten"
+	return ""
+
 func laeuft() -> bool:
 	return ereignisse.laeuft() or ball.laeuft()
 
@@ -81,10 +98,27 @@ func _bogen_bauen() -> void:
 	_bogenbild.mesh = RockoPlatzhalter.reif(BOGEN_R, BOGEN_DICK)
 	(_bogenbild.mesh as TorusMesh).rings = 72
 	(_bogenbild.mesh as TorusMesh).ring_segments = 28
-	_bogenbild.material_override = Look.stoff("Altgold")
+	_bogenbild.material_override = _rost()
 	_bogenbild.rotation.x = PI * 0.5
 	_bogenbild.position.y = BOGEN_MITTE
 	add_child(_bogenbild)
+
+static func _rost() -> StandardMaterial3D:
+	var r := NoiseTexture2D.new()
+	r.seamless = true
+	r.noise = FastNoiseLite.new()
+	(r.noise as FastNoiseLite).frequency = 0.02
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.4, 0.62, 1.0])
+	g.colors = PackedColorArray([Color("3a1c12"), Color("6e3518"), Color("9a5324"), Color("5a5550")])
+	r.color_ramp = g
+	var s := StandardMaterial3D.new()
+	s.albedo_texture = r
+	s.uv1_triplanar = true
+	s.uv1_scale = Vector3.ONE * 0.22
+	s.metallic = 0.25
+	s.roughness = 0.78
+	return s
 
 static func bogen_hoehe(x: float, z: float) -> float:
 	if absf(z) >= BOGEN_DICK:

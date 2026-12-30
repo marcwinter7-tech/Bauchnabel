@@ -105,6 +105,10 @@ func _abdruck() -> Dictionary:
 		z.merge({"schicht": sw.thema.nr, "masse": roundf(sw.masse.flocken()), "brocken": [roundf(rest), snappedf(arbeit, 0.1), frei], "trichter": sw.trichter.liste.map(func(t: Variant) -> Vector2: return Vector2(t.x, t.z).snappedf(0.1)), "lage": roundf(Spiel.stand.lage()["geraeumt"]), "boot": sw.boot.packen(), "mobil": sw.mobil.packen(), "finger": sw.finger.vorbei if sw.finger else false, "schweiss": roundf(sw._schweiss)})
 		if sw.see:
 			z.merge({"brei": roundf(sw.see.masse.brei + sw.see.blasen.unterwegs()), "spiegel": snappedf(sw.see.masse.spiegel, 0.1), "ente": [sw.see.ente.geleert, sw.see.ente.gesehen], "stoepsel": floorf(sw.stoepsel.arbeit)})
+	if sw and sw.moor:
+		var mo := sw.moor.packen()
+		for k: String in mo:
+			z["moor_" + k] = JSON.stringify(mo[k], "", true) if k != "karte" else "%d %% trocken, %s" % [roundi(sw.moor.karte.anteil() * 100.0), str(mo[k]).sha1_text().left(8)]
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:

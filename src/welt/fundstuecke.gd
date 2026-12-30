@@ -9,6 +9,7 @@ const ARTEN := {
 	6: [["zinnsoldat", "Zinnsoldat", "zinnsoldat"], ["sechserwuerfel", "Würfel mit lauter Sechsen", "wuerfel"], ["medaille", "Medaille fürs Seepferdchen", "medaille"], ["schluessel", "Schlüssel, der nirgends passt", "schluessel"], ["kirmeskarte", "Freikarte für die Kirmes", "kirmeskarte"], ["matroschka", "Matroschka", "matroschka"]],
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
+	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
 }
 
 var welt: Welt
@@ -50,7 +51,7 @@ func art_ziehen() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and Modelle.da("funde_%d" % nr) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr == 12) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:
@@ -70,6 +71,9 @@ func _process(dt: float) -> void:
 	_bild.position = ort + Vector3.UP * (welt.gelaende.versatz(ort.x, ort.z) + 0.12 * sin(_zeit * 2.2))
 	_bild.rotation.y += dt * 1.1
 	_schein.visible = Spiel.frei("spuernase")
+	if _huegel:
+		_huegel.position = Vector3(ort.x, welt.gelaende.hoehe(ort.x, ort.z) + welt.gelaende.versatz(ort.x, ort.z), ort.z)
+		_huegel.scale = Vector3.ONE * move_toward(_huegel.scale.x, 1.0, dt / HUEGEL_S)
 	_licht.light_energy = 1.4 + 0.5 * sin(_zeit * 3.0)
 	if _hoch <= 0.0 and (welt.ich.ort.distance_to(ort) < 2.4 or welt.ich.saugen.an and welt.ich.auge().distance_to(ort) < 5.0 and welt.ich.blick().dot((ort - welt.ich.auge()).normalized()) > 0.9):
 		var id := liegt
@@ -121,7 +125,23 @@ func legen(id: String, x: float, z: float) -> void:
 	m.albedo_color = Color(1.0, 0.8, 0.35, 0.55)
 	_schein.material_override = m
 	_bild.add_child(_schein)
+	_huegel_bauen(x, z)
 	Klang.spiele("fund", Vector3(x, welt.gelaende.hoehe(x, z), z))
+
+## Schatzglanz: Glitzer sammelt sich über dem Fund zu einem funkelnden Hügel, darüber steht ein Schimmer, den man von überall sieht.
+const HUEGEL_S := 6.0
+var _huegel: Node3D
+
+func _huegel_bauen(x: float, z: float) -> void:
+	if _huegel:
+		_huegel.queue_free()
+		_huegel = null
+	if not Spiel.frei("schatzglanz"):
+		return
+	_huegel = RockoPlatzhalter.glitzerhuegel()
+	add_child(_huegel)
+	_huegel.position = Vector3(x, welt.gelaende.hoehe(x, z), z)
+	_huegel.scale = Vector3.ONE * 0.01
 
 func nehmen() -> void:
 	var id := liegt if liegt != "" else _genommen
@@ -130,6 +150,10 @@ func nehmen() -> void:
 	liegt = ""
 	_genommen = ""
 	_bild.visible = false
+	if _huegel:
+		_huegel.queue_free()
+		_huegel = null
+		welt.effekte.zeigen("glitzer", ort)
 	welt.effekte.zeigen("funken", ort)
 	if Spiel.bin_gastgeber():
 		Spiel.fund_auszahlen(wert(), id)
@@ -167,7 +191,7 @@ static func modell(id: String) -> Node3D:
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:
-				alle = Modelle.laden("funde_%d" % nr)
+				alle = RockoPlatzhalter.modell("funde_%d" % nr)
 				name = "Fund_" + str(a[2])
 	var n := alle.find_child(name, true, false) as Node3D
 	n.owner = null

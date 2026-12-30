@@ -15,7 +15,10 @@ static func zahlen(bal: Balancing) -> Dictionary:
 
 # ---------- Licht ----------
 
-## Teilt die Arbeit einer Kugel auf alle Klumpen in ihrem Licht. Ist keiner darin, bekommt sie der nächste. Zusammen immer alles.
+const LICHT_HOECHSTENS := 5           # so viele Klumpen trocknet eine Kugel zugleich, sonst platzt minutenlang keiner
+
+## Teilt die Arbeit einer Kugel auf die nächsten Klumpen in ihrem Licht (im_licht: der nächste zuerst). Vorn gibt es am meisten,
+## so platzen sie nacheinander und nicht alle im selben Augenblick. Ist keiner darin, bekommt sie der nächste. Zusammen immer alles.
 static func licht_teilen(arbeit: float, im_licht: PackedInt32Array, naechster: int) -> Dictionary:
 	var aus := {}
 	if arbeit <= 0.0:
@@ -24,8 +27,9 @@ static func licht_teilen(arbeit: float, im_licht: PackedInt32Array, naechster: i
 		if naechster >= 0:
 			aus[naechster] = arbeit
 		return aus
-	for k in im_licht:
-		aus[k] = float(aus.get(k, 0.0)) + arbeit / im_licht.size()
+	var n := mini(im_licht.size(), LICHT_HOECHSTENS)
+	for k in n:
+		aus[im_licht[k]] = arbeit * (n - k) / (n * (n + 1) * 0.5)
 	return aus
 
 ## Mit welchem Anteil der Kraft eine Kugel gerade leuchtet: angestrahlt ganz, allein gelassen halb, steht sie still, gar nicht.
