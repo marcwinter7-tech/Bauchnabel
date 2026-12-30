@@ -120,12 +120,16 @@ func _ready() -> void:
 	for h: String in HUETE:
 		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), FACH)
 		_mm.append(m)
-	_schirme = _multi(Look.netz("milbe", "Hut_schirm"), _schirm_stoff(), 300)
+	_schirme = _multi(bunt(Look.netz("milbe", "Hut_schirm")), null, 300)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
 
-static func _schirm_stoff() -> Material:
-	var m := Look.netz("milbe", "Hut_schirm").surface_get_material(0)
-	return Look.stoff(m.resource_name if m else "Perlmutt")
+## Netz mit mehreren Stoffen fürs MultiMesh: jede Fläche behält ihren eigenen.
+static func bunt(netz: Mesh) -> Mesh:
+	var m := netz.duplicate() as Mesh
+	for i in m.get_surface_count():
+		var alt := netz.surface_get_material(i)
+		m.surface_set_material(i, Look.stoff(alt.resource_name if alt else "Perlmutt"))
+	return m
 
 ## Die Fernfassung gibt es nur mit Hut. Ohne Hut ist sie das, was zwei Fassungen gemeinsam haben.
 static func _ohne_hut() -> Mesh:
@@ -827,7 +831,7 @@ func _zeichnen() -> void:
 		m.gang = move_toward(m.gang, soll_gang, 0.12)
 		var t := _lage(m)
 		if offen_schirm:
-			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis(), Vector3(0, 0.36, -0.01)))
+			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis.from_scale(Vector3.ONE * 1.8), Vector3(0, 0.42, -0.01)))
 			n_schirm += 1
 		if traegt and lasten < _last.instance_count:
 			var g := 0.24 + 0.14 * m.zufall

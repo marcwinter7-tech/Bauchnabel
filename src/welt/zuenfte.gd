@@ -168,7 +168,7 @@ func _zeigen() -> void:
 	var n := 0
 	if _voll() and traeger():
 		if _schalen == null:
-			_schalen = _vielfach(Look.netz("milbe", "Hut_nuss"), Look.stoff((Look.netz("milbe", "Hut_nuss").surface_get_material(0) as Material).resource_name))
+			_schalen = _vielfach(Milbenvolk.bunt(Look.netz("milbe", "Hut_nuss")), null)
 			_haufen = _vielfach(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"))
 		var p := _phase()
 		var auge := welt.ich.auge()
