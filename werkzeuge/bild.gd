@@ -25,7 +25,6 @@ func _ready() -> void:
 	else:
 		Einstellungen.werte["qualitaet"] = int(_arg.get("grafik", "2"))
 		Grafik.anwenden(get_tree().root)
-	Einstellungen.werte["grafik_gemessen"] = 1
 	var t0 := Time.get_ticks_msec()
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
@@ -37,11 +36,19 @@ func _ready() -> void:
 			print("Bild: Stand %s fehlt" % _arg["stand"])
 			get_tree().quit(1)
 			return
+	if _arg.has("eilig"): # spart eine Minute, übersetzt wird dann beim ersten Bild
+		Aufwaermen.fertig = true
 	await Aufwaermen.alles(get_tree())
 	print("Aufgewärmt: %d ms" % (Time.get_ticks_msec() - t0))
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
+	if _arg.has("fest"): # gleiche Würfel in jedem Lauf, damit sich zwei Stände Punkt für Punkt vergleichen lassen
+		seed(1)
+		for n: Node in [welt.fusselfeld, welt.beifussel, welt.nester]:
+			for w: String in ["_wuerfel", "_zufall"]:
+				if n.get(w) is RandomNumberGenerator:
+					n.get(w).seed = 1
 	add_child(sz)
 	print("Aufbau: %d ms" % (Time.get_ticks_msec() - t0))
 	# Zwischen den Bildern die 3D-Ansicht abschalten: spart hier Minuten (kein Grafikchip)
@@ -1320,3 +1327,132 @@ func szene_rasur() -> void:
 		Look.glatt_maske_setzen(haut._textur)
 		return
 	await reihe("rasur_" + teil)
+
+## Feste Standorte zum Vergleichen vor und nach einem Umbau, dazu die Zahl der Dreiecke in Bild und Schatten. orte=0,2 wählt aus.
+const VERGLEICH := {1: [["start", -1.0, 37.5, Vector3(0, 0.5, 25)], ["wald", 14.0, 35.0, Vector3(24, 1.5, 33)], ["rand", 1.0, 23.0, Vector3(-14, 2, -20)]], 2: [["vom_rand", 1.0, 21.5, Vector3(0, -8, 2)], ["unten", 5.0, 12.5, Vector3(-6, -8, -6)], ["hoch", 5.0, 10.0, Vector3(-9, 6, -22)]],
+	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]]}
+
+func szene_vergleich() -> void:
+	var vp := get_viewport().get_viewport_rid()
+	var liste: Array = VERGLEICH[int(_arg.get("schicht", "1"))]
+	for k in liste.size():
+		if _arg.has("orte") and not str(k) in str(_arg["orte"]).split(","):
+			continue
+		var o: Array = liste[k]
+		stelle(o[1], o[2], o[3])
+		await warte(5.0 if k == 0 else 0.6)
+		await knips(o[0])
+		var z := []
+		for art in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_SHADOW]:
+			z.append(RenderingServer.viewport_get_render_info(vp, art, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6)
+			z.append(RenderingServer.viewport_get_render_info(vp, art, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		print("Bild %-10s zeigt %.2f Mio. Dreiecke in %d Aufrufen, Schatten %.2f Mio. in %d" % ([o[0]] + z))
+
+## Rechenzeit je Bild ohne Grafikkarte: fast nur Dreiecke, darum ein ehrliches Maß dafür (Godots Zähler übersieht Netze mit eigenen Sparstufen)
+func szene_zeit() -> void:
+	var liste: Array = VERGLEICH[int(_arg.get("schicht", "1"))]
+	for o: Array in liste:
+		if _arg.has("nur") and o[0] != _arg["nur"]: continue
+		stelle(o[1], o[2], o[3])
+		await warte(5.0)
+		get_viewport().disable_3d = false
+		for i in 2: await RenderingServer.frame_post_draw
+		var t := Time.get_ticks_msec()
+		for i in 3: await RenderingServer.frame_post_draw
+		print("Bild %s rechnet %d ms" % [o[0], (Time.get_ticks_msec() - t) / 3])
+		get_viewport().disable_3d = true
+
+## Zeigt derselbe Augenblick mit und ohne Aussortieren (Kulisse) Punkt für Punkt dasselbe Bild? Angehaltene Zeit, Weg vom Rand hinab,
+## mit stärkstem Wind, Atmen und Knurren. wege=0,1,2 wählt aus, bilder=1 legt die Bilder ab.
+const ABSTIEG: Array = [[24.5, 1.8, 0.4], [21.0, 1.0, 0.4], [20.0, -2.4, 0.4], [18.5, -4.0, 2.0], [17.5, -6.0, 3.5], [15.0, -9.0, 5.0], [14.0, -13.0, 1.2], [12.0, -18.0, 2.8], [11.0, -24.0, 4.4], [9.0, -31.0, 0.4], [10.0, -38.0, 2.0]]
+## Oben auf dem Bauch einmal rundum: Winkel, Abstand, Blickrichtung
+const RUNDUM: Array = [[1.6, 37.5, 0.0], [1.6, 37.5, 1.6], [1.6, 37.5, 3.1], [1.6, 37.5, 4.7], [4.0, 30.0, 0.8], [5.5, 42.0, 2.4]]
+func szene_verdeckt() -> void:
+	var oben := int(_arg.get("schicht", "1")) == 1
+	await warte(1.0)
+	get_tree().paused = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE # sonst erbt die Welt das Weiterlaufen
+	for c: CanvasLayer in get_child(0).find_children("*", "CanvasLayer", true, false):
+		c.visible = c.name == "Schliff"
+	var k := Camera3D.new()
+	k.fov = welt.ich.kamera.fov; k.near = welt.ich.kamera.near; k.far = welt.ich.kamera.far
+	add_child(k)
+	k.current = true
+	RenderingServer.global_shader_parameter_set("wind_staerke", float(_arg.get("wind", "1.5")))
+	for i in (RUNDUM if oben else ABSTIEG).size():
+		if _arg.has("wege") and not str(i) in str(_arg["wege"]).split(","): continue
+		var o: Array = (RUNDUM if oben else ABSTIEG)[i]
+		if oben:
+			var ort := Vector3(cos(o[0]) * o[1], 0, sin(o[0]) * o[1])
+			ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 1.7
+			k.look_at_from_position(ort, ort + Vector3(cos(o[2]), -0.05, sin(o[2])))
+		else:
+			var ort := Vector3(cos(o[2]) * o[0], o[1], sin(o[2]) * o[0])
+			k.look_at_from_position(ort, Vector3(-cos(o[2] + 0.3) * 30.0, 6.0, -sin(o[2] + 0.3) * 30.0))
+		RenderingServer.global_shader_parameter_set("wind_zeit", 7.3 * i)
+		RenderingServer.global_shader_parameter_set("boden_welle", Vector4(0.3, 1.7 * i, 0.5, 2.3 * i))
+		var b: Array[Image] = []
+		var ms: Array[int] = []
+		var halme: Array[int] = []
+		get_viewport().disable_3d = false
+		for art in 3: # alles, aussortiert, noch einmal alles (zeigt, ob das Bild von selbst flimmert)
+			welt.kulisse.alles_zeigen = art != 1
+			welt.kulisse.aussortieren()
+			await RenderingServer.frame_post_draw
+			var t := Time.get_ticks_msec()
+			await RenderingServer.frame_post_draw
+			ms.append(Time.get_ticks_msec() - t)
+			b.append(get_viewport().get_texture().get_image())
+			var n := 0
+			for m in welt.kulisse._wald: n += m.multimesh.visible_instance_count if m.visible and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
+			halme.append(n)
+		get_viewport().disable_3d = true
+		var aus := [0, 0, 0]
+		for y in b[0].get_height():
+			for x in b[0].get_width():
+				var c := b[0].get_pixel(x, y)
+				var d := b[1].get_pixel(x, y)
+				var h := maxi(maxi(absi(c.r8 - d.r8), absi(c.g8 - d.g8)), absi(c.b8 - d.b8))
+				aus[0] += int(h > 0); aus[1] = maxi(aus[1], h)
+				aus[2] += int(c != b[2].get_pixel(x, y))
+		print("Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], halme[1], halme[0], ms[1], ms[0]])
+		if _arg.has("bilder"):
+			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i])
+
+## Was kostet wie viel? Blendet bei angehaltener Zeit einen Teil nach dem anderen aus und misst das Bild (ohne Grafikkarte, vor allem Dreiecke).
+func szene_anteile() -> void:
+	for o: Array in VERGLEICH[int(_arg.get("schicht", "1"))]:
+		if _arg.has("nur") and o[0] != _arg["nur"]: continue
+		get_tree().paused = false
+		stelle(o[1], o[2], o[3])
+		await warte(3.0)
+		get_tree().paused = true
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE
+		get_viewport().disable_3d = false
+		await RenderingServer.frame_post_draw
+		var alles := await _bildzeit()
+		print("Anteil %s alles %d ms" % [o[0], alles])
+		var u: Environment = welt.kulisse._licht["umgebung"]
+		var sonne: DirectionalLight3D = welt.kulisse.sonne()
+		var msaa := get_viewport().msaa_3d
+		for was: Array in [["Sonnenschatten", func(an: bool) -> void: sonne.shadow_enabled = an], ["Kantenglättung", func(an: bool) -> void: get_viewport().msaa_3d = msaa if an else Viewport.MSAA_DISABLED],
+				["SSAO", func(an: bool) -> void: u.ssao_enabled = an], ["Leuchten", func(an: bool) -> void: u.glow_enabled = an]]:
+			was[1].call(false)
+			await RenderingServer.frame_post_draw
+			print("Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
+			was[1].call(true)
+		for n: Node in welt.get_children():
+			if n is Node3D and n.visible:
+				n.visible = false
+				await RenderingServer.frame_post_draw
+				var t := alles - await _bildzeit()
+				if absi(t) > alles * 0.01: print("Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
+				n.visible = true
+		get_viewport().disable_3d = true
+
+func _bildzeit() -> int:
+	var t := Time.get_ticks_msec()
+	for i in 2: await RenderingServer.frame_post_draw
+	return (Time.get_ticks_msec() - t) / 2

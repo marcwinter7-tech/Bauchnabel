@@ -64,13 +64,6 @@ func neues_spiel(platz_nr: int) -> void:
 	stand.schicht_beginnen(bal, 1)
 	_zuruecksetzen()
 
-## Ein stehender Stand nur fürs Hauptmenü: läuft nicht, wird nie gespeichert.
-func vorschau() -> void:
-	stand = Spielstand.new()
-	stand.schicht_beginnen(bal, 1)
-	_werte_puffer.clear()
-	laeuft = false
-
 func spiel_laden(platz_nr: int) -> bool:
 	var s := Speicher.laden(platz_nr)
 	if s == null:
@@ -505,6 +498,20 @@ func _wahl(wer: String, gruppe: String, id: String) -> void:
 	stand.spieler_daten(wer)["wahl"][gruppe] = id
 	_werte_puffer.clear()
 	werte_geaendert.emit()
+
+# ---------- Reitmilbe ----------
+
+func profil_von(id: int) -> String:
+	return "gastgeber" if id == 1 else "gast%d" % id
+
+## Name und Hut der eigenen Reitmilbe
+func milbe_einrichten(name: String, hut: String) -> void:
+	_milbe.rpc(profil, name.strip_edges().left(16), hut)
+
+@rpc("any_peer", "call_local", "reliable")
+func _milbe(wer: String, name: String, hut: String) -> void:
+	if name != "" and name.length() <= 16 and hut in Reitmilbe.HUETE:
+		stand.spieler_daten(wer)["milbe"] = {"name": name, "hut": hut}
 
 # ---------- Nachwirkung ----------
 

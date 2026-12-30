@@ -4,6 +4,11 @@ extends Node3D
 
 const WIND_NORMAL := 0.35
 const SCHACHT := 19.4             # so weit wird die Schüssel ausgeschnitten
+## Der Hautring bei RAND.x verdeckt aus dem Nabel heraus, was flach dahinter steht. Seine tiefste Stelle liegt in
+## Ruhe bei -0.29; RAND.y lässt Luft für Atmen und Knurren an beiden Enden der Blicklinie.
+const RAND := Vector2(22.0, -2.0)
+const IMMER := 1.0e9
+const TIEFSTES := [[24.0, -130.0], [55.0, -10.0], [82.0, -19.0], [IMMER, -60.0]] # bis zu diesem Abstand liegt nichts tiefer
 
 var welt: Welt
 var _wind_zeit := 0.0
@@ -14,12 +19,18 @@ var _landschaft: Node3D
 var _nabel_offen := false
 var _licht: Dictionary
 var _wald: Array[MultiMeshInstance3D] = []
+var _urform: Dictionary = {}      # MultiMesh -> Puffer in der Reihenfolge der Datei
+var _steil: Dictionary = {}       # MultiMesh -> wie steil man hinaufsehen muss, um Halm oder Schatten zu sehen (steilste zuerst)
+var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Schattens
+var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
+var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurde
 
 func aufbauen() -> void:
 	Look.tiefe_setzen(1)
 	_licht = Look.licht_aufbauen(self)
 	_landschaft = Look.landschaft_bauen(self, false)
 	_haarwald_sparen()
+	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
 
 ## Der Haarwald ist mit Abstand das Teuerste im Bild. Nahe Haare werfen ihren Schatten über ein einfaches
 ## Ersatznetz, und je nach Grafikstufe gibt es weniger Haare und die feinen Netze nur dichter am Spieler.
@@ -37,18 +48,140 @@ func _haarwald_sparen() -> void:
 			_wald.append(schatten)
 		elif m.visibility_range_end > 0.0:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wuerfe_merken()
 	_grafik()
 	Einstellungen.geaendert.connect(_grafik)
 
 func _grafik() -> void:
 	Grafik.umgebung_anpassen(_licht["umgebung"])
 	var nah: float = Grafik.wert("haar_nah")
+	_steil.clear()
+	var fertig: Dictionary = {}    # Ort -> [Puffer, Steilheit]: nahe und ferne Halme eines Stücks sind dieselben
 	for m in _wald:
-		m.multimesh.visible_instance_count = int(m.multimesh.instance_count * float(Grafik.wert("haarwald")))
+		if not _steil.has(m.multimesh):
+			if not _urform.has(m.multimesh):
+				_urform[m.multimesh] = m.multimesh.buffer
+			var zahl := int(m.multimesh.instance_count * float(Grafik.wert("haarwald")))
+			if not fertig.has(m.position):
+				fertig[m.position] = _nach_steilheit(_urform[m.multimesh], zahl, m.position, m.material_override == Look.material("haar"))
+			if not fertig[m.position][0].is_empty():
+				m.multimesh.buffer = fertig[m.position][0]
+			_steil[m.multimesh] = fertig[m.position][1]
+			m.multimesh.visible_instance_count = zahl
 		if m.visibility_range_begin > 0.0:
 			m.visibility_range_begin = nah
 		if m.visibility_range_end > 0.0:
 			m.visibility_range_end = nah
+	_blick = -IMMER
+
+## Sortiert die Halme so, dass die aus der Tiefe zuerst verdeckten hinten stehen. Gibt [Puffer, negative Steilheit] zurück.
+func _nach_steilheit(puffer: PackedFloat32Array, zahl: int, mitte: Vector3, schatten: bool) -> Array:
+	var reihe := PackedVector2Array()
+	if puffer.is_empty():          # ohne Anzeige gibt es keine Bilddaten
+		return [puffer, reihe]
+	reihe.resize(zahl)
+	for i in zahl:
+		var o := i * 20
+		var p := mitte + Vector3(puffer[o + 3], puffer[o + 7], puffer[o + 11])
+		var laenge := Vector3(puffer[o + 1], puffer[o + 5], puffer[o + 9]).length() * 1.05
+		reihe[i] = Vector2(-steilheit(p, laenge, schatten), i)
+	reihe.sort()
+	var neu := PackedFloat32Array()
+	for v in reihe:
+		neu.append_array(puffer.slice(int(v.y) * 20, int(v.y) * 20 + 20))
+	neu.append_array(puffer.slice(zahl * 20))
+	return [neu, reihe]
+
+## Wie steil man aus dem Nabel über den Rand hinaufsehen muss, damit irgendetwas aus der Kugel um p zu sehen ist,
+## auf Wunsch samt allem, worauf ihr Schatten fallen kann. Immer eher zu steil geschätzt, nie zu flach.
+static func steilheit(p: Vector3, radius: float, schatten: bool) -> float:
+	var wo := Vector2(p.x, p.z)
+	var s := _ueber_rand(p.y + radius, wo.length() - radius)
+	if not schatten or s >= IMMER:
+		return s
+	# Der Schatten läuft mit dem Licht hinab, bis er unter dem Rand liegt und von unten nicht mehr zu sehen ist
+	var l := Look.SONNE_RICHTUNG
+	var flach := Vector2(l.x, l.z) / -l.y
+	var tief := p.y + radius - RAND.y
+	const STUECKE := 10
+	for k in STUECKE:
+		var a := wo + flach * tief * k / STUECKE
+		var b := wo + flach * tief * (k + 1) / STUECKE
+		var r := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, a, b).length() - radius
+		s = maxf(s, _ueber_rand(p.y + radius - tief * k / STUECKE, r))
+		if s >= IMMER:
+			break
+	return s
+
+static func _ueber_rand(hoehe: float, r: float) -> float:
+	if r <= RAND.x + 0.05:
+		return IMMER
+	return (hoehe - RAND.y) / (r - RAND.x)
+
+## Steilheit des flachsten Blicks, der von hier noch über den Rand kommt. Von oben ist alles zu sehen.
+func _blick_messen(k: Camera3D) -> float:
+	if k == null or welt == null or alles_zeigen or welt.gelaende.luft < -0.01:
+		return -IMMER
+	var o := k.global_position
+	var r := Vector2(o.x, o.z).length()
+	return (RAND.y - o.y) / (RAND.x + r) if r < RAND.x and o.y < RAND.y else -IMMER
+
+## Läuft direkt vor jedem Bild und lässt nur weg, was darin nicht zu sehen ist: Halme, die der Nabelrand samt ihrem
+## Schatten verdeckt, und Schatten, die nirgends im Blickfeld landen.
+func aussortieren() -> void:
+	if not is_inside_tree():
+		return
+	var k := get_viewport().get_camera_3d()
+	var b := _blick_messen(k)
+	if b < _blick or b >= _blick + 0.06:
+		_blick = b - 0.03 if b > -IMMER else b
+		for m: MultiMesh in _steil:
+			var reihe: PackedVector2Array = _steil[m]
+			if not reihe.is_empty():
+				m.visible_instance_count = reihe.bsearch(Vector2(-_blick, 0.0), true)
+	var sicht: Array[Plane] = []
+	if k and not alles_zeigen:
+		sicht = k.get_frustum()
+	for m in _wald:
+		var da := m.multimesh.visible_instance_count > 0
+		if _wirft.has(m):
+			var faellt := _schatten_im_bild(_wirft[m], sicht)
+			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				da = da and faellt
+			else:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if faellt else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = da
+
+## Der Kasten und sein ganzer Weg mit dem Licht: Liegt beides jenseits einer Seite des Blickfelds, trifft der Schatten nichts Sichtbares.
+static func _schatten_im_bild(w: PackedVector3Array, sicht: Array[Plane]) -> bool:
+	for e in sicht:
+		var n := e.normal
+		if n.dot(w[0]) - n.abs().dot(w[1]) + minf(0.0, n.dot(w[2])) > e.d:
+			return false
+	return true
+
+## [Mitte, halbe Größe, Weg des Schattens] für jedes Stück Haarwald, das Schatten wirft
+func _wuerfe_merken() -> void:
+	for m in _wald:
+		if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		var kasten := m.custom_aabb.grow(1.0) # Atmen, Knurren und der weiche Rand des Schattens
+		kasten.position += m.position
+		_wirft[m] = PackedVector3Array([kasten.get_center(), kasten.size * 0.5, _schattenweg(kasten)])
+
+## So weit läuft der Schatten eines Kastens mit dem Licht, bis er ganz unter der Haut ist
+static func _schattenweg(kasten: AABB) -> Vector3:
+	var l := Look.SONNE_RICHTUNG / -Look.SONNE_RICHTUNG.y
+	var k := AABB(kasten.position, kasten.size)
+	for schritt in 200:
+		var r := Vector2(clampf(0.0, k.position.x, k.end.x), clampf(0.0, k.position.z, k.end.z)).length()
+		for stufe: Array in TIEFSTES:
+			if r < stufe[0]:
+				if k.end.y < stufe[1]:
+					return l * (schritt + 1)
+				break
+		k.position += l
+	return l * 200.0
 
 ## Ab Schicht 3 fehlt der Boden der Hautschüssel: Darunter geht der Schacht weiter, nur die Lippe am Rand bleibt.
 func nabel_oeffnen(offen: bool) -> void:

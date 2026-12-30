@@ -290,6 +290,19 @@ func test_masse() -> void:
 	wahr(m.auspacken(t), "lesbar")
 	wahr(absf(m.hoehe(1.3, 2.7) - h) < 0.02, "gespeicherter Hang kommt genauso zurück")
 
+func test_doppelte_kennung() -> void:
+	var f := Fusselfeld.new()
+	f.gelaende = Gelaende.new()
+	add_child(f)
+	var alt := f.anlegen(Vector3(3, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.RED, 0, 1_005_000)
+	var neu := f.anlegen(Vector3(9, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.BLUE, 0, 1_005_000)
+	wahr(f.kennung(alt) != f.kennung(neu), "gleiche Nummer aus zwei Schichten: das alte Teil bekommt eine neue")
+	wahr(f.ist_lose(f.kennung(alt)) and f.ist_lose(f.kennung(neu)), "beide lassen sich einsaugen")
+	var k := f.kennung(neu)
+	f._entfernen(alt)
+	wahr(f.ist_lose(k), "ist das alte weg, bleibt das neue einsaugbar")
+	f.queue_free()
+
 func test_alter_spielstand() -> void:
 	var d := _frisch().als_daten()
 	d["version"] = 1
@@ -832,3 +845,34 @@ func test_milben() -> void:
 	Nieser.neue_runde(b, t)
 	gleich(t.haus_licht.size(), 2, "Häuser bleiben nach dem Nieser")
 	gleich(t.milben, 61.5, "Milben halbiert")
+
+## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
+func test_nichts_sichtbares_weg() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var falsch := 0
+	var weg := 0
+	var l := Look.SONNE_RICHTUNG.normalized()
+	for i in 3000:
+		var w := z.randf() * TAU
+		var r := z.randf_range(22.0, 110.0)
+		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
+		var g := z.randf_range(1.0, 14.0)
+		var c := z.randf() * TAU
+		var cr := z.randf_range(0.0, 19.0)
+		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
+		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
+		if Kulisse.steilheit(p, g, true) >= blick:
+			continue
+		weg += 1
+		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
+			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
+			var a := Vector2(k.x, k.z)
+			var b := Vector2(q.x, q.z)
+			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
+			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
+				falsch += int(q.y > -2.0)
+			elif t >= 0.0:
+				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
+	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
+	gleich(falsch, 0, "nichts Sichtbares aussortiert")

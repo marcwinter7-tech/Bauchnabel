@@ -247,6 +247,18 @@ func abgleichen(beim_gastgeber: PackedInt64Array) -> void:
 				neu[_schl[i]] = true
 	_fremd = neu
 
+## Die Decke der neuen Schicht zählt wieder von vorn. Liegt oben noch ein altes Teil mit derselben Nummer, bekommt es
+## eine eigene, sonst fände es niemand mehr und es ließe sich nie einsaugen.
+func _umnummern(kennung_nr: int) -> void:
+	var alt: int = _nach_schl.get(kennung_nr, -1)
+	if alt < 0:
+		return
+	var neu := kennung_nr
+	while _nach_schl.has(neu):
+		neu += 1_000_000_000_000
+	_schl[alt] = neu
+	_nach_schl[neu] = alt
+
 func neue_kennung() -> int:
 	_zaehler += 1
 	return Netz.eigene_id() * 10_000_000 + _zaehler
@@ -272,6 +284,7 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	_uhr[i] = 0.0
 	_glut[i] = 0.0
 	_schl[i] = kennung
+	_umnummern(kennung)
 	_nach_schl[kennung] = i
 	_lage[i] = Transform3D(_dreh[i].scaled(Vector3.ONE * _groesse[i]), ort)
 	_einblenden(i, _stufe_fuer(i))
@@ -414,7 +427,8 @@ func _entfernen(i: int) -> void:
 		lose -= 1
 	_z[i] = Z.FREI
 	_austragen(i)
-	_nach_schl.erase(_schl[i])
+	if _nach_schl.get(_schl[i], -1) == i:
+		_nach_schl.erase(_schl[i])
 	_kugel.erase(i)
 	_ausblenden(i)
 	_frei.append(i)

@@ -33,6 +33,7 @@ var nieswurz := Nieswurzbeet.new()
 var bank := Umbaubank.new()
 var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
+var reitmilbe := Reitmilbe.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
 var schrubbi := Schrubbi.new()
@@ -74,7 +75,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, glatthaut]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, glatthaut]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -85,8 +86,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, glatthaut]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, glatthaut]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -687,13 +688,13 @@ func _sog_bestaetigen(kennung: int, wer: int) -> void:
 	if fusselfeld.ist_lose(kennung) or fusselfeld.im_schwarm_von(kennung, wer):
 		_sog.rpc(kennung, wer)
 	elif wer == ich.id:
-		ich.saugen.abgelehnt(1.0)
+		ich.saugen.abgelehnt(kennung)
 	else:
-		_sog_abgelehnt.rpc_id(wer)
+		_sog_abgelehnt.rpc_id(wer, kennung)
 
 @rpc("authority", "call_remote", "reliable")
-func _sog_abgelehnt() -> void:
-	ich.saugen.abgelehnt(1.0)
+func _sog_abgelehnt(kennung: int) -> void:
+	ich.saugen.abgelehnt(kennung)
 
 @rpc("authority", "call_local", "reliable")
 func _sog(kennung: int, wer: int) -> void:
@@ -1172,6 +1173,7 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.schlitten.vergessen(id)
 		schichtwelt.boot.raus(id)
 		schichtwelt.mobil.raus(id)
+	reitmilbe.vergessen(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)
