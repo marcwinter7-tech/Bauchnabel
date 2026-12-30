@@ -198,7 +198,7 @@ func _besuchen(dt: float) -> bool:
 	var e := fp.ereignisse
 	var ziel := Vector2.INF
 	if e.kind == Festivalereignisse.K.WARTET and not e.laeuft():
-		ziel = Festivalereignisse.KIND_ORT
+		ziel = e.kind_ort
 	elif e.kind == Festivalereignisse.K.GETRAGEN:
 		ziel = Festplatz.INFO * 0.82
 	elif Spiel.frei("buehnenpass") and not fp._tuer_auf:

@@ -162,8 +162,11 @@ static func freier_platz(x: float, z: float) -> bool:
 	var p := Vector2(x, z)
 	if _im_kasten(x, z, BUEHNE, BUEHNE_HALB, 1.6) or _im_kasten(x, z, GARDEROBE, GARDEROBE_HALB, 1.0) or p.distance_to(GARDEROBE * 0.72) < 2.4:
 		return true
-	if p.distance_to(TOR) < 3.0 or p.distance_to(INFO) < 2.6 or p.distance_to(INFO * 0.8) < 2.0 or p.distance_to(Festivalereignisse.KIND_ORT) < 1.8:
+	if p.distance_to(TOR) < 3.0 or p.distance_to(INFO) < 2.6 or p.distance_to(INFO * 0.8) < 2.0:
 		return true
+	for q: Vector2 in Festivalereignisse.KIND_ORTE:
+		if p.distance_to(q) < 1.8:
+			return true
 	for q: Vector2 in ZELTE:
 		if p.distance_to(q) < 2.4:
 			return true
@@ -348,17 +351,17 @@ func _menge_bauen() -> void:
 		_halter.append(mi)
 	_licht_mm = MultiMesh.new() # die hochgehaltenen Lichter beim Durchbruch
 	_licht_mm.transform_format = MultiMesh.TRANSFORM_3D
-	var k := SphereMesh.new()
-	k.radius = 0.06
-	k.height = 0.12
-	k.radial_segments = 6
-	k.rings = 3
+	var k := QuadMesh.new()
+	k.size = Vector2.ONE * 0.42
 	_licht_mm.mesh = k
 	_licht_mm.instance_count = FANS
 	_licht_mm.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _licht_mm
-	mi.material_override = FestivalPlatzhalter.leuchtet(Color(1.0, 0.88, 0.6), 3.0)
+	var schein := FestivalPlatzhalter.zuglicht(Color(1.0, 0.72, 0.38)) # weicher Schein statt harter Kugeln
+	schein.albedo_texture = Discokugeln.fleckbild()
+	schein.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mi.material_override = schein
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-19, -132, -19), Vector3(38, 45, 38))
 	add_child(mi)

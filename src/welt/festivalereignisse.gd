@@ -11,7 +11,7 @@ const RAUB_TEILE := 36
 const RAUB_M := 3.4
 const HEBEN_S := 1.6
 const VERSTECK_M := 3.4
-const KIND_ORT := Vector2(8.8, 1.6)
+const KIND_ORTE := [Vector2(8.8, 1.6), Vector2(4.6, 6.8), Vector2(-7.4, -4.6), Vector2(-5.4, 7.6)] # es steht da, wo kein Fahrzeug und kein Trichter im Weg ist
 const DAHEIM_M := 3.6
 const KIND_ZEIGT_S := 6.0
 const FINGER_S := 15.0
@@ -25,6 +25,7 @@ var uhr := 0.0
 var raub_in: float = ANFANG_S[0]
 var regen_in: float = ANFANG_S[1]
 var kind := K.NEIN
+var kind_ort: Vector2 = KIND_ORTE[0]
 var gesurft := false
 var ballade := false
 var versteck := Vector3.INF           # hier liegt die letzte Beute, bis jemand nachsieht
@@ -50,6 +51,8 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	gesurft = d.get("finger", false)
 	ballade = d.get("ballade", false)
 	kind = int(d.get("kind", K.NEIN)) as K
+	if d.has("kind_ort"):
+		kind_ort = Vector2(d["kind_ort"][0], d["kind_ort"][1])
 	if d.has("versteck"):
 		versteck = Vector3(d["versteck"][0], d["versteck"][1], d["versteck"][2])
 	if kind == K.NEIN and Spiel.stand.rocko.get("kind", false): # es wohnt längst bei seiner Familie und winkt
@@ -60,7 +63,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 		_familie_stellen()
 
 func packen() -> Dictionary:
-	var d := {"raub": snappedf(raub_in, 1.0), "regen": snappedf(regen_in, 1.0), "finger": gesurft, "ballade": ballade, "kind": K.WARTET if kind == K.GETRAGEN else kind}
+	var d := {"raub": snappedf(raub_in, 1.0), "regen": snappedf(regen_in, 1.0), "finger": gesurft, "ballade": ballade, "kind": K.WARTET if kind == K.GETRAGEN else kind, "kind_ort": [kind_ort.x, kind_ort.y]}
 	if versteck.is_finite():
 		d["versteck"] = [snappedf(versteck.x, 0.1), snappedf(versteck.y, 0.1), snappedf(versteck.z, 0.1)]
 	return d
@@ -108,7 +111,8 @@ func _auswaehlen() -> void:
 	var z := _zahlen()
 	var da := Festival.geraeumt(Spiel.bal, Spiel.stand.anteil(Spiel.bal))
 	if kind == K.NEIN and da >= float(z["verlorenes_kind_ab"]):
-		_starten.rpc(E.KIND, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		var o := _kind_platz()
+		_starten.rpc(E.KIND, PackedInt64Array(), Vector3(o.x, 0, o.y), Vector3.ZERO)
 	elif not gesurft and da >= float(z["finger_ab"]):
 		_starten.rpc(E.FINGER, _nester_suchen(), Vector3.ZERO, Vector3.ZERO)
 	elif not ballade and da >= float(z["ballade_ab"]):
@@ -148,6 +152,7 @@ func _starten(was: E, nummern: PackedInt64Array, von: Vector3, bis: Vector3) -> 
 			Klang.spiele_flach("menge_ooh")
 		E.KIND:
 			kind = K.WARTET
+			kind_ort = Vector2(von.x, von.z) if von != Vector3.ZERO else KIND_ORTE[0]
 			_kind_stellen()
 			Klang.spiele("kind_kopfhoerer", _kindbild.position)
 			welt.hinweis.emit("Da steht eine winzige Milbe mit Kopfhörern und hält einen Schuh. Sie hat ihre Familie verloren.")
@@ -237,6 +242,7 @@ func _tropfen() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = 900
 	p.lifetime = 1.3
+	p.preprocess = 1.3
 	p.visibility_aabb = AABB(Vector3(-18, -26, -18), Vector3(36, 30, 36))
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -249,11 +255,11 @@ func _tropfen() -> GPUParticles3D:
 	m.particle_flag_align_y = true
 	p.process_material = m
 	var q := QuadMesh.new()
-	q.size = Vector2(0.03, 0.5)
+	q.size = Vector2(0.035, 0.62)
 	var s := StandardMaterial3D.new()
 	s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	s.albedo_color = Color(1.0, 0.86, 0.72, 0.34)
+	s.albedo_color = Color(1.0, 0.86, 0.72, 0.5)
 	s.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	s.billboard_keep_scale = true
 	q.material = s
@@ -272,12 +278,29 @@ func _regnen() -> void:
 
 # ---------- Das verlorene Kind ----------
 
+func _kind_platz() -> Vector2:
+	var sw := welt.schichtwelt
+	var im_weg: Array = sw.trichter.liste.map(func(t: Variant) -> Vector2: return Vector2(t.x, t.z))
+	for f: Fahrzeug in [sw.boot, sw.mobil]:
+		if f.da:
+			im_weg.append(Vector2(f.ort.x, f.ort.z))
+	var best := -1.0
+	var wo: Vector2 = KIND_ORTE[0]
+	for o: Vector2 in KIND_ORTE:
+		var weit := 6.0 # weiter weg ist nicht besser
+		for q: Vector2 in im_weg:
+			weit = minf(weit, o.distance_to(q))
+		if weit > best + 0.01:
+			best = weit
+			wo = o
+	return wo
+
 func _kind_stellen() -> void:
 	if _kindbild:
 		return
 	_kindbild = FestivalPlatzhalter.bau("kopfhoererkind")
 	add_child(_kindbild)
-	_kindbild.position = Vector3(KIND_ORT.x, welt.gelaende.hoehe(KIND_ORT.x, KIND_ORT.y), KIND_ORT.y)
+	_kindbild.position = Vector3(kind_ort.x, welt.gelaende.hoehe(kind_ort.x, kind_ort.y), kind_ort.y)
 
 func _familie_stellen() -> void:
 	var z := Festplatz.INFO * 0.78
@@ -346,7 +369,7 @@ func _kind_schritt(dt: float) -> void:
 	var g := welt.gelaende
 	match kind:
 		K.WARTET:
-			_kindbild.position = Vector3(KIND_ORT.x, g.hoehe(KIND_ORT.x, KIND_ORT.y) + g.versatz(KIND_ORT.x, KIND_ORT.y), KIND_ORT.y)
+			_kindbild.position = Vector3(kind_ort.x, g.hoehe(kind_ort.x, kind_ort.y) + g.versatz(kind_ort.x, kind_ort.y), kind_ort.y)
 			_kindbild.rotation.y += dt * 0.4 * sin(Time.get_ticks_msec() * 0.0007)
 		K.GETRAGEN:
 			var s: Spieler = welt.spieler.get(_traeger)

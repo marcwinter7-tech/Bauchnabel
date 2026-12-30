@@ -1872,7 +1872,7 @@ func szene_festival() -> void:
 	var ort := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])), float(zu[1]))
 	var ich := welt.ich
 	var lampe := was in ["lampe", "schwarm", "tanz"]
-	if lampe:
+	if lampe or was == "motte":
 		ich.werkzeug_waehlen(2)
 	match was:
 		"raub":
@@ -1891,14 +1891,14 @@ func szene_festival() -> void:
 		"garderobe": f._garderobe_auf(true)
 		"motte", "tanz", "mond", "summen", "oeffnen":
 			f.motte._beginnt()
-			f.motte._weiter({"motte": GrosseMotte.P.FLIEGT, "tanz": GrosseMotte.P.SITZT, "mond": GrosseMotte.P.MOND, "summen": GrosseMotte.P.SUMMEN, "oeffnen": GrosseMotte.P.OFFEN}[was])
+			if was != "motte": f.motte._weiter({"tanz": GrosseMotte.P.SITZT, "mond": GrosseMotte.P.MOND, "summen": GrosseMotte.P.SUMMEN, "oeffnen": GrosseMotte.P.OFFEN}[was])
 			if was == "tanz": f.motte._kommt()
 	var vorher := 0.0
 	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
 		while vorher < float(t):
 			await warte(0.05)
 			vorher += 0.05
-			ich.steuerung.saugen = lampe
+			ich.steuerung.saugen = lampe or was == "motte" and vorher > 19.0
 			if was == "schwarm" and vorher > 0.5 and not ich.mottenlampe.ziele.is_empty():
 				var nr: int = ich.mottenlampe.ziele[0]
 				sw.brocken.arbeiten(nr, sw.brocken.voll * Spiel.bal.flocke(15) * sw.brocken.haerte * 0.03, 1.0, ort)

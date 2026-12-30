@@ -7,7 +7,7 @@ const UNGEDULD_S := 30.0              # so lange nach "bereit" wartet die Milbe 
 const STEIGT_S := 1.5
 const BLUEHT_S := 3.4
 const FUNKEN := 150
-const GROSS_M := 5.0
+const GROSS_M := 7.5
 const HOCH_M := 10.5
 const NAH_M := 2.1
 const BILDER := ["Milbe", "Herz", "Gitarre", "Fussel"]
@@ -56,7 +56,7 @@ func _bauen() -> void:
 	_milbe.position = Vector3(0.9, 0, 0.2)
 	_bild.add_child(_milbe)
 	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 0.42
+	q.size = Vector2.ONE * 0.62
 	_funken = MultiMesh.new()
 	_funken.transform_format = MultiMesh.TRANSFORM_3D
 	_funken.use_colors = true
@@ -146,7 +146,7 @@ func _aufbluehen() -> void:
 
 func _funken_zeigen(t: float) -> void:
 	var weit := GROSS_M * (1.0 - pow(1.0 - minf(1.0, t * 1.6), 3.0))
-	var hell := (1.0 - smoothstep(0.55, 1.0, t)) * 1.6
+	var hell := (1.0 - smoothstep(0.55, 1.0, t)) * lerpf(1.5, 0.85, minf(1.0, t * 5.0)) # erst ein weißer Blitz, dann satte Farbe
 	var zu := welt.ich.auge() - _mitte
 	var b := Basis(Vector3.UP, atan2(zu.x, zu.z)) # das Bild schaut einen an
 	for k in FUNKEN:
@@ -155,7 +155,7 @@ func _funken_zeigen(t: float) -> void:
 		_funken.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * (1.0 - 0.4 * t)), o))
 		var f := farbe(_nr, k)
 		var fl := hell * (0.65 + 0.35 * sin(k * 7.0 + t * 60.0))
-		_funken.set_instance_color(k, Color(f.r * fl, f.g * fl, f.b * fl))
+		_funken.set_instance_color(k, Color(pow(f.r, 2.6) * fl, pow(f.g, 2.6) * fl, pow(f.b, 2.6) * fl)) # satt, sonst wird es im Leuchten weiß
 	_licht.light_color = farbe(_nr, 0)
 	_licht.light_energy = 4.0 * hell * (1.0 - t)
 
