@@ -18,6 +18,10 @@ func _process(dt: float) -> void:
 	if absf(k.regel.anzeige - _alt) > 1.5:
 		_alt = k.regel.anzeige
 		_da = 2.5
+	if Knallbild.kracht():
+		modulate.a = 0.0
+		visible = false
+		return
 	_da = maxf(0.0, _da - dt)
 	_zeigt = lerpf(_zeigt, k.regel.anzeige / 100.0, 1.0 - exp(-dt * 8.0))
 	var soll := 1.0 if Spiel.frei("kitzelrausch") and not k.lacht() and (feder or _da > 0.0 or _zeigt > 0.985) else 0.0
