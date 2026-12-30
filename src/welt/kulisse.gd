@@ -10,6 +10,9 @@ const NAHT := Nabelraum.WAND_OBEN  # bis hierher bleibt die Haut auf jeden Fall,
 const RAND := Vector2(22.0, -2.0)
 const IMMER := 1.0e9
 const TIEFSTES := [[24.0, -130.0], [55.0, -10.0], [82.0, -19.0], [IMMER, -60.0]] # bis zu diesem Abstand liegt nichts tiefer
+const SONNENLOS := -40.0          # die Sonne reicht bis etwa -28, der Rest ist Luft
+const TIEF := 1 << 9              # Lage der Teile, deren Sonnenschatten niemand sehen kann
+const TEILE_JE_BILD := 24
 
 var welt: Welt
 var _wind_zeit := 0.0
@@ -25,6 +28,8 @@ var _steil: Dictionary = {}       # MultiMesh -> wie steil man hinaufsehen muss,
 var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Schattens
 var buehne: Rockobuehne           # nur bei Rocko
 var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
+var _tiefe: Array[Node] = []      # der Reihe nach geprüft: liegt das Teil ganz im Sonnenlosen?
+var _tiefe_nr := 0
 var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurde
 
 func aufbauen() -> void:
@@ -39,6 +44,7 @@ func aufbauen() -> void:
 		for m: MultiMeshInstance3D in _landschaft.find_children("*", "MultiMeshInstance3D", true, false):
 			m.free() # Rocko lässt sich enthaaren
 	_haarwald_sparen()
+	sonne().shadow_caster_mask = 0xFFFFFFFF & ~TIEF
 	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
 
 ## Der Haarwald ist mit Abstand das Teuerste im Bild. Nahe Haare werfen ihren Schatten über ein einfaches
@@ -140,6 +146,7 @@ func _blick_messen(k: Camera3D) -> float:
 func aussortieren() -> void:
 	if not is_inside_tree():
 		return
+	_tief_sortieren()
 	var k := get_viewport().get_camera_3d()
 	var b := _blick_messen(k)
 	if b < _blick or b >= _blick + 0.06:
@@ -160,6 +167,25 @@ func aussortieren() -> void:
 			else:
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if faellt else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = da
+
+## Die Sonne steht so schräg, dass sie höchstens 28 m tief in den Nabel scheint. Was ganz darunter liegt, wirft für sie nur
+## Schatten auf Dunkles: Es kommt in eine eigene Lage, die beim Sonnenschatten ausgelassen wird. Lampen zeichnen seinen Schatten weiter.
+## Je Bild ein paar Teile, reihum. Wer aufsteigt, bekommt seinen Schatten lange vor dem ersten Sonnenstrahl zurück.
+func _tief_sortieren() -> void:
+	if welt == null or welt.schichtwelt == null or Spiel.stand.schicht_nr < 4:
+		return
+	welt.fusselfeld.tief_sortieren(alles_zeigen)
+	if _tiefe_nr >= _tiefe.size():
+		_tiefe = welt.schichtwelt.find_children("*", "GeometryInstance3D", true, false)
+		_tiefe_nr = 0
+	for k in mini(TEILE_JE_BILD, _tiefe.size() - _tiefe_nr):
+		var g: Variant = _tiefe[_tiefe_nr]
+		_tiefe_nr += 1
+		if not is_instance_valid(g) or not (g.layers in [1, TIEF]) or not g.is_inside_tree():
+			continue
+		var tief: bool = not alles_zeigen and (g is MasseBild or (g.global_transform * g.get_aabb()).end.y < SONNENLOS)
+		if tief != (g.layers == TIEF):
+			g.layers = TIEF if tief else 1
 
 ## Der Kasten und sein ganzer Weg mit dem Licht: Liegt beides jenseits einer Seite des Blickfelds, trifft der Schatten nichts Sichtbares.
 static func _schatten_im_bild(w: PackedVector3Array, sicht: Array[Plane]) -> bool:
