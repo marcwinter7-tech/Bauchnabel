@@ -41,6 +41,7 @@ var rutschen := Schleimrutsche.new()
 var stadt: Stadt                  # Schicht 7
 var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
+var haarspray: Haarspraywald     # Schicht 11
 var brett: Brett                  # Wünsche der Milben
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
@@ -73,6 +74,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Klumpen.new()
 	elif thema.fundgrube:
 		brocken = Geruempel.new()
+	elif thema.lack:
+		brocken = Stachelwald.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -185,6 +188,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		blase = Riesenblase.new()
 		add_child(blase)
 		blase.aufbauen(w, float(d.get("blase", 0.0)))
+	if thema.lack:
+		haarspray = Haarspraywald.new()
+		add_child(haarspray)
+		haarspray.aufbauen(w, d.get("haarspray", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -238,6 +245,8 @@ func packen() -> Dictionary:
 		d["ereignisse"] = ereignisse.packen()
 		d["fest"] = fest.packen()
 		d["brett"] = brett.packen()
+	if haarspray:
+		d["haarspray"] = haarspray.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -265,11 +274,13 @@ func fahrzeug_nah(p: Vector3) -> Fahrzeug:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or haarspray: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	if murmel:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
+	if haarspray:
+		p = haarspray.tolle.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -321,7 +332,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or haarspray and haarspray.laeuft() or welt.takt.droppt())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -364,6 +375,7 @@ func _lose_abgleichen(l: PackedInt64Array) -> void:
 # ---------- Brocken lösen ----------
 
 func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
+	geleistet *= welt.takt.arbeit_mal()
 	if Spiel.bin_gastgeber():
 		_haus_wunsch(k, geleistet, welt.ich)
 		brocken.arbeiten(k, geleistet, kraft, welt.ich.ort)

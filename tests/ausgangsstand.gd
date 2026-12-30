@@ -22,6 +22,9 @@ const MIT_6 := {"angelhaken": 1, "bauchtrommel": 1, "deo_rakete": 1, "doppelter_
 
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
+	if nr >= 11:
+		rocko()
+		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
 	if nr >= 3:
@@ -49,3 +52,32 @@ static func setzen(nr: int, geld := -1.0) -> void:
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr
+
+## Stufenknöpfe vor dem fünften Nieser, wie sie tests/simulation.py nach Schicht 10 rechnet
+const VOR_ROCKO := {"motor": 15, "tank": 15, "mahlwerk": 26, "schuhe": 2, "klinge": 35, "schwungmasse": 2, "saugerklasse": 60, "druckkessel": 23, "robotertakt": 8, "milbenhaeuser": 8}
+const NICHT_GEKAUFT := ["duese_lang", "spitzmeissel", "flutschaum", "eislanze", "magnetsturm", "knallfroesche", "brennglas", "riesenruessel", "brunos_dank", "umzugskiste"]
+const NIESWURZ := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis", "nachwirkung", "zweite_tasche", "goldener_staub"]
+
+## Schicht 10 ist geschafft, der fünfte Nieser bringt alle zu Rocko. geht über die echten Regeln der neuen Runde.
+static func rocko(mit_nieswurz := true) -> void:
+	var st := Spiel.stand
+	st.stufen.clear()
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) <= 10 and Kaeufe.ist_einmalig(u) and u["id"] not in NICHT_GEKAUFT:
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_ROCKO)
+	st.nieser = 4
+	st.geschafft = 10
+	st.tiefste = 10
+	st.schicht_nr = 10
+	st.lage_beginnen(Spiel.bal, 10)
+	st.hatschi_gesamt = 222
+	st.milben = 34855.0
+	for k in int(Spiel.bal.schicht(7)["brocken"][2]["anzahl"]):
+		st.haus_licht.append(k)
+	if mit_nieswurz:
+		st.nieswurz.assign(NIESWURZ)
+	st.umbauten.assign(["eislawine", "splitterschlag", "milben_mineure"])
+	st.spielzeit = 6.53 * 3600.0
+	Nieser.neue_runde(Spiel.bal, st)
+	st.nachwirkung_wahl.clear() # die Wäscheleine wartet sonst auf eine Wahl

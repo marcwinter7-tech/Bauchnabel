@@ -1017,3 +1017,63 @@ func test_modelle_bereit() -> void:
 				if Modelle.da(n) and n not in Aufwaermen.WERKZEUGE + Aufwaermen.UNTERWEGS + ["muehle"]:
 					fehlt.append(n)
 	gleich(fehlt, [] as Array[String], "alle Modelle beim Aufwärmen dabei")
+
+func test_riesenwechsel() -> void:
+	var b := Spiel.bal
+	var s := _frisch()
+	gleich(Riese.nummer(b, s), Riese.BRUNO, "Anfang bei Bruno")
+	for n: Array in [[1, 1], [4, 1], [5, 2], [7, 2], [8, 3], [10, 3], [12, 3]]:
+		s.nieser = n[0]
+		gleich(Riese.nummer(b, s), n[1], "Riese nach Nieser %d" % n[0])
+	gleich(Riese.erste_schicht(b, 1), 1, "Bruno beginnt in 1")
+	gleich(Riese.erste_schicht(b, 2), 11, "Rocko beginnt in 11")
+	gleich(Riese.erste_schicht(b, 3), 17, "der Größte beginnt in 17")
+	wahr(Riese.geht_tiefer(b, 1) and not Riese.geht_tiefer(b, 10), "unter Bruno liegt nichts mehr")
+	# Nach dem vierten Nieser geht es bei Bruno weiter, nach dem fünften bei Rocko
+	s.nieser = 3
+	s.geschafft = 9
+	Nieser.neue_runde(b, s)
+	gleich(s.schicht_nr, 1, "vierter Nieser: wieder Bruno")
+	gleich(s.umschlag, 0.0, "bei Bruno kein Kuvert")
+	wahr(s.haare_duenn.size() > 0, "bei Bruno wachsen Haare")
+
+func test_umzug() -> void:
+	var b := Spiel.bal
+	var vorher := Spiel.stand
+	for mit: bool in [true, false]:
+		Spiel.stand = _frisch()
+		Ausgangsstand.rocko(mit)
+		var s := Spiel.stand
+		gleich(s.schicht_nr, 11, "Rockos Runde beginnt in Schicht 11")
+		gleich(s.geschafft, 10, "geschafft bleibt")
+		wahr(s.lagen.has(11) and s.lagen.size() == 1, "nur Schicht 11 liegt da")
+		gleich(s.haare_duenn.size() + s.haare_dick.size() + s.nester.size(), 0, "glatter Bauch")
+		wahr(s.durchbruch, "der Nabel ist offen")
+		gleich(s.umschlag, 1e17, "Umzugsgeld im Kuvert")
+		gleich(s.geld, 0.0, "sonst kein Geld")
+		var hatschis := Nieser.ertrag(b, s)
+		var kopie := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+		gleich(kopie.umschlag, 1e17, "Kuvert überlebt das Speichern")
+		Spiel._umschlag_anfragen()
+		gleich(s.geld, 1e17, "genommen")
+		Spiel._umschlag_anfragen()
+		gleich(s.geld, 1e17, "nur einmal")
+		gleich(Nieser.ertrag(b, s), hatschis, "zählt nicht für Hatschis")
+		kopie = Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+		gleich(kopie.umschlag, 0.0, "nach dem Laden kein zweites Kuvert")
+		var n := 0
+		for r: Array in Nieser.rueckkaeufe(b, s):
+			if s.geld < float(r[1]):
+				break
+			s.geld -= float(r[1])
+			s.stufen[r[0]] = Kaeufe.stufe(s, r[0]) + 1
+			n += 1
+		var rest := s.geld
+		s.tiefste = 11 # wer unten ankommt, kauft vom Rest gleich weiter
+		while Kaeufe.kaufen(b, s, "saugerklasse"):
+			pass
+		var w := Kaeufe.werte(b, s, "gastgeber")
+		var teile := float(w["tank"]) * Milben.laufrad(b, w, s.milben, s.haus_licht.size()) / b.flocke(11)
+		print("Umzug %s Nieswurz: %d Stufen, danach übrig %s, %.1f Teile im Tank" % ["mit" if mit else "ohne", n, Zahlen.geld(rest), teile])
+		wahr(teile >= 5.0, "mindestens 5 Teile im Tank")
+	Spiel.stand = vorher

@@ -1070,8 +1070,8 @@ func szene_stadt() -> void:
 				var c := welt.volk.chor
 				var ziel := c.global_position + c._sitz(1, 0.5)
 				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "25")) / 17.0)
-				var von := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
-				stelle(von[0], von[1], ziel)
+				var her := str(_arg.get("von", "%f,%f" % [ab.x, ab.z])).split_floats(",")
+				stelle(her[0], her[1], ziel)
 			elif sicht == "kinder":
 				for i in welt.volk.kinder._kinder:
 					var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * randf_range(1.6, 4.5) + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.2, 1.2))
@@ -1621,3 +1621,62 @@ func _netzliste(wo: Array) -> Array:
 			for i in m.visible_instance_count:
 				l.append([s, m.get_instance_transform(i), m.get_instance_custom_data(i)])
 	return l
+
+## Schicht 11 bei Rocko: was=wald|kamm|fackel|tolle|lager|... (mehrere mit Komma)
+func szene_rocko() -> void:
+	if Spiel.stand.umschlag > 0.0 and not _arg.has("umschlag"):
+		Spiel.umschlag_oeffnen()
+	kaufen(["scheitelschlag", "haarspray_fackel"])
+	var unten := -21.0
+	for was: String in str(_arg.get("was", "wald,kamm,fackel")).split(","):
+		var ich := welt.ich
+		var w := welt.schichtwelt.brocken as Stachelwald
+		match was:
+			"wald":
+				stelle(0.6, 13.0, Vector3(-1.5, unten + 5.0, 0))
+				await warte(1.6)
+			"kamm":
+				stelle(4.4, 12.4, Vector3(7.5, unten + 1.6, 11.0))
+				ich.werkzeug_waehlen(2)
+				await warte(1.0)
+				ich.steuerung.saugen = true
+				await warte(1.9)
+			"reihe":
+				ich.steuerung.saugen = false
+				var k := w.im_blick(ich.auge(), ich.blick(), 9.0)
+				for q in w.reihe_von(maxi(k, 0)):
+					w.anbrechen(PackedInt32Array([q]), 0.5)
+				await warte(0.75)
+			"fackel":
+				stelle(-1.0, 12.0, Vector3(-6.5, unten + 2.4, 9.5))
+				ich.werkzeug_waehlen(1)
+				await warte(0.4)
+				ich.werkzeug_waehlen(2)
+				await warte(0.5)
+				ich.werkzeug_waehlen(2)
+				await warte(0.7)
+				ich.steuerung.saugen = true
+				await warte(1.2)
+			"tolle":
+				ich.steuerung.saugen = false
+				stelle(0.0, 7.0, Vector3(0, unten + 6.0, 0))
+				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+				welt.schichtwelt.haarspray.tolle.beginnen()
+				await warte(2.5)
+			"faellt":
+				welt.schichtwelt.haarspray.tolle._riss(4)
+				await warte(2.5 + 2.9)
+			"bricht":
+				await warte(1.9)
+			"fahrt":
+				await warte(float(_arg.get("fahrt", "5.5")))
+			"rand":
+				stelle(0.5, 21.0, Vector3(-2.0, -9.0, 0))
+				await warte(1.0)
+			"lager":
+				stelle(1.0, 38.0, Vector3(4.0, 1.0, 0))
+				await warte(1.0)
+			"bauch":
+				stelle(-3.0, 36.0, Vector3(0.0, 12.0, -60.0))
+				await warte(1.0)
+		await knips("rocko_" + was)
