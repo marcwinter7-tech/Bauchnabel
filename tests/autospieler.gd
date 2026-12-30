@@ -380,7 +380,8 @@ func _leuchten(dt: float) -> void:
 	var l := welt.schichtwelt.licht
 	var st := l.mein_staender()
 	if _uhr > 32.0: # irgendwo hängen geblieben: erst etwas anderes tun
-		print("LEUCHTEN HÄNGT bei %s, Ständer %s, Kristall %d, Werkzeug %s, geleuchtet %.0f s" % [sp.ort, st.ort if st else "keiner", _brocken, sp.werkzeug, _leuchtet])
+		print("LEUCHTEN HÄNGT bei %s, Ständer %s, Kristall %d, Werkzeug %s, geleuchtet %.0f s, sitzt %s, am Boden %s, Licht an %s, stellt %.2f, dunkel %s, E %s" % [sp.ort, st.ort if st else "keiner", _brocken, sp.werkzeug, _leuchtet, sp.sitzt, sp.am_boden, sp.laser.an, sp.laser._stellt, l.dunkel, welt.blickwahl.ist("")])
+		print("   Schrubbi %d, Kanone %s, Trommel %s, Kreisel %s, Bahn %s, Mühlen %s, springt %s, Taste %s, Uhr %.2f" % [welt.schrubbi.nah(sp), welt.kanone.nah(sp.ort), welt.schichtwelt.trommel.bereit() and welt.schichtwelt.trommel.nah(sp.ort), welt.lager.zuwachs.museum.kreisel_nah(sp.ort), welt.seilbahn.nah(sp.ort), welt.schichtwelt.muehlen.nah(sp.ort), sp.steuerung.springen_halten, sp.steuerung.benutzen_neu, _uhr])
 		_wechsel(M.SAMMELN)
 		return
 	if st: # erst zum Ständer und ihn holen
@@ -524,7 +525,9 @@ func _gas_dran() -> bool:
 		var alles := 0.0
 		for m: Variant in zeiten:
 			alles += float(zeiten[m]) if m is int else 0.0
-		return welt.schichtwelt.licht.mein_staender() == null or float(zeiten.get(M.HARKEN, 0.0)) < (0.22 if asche > 250.0 else 0.35) * alles
+		var liegt := asche + welt.fusselfeld.lose # auch was von den gefallenen Stücken herumliegt
+		var anteil_licht := 0.35 if liegt < 250.0 else 0.22 if liegt < 1500.0 else 0.1
+		return welt.schichtwelt.licht.mein_staender() == null or float(zeiten.get(M.HARKEN, 0.0)) < anteil_licht * alles
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
 	if asche < 700.0:

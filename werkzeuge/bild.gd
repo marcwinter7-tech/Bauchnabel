@@ -1861,7 +1861,9 @@ func szene_salz() -> void:
 				sw.licht.spiegel.setzen(o)
 			await warte(1.2)
 		"sense":
-			while ich.sense.gemaeht == 0:
+			for i in 100: # trifft sie nichts, geht es trotzdem weiter
+				if ich.sense.gemaeht > 0:
+					break
 				await warte(0.05)
 			await warte(float(_arg.get("danach", "0.15")))
 		"peitsche":
@@ -1892,6 +1894,7 @@ func szene_salz() -> void:
 			await warte(float(_arg.get("danach", "9")))
 		"schnitt": # bis zu dieser Phase vorspulen: 1 Spiegel, 2 Weiß, 3 Schnitt, 4 sinkt, 5 dunkel, 6 Augen
 			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+			sw.schnitt._los(sw.schnitt._plaetze())
 			sw.schnitt.von_selbst = int(_arg.get("phase", "1")) > 1
 			while int(sw.schnitt.phase) < int(_arg.get("phase", "1")):
 				await warte(0.1)

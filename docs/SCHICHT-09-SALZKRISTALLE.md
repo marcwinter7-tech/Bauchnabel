@@ -1,7 +1,7 @@
 # Schicht 9: Die Salzkristalle, mit dem vierten Großen Nieser
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 9, Upgrades mit `"schicht": 9`, Blöcke `salzkristalle`, `beifussel` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **41 Minuten**, Beginn bei etwa **4:48 Stunden**, danach der vierte Große Nieser bei etwa **5:30 Stunden**.
+Gerechnete Dauer: **39 Minuten**, Beginn bei etwa **4:48 Stunden**, danach der vierte Große Nieser bei etwa **5:30 Stunden**.
 
 **Was der Spieler sagen soll:** "Ich hab einen einzigen Spiegel gedreht, und plötzlich war die ganze Kathedrale voller Licht. Und sie hat gesungen!"
 
@@ -37,7 +37,7 @@ Drei Regeln, die das tragen:
 | Splitterhaufen | 150 | 12 Teile | Lose, glitzern, klirren im Sauger |
 | Kristall | 155 | 110 Teile | Fest, 2 bis 11 m hoch, sieben Farben. Nur Licht schneidet ihn |
 
-Ein Teil zählt hier 391 Mio. Fusseln. Nötig sind 4,3 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 355 Mio. Fusseln. Nötig sind 3,9 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **So fällt ein Kristall:** Eine helle Linie wandert hindurch. Er beginnt zu summen, erst leise. Dann ein Schnitt, der obere Teil rutscht langsam und lautlos schräg ab, berührt den Boden und zerspringt in seinen Ton. In Schüben: vier Stücke von oben nach unten.
 
@@ -86,20 +86,20 @@ Ein Teil zählt hier 391 Mio. Fusseln. Nötig sind 4,3 Bio. Fusseln (55 %), rund
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Laserpointer | Werkzeuge | Neues Können | 5,8 Brd. € | 1 | Ein Lichtstrahl, der Salz schneidet wie Butter. |
-| Taschenspiegel | Werkzeuge | Neues Können | 8,8 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
-| Kristallsegel | Bewegung | Neues Können | 15 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
-| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 17 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
-| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 17 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
-| Schlund | Sauger | Neues Können | 19 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
-| Lichtmühle | Mühle und Fusion | Neues Können | 40 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
-| Gläserner Ton | Werkzeuge | Andere Spielweise | 58 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
-| Regenbogenfussel | Glück und Funde | Neues Können | 62 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
-| Kristalltank | Sauger | Andere Spielweise | 69 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
-| Leuchtmilben | Helfer und Milben | Neues Können | 80 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
-| Lachtränen | Der Riese | Neues Können | 88 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
-| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 91 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
+| Taschenspiegel | Werkzeuge | Neues Können | 6,6 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
+| Kristallsegel | Bewegung | Neues Können | 10 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
+| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 12 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
+| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 12 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
+| Schlund | Sauger | Neues Können | 13 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
+| Lichtmühle | Mühle und Fusion | Neues Können | 26 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
+| Gläserner Ton | Werkzeuge | Andere Spielweise | 35 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
+| Regenbogenfussel | Glück und Funde | Neues Können | 37 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
+| Kristalltank | Sauger | Andere Spielweise | 41 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
+| Leuchtmilben | Helfer und Milben | Neues Können | 44 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
+| Lachtränen | Der Riese | Neues Können | 44 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
+| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 46 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
 | Niesmühle (nach dem 4. Nieser) | Mühle und Fusion | Neues Können | 250 Mrd. € | 1 | Der Riese schnieft beim Atmen. Im richtigen Moment dreht sein Atem die Mühle ganz allein. |
-| Nasenhaar-Peitsche (nach dem 4. Nieser) | Werkzeuge | Neues Können | 110 Brd. € | 1 | Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie. |
+| Nasenhaar-Peitsche (nach dem 4. Nieser) | Werkzeuge | Neues Können | 77 Brd. € | 1 | Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war bisher rund ein Viertel schneller, das ist hier eingerechnet.
@@ -129,7 +129,7 @@ Dazu 18 Stufenkäufe. Außerdem messen und melden:
 | Kristalle gleichzeitig im Licht | nach dem Taschenspiegel im Schnitt mindestens 4 |
 | Zeit, in der der Ständer leuchtet | mehr als die Hälfte. Verkürzt der Ständer die Schicht um mehr als 4 min, bitte melden |
 | Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
-| Geld je Minute | etwa 6 Brd. nach 4 min, 17 Brd. nach 20 min, 35 Brd. am Ende |
+| Geld je Minute | etwa 3 Brd. nach 4 min, 12 Brd. nach 20 min, 25 Brd. am Ende |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
 

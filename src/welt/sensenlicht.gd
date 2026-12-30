@@ -11,6 +11,7 @@ var _o := Vector3.ZERO
 var _hin := Vector3.FORWARD
 var _wucht := 1.0
 var _lampe: OmniLight3D
+var _klinge := MeshInstance3D.new()   # steht vorn aufrecht, sonst sähe man den Streifen nur von der Kante
 
 func los(o: Vector3, hin: Vector3, wucht: float) -> void:
 	_o = o
@@ -23,6 +24,14 @@ func los(o: Vector3, hin: Vector3, wucht: float) -> void:
 	m.shader = preload("res://src/welt/sensenlicht.gdshader")
 	material_override = m
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var k := QuadMesh.new()
+	k.size = Vector2(q.size.x, 1.1)
+	_klinge.mesh = k
+	_klinge.material_override = m.duplicate()
+	(_klinge.material_override as ShaderMaterial).set_shader_parameter("steht", true)
+	_klinge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_klinge.position = Vector3(0, 0.55, -0.5)
+	add_child(_klinge)
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = Color("ffd2c4")
 	_lampe.omni_range = 11.0
@@ -40,6 +49,7 @@ func _process(dt: float) -> void:
 	global_transform = Transform3D(Basis(quer, Vector3.UP, -_hin * weit), _o + _hin * weit * 0.5 + Vector3.UP * hoch)
 	var rest := clampf(1.0 - (_t - FAEHRT_S) / GLUEHT_S, 0.0, 1.0)
 	set_instance_shader_parameter("kraft", rest * rest * _wucht)
+	_klinge.set_instance_shader_parameter("kraft", rest * rest * _wucht)
 	_lampe.global_position = _o + _hin * weit + Vector3.UP * hoch
 	_lampe.light_energy = 5.0 * rest * rest * _wucht
 	if rest <= 0.0:
