@@ -112,6 +112,8 @@ func _abdruck() -> Dictionary:
 		var mo := sw.moor.packen()
 		for k: String in mo:
 			z["moor_" + k] = JSON.stringify(mo[k], "", true) if k != "karte" else "%d %% trocken, %s" % [roundi(sw.moor.karte.anteil() * 100.0), str(mo[k]).sha1_text().left(8)]
+	if sw and sw.festplatz:
+		z.merge({"festplatz": JSON.stringify(sw.festplatz.packen(), "", true), "rocko": JSON.stringify(Spiel.stand.rocko, "", true)})
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
@@ -210,4 +212,8 @@ func _zeiten() -> String:
 	if mo:
 		var kn := mo.kugeln
 		t.append("Moor: Stampfer %d, trocken %d %%, Klumpen frei %d weg %d, Kugel dreht %d von %d s, Tänze %d" % [mo.stampfer, mo.karte.anteil() * 100.0, welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.frei).size(), welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), kn.gedreht_s, kn.gedreht_s + kn.gestanden_s, mo.ereignisse.gewonnen])
+	var fp := welt.schichtwelt.festplatz if welt.schichtwelt else null
+	if fp:
+		var br := welt.schichtwelt.brocken
+		t.append("Festival: Nester weg %d von %d, geführt %d mal %d s, abgelegt %d, nah am Trichter %d, Wellen %d, Raketen %d, Verstecke %d" % [br.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), br.liste.size(), auto.fuehrte[0], auto.fuehrte[1], fp.zug.abgelegt, fp.zug.abgelegt_nah, welt.surfen.geritten, welt.schichtwelt.rakete.gezuendet, fp.ereignisse.gefunden])
 	return ", ".join(t)

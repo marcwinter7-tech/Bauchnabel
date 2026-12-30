@@ -46,6 +46,7 @@ var kitzel := Kitzelrausch.new()
 var nacht := Shirtnacht.new()
 var glatthaut := Glatthaut.new()
 var takt := Taktgefuehl.new()      # Rockos Herzschlag, bei Bruno still
+var surfen := Crowdsurfen.new()
 var dive := Stagedive.new()
 var foen := Foenwind.new()
 var kreisel := Wicklerkreisel.new()
@@ -84,7 +85,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, surfen, foen, kreisel, box]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -95,8 +96,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; surfen.name = "Crowdsurfen" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, surfen, foen, kreisel, box]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -511,6 +512,8 @@ func standhoehe(x: float, z: float) -> float:
 	if schichtwelt.moor and Masse.liegt_drin(x, z):
 		return schichtwelt.moor.standhoehe(x, z)
 	var h := schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
+	if schichtwelt.festplatz:
+		return schichtwelt.festplatz.standhoehe(x, z, h)
 	return schichtwelt.blase.standhoehe(x, z, h) if schichtwelt.blase else h
 
 ## Öffnet den Nabel für eine Schicht ab Nummer 2 und baut auf, was darin liegt.
@@ -680,6 +683,8 @@ func _benutzen_im_nabel() -> void:
 		ich.gebunden = true
 	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ereignisse.hand_nah(ich.ort):
 		schichtwelt.moor.ereignisse.hand_ziehen.rpc()
+	elif schichtwelt.festplatz and schichtwelt.festplatz.benutzen(st):
+		pass
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
@@ -702,6 +707,8 @@ func _benutzen_im_nabel() -> void:
 		pass
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
+	elif st.benutzen_neu and blickwahl.ist("feuerwerk"):
+		schichtwelt.rakete.zuenden()
 	elif st.benutzen_neu and blickwahl.ist("halm"):
 		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
 		if nr >= 0:
@@ -795,8 +802,9 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 		sogklang.treffen(_ort)
 		if Tank.stufe_von(teil["art"]) > 0:
 			kitzel.gepresst(_ort)
-		_salve_merken(teil["wert"], _ort)
-		Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
+		var wert: float = teil["wert"] * (schichtwelt.stand.verkauft(teil["menge"], teil["wert"]) if schichtwelt else 1.0)
+		_salve_merken(wert, _ort)
+		Spiel.treffer_melden(teil["menge"], wert, Tank.schicht_von(teil["art"]))
 
 ## Schlammkugeln: trocken und schwer, sie schlagen ein wie Kanonenkugeln.
 var _kugel_uhr := 0
@@ -1141,6 +1149,28 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Alle vier Minuten zieht Niesnebel durch die Falten. Was noch festsitzt, leuchtet.")
 	elif id == "schunkelkitzel":
 		hinweis.emit("Im nächsten Kitzelrausch schaukelt der ganze Bauch, und alles schwappt zum Trichter.")
+	elif id == "fanclub":
+		Klang.spiele_flach("menge_jubel_gross")
+		hinweis.emit("Aus aller Welt kommen Fans mit Koffern, Fahnen und Fragen. Schaut euch um!")
+	elif id == "mottenlampe":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Mottenlampe: auf ein Nest leuchten und halten. Die Motten folgen dem Licht samt Beute. Loslassen: Alles fällt herunter.")
+	elif id == "essensstaende":
+		hinweis.emit("Neben dem Trichter steht jetzt ein Zuckerwattestand. Für das erste Drittel jeder Ladung zahlen die Milben doppelt.")
+	elif id == "glutkern":
+		hinweis.emit("Beim Pressen entstehen jetzt Glutkerne. Sie leuchten, und Motten lieben sie.")
+	elif id == "feuerwerk":
+		hinweis.emit("Neben dem Trichter steht eine Rakete im Marmeladenglas. E: anzünden")
+	elif id == "crowdsurfen":
+		hinweis.emit("Umschalt im Laufen: La Ola! Die Welle trägt dich, wohin du schaust, samt allem, was lose herumliegt.")
+	elif id == "baendchenkontrolle":
+		Klang.spiele_flach("kordel")
+		hinweis.emit("„Bändchen, bitte!“ Eine Milbe an der Düse lässt Wertvolles zuerst hinein.")
+	elif id == "zahme_motten":
+		hinweis.emit("Zwanzig Motten haben jetzt Namen, einen Stall und keine Angst mehr vor der Mühle.")
+	elif id == "buehnenpass":
+		hinweis.emit("Neben der Bühne ist eine Tür mit einem Stern: Rockos Garderobe. Geht einmal hin!")
 	elif id == "blasenflug":
 		hinweis.emit("In der Luft Leertaste halten: Die Kaugummiblase trägt dich.")
 	elif id == "handpresse":
@@ -1239,6 +1269,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.fest.von_selbst = true
 	elif nr == 12 and schichtwelt.moor:
 		schichtwelt.moor.ball.von_selbst()
+	elif nr == 15 and schichtwelt.festplatz:
+		schichtwelt.festplatz.motte.von_selbst()
 
 # ---------- Mitspieler ----------
 
@@ -1277,6 +1309,7 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.mobil.raus(id)
 	reitmilbe.vergessen(id)
 	dive.getragen.erase(id)
+	surfen.reiter.erase(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)

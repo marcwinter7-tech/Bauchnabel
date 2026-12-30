@@ -6,6 +6,7 @@ extends RefCounted
 const SCHUEBE := 4                    # in so vielen Schüben kommen die Motten aus einem Nest
 const MOTTEN_MAX := 240               # so viele fliegen höchstens, alle Schwärme zusammen
 const LADUNG_ENDET_S := 12.0          # so lange nichts geschossen: Am Stand steht wieder eine neue Schlange
+const GLUT_STUFE := 4                 # Fusionsstufe des Glutkerns, siehe fusion.namen
 const VIELE_LICHTER := 4.0            # so viele hochgehaltene Lampen braucht die Große Motte, die Milben helfen mit
 
 static func zahlen(bal: Balancing) -> Dictionary:
@@ -81,9 +82,13 @@ static func stand_schnitt(bal: Balancing) -> float:
 
 # ---------- Abend ----------
 
-## 0 = spätes Gold, 1 = tiefe Nacht mit tausend kleinen Lichtern. anteil = so weit ist die Schicht geräumt
-static func abend(bal: Balancing, anteil: float) -> float:
-	return smoothstep(0.0, 1.0, clampf(anteil / float(bal.schicht(15)["durchbruch_anteil"]), 0.0, 1.0))
+## 0 = spätes Gold, 1 = tiefe Nacht mit tausend kleinen Lichtern. anteil = Fortschritt, 1 = bereit für den Durchbruch
+static func abend(anteil: float) -> float:
+	return smoothstep(0.0, 1.0, clampf(anteil, 0.0, 1.0))
+
+## Die Ereignisse rechnen mit dem Anteil an allem, was in der Schicht liegt. Durchgebrochen wird schon bei 55 %.
+static func geraeumt(bal: Balancing, anteil: float) -> float:
+	return anteil * float(bal.schicht(15)["durchbruch_anteil"])
 
 # ---------- Welle ----------
 

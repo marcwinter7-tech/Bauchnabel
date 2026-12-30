@@ -374,6 +374,8 @@ func _aufforderung_zeigen() -> void:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
 			t = sw.moor.aufforderung(welt.ich)
+		elif sw.festplatz and sw.festplatz.aufforderung(welt.ich) != "":
+			t = sw.festplatz.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
@@ -420,6 +422,8 @@ func _aufforderung_zeigen() -> void:
 			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
+		elif welt.blickwahl.ist("feuerwerk"):
+			t = "E: Rakete anzünden"
 		elif welt.blickwahl.ist("halm"):
 			t = "E: Durch den Halm nach oben"
 	if t == "" and welt.seilbahn.aufforderung() != "":

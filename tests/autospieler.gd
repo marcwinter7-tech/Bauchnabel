@@ -166,6 +166,8 @@ var _schlag_nr := -1
 func _bergen(dt: float) -> bool:
 	var sw := welt.schichtwelt
 	var sp := welt.ich
+	if sw.festplatz and not Spiel.stand.unten_offen() and _besuchen(dt):
+		return true
 	if sw.gross == null or Spiel.stand.unten_offen():
 		return false
 	if sw.gross.liegt():
@@ -186,6 +188,78 @@ func _bergen(dt: float) -> bool:
 			sp.steuerung.benutzen = true
 		return true
 	return false
+
+## Festival: das verlorene Kind heimbringen und in die Garderobe schauen
+func _besuchen(dt: float) -> bool:
+	var fp := welt.schichtwelt.festplatz
+	var sp := welt.ich
+	if not sp.im_nabel() or fp.zug.von(sp.id).size() > 0:
+		return false
+	var e := fp.ereignisse
+	var ziel := Vector2.INF
+	if e.kind == Festivalereignisse.K.WARTET and not e.laeuft():
+		ziel = Festivalereignisse.KIND_ORT
+	elif e.kind == Festivalereignisse.K.GETRAGEN:
+		ziel = Festplatz.INFO * 0.82
+	elif Spiel.frei("buehnenpass") and not fp._tuer_auf:
+		ziel = fp._tuer_ort()
+	if not ziel.is_finite():
+		return false
+	if _geradeaus(Vector3(ziel.x, 0, ziel.y), dt, 1.6):
+		sp.steuerung.benutzen_neu = true
+	return true
+
+## Mottenlampe: das nächste Nest anleuchten, den Schweif in Richtung Trichter führen und dort das Licht ausmachen
+var fuehrte := [0, 0.0]               # nur zum Messen: Schwärme, Sekunden mit Schwarm
+var _bringt := false
+
+func _locken(dt: float) -> void:
+	var sp := welt.ich
+	var br := welt.schichtwelt.brocken as Mottennester
+	var zug := welt.schichtwelt.festplatz.zug
+	var ding := _loeser()
+	if sp.werkzeug != ding:
+		sp.steuerung.werkzeug = 7 if ding == "mottenschwarm" else 2 if Engine.get_process_frames() % 6 == 0 else 0
+		return
+	var n := zug.von(sp.id).size()
+	var alter := float(zug._alter.get(sp.id, 0.0))
+	if n > 0:
+		fuehrte[1] += dt
+	if n > 70 or n > 0 and (_brocken < 0 or not br.liste[_brocken].frei) and _uhr > 6.0:
+		_bringt = true
+	if _bringt:
+		var t := welt.fusselfeld.trichter[mini(1, welt.fusselfeld.trichter.size() - 1)]
+		var weit := Vector2(zug._mitte(sp.id).x - t.x, zug._mitte(sp.id).z - t.z).length()
+		if n == 0 or weit < 6.2 or alter > 8.5:
+			_bringt = false
+			fuehrte[0] += 1
+			_runde += 1
+			_wechsel(M.SAMMELN)
+			_ziel = Vector3(zug._mitte(sp.id).x, sp.ort.y, zug._mitte(sp.id).z)
+			_such_uhr = 5.0
+			return
+		_schau(Vector3(t.x, welt.gelaende.hoehe(t.x, t.z) + 1.5, t.z), dt)
+		if Vector2(sp.ort.x - t.x, sp.ort.z - t.z).length() > 8.0:
+			sp.steuerung.laufen = Vector2(0, 1)
+		sp.steuerung.saugen = true
+		return
+	if _brocken < 0 or not br.liste[_brocken].frei:
+		_brocken = _naechster_brocken()
+		if _brocken < 0 or _uhr > 60.0:
+			_runde += 1
+			_wechsel(M.DENKEN)
+			return
+	if _uhr > 60.0:
+		_bringt = n > 0
+		if not _bringt:
+			_runde += 1
+			_wechsel(M.DENKEN)
+			return
+	var o := br.ort(_brocken)
+	if o.distance_to(sp.auge()) - br.groesse(br.liste[_brocken]) > 11.0:
+		_geradeaus(o, dt)
+	elif _schau(o, dt) < 0.5:
+		sp.steuerung.saugen = true
 
 func _schau(ziel: Vector3, dt: float) -> float:
 	var sp := welt.ich
@@ -258,6 +332,8 @@ func _geradeaus(ziel: Vector3, dt: float, bis := 0.5) -> bool:
 	if ab < 1.0:
 		sp.steuerung.laufen = Vector2(0, 1)
 		sp.steuerung.springen = _steht > 0.2
+		if welt.schichtwelt.festplatz and Vector2(ziel.x - sp.ort.x, ziel.z - sp.ort.z).length() > 7.0 and welt.surfen.pause <= 0.0 and not welt.surfen.an and ab < 0.3:
+			sp.steuerung.rutschen = Engine.get_process_frames() % 3 == 0 # La Ola
 	return false
 
 func _rand() -> float:
@@ -285,8 +361,17 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		var b := welt.schichtwelt.brocken
 		var h: Array[Vector3] = [Vector3(0, 4.6 if welt.schichtwelt.knoten else 0.0, 0)]
 		for k in b.liste.size():
+			if welt.schichtwelt.festplatz and (b as Mottennester).haengt(k): # darunter läuft man hindurch
+				continue
 			if b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
+		if welt.schichtwelt.festplatz:
+			h.append(Vector3(Festplatz.GARDEROBE.x, 3.3, Festplatz.GARDEROBE.y))
+			h.append(Vector3(Festplatz.INFO.x, 1.8, Festplatz.INFO.y))
+			for q: Vector2 in Festplatz.ZELTE:
+				h.append(Vector3(q.x, 1.8, q.y))
+		if welt.schichtwelt.stand._bild:
+			h.append(Vector3(welt.schichtwelt.stand.ort().x, 1.8, welt.schichtwelt.stand.ort().z))
 		if welt.schichtwelt.stadt: # auch fertige Häuser stehen im Weg
 			for s: Array in welt.schichtwelt.stadt.sperren:
 				if absf(s[0].y - welt.ich.ort.y) < 2.4:
@@ -338,7 +423,9 @@ func _denken_im_nabel() -> void:
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
-	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
+	if welt.schichtwelt.rakete.bereit() and welt.schichtwelt.rakete.ort().distance_to(welt.ich.ort) < 8.0:
+		welt.schichtwelt.rakete.zuenden()
+	if Spiel.frei("mottenlampe" if _loeser() == "mottenschwarm" else _loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -370,6 +457,8 @@ func _loeser() -> String:
 		return "frost"
 	if welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 		return "magnet"
+	if welt.schichtwelt.thema.festival and Spiel.frei("mottenlampe"):
+		return "mottenschwarm" if Umbau.hat(Spiel.stand, "mottenschwarm") else "mottenlampe"
 	if welt.schichtwelt.thema.moor and Umbau.hat(Spiel.stand, "discolaser"):
 		return "discolaser"
 	if welt.schichtwelt.thema.moor and Spiel.frei("discokugel"):
@@ -510,6 +599,9 @@ func _harken(dt: float) -> void:
 	if _loeser() == "frost":
 		_frieren(dt)
 		return
+	if _loeser() in Mottenzug.LAMPEN:
+		_locken(dt)
+		return
 	if _loeser() in ["discokugel", "discolaser"]:
 		_leuchten(dt)
 		return
@@ -577,6 +669,16 @@ func _faden(dt: float) -> void:
 				welt.ich.steuerung.benutzen = true
 		elif ball.phase == Buehnenkugel.P.HAENGT:
 			_schau(ball._ort(), dt)
+		return
+	if welt.schichtwelt.festplatz:
+		var mo := welt.schichtwelt.festplatz.motte
+		if mo.phase == GrosseMotte.P.SITZT:
+			_schau(mo._bild.position, dt)
+			welt.ich.steuerung.benutzen = true
+		elif mo.phase == GrosseMotte.P.TANZ and _geradeaus(Vector3.ZERO, dt, 2.0):
+			var a := atan2(mo._bild.position.x, mo._bild.position.z) + 0.9
+			_schau(Vector3(sin(a) * 10.0, welt.gelaende.hoehe(sin(a) * 10.0, cos(a) * 10.0) + 1.0, cos(a) * 10.0), dt)
+			welt.ich.steuerung.benutzen = true
 		return
 	if welt.schichtwelt.murmel:
 		_murmeln(dt)
@@ -724,7 +826,7 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser", "mottenlampe", "mottenschwarm"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -764,7 +866,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser", "mottenlampe", "mottenschwarm"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

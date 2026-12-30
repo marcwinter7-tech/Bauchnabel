@@ -45,6 +45,9 @@ var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
 var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
+var festplatz: Festplatz          # Schicht 15
+var rakete := Feuerwerk.new()
+var stand := Essensstand.new()
 var brett: Brett                  # Wünsche der Milben
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
@@ -81,6 +84,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Stachelwald.new()
 	elif thema.moor:
 		brocken = Moorklumpen.new()
+	elif thema.festival:
+		brocken = Mottennester.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -134,7 +139,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, roadies, nebel]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, roadies, nebel, rakete, stand]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -202,6 +207,11 @@ func aufbauen(w: Welt, nr: int) -> void:
 		moor = Moor.new()
 		add_child(moor)
 		moor.aufbauen(w, d.get("moor", {}))
+	if thema.festival:
+		festplatz = Festplatz.new()
+		add_child(festplatz)
+		schwarm = festplatz.zug
+		festplatz.aufbauen(w, d.get("festplatz", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -259,6 +269,8 @@ func packen() -> Dictionary:
 		d["haarspray"] = haarspray.packen()
 	if moor:
 		d["moor"] = moor.packen()
+	if festplatz:
+		d["festplatz"] = festplatz.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -293,6 +305,9 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
 	if haarspray:
 		p = haarspray.tolle.hindernis_weg(p, r)
+	if festplatz:
+		p = festplatz.hindernis_weg(p, r)
+	p = stand.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -344,7 +359,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or welt.takt.droppt())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or festplatz and festplatz.laeuft() or welt.takt.droppt())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -420,6 +435,8 @@ func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3) -> void:
 	var teile := clampi(roundi(flocken * 0.45 / mittel), 1, 26 if Spiel.frei("lawinenspalter") else 12)
 	if thema.schlamm: # das meiste läuft als Bach davon
 		teile = clampi(roundi(flocken * 0.08), 1, 5)
+	elif thema.festival: # jede Motte trägt ein Stück
+		teile = clampi(roundi(flocken / 3.0), 2, mini(40, welt.fusselfeld.plaetze_frei() - 300))
 	elif thema.stein: # Fels zerfällt ganz in Stücke
 		teile = clampi(roundi(flocken / 4.5), 2, mini(26, welt.fusselfeld.plaetze_frei() - 300))
 	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(maxi(teile, 0)), maxi(teile, 0))
@@ -850,7 +867,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "moor": moor.welt_packen() if moor else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "moor": moor.welt_packen() if moor else {}, "festplatz": festplatz.welt_packen() if festplatz else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -860,5 +877,7 @@ func welt_auspacken(d: Dictionary) -> void:
 		see.ente.leer_zeigen(bool(d["see"].get("ente", false)))
 	if moor:
 		moor.welt_auspacken(d["moor"])
+	if festplatz:
+		festplatz.welt_auspacken(d["festplatz"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

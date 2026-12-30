@@ -55,6 +55,8 @@ func _in_reichweite(p: Vector3) -> Dictionary:
 	var f := sw.fahrzeug_nah(p)
 	if f:
 		l["fahrzeug"] = f.ort
+	if sw.rakete.nah(p):
+		l["feuerwerk"] = sw.rakete.ort()
 	var nr := sw.trichter.in_der_naehe(p)
 	if nr >= 0:
 		l["halm"] = Vector3(sw.trichter.liste[nr].x, 0, sw.trichter.liste[nr].z)

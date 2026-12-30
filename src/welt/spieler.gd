@@ -47,6 +47,7 @@ var spuelung: Rueckspuelung
 var kamm: Kamm
 var fackel: Sprayfackel
 var kugelwerfer: Kugelwerfer
+var mottenlampe: Mottenlampe
 var gleitet := false              # auf Spiegelstiefeln übers Moor
 var tritt := Tritt.new()
 var tank := Tank.new()
@@ -96,6 +97,7 @@ func _ready() -> void:
 	kamm = Kamm.new(self)
 	fackel = Sprayfackel.new(self)
 	kugelwerfer = Kugelwerfer.new(self)
+	mottenlampe = Mottenlampe.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -174,6 +176,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
 				elif welt.schichtwelt.thema.moor and Spiel.frei("discokugel") and werkzeug != "discokugel": # noch einmal 2: der alte Hammer
 					neu = "discokugel"
+				elif welt.schichtwelt.thema.festival and Spiel.frei("mottenlampe") and werkzeug != "mottenlampe": # noch einmal 2: der alte Hammer
+					neu = "mottenlampe"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
@@ -208,6 +212,7 @@ func _process(dt: float) -> void:
 			kamm.schritt(dt)
 			fackel.schritt(dt)
 			kugelwerfer.schritt(dt)
+			mottenlampe.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
 			mineure.schritt(dt)
@@ -238,6 +243,8 @@ func _laufen(dt: float) -> void:
 		tempo = Vector3.ZERO
 		return
 	if welt.dive.schritt(self, dt):
+		return
+	if welt.surfen.schritt(self, dt):
 		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return

@@ -1235,11 +1235,12 @@ func test_festival_staende_zahlen_genau_ein_drittel_mehr() -> void:
 	gleich(Festival.stand_schnitt(Spiel.bal), 1.3, "Helfer bekommen den Schnitt")
 
 func test_festival_abend_welle_motte() -> void:
-	gleich(Festival.abend(Spiel.bal, 0.0), 0.0, "am Anfang spätes Gold")
-	gleich(Festival.abend(Spiel.bal, 0.55), 1.0, "am Durchbruch tiefe Nacht")
+	gleich(Festival.abend(0.0), 0.0, "am Anfang spätes Gold")
+	gleich(Festival.abend(1.0), 1.0, "am Durchbruch tiefe Nacht")
 	wahr(Festival.welle(Spiel.bal, 0.0, 0.0) > 0.9, "unter dem Reiter sind die Hände oben")
 	gleich(Festival.welle(Spiel.bal, 0.0, 4.5), 0.0, "die Welle ist acht Meter breit")
 	gleich(Festival.welle(Spiel.bal, 6.0, 0.0), 0.0, "weit davor steht noch keiner auf")
+	gleich(Spiel.bal.roh["fusion"]["namen"][Festival.GLUT_STUFE], "Glutkern", "die richtige Fusionsstufe")
 	gleich(Festival.hitze(Spiel.bal, 0.0), 1.0, "frisch glüht er")
 	gleich(Festival.hitze(Spiel.bal, 21.0), 0.0, "nach zwanzig Sekunden glimmt er nur noch")
 	wahr(Festival.lichter(1, 1, 6.0) >= Festival.VIELE_LICHTER, "allein genügt ein Licht")
