@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -127,6 +127,14 @@ func schnippen() -> void:
 	if ap and ap.has_animation("benutzen"):
 		ap.stop()
 		ap.play("benutzen", 0.03, SCHNITT_S / Spiel.wert("schnitt_dauer_s"))
+
+## Einmal spielen, dann wieder Ruhe
+func anim(name: String) -> void:
+	var ap: AnimationPlayer = _animationen.get(aktuell)
+	if ap and ap.has_animation(name):
+		ap.stop()
+		ap.play(name, 0.03)
+		ap.queue("ruhe")
 
 ## Ein Schuss: der Sauger ruckt, die Hand wirft.
 func schuss() -> void:
@@ -294,19 +302,21 @@ func _animieren(dt: float) -> void:
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "splitterschlag": false}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine"]:
-		if laeuft and jetzt not in ["start", "benutzen"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife"]:
+		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
 				ap.queue("benutzen")
-		elif not laeuft and jetzt in ["start", "benutzen"]:
+			elif ap.has_animation("lang"):
+				ap.queue("lang")
+		elif not laeuft and jetzt in ["start", "benutzen", "lang"]:
 			_spiele("stopp")
 			if ap.has_animation("ruhe"):
 				ap.queue("ruhe")

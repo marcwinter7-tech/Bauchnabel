@@ -34,6 +34,10 @@ static func rate(bal: Balancing, werte: Dictionary, anzahl: float, spieler: int)
 	var r := float(z["anteil"]) * pow(float(werte["tank"]), float(z["tank_hoch"])) * pow(anzahl, float(z["hoch"])) * pow(float(werte.get("milben_leistung", 1.0)), float(z["leistung_hoch"]))
 	return minf(r, float(werte["saugkraft"])) * pow(maxf(1.0, spieler), 0.9)
 
+## Fusseln je Sekunde der Roboter. Sobald es ein Volk gibt, hängen sie an ihm, vorher am Sauger.
+static func roboteranteil(bal: Balancing, werte: Dictionary, anzahl: float, spieler: int) -> float:
+	return roboter(werte) * rate(bal, werte, anzahl, spieler) if anzahl > 0.0 else Helfer.rate(werte, spieler)
+
 ## Laufrad-Motor: je voller das Volk, desto größer der Sauger.
 static func laufrad(bal: Balancing, werte: Dictionary, anzahl: float, haeuser: int) -> float:
 	if float(werte.get("laufrad", 0.0)) <= 0.0:

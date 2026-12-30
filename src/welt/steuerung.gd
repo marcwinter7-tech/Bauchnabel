@@ -23,7 +23,7 @@ var brille_neu := false       # nur im Bild des Drückens: Röntgenbrille
 var hammer_neu := false       # nur im Bild des Drückens: Fund versteigern
 var feder_neu := false        # nur im Bild des Drückens: Schwungspeicher loslassen
 var seil := false             # gehalten: Rotzrakete
-var werkzeug := 0             # 0 nichts, 1 Sauger, 2 Löser, 3 und 4 = Mausrad vor und zurück, 5 Feder, 6 Angel, 7 Umbau
+var werkzeug := 0             # 0 nichts, 1 Sauger, 2 Löser, 3 und 4 = Mausrad vor und zurück, 5 Feder, 6 Angel, 7 Umbau, 8 Milbenpfeife
 
 func von_eingabe(maus: Vector2) -> void:
 	var gefangen := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -70,6 +70,8 @@ func von_eingabe(maus: Vector2) -> void:
 		werkzeug = 6
 	elif Input.is_action_just_pressed("werkzeug_umbau"):
 		werkzeug = 7
+	elif Input.is_action_just_pressed("werkzeug_pfeife"):
+		werkzeug = 8
 	elif Input.is_action_just_pressed("werkzeug_weiter"):
 		werkzeug = 3
 	elif Input.is_action_just_pressed("werkzeug_zurueck"):
@@ -79,7 +81,7 @@ static func tasten_anlegen() -> void:
 	var t := {
 		"vor": [KEY_W, KEY_UP], "zurueck": [KEY_S, KEY_DOWN], "links": [KEY_A, KEY_LEFT], "rechts": [KEY_D, KEY_RIGHT],
 		"springen": [KEY_SPACE], "benutzen": [KEY_E], "tafel": [KEY_TAB], "menue": [KEY_ESCAPE],
-		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "zurueckkaufen": [KEY_R], "seil": [KEY_Q], "pumpe": [KEY_V], "brille": [KEY_X], "haken": [KEY_Y], "schwungfeder": [KEY_B], "hammer": [KEY_H], "kitzeln": [KEY_C], "werkzeug_feder": [KEY_3], "werkzeug_angel": [KEY_4], "werkzeug_umbau": [KEY_5], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
+		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "zurueckkaufen": [KEY_R], "seil": [KEY_Q], "pumpe": [KEY_V], "brille": [KEY_X], "haken": [KEY_Y], "schwungfeder": [KEY_B], "hammer": [KEY_H], "kitzeln": [KEY_C], "werkzeug_feder": [KEY_3], "werkzeug_angel": [KEY_4], "werkzeug_umbau": [KEY_5], "werkzeug_pfeife": [KEY_6], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
 	}
 	for name: String in t:
 		if not InputMap.has_action(name):

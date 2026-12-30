@@ -114,6 +114,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brocken.aufbauen(w, masse, thema, roundi(float(l["brocken"][2]["anzahl"]) * festes), d.get("brocken", []), d.get("adern", []))
 	if stadt:
 		stadt.einrichten(brocken as Kruste)
+		stadt.tuer_offen.connect(w.volk.aus_der_tuer)
 	decke.aufbauen(w, masse, thema)
 	decke.fuellen()
 	trichter.aufbauen(w, d.get("trichter", [[thema.trichter.x, thema.trichter.y]]))
