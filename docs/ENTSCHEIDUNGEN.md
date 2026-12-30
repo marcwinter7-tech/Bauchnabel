@@ -26,3 +26,8 @@
 - 30.12.2026 Alle Klänge des letzten Riesen folgen einer Regel, sie steht oben in `werkzeuge/klang/riese3.py` (Achtung, verrät das Ende).
 - 30.12.2026 Die Musik von Schicht 17 bis 21 läuft über `Klang.takt`, gibt aber keinen Takt-Zuschlag (`GEWERTET_BIS`). Alles steht in C-Dur auf derselben Mühlenmelodie, damit in Schicht 21 alle 21 Stimmen zusammenpassen.
 - 30.12.2026 Glattrasur: Die Haut wird in Feldern von 0,5 m gezählt, bezahlt wird nach Anteil am ganzen Bauch. Gastgeber rechnet ab, jedes Feld zahlt je Runde nur einmal, auch zu zweit und nach dem Laden.
+- 30.12.2026 Milbenvolk: Geld und Menge kommen nur aus der Formel in `milben.gd`. Was die Figuren tun (Eimerkette, Klopfen, Handeln), ist reines Bild und läuft auf jedem Rechner für sich, übers Netz gehen nur Zahl und Ziele.
+- 30.12.2026 Reitmilbe liegt auf N und Feilschen auf K, weil H und 6 schon vergeben sind. Wer nicht feilscht, bekommt den normalen Preis.
+- 30.12.2026 Der Basar nimmt nur doppelte Funde, nie Geld: So sind sie auch spät noch etwas wert, und niemand kauft sich den Fortschritt.
+- 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
+- 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.

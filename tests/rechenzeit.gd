@@ -1,6 +1,6 @@
 extends Node
 ## Wo bleibt die Rechenzeit? Der automatische Spieler spielt, jedes _process wird einzeln gestoppt.
-## godot --headless --path . --fixed-fps 60 res://tests/rechenzeit.tscn -- [schicht=1] [sekunden=60] [geld=-1] [anteil=0]
+## godot --headless --path . --fixed-fps 60 res://tests/rechenzeit.tscn -- [schicht=1] [sekunden=60] [geld=-1] [frei=0 milben=400]
 
 var auto := Autospieler.new()
 var welt: Welt
@@ -21,6 +21,7 @@ func _ready() -> void:
 	if int(_arg["schicht"]) > 1:
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg["geld"]))
 	auto.pause_je_kauf = 0.5
+	Aufwaermen.modelle_holen()
 	var t0 := Time.get_ticks_msec()
 	_szene = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = _szene.get_node("Welt")
@@ -28,6 +29,16 @@ func _ready() -> void:
 	auto.welt = welt
 	add_child(_szene)
 	print("Aufbau %d ms" % (Time.get_ticks_msec() - t0))
+	if _arg.has("frei"): # Milbenstadt mit so vielen befreiten Häusern
+		var kr := welt.schichtwelt.brocken as Kruste
+		for i in int(_arg["frei"]):
+			var k := (i * 37 + 5) % kr.liste.size()
+			kr.liste[k].rest = 0.0
+			kr.liste[k].arbeit = 1.0
+			kr.liste[k].frei = false
+			Spiel.haus_befreit(kr.haus[k])
+		welt.schichtwelt.stadt.einrichten(kr)
+		Spiel.stand.milben = float(_arg.get("milben", "400"))
 	auto.modus = Autospieler.M.DENKEN
 	process_mode = Node.PROCESS_MODE_ALWAYS
 

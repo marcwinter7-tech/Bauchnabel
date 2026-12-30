@@ -57,6 +57,9 @@ func _ready() -> void:
 		auto.wuensche = Wunschspieler.new(auto))
 	Spiel.zurueckgekauft.connect(func(n: int) -> void: print("%s  %d Stufen zurückgekauft, Rest %s" % [_uhr(Spiel.stand.spielzeit), n, Zahlen.geld(Spiel.stand.geld)]))
 	Spiel.ereignis.connect(func(id: String) -> void: print("%s  Ereignis %s" % [_uhr(Spiel.stand.spielzeit), id]))
+	Spiel.geld_geaendert.connect(func(_g: float, plus: float) -> void: # große Brocken: Funde, Wünsche, Belohnungen
+		if Spiel.stand.schicht_nr > 1 and plus > maxf(1.0, Spiel.euro_pro_minute() - plus):
+			print("%s  GROSSES GELD %s auf einmal, Modus %s, %s" % [_uhr(Spiel.stand.spielzeit), Zahlen.geld(plus), Autospieler.M.keys()[auto.modus], get_stack().slice(1, 6).map(func(z: Dictionary) -> String: return "%s:%d" % [z["function"], z["line"]])]))
 	Spiel.knopf_gefunden.connect(func() -> void: print("%s  Roter Knopf" % _uhr(Spiel.stand.spielzeit)))
 	Spiel.bereit_fuer_durchbruch.connect(func() -> void: print("%s  55 %% geschafft" % _uhr(Spiel.stand.spielzeit)))
 	Spiel.durchbruch_geschafft.connect(func(b: float, nr: int) -> void:
