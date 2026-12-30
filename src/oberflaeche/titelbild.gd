@@ -11,7 +11,7 @@ static var _uhr := 0.0 # läuft vom Menü in den Ladebildschirm weiter, damit ni
 var _ebenen: Array[TextureRect] = []
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 	var grund := ColorRect.new()

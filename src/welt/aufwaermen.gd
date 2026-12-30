@@ -75,15 +75,15 @@ static func alles(baum: SceneTree, melden := Callable()) -> void:
 		if ResourceLoader.exists(Look.M + name + ".glb"):
 			_halten.append(load(Look.M + name + ".glb"))
 	_halten.append_array(stoffe)
-	var gesehen := {}
-	for nr in stoffe.size():
-		var m := stoffe[nr]
-		var k := kennung(m)
-		if gesehen.has(k):
-			continue
-		gesehen[k] = true
+	var verschieden := {}
+	for m in stoffe:
+		if not verschieden.has(kennung(m)):
+			verschieden[kennung(m)] = m
+	var nr := 0
+	for m: Material in verschieden.values():
 		if melden.is_valid():
-			melden.call(float(nr) / stoffe.size())
+			melden.call(float(nr) / verschieden.size())
+		nr += 1
 		var w := MeshInstance3D.new()
 		w.mesh = BoxMesh.new()
 		w.material_override = m
