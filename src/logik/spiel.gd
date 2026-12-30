@@ -318,6 +318,18 @@ func bonus_geben(betrag: float, fund := "") -> void:
 	if bin_gastgeber() and betrag > 0.0:
 		_bonus.rpc(roundf(betrag), fund)
 
+## Ein Wunsch vom Schwarzen Brett ist erfüllt: ein Perlmuttknopf und ein paar Sekunden Einkommen
+func auftrag_belohnen() -> void:
+	if bin_gastgeber():
+		var z := Auftraege.zahlen(bal)
+		_knoepfe_dazu.rpc(int(z["knoepfe"]))
+		bonus_geben(euro_pro_minute() * float(z["einkommen_s"]) / 60.0)
+
+@rpc("authority", "call_local", "reliable")
+func _knoepfe_dazu(n: int) -> void:
+	stand.perlmutt += n
+	werte_geaendert.emit()
+
 ## Ein Fundstück ist geborgen. Mit der Versteigerung hat man kurz Zeit, es stattdessen unter den Hammer zu bringen.
 func fund_auszahlen(betrag: float, id: String) -> void:
 	if not bin_gastgeber() or betrag <= 0.0:

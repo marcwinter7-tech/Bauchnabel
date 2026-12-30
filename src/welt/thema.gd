@@ -142,7 +142,7 @@ static func fuer(nr_: int) -> Thema:
 			t.tiefe = 98.0
 			t.rand = 19.2
 			t.frisch = -96.5
-			t.trichter = Vector2(-1.2, 6.4)
+			t.trichter = Vector2(-1.0, 4.6)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"

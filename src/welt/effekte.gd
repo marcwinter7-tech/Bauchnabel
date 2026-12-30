@@ -158,3 +158,42 @@ func zeigen(art: String, ort: Vector3, farbe := Color.TRANSPARENT) -> void:
 	if farbe.a > 0.0:
 		((p.draw_pass_1 as PrimitiveMesh).material as StandardMaterial3D).albedo_color = farbe
 	p.restart()
+
+## Eine Säule aus Luft oder Wasser, die senkrecht aus dem Boden schießt. Läuft, bis man sie wegnimmt.
+static func saeule(wo: Vector3, kern: Color, oben: Color, breite: float, wucht: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 90
+	p.lifetime = 2.2
+	p.position = wo
+	p.visibility_aabb = AABB(Vector3(-8, -2, -8), Vector3(16, 30, 16))
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = breite
+	m.direction = Vector3.UP
+	m.spread = 12.0
+	m.initial_velocity_min = wucht * 0.6
+	m.initial_velocity_max = wucht
+	m.gravity = Vector3(0, -2.0, 0)
+	m.damping_min = 2.0
+	m.damping_max = 4.0
+	m.scale_min = 0.8 * breite
+	m.scale_max = 1.87 * breite
+	var g := Gradient.new()
+	g.set_color(0, Color(kern, 0.0))
+	g.add_point(0.1, kern)
+	g.set_color(g.get_point_count() - 1, oben)
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	m.color_ramp = gt
+	p.process_material = m
+	var q := QuadMesh.new()
+	q.size = Vector2(1.5, 1.5)
+	var s := StandardMaterial3D.new()
+	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	s.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	s.vertex_color_use_as_albedo = true
+	s.albedo_texture = _weich()
+	q.material = s
+	p.draw_pass_1 = q
+	return p

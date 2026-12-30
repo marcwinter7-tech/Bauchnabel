@@ -5,6 +5,7 @@ extends Brocken
 
 const MITTE := 1.35                   # Höhe der Mitte über dem Boden, je Hausgröße
 const HOCH := 2.9
+const ENG := 0.6
 const LEIB := 1.25                    # so breit ist ein Haus ohne Kruste, halber Durchmesser
 
 var stadt: Stadt
@@ -95,7 +96,10 @@ func hindernis_weg(p: Vector3, r: float) -> Vector3:
 		var o: Transform3D = stadt.plan[nr][0]
 		var s := o.basis.get_scale().x
 		if p.y < o.origin.y + (HOCH - 0.5) * s and p.y + Spieler.AUGE > o.origin.y:
-			p = welt._raus(p, o.origin.x, o.origin.z, (LEIB + (0.35 if platten(nr) > 1 else 0.0)) * s + r)
+			var dick := LEIB + (0.35 if platten(nr) > 1 else 0.0)
+			if p.x * p.x + p.z * p.z > (o.origin.x * o.origin.x + o.origin.z * o.origin.z) * 1.04: # hinter dem Haus vor der Stufe: Von dort muss man sich herauszwängen können
+				dick = LEIB * ENG
+			p = welt._raus(p, o.origin.x, o.origin.z, dick * s + r)
 	for k in Stadt.FESTES.size():
 		var f: Array = Stadt.FESTES[k]
 		var weg := stadt.brunnen if k == 0 else Vector3.ZERO

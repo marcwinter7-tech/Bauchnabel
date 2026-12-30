@@ -13,6 +13,8 @@ var _fertig := -1.0
 var _szene: Node
 var _haenger_zeit := 0.0
 var _haenger_menge := -1.0
+var _runden_alt := -1
+var _runden_zeit := 0.0
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -41,7 +43,8 @@ func _ready() -> void:
 		welt = _szene.get_node("Welt")
 		auto = Autospieler.new()
 		auto.kauf.connect(_kauf_schreiben)
-		auto.welt = welt)
+		auto.welt = welt
+		auto.wuensche = Wunschspieler.new(auto))
 	Spiel.zurueckgekauft.connect(func(n: int) -> void: print("%s  %d Stufen zurückgekauft, Rest %s" % [_uhr(Spiel.stand.spielzeit), n, Zahlen.geld(Spiel.stand.geld)]))
 	Spiel.ereignis.connect(func(id: String) -> void: print("%s  Ereignis %s" % [_uhr(Spiel.stand.spielzeit), id]))
 	Spiel.knopf_gefunden.connect(func() -> void: print("%s  Roter Knopf" % _uhr(Spiel.stand.spielzeit)))
@@ -61,6 +64,7 @@ func _szene_bauen() -> void:
 	welt = _szene.get_node("Welt")
 	welt.autospieler = self
 	auto.welt = welt
+	auto.wuensche = Wunschspieler.new(auto)
 	auto.modus = Autospieler.M.DENKEN
 	add_child(_szene)
 
@@ -86,7 +90,7 @@ func _abdruck() -> Dictionary:
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
-		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen()})
+		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen(), "brett": sw.brett.packen()})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -134,6 +138,13 @@ func _process(dt: float) -> void:
 		var i := welt.ich
 		print("HÄNGER bei %s: Modus %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
 		get_tree().quit(1)
+	# Die Helfer verdienen weiter, aber er selbst bringt nichts mehr weg
+	if auto.runden != _runden_alt:
+		_runden_alt = auto.runden; _runden_zeit = z
+	elif z - _runden_zeit > 150.0 and not Spiel.ist_bereit():
+		_runden_zeit = z
+		var i := welt.ich
+		print("STEHT %s %s Ort %s Tempo %s Ziel %s Tank %d unterwegs %s Vorrat %.2f Werkzeug %s Tasten %s sitzt %s gebunden %s Steuerung saugen %s laufen %s Weg %s" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort.snappedf(0.1), i.tempo.snappedf(0.1), auto._ziel.snappedf(0.1), i.tank.menge, i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, auto._pause, i.sitzt, i.gebunden, i.steuerung.saugen, i.steuerung.laufen, auto._tal_weg.slice(0, 3)])
 	if Spiel.stand.fussel_gesamt != _haenger_menge:
 		_haenger_menge = Spiel.stand.fussel_gesamt; _haenger_zeit = z
 	if (_fertig > 0.0 and z > _fertig + 8.0) or z > float(_arg["sekunden"]):

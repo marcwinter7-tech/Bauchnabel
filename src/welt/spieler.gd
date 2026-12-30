@@ -153,6 +153,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "frost"
 				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 					neu = "magnet"
+				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
+					neu = "harke"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
@@ -268,7 +270,7 @@ func _laufen(dt: float) -> void:
 		neu = kleben.hoehle().schranke(neu, ort)
 		if neu.y < oben:
 			tempo.y = minf(tempo.y, 0.0)
-	var frei := welt.hindernisse_weg(neu, 0.4, false)
+	var frei := welt.hindernisse_weg(neu, 0.4, false, ort, (SCHUB_GEHT if wunsch.length_squared() > 0.1 else SCHUB) * dt)
 	frei = _sanft(neu, frei, dt)
 	# Wer gegen einen hängenden Klumpen läuft, klettert daran hoch. Auf liegende Haufen steigt man einfach (Tritt).
 	if kleben.hoehle() and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
@@ -338,6 +340,9 @@ func _laufen(dt: float) -> void:
 	if _stoss_uhr <= 0.0 and weg / maxf(dt, 0.001) > 1.0:
 		_stoss_uhr = 0.09
 		welt.fusselfeld.stossen(ort + Vector3.UP * 0.25, 0.75, tempo)
+
+const SCHUB := 2.4                    # Meter je Sekunde, so schnell rückt einen ein Hindernis hinaus, wenn man steht
+const SCHUB_GEHT := 0.3               # wer geht, muss auch gegen den Schub loslaufen können
 
 ## Hindernisse schieben sanft zur Seite, nie schneller, als man selbst laufen könnte, und nehmen das Tempo dagegen weg.
 func _sanft(neu: Vector3, frei: Vector3, dt: float) -> Vector3:
