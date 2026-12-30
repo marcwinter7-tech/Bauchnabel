@@ -222,7 +222,7 @@ def _(i):
 
 # ---------- Schichten im Nabel ----------
 
-import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben, schlote, salz, urfussel, haarspray, glitzer, piercing, boxengraben, ohrwurm, festival
+import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben, schlote, salz, urfussel, haarspray, glitzer, piercing, boxengraben, ohrwurm, festival, schlafzimmer, kleinstadt, wolken, sterne, urknoten
 schichten.anmelden(klang)
 nieser.anmelden(klang)
 schlamm.anmelden(klang)
@@ -242,6 +242,11 @@ piercing.anmelden(klang)
 boxengraben.anmelden(klang)
 ohrwurm.anmelden(klang)
 festival.anmelden(klang)
+schlafzimmer.anmelden(klang)
+kleinstadt.anmelden(klang)
+wolken.anmelden(klang)
+sterne.anmelden(klang)
+urknoten.anmelden(klang)
 
 # Weiche, tiefe Klänge bekommen hier einen helleren Anschlag, sonst verschwinden sie auf kleinen Lautsprechern
 FRISCHE = {"schlamm_eintauchen": 0.5, "insel_sackt": 0.4, "spiegel_sinkt": 0.4, "klumpen_faellt": 0.6, "faden_boing": 0.35, "faden_dehnt": 0.3, "knaeuel_trifft": 0.6,
@@ -298,10 +303,15 @@ if __name__ == "__main__":
         for i, x in enumerate(roh):
             x = x / sp * 0.89
             m = mono(x); naht = abs(m[0] - m[-1]) / (np.percentile(np.abs(np.diff(m)), 99) + 1e-9) if schl else 0
-            d = (f"{name}_{i}" if n > 1 else name) + (".ogg" if name in OGG else ".wav")
+            d = f"{name}_{i}" if n > 1 else name; art = (".ogg", ".wav") if name in OGG or max(map(len, roh)) > 2.5 * SR else (".wav", ".ogg") # Langes gepackt, sonst wächst das Repository
+            if os.path.exists(os.path.join(ZIEL, d + art[1])): os.remove(os.path.join(ZIEL, d + art[1])) # keine zweite Fassung liegen lassen
+            d += art[0]
             schreiben(os.path.join(ZIEL, d), x); dateien.append(d)
             l = lautheit(x)
             print(f"{d:20s} {len(x)/SR:6.2f} {l + db:8.1f} {20*np.log10(np.max(np.abs(x)))+db:7.1f} {naht:6.2f}")
         tab[name] = {"dateien": dateien, "db": round(float(db), 1), "streuung": streu, "bus": bus, **mehr}
         if schl: tab[name]["schleife"] = True
+        json.dump(tab, open(tp, "w"), indent=1, ensure_ascii=False) # nach jedem Klang: bricht ein späterer ab, ist nichts verloren
+    for neu, alt in (("erster_fussel", "plopp_klein"), ("flupp_ende", "haar_weg")): # im Schluss: nicht ähnlich, sondern dieselbe Datei wie in der ersten Minute
+        tab[neu] = {**tab[alt], "dateien": tab[alt]["dateien"][:1], "streuung": 0.0}
     json.dump(tab, open(tp, "w"), indent=1, ensure_ascii=False)

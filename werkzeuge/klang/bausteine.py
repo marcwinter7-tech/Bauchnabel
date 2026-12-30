@@ -181,8 +181,8 @@ def zwei(links, rechts):
     return y
 
 def seite(x, p=0.0):
-    """Einen Einspurklang zwischen links (-1) und rechts (1) stellen; p darf auch eine Kurve sein."""
-    p = np.clip(p, -1, 1); return np.stack([x * np.sqrt(1 - p), x * np.sqrt(1 + p)], 1)
+    """Einen Klang als einen Punkt zwischen links (-1) und rechts (1) stellen; p darf auch eine Kurve sein."""
+    x = mono(x); p = np.clip(p, -1, 1); return np.stack([x * np.sqrt(1 - p), x * np.sqrt(1 + p)], 1)
 
 def weit(fn):
     """Zweimal gewürfelt, links und rechts: Rauschen klingt so wie ein Raum statt wie ein Punkt."""

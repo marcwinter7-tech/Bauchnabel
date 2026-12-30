@@ -14,12 +14,20 @@ const SPUREN := {
 	14: ["musik_14_1", "musik_14_2", "musik_14_3", "musik_14_4", "musik_14_5", "musik_14_6", "musik_14_7", "musik_14_8", "musik_14_9", "musik_14_10"],
 	15: ["musik_15_bass", "musik_15_trommel", "musik_15_gitarre", "musik_15_chor"],
 	16: ["musik_16_bass", "musik_16_tamburin", "musik_16_blech", "musik_16_band", "musik_16_nacht"],
+	17: ["musik_17_kern", "musik_17_melodie", "musik_17_bass", "musik_17_wiegt"],
+	18: ["musik_18_melodie", "musik_18_bass", "musik_18_pah", "musik_18_zweite", "musik_18_triller", "musik_18_trommel", "musik_18_suedhang"],
+	19: ["musik_19_streicher", "musik_19_floete", "musik_19_hoch", "musik_19_glanz"],
+	20: ["musik_20_teppich", "musik_20_haar", "musik_20_keks", "musik_20_schlamm", "musik_20_gummi", "musik_20_muenzen", "musik_20_laternen", "musik_20_glut", "musik_20_salz", "musik_20_watte", "musik_20_spray", "musik_20_glitzer", "musik_20_tapete"],
+	21: ["musik_21_0_muehle", "musik_21_1_haar", "musik_21_2_filz", "musik_21_3_kruemel", "musik_21_4_schlamm", "musik_21_5_gummi", "musik_21_6_muenzen", "musik_21_7_milben", "musik_21_8_schlote", "musik_21_9_salz", "musik_21_10_glocken", "musik_21_11_gitarre", "musik_21_12_glitzer", "musik_21_13_ring", "musik_21_14_boxen", "musik_21_15_wiese", "musik_21_16_wurm", "musik_21_17_klavier", "musik_21_18_drehorgel", "musik_21_19_wolken", "musik_21_20_sterne"],
 }
 ## Der Refrain aus Schicht 11, auf dem Ring in Buchstaben: auf welchem Schlag von 16 jeder seinen Ton hat
 const REFRAIN := [0.0, 1.0, 2.0, 3.5, 4.0, 5.0, 8.0, 9.0, 10.0, 11.5, 12.0, 13.0]
 const SPRUNG_S := 0.08          # weiter daneben wird gesprungen, darunter sanft nachgezogen
 const DUMPF_HZ := 260.0
 
+const GEWERTET_BIS := 16        # danach ist die Musik nur Musik: kein Takt-Bonus mehr
+
+var gewertet := true            # zählen Treffer? Wer den Takt mitnehmen darf, setzt es nach starte() wieder auf wahr
 var buchstaben := 0             # so viele Töne des Refrains sind auf dem Ring schon frei
 var _bpm := 0.0                 # 0 = es schlägt nichts
 var _lang := 0.0                # Länge der Schleife in s
@@ -52,9 +60,10 @@ func starte(schicht: int, seit_s := 0.0) -> void:
 		_strom.set_sync_stream(k, s)
 		_strom.set_sync_stream_volume(k, -60.0)
 		_lang = s.get_length()
-		_soll.append(1.0 if k == 0 else 0.0) # der Bass ist immer da
+		_soll.append(1.0 if k == 0 else 0.0) # die erste Spur ist immer da
 		_ist.append(0.0)
 	_bpm = float(t["bpm"][str(schicht)])
+	gewertet = schicht <= GEWERTET_BIS
 	_zeit = seit_s
 	_nr = floori(schlag()) - 1 if seit_s <= 0.0 else floori(schlag())
 	_nr_gleich = _nr
@@ -120,7 +129,7 @@ func raster(teile := 1) -> float:
 
 ## Wie gut sitzt ein Treffer genau jetzt? 0 daneben, 1 im Takt, 2 genau.
 func treffer() -> int:
-	return bewerten(_zeit, _bpm, float(Spiel.bal.roh["takt"]["fenster_s"]), float(Spiel.bal.roh["takt"]["genau_s"])) if laeuft() else 0
+	return bewerten(_zeit, _bpm, float(Spiel.bal.roh["takt"]["fenster_s"]), float(Spiel.bal.roh["takt"]["genau_s"])) if laeuft() and gewertet else 0
 
 ## Gehört der Treffer zur Vier? Zählt auch, wenn er kurz davor oder danach kam.
 func auf_der_vier() -> bool:
