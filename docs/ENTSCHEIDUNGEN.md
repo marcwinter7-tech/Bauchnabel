@@ -65,3 +65,5 @@
 - 30.12.2026 Regenmühle: Ob es regnet, folgt aus der gespielten Zeit, nichts davon wird gespeichert oder verschickt. Die eigene Leistung wird ohne Regen gemerkt, sonst zählte er bei den Helfern doppelt.
 - 30.12.2026 Fliegen gilt überall, die Leertaste zweimal. In engen Schichten ist es unten langsamer. Beim allerersten Flug schweigt die Zielanzeige, danach beginnt die Musik von Schicht 19.
 - 30.12.2026 Sternschnuppen erfüllen Wünsche, die man nur sieht. Jeder Spieler hat eigene, sie hängen am Spieler und bleiben für immer.
+- 30.12.2026 Ein Sturm gibt dem nächsten Büschel 65 % seiner Kraft, den beiden dahinter den Rest. Gleich verteilt fiel zehn Minuten lang keines ab.
+- 30.12.2026 Rocko öffnet mit dem Paket 1 bis 13. Wer unter einer noch nicht gebauten Schicht ankommt, wird hinausgehustet und behält alles. Beim Laden im nächsten Paket geht es genau dort weiter (`Spiel.spiel_laden`).
