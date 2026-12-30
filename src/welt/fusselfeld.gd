@@ -3,6 +3,7 @@ extends Node3D
 ## Alle losen Teile: liegen, rollen, eingesaugt werden, zur Mühle fliegen.
 ## Liegende Teile kosten nichts, nur bewegte werden gerechnet. Haare haben ihre eigene Datei (haarfeld.gd).
 
+var flug_s := 0.0                     # so lange war das Teil unterwegs, das gerade trifft
 signal getroffen(spieler: int, teil: Dictionary, ort: Vector3, trichter_nr: int)
 signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
 signal angesaugt(kennung: int, spieler: int)
@@ -905,6 +906,7 @@ func _fliegen(i: int, dt: float) -> bool:
 				continue
 			var s := p.lerp(q, (p.y - tr.y) / maxf(p.y - q.y, 0.0001))
 			if Vector2(s.x - tr.x, s.z - tr.z).length() <= trichter_radius:
+				flug_s = _uhr[i]
 				getroffen.emit(_wer[i], teil(i), s, k)
 				_entfernen(i)
 				return false

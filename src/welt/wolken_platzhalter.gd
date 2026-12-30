@@ -456,6 +456,26 @@ static func regenbogentopf() -> Node3D:
 		teil(n, kugel(0.12), "Schaumweiss", Vector3(sin(a) * 0.4, 1.34, cos(a) * 0.4))
 	return n
 
+static func funde() -> Node3D:
+	return Modelle.laden("funde_19") if gibt_es("funde_19") else (WolkenPlatzhalter.new() as WolkenPlatzhalter)._funde_19()
+
+## Steg aus Eisstielen, daran vier Wölkchen wie Boote
+static func wolkenanleger() -> Node3D:
+	if gibt_es("wolkenanleger"):
+		return Modelle.laden("wolkenanleger")
+	var n := Node3D.new()
+	for k in 9:
+		teil(n, kasten(1.7, 0.09, 0.40), "HolzHell" if k % 2 else "Holz", Vector3(0.04 * sin(k * 3.0), 0.62, -1.8 + 0.45 * k), Vector3(0, 0.03 * sin(k * 5.0), 0))
+	for k in 6:
+		teil(n, rolle(0.09, 0.09, 1.9, 12), "HolzDunkel", Vector3(0.9 if k % 2 else -0.9, 0.5, -1.6 + 1.6 * (k / 2)))
+	for k in 4:
+		var w := woelkchen("BankNah%d" % (k % 3))
+		w.position = Vector3(2.4 if k % 2 else -2.4, 0.75, -1.0 + 2.2 * (k / 2))
+		w.scale = Vector3(1.8, 1.5, 2.2)
+		n.add_child(w)
+		teil(n, rolle(0.02, 0.02, 1.3, 6), "Seil", Vector3(1.5 if k % 2 else -1.5, 0.95, -1.0 + 2.2 * (k / 2)), Vector3(0, 0, PI * 0.5 + (0.25 if k % 2 else -0.25)))
+	return n
+
 func _funde_19() -> Node3D:
 	var n := Node3D.new()
 	var neu := func(name: String) -> Node3D:

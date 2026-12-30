@@ -2,7 +2,7 @@ class_name Wunschkarte
 extends VBoxContainer
 ## Der Zettel aus dem Glückskeks: ein Spruch und drei Wünsche, gewählt mit 1, 2 oder 3.
 
-var _glueck: Glueckskeks
+var _glueck: Node3D                 # Glückskeks oder Sternschnuppe
 var _offen := false
 var _knoepfe: Array[PanelContainer] = []
 var _balken: ProgressBar
@@ -13,7 +13,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
-func zeigen(g: Glueckskeks, dt: float) -> void:
+func zeigen(g: Node3D, dt: float) -> void:
 	_glueck = g
 	var soll := g != null and not g.wahl.is_empty()
 	if soll and not _offen:
@@ -47,7 +47,7 @@ func _bauen() -> void:
 	reihe.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(reihe)
 	for k in _glueck.wahl.size():
-		var w: Array = Glueckskeks.WUENSCHE[_glueck.wahl[k]]
+		var w: Array = _glueck.texte[_glueck.wahl[k]]
 		var kasten := Stil.kasten(Stil.FILZ, 20.0)
 		kasten.custom_minimum_size = Vector2(300, 190)
 		var v := VBoxContainer.new()

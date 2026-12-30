@@ -14,6 +14,7 @@ const STANDARD := {
 	"ton_geraet": "Default", "ton_hintergrund": true, "ton_hall": true, "ton_nacht": false, "ton_mono": false,
 	"fensterart": 0, "fenstergroesse": 1, "bildschirm": -1, "bildsperre": 1, "fps_grenze": 0, "fps_hintergrund": 0, "zaehler": 0,
 	"taktring": true, "taktkreis": true, "klang_versatz_ms": 0.0, # Rockos Takt, siehe taktgefuehl.gd
+	"ruhiger_flug": false, "dichter_boden": false, # Schicht 19, siehe flug.gd und himmelsblick.gd
 	"helligkeit": 1.0, "kontrast": 1.0, "farbkraft": 1.0,
 	"qualitaet": 2, "grafik_eigen": {},
 	"gelernt": {}, # Hinweise, die schon einmal da waren, siehe anzeige.gd

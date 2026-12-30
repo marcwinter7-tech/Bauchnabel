@@ -4,9 +4,9 @@ extends Node
 ## Der Gastgeber würfelt Art und Zeitpunkt, nie während eines anderen Ereignisses und nie im Durchbruch.
 
 const KOMMT_S := 4.0                    # so lange kündigt er sich an
-const FARBE := {"schweben": Color("b9a8ff"), "wind": Color("9fd8d2"), "schnee": Color("dfeaff"), "seifenblasen": Color("ffc4dc")}
-const TITEL := {"schweben": ["Er träumt vom Fliegen", "Alles wiegt nur noch ein Drittel."], "wind": ["Er träumt vom Meer", "Ein Wind trägt alles Lose zum Trichter."], "schnee": ["Er träumt vom Winter", "Watte fällt. Alles Lose klumpt zusammen."], "seifenblasen": ["Er träumt von der Badewanne", "Alles Lose schwebt. Lauft einfach hindurch."]}
-const KLANG := {"schweben": "traum_schweben", "wind": "traum_wind", "schnee": "traum_schnee", "seifenblasen": "traum_blasen"}
+const FARBE := {"schweben": Color("b9a8ff"), "wind": Color("9fd8d2"), "schnee": Color("dfeaff"), "seifenblasen": Color("ffc4dc"), "gewitter": Color("8fa6e8"), "watteschnee": Color("eef3ff"), "goldregen": Color("ffd98a")}
+const TITEL := {"schweben": ["Er träumt vom Fliegen", "Alles wiegt nur noch ein Drittel."], "wind": ["Er träumt vom Meer", "Ein Wind trägt alles Lose zum Trichter."], "schnee": ["Er träumt vom Winter", "Watte fällt. Alles Lose klumpt zusammen."], "seifenblasen": ["Er träumt von der Badewanne", "Alles Lose schwebt. Lauft einfach hindurch."], "gewitter": ["Er träumt vom Gewitter", "Überall springen kleine Blitze."], "watteschnee": ["Er träumt von Schnee aus Watte", "Loses klumpt groß zusammen."], "goldregen": ["Er träumt vom Goldregen", "Jede zwanzigste Flocke glänzt."]}
+const KLANG := {"schweben": "traum_schweben", "wind": "traum_wind", "schnee": "traum_schnee", "seifenblasen": "traum_blasen", "gewitter": "traum_wind", "watteschnee": "traum_schnee", "goldregen": "traum_schweben"}
 const WIND_ALLE := 0.25
 const WINDTEILE := 60
 
@@ -63,7 +63,8 @@ func _process(dt: float) -> void:
 			bis = maxf(0.0, bis - dt)
 			if bis <= 0.0 and not _verhindert():
 				bis = float(Schlafzimmer.traeume(Spiel.bal)["alle_s"])
-				_letzter = Schlafzimmer.traum_ziehen(Spiel.bal, _letzter, randf())
+				var wetter := str(Spiel.stand.himmel.get("wetter", "")) if Spiel.frei("wetter") else ""
+				_letzter = wetter if wetter != "" else Schlafzimmer.traum_ziehen(Spiel.bal, _letzter, randf()) # das Barometer entscheidet
 				_beginnt.rpc(_letzter)
 		return
 	var vor := t
@@ -74,7 +75,7 @@ func _process(dt: float) -> void:
 	Klang.schleife(KLANG[art], staerke * 0.7)
 	if vor < KOMMT_S and t >= KOMMT_S:
 		welt.einblendung.emit(TITEL[art][0], TITEL[art][1])
-		if art == "schnee":
+		if art == "schnee" or art in Wolken.WETTER:
 			_klumpen_an()
 	call("_" + art, dt)
 	if t >= ende:
@@ -135,6 +136,47 @@ func _schnee(_dt: float) -> void:
 		add_child(_flocken)
 	_flocken.emitting = staerke > 0.2 and t < _dauer() - 3.0
 	_flocken.global_position = welt.ich.ort + Vector3.UP * 11.0
+
+func _watteschnee(dt: float) -> void:
+	_schnee(dt)
+
+func _goldregen(dt: float) -> void:
+	if staerke > 0.4 and fmod(_uhr, 0.3) < dt:
+		var a := randf() * TAU
+		var o := welt.ich.ort + Vector3(sin(a), 0, cos(a)) * randf_range(3.0, 11.0) + Vector3.UP * randf_range(2.0, 6.0)
+		welt.effekte.zeigen("glitzer", o)
+
+## Kleine Blitze springen von Brocken zu Brocken. Sie zeigen nur, wovon er träumt, mehr Geld steckt in den Flocken.
+func _gewitter(dt: float) -> void:
+	_boee -= dt
+	if _boee > 0.0 or staerke < 0.4 or not Spiel.bin_gastgeber():
+		return
+	_boee = randf_range(1.6, 3.2)
+	_blitzt.rpc(welt.ich.ort, randi())
+
+@rpc("authority", "call_local", "unreliable")
+func _blitzt(o: Vector3, saat: int) -> void:
+	if _blitz == null:
+		_blitz = MeshInstance3D.new()
+		_blitz.material_override = WolkenPlatzhalter.flugstoff(Color(0.60, 0.76, 1.0, 0.8))
+		_blitz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_blitz)
+	var z := RandomNumberGenerator.new()
+	z.seed = saat
+	var a := z.randf() * TAU
+	var von := o + Vector3(sin(a), 0, cos(a)) * z.randf_range(6.0, 12.0)
+	von.y = welt.gelaende.hoehe(von.x, von.z) + 0.4 if o.y > Gelaende.LIPPE or Vector2(von.x, von.z).length() < Masse.rand else o.y
+	var bis := von + Vector3(z.randf_range(-6, 6), z.randf_range(1, 4), z.randf_range(-6, 6))
+	_blitz.mesh = WolkenPlatzhalter.wurzel(von, bis, saat, 0.12, 5)
+	var s := _blitz.material_override as ShaderMaterial
+	var t := create_tween()
+	s.set_shader_parameter("glut", 1.0)
+	s.set_shader_parameter("waechst", 0.0)
+	t.tween_property(s, "shader_parameter/waechst", 1.1, 0.5)
+	t.tween_property(s, "shader_parameter/glut", 0.0, 1.0)
+	Klang.spiele("blitz_los", von, 1.4, 0.35)
+
+var _blitz: MeshInstance3D
 
 func _klumpen_an() -> void:
 	if welt.schichtwelt:

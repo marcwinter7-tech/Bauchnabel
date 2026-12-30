@@ -68,6 +68,8 @@ func normale(x: float, z: float) -> Vector3:
 
 ## Worauf lose Teile liegen. Über der Lippe ist auch im Schacht noch die Haut des Nabelrands: Dort gleiten sie hinunter.
 func ablage(p: Vector3) -> float:
+	if himmel and p.y < DECKE and p.x * p.x + p.z * p.z >= NABEL_RADIUS * NABEL_RADIUS:
+		return ABGRUND
 	return maxf(hoehe(p.x, p.z), haut(p.x, p.z)) if auf_der_lippe(p) else hoehe(p.x, p.z)
 
 func ablage_normale(p: Vector3) -> Vector3:
