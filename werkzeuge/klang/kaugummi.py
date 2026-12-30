@@ -95,7 +95,7 @@ def anmelden(klang):
         wabbel = ton(bogen(n, [(0, 150), (1, 110)]) * (1 + 0.25 * ton(np.full(n, 11.0)))) * bogen(n, [(0, 0), (0.15, 1), (1, 0)])
         return raum2(mische((0, bumm, 1.3), (0, tief(rausch(0.3), 1400) * huelle(int(0.3 * SR), 0.001, 0.05), 0.9), (0.06, wabbel, 0.45), (0.1, schmatz(0.35, 260), 0.35)), 1.2, 0.21, 4100)
 
-    @klang("splitterschlag", 2, -7.5, 0.02, duckt=0.6)
+    @klang("splitterschlag", 2, -7.5, 0.02, duckt=0.5)
     def _(i):
         # Voll geladen auf den Boden: ein Hammer aus Eis. Druckwelle, ein Riss läuft nach beiden Seiten davon, alles ringsum zerspringt und regnet als Akkord herunter
         n = int(1.0 * SR); r = int(0.5 * SR)

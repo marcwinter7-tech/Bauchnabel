@@ -41,7 +41,7 @@ def anmelden(klang):
         perlen = koernig(0.14, 90, lambda u: ton(np.linspace(1900, 3100, 500)) * huelle(500, 0.0005, 0.003) * zf(0.1, 0.5), lambda u: 1 - u, 0.8)
         return schlauch(mische((0, fft, 0.75), (0.055, sahne, 0.85), (0.055, kalimba(523.25, 0.45, 0.6), 0.35), (0.05, perlen, 0.4)), 0.2, 1.2)
 
-    @klang("glatt_ping", 1, -11, 0.0, duckt=0.7)
+    @klang("glatt_ping", 1, -11, 0.0, duckt=0.35)
     def _(i):
         # Der Lichtstreifen wandert über den Bauch: ein nasser Finger auf dem Glasrand zieht von links nach rechts hoch, dann PING, ganz rein, und ein Akkord geht auf wie Sonne
         s = 1.25; n = int(s * SR); u = np.linspace(0, 1, n)

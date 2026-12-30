@@ -163,7 +163,7 @@ def anmelden(klang):
             kreis_dazu(l, wo, x, np.sqrt((1 - p) / 2)); kreis_dazu(r, wo, x, np.sqrt((1 + p) / 2))
         return zwei(l, r)
 
-    @klang("hatschi_nehmen", 1, -16, 0.0, duckt=0.25)
+    @klang("hatschi_nehmen", 1, -16, 0.0, duckt=0.6)
     def _(i):
         # Das Kostbarste im Spiel: Tropfen, Glasglocke und ein Funkeln, das nach oben wegfliegt (C5, das Spiel zieht jeden weiteren höher)
         glas = moden(1.6, [(523.25, 1, 0.36), (524.6, 0.5, 0.33), (1046.5, 0.6, 0.28), (1568, 0.35, 0.2), (2110, 0.25, 0.1), (3950, 0.10, 0.04)], 0.0008)
@@ -177,7 +177,7 @@ def anmelden(klang):
         zug = wandernd(rausch(0.04), np.linspace(1800, 5200, n), 4) * bogen(n, [(0, 0), (0.8, 1), (1, 0)])
         return schlauch(mische((0, zug, 0.5), (0.034, band(rausch(0.03), 1500, 8000) * huelle(int(0.03 * SR), 0.0002, 0.004), 0.7), (0.034, kalimba(261.63, 0.6), 0.8), (0.034, kalimba(523.25, 0.5), 0.45), (0.034, saite(523.25, 0.4, 0.9), 0.6), (0.034, ton(np.linspace(210, 95, 3500)) * huelle(3500, 0.001, 0.03), 0.6)), 0.22, 1.6)
 
-    @klang("motor_auf", 1, -13, 0.0, duckt=0.4)
+    @klang("motor_auf", 1, -13, 0.0, duckt=0.5)
     def _(i):
         # Der Sauger dreht hoch: Wrrrrrumm bis zum stolzen Ton, dann rastet er satt ein und strahlt
         s = 1.35; n = int(s * SR); f = bogen(n, [(0, 65.4), (0.6, 196), (0.86, 268), (1, 261.6)])
