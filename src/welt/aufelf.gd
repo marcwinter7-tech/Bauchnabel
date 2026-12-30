@@ -397,6 +397,7 @@ func _absenken() -> void:
 		_blick = Look.festivalblick(self)
 	sw.decke.leeren()
 	sw.brocken.abstuerzen()
+	sw.bild.visible = false # der Grund sinkt unsichtbar weiter und trägt alle hinunter, zu sehen ist das Festival
 	sw.raum.tiefer(-sw.thema.tiefe - TIEF - 8.0)
 	Klang.spiele_flach("hebebuehne")
 	for k in 8:

@@ -7,6 +7,7 @@ const NR := 14
 const KNABBERN := 0.4                 # so viel von dem, was Helfer schaffen, holen sie von den Türmen statt vom Boden
 const DECKE_HOECHSTENS := 260         # so viele Teile der Oberfläche rückt ein Schlag weiter
 const FELD_ALLE_S := 1.0
+const ANKUNFT_S := 5.0
 const HUEPFT := [1.0, 1.15, 0.85, 0.42, 0.5] # Kabelsalat hüpft wie ein müder Tintenfisch
 
 var welt: Welt
@@ -25,6 +26,8 @@ var _dran := 0                        # reihum, falls mehr herumliegt, als ein S
 var _schub: Array = []                # [Teil, Kennung, Weg je Schritt x, z]
 var _schritte := 0
 var _landet := -1
+var _ankunft := 0.0                   # so lange zieht es einen beim ersten Fall noch an den schönsten Platz
+var _selbst := false
 
 func aufbauen(w: Welt, d: Dictionary) -> void:
 	welt = w
@@ -37,6 +40,32 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	add_child(aufelf)
 	aufelf.aufbauen(w, self, d.get("aufelf", {}))
 	Klang.takt.geschlagen.connect(_schlag)
+
+## Alle fallen durch das Loch von Schicht 13. Ein sanfter Zug bringt jeden dorthin, wo er als Erstes in die Schlucht schaut.
+func ankommen() -> void:
+	if welt.ich.im_nabel() and not welt.ich.sitzt and welt.ich.ort.y > Boxengraben.BUEHNE:
+		_ankunft = ANKUNFT_S
+
+func kommt_an() -> bool:
+	return _ankunft > 0.0
+
+func _einschweben(dt: float) -> void:
+	var ich := welt.ich
+	_ankunft -= dt
+	if not ich.im_nabel() or ich.am_boden or ich.sitzt or ich.gebunden:
+		_ankunft = 0.0
+		return
+	var zug := 1.0 - exp(-dt * 3.0)
+	var neben := Boxengraben.LANDUNG + Vector2(1.1 * (welt.spieler.keys().find(ich.id) % 4), 0.0) # zu viert nebeneinander
+	ich.ort.x = lerpf(ich.ort.x, neben.x, zug)
+	ich.ort.z = lerpf(ich.ort.z, neben.y, zug)
+	ich.tempo.x *= 1.0 - zug
+	ich.tempo.z *= 1.0 - zug
+	if ich.steuerung.dreh.length() > 0.002: # wer selbst schauen will, darf
+		_selbst = true
+	if not _selbst:
+		ich.gier = lerp_angle(ich.gier, 0.0, zug)
+		ich.nick = lerpf(ich.nick, -0.12, zug)
 
 func packen() -> Dictionary:
 	return {"ereignisse": ereignisse.packen(), "aufelf": aufelf.packen()}
@@ -259,6 +288,8 @@ func _process(dt: float) -> void:
 		buehne.stufe_zeigen(stufe)
 	_feld_pruefen(dt)
 	_huepfen()
+	if _ankunft > 0.0:
+		_einschweben(dt)
 
 func _huepfen() -> void:
 	if welt.kitzel.schweben > 0.0: # im Kitzelrausch schwebt ohnehin alles

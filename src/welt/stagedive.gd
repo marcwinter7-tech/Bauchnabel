@@ -22,7 +22,7 @@ func _zahlen() -> Dictionary:
 
 ## Vor dem Laufen gerufen. true = die Milben bewegen den Spieler gerade.
 func schritt(sp: Spieler, dt: float) -> bool:
-	if not Spiel.frei("stagedive"):
+	if not Spiel.frei("stagedive") or welt.schichtwelt and welt.schichtwelt.graben and welt.schichtwelt.graben.kommt_an(): # beim ersten Fall in den Boxengraben steht man erst einmal still und schaut
 		return false
 	var boden := welt.standhoehe(sp.ort.x, sp.ort.z)
 	if not an:

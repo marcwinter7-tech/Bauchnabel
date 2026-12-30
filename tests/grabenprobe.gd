@@ -1,5 +1,5 @@
 extends Node
-## Alles aus Schicht 14 einmal im laufenden Spiel. godot --headless --path . --fixed-fps 30 res://tests/grabenprobe.tscn -- teil=waffen|musik|koffer|ereignisse|ende|runde
+## Alles aus Schicht 14 einmal im laufenden Spiel. godot --headless --path . --fixed-fps 30 res://tests/grabenprobe.tscn -- teil=waffen|musik|koffer|ereignisse|ende|runde|ankunft
 
 const KAEUFE := ["basskanone", "taktmuehle", "rueckkopplung", "bassgetriebe", "plektrumwurf", "basssprung", "moshpit", "trommlermilben", "lichtshow", "zugabe"]
 
@@ -376,6 +376,24 @@ func _teil_ereignisse() -> void:
 	await bis(40.0, func() -> bool: return e.art == E.FINGER)
 	await bis(20.0, func() -> bool: return e.art == E.NICHTS)
 	wahr(e.finger_war and int(summe() * 100.0) > vorher, "Fingersolo: Arbeit an Türmen %d, dann %d Hundertstel" % [vorher, int(summe() * 100.0)])
+
+## Wer aus Schicht 13 herunterfällt, landet mit freiem Blick in die Schlucht.
+func _teil_ankunft() -> void:
+	for a: Vector3 in [Vector3(5.0, 2.4, 2.0), Vector3(-9.0, -1.0, -8.0), Vector3(0.0, 0.5, 14.0)]: # x, Blick, z
+		ich.ort = Vector3(a.x, -58.0, a.z)
+		ich.tempo = Vector3(0, -8, 0)
+		ich.am_boden = false
+		ich.tritt._alt = INF
+		ich.gier = a.y
+		g.ankommen()
+		await bis(6.0, func() -> bool: return ich.am_boden)
+		var weg := Vector2(ich.ort.x, ich.ort.z).distance_to(Boxengraben.LANDUNG)
+		wahr(ich.am_boden and weg < 1.6 and absf(ich.gier) < 0.3, "Landung vorn mit Blick in die Schlucht: %.1f m daneben, Blick %.2f, Höhe %.1f" % [weg, ich.gier, ich.ort.y])
+	var steht := g.tuerme.liste.filter(func(b: Brocken.Berg) -> bool: return Boxengraben.im_ersten_blick(b.x, b.z) and b.y > welt.standhoehe(b.x, b.z) + 0.6)
+	wahr(steht.is_empty(), "kein Turm im ersten Blick: %d" % steht.size())
+	for f in welt.schichtwelt.find_children("*", "Fahrzeug", true, false):
+		if f.da:
+			wahr(not Boxengraben.im_ersten_blick(f.ort.x, f.ort.z), "%s parkt nicht im Blick (%.1f, %.1f)" % [f.name, f.ort.x, f.ort.z])
 
 func _geraeumt(anteil: float) -> void:
 	Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"]) * anteil

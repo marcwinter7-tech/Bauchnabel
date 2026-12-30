@@ -176,6 +176,8 @@ func _auf_kreis(w: float, r: float) -> Vector3:
 func _frei(p: Vector3, luft := 0.4) -> bool:
 	if welt.schichtwelt.zimmer and absf(p.x) < Hausplan.HALB.x + 1.0 and p.z < Hausplan.HALB.y + 1.0 and p.z > -Hausplan.HALB.y - 1.0:
 		return false
+	if welt.schichtwelt.graben and Boxengraben.im_ersten_blick(p.x, p.z):
+		return false
 	p.y = _hoehe(p)
 	return welt.schichtwelt.hindernis_weg(p, breite() + luft).distance_to(p) < 0.05
 

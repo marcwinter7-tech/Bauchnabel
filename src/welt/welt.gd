@@ -1445,6 +1445,8 @@ func _durchbruch_zeigen(nr: int) -> void:
 		takt.beginnen(nr + 1)
 		if schichtwelt.wolken:
 			schichtwelt.wolken.ankommen()
+		if schichtwelt.graben:
+			schichtwelt.graben.ankommen()
 	lager_wachsen()
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe

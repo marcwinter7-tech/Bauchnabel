@@ -18,6 +18,7 @@ const FELD_M := 2.0                   # Raster des Schubfelds
 const FELD_N := 18                    # Felder je Seite
 const FELD_MITTE := 18.0
 const FREI_VOR_TRICHTER := 1.0
+const LANDUNG := Vector2(-0.6, 2.0)   # hier kommt man an und schaut nach vorn (-z) in die Schlucht
 const RUTSCHT_HOECHSTENS := 600       # Teile je Schlag
 const WELLE_HOECHSTENS := 400         # Teile je Druckwelle
 const FLUG_M := 8.0                   # so weit fliegt es höchstens am Boden
@@ -39,6 +40,11 @@ static func grund(x: float, z: float) -> float:
 
 static func auf_rampe(x: float, z: float) -> bool:
 	return x > -HALB and x < RAMPE_X and z > RAMPE_Z.x
+
+## Der erste Blick bleibt frei: Hier steht anfangs kein Turm und parkt nichts.
+static func im_ersten_blick(x: float, z: float) -> bool:
+	var weit := LANDUNG.y - z
+	return weit > -2.4 and weit < 11.0 and absf(x - LANDUNG.x) < 2.1 + 0.06 * maxf(0.0, weit)
 
 static func in_schlucht(x: float, z: float, luft := 0.0) -> bool:
 	return absf(x) < HALB - luft and absf(z) < ENDE - luft
@@ -71,7 +77,7 @@ static func tuerme(anzahl: int, trichter: Vector2) -> Array:
 		var beste := -INF
 		for versuch in 90: # der Platz mit der meisten Luft ringsum
 			var p := Vector2(z.randf_range(-5.4, 5.6), z.randf_range(-14.2, 14.2))
-			if p.length() > 15.0 or p.distance_to(trichter) < 3.7 or auf_rampe(p.x - 0.9, p.y + 0.6):
+			if p.length() > 15.0 or p.distance_to(trichter) < 3.7 or auf_rampe(p.x - 0.9, p.y + 0.6) or hoch and im_ersten_blick(p.x, p.y):
 				continue
 			var luft := INF
 			for q: Array in aus:
