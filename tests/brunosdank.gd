@@ -34,13 +34,13 @@ func _process(dt: float) -> void:
 		0:
 			if _t > 1.0:
 				_wahr(Riese.bei_rocko() and Spiel.frei("brunos_dank"), "bei Rocko in Schicht %d, Brunos Dank ist da" % Spiel.stand.schicht_nr)
-				_wahr(not welt.lager.ausbau._da.has("umzugskiste"), "ohne Knopf keine Kiste")
+				_wahr(not welt.lager.zuwachs._da.has("umzugskiste"), "ohne Knopf keine Kiste")
 				Spiel.stand.stufen["umzugskiste"] = 1
 				Spiel.gekauft.emit("umzugskiste", 1)
 				_schritt = 1
 		1:
 			if _t > 2.0:
-				var k: Node3D = welt.lager.ausbau._da["umzugskiste"][0]
+				var k: Node3D = welt.lager.zuwachs._da["umzugskiste"][0]
 				var voll := k.find_children("Fach_*", "", true, false).filter(func(n: Node) -> bool: return n.get_child_count() > 0).size()
 				_wahr(voll == mini(12, Fundstuecke.ARTEN[9].size()), "%d Funde von Bruno in der Kiste" % voll)
 				_pause = welt.kitzel.regel.pause
