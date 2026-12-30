@@ -19,5 +19,6 @@ void vertex() {
 void fragment() {
 	vec3 a = haar_farbe(laengs_ab + s * (1. - laengs_ab), z) * dunkel * mix(.80, 1.15, fract(buesch * 5.7)); vec3 N = richtung(NORMAL * sqrt(max(1. - q * q * .8, .05)) + seite * q * .9, VIEW); if (dot(N, VIEW) < 0.) N = -N; NORMAL = N; ALBEDO = a; ROUGHNESS = .4; SPECULAR = .4;
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(N, 0.)).xyz); float dicht = mix(.22, 1., smoothstep(0., .75, s)); AO = dicht; AO_LIGHT_AFFECT = .8; EMISSION = a * umgebungslicht(wp, normalize(n + vec3(0., .6, 0.))) * dicht;
+	ALBEDO = gueltig(ALBEDO); EMISSION = gueltig(EMISSION); if (!(dicht >= 0.)) AO = 1.;
 }
-void light() { DIFFUSE_LIGHT += haar_streulicht(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI; SPECULAR_LIGHT += haar_glanz(NORMAL, VIEW, LIGHT) * glanz * ATTENUATION * LIGHT_COLOR / PI; }
+void light() { DIFFUSE_LIGHT += gueltig(haar_streulicht(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI); SPECULAR_LIGHT += gueltig(haar_glanz(NORMAL, VIEW, LIGHT) * glanz * ATTENUATION * LIGHT_COLOR / PI); }
