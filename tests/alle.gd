@@ -751,6 +751,13 @@ func test_takt() -> void:
 	lied.singe(false)
 	lied.kurbeln(false)
 	lied.ton.disconnect(nimmt)
+	u.starte(19)
+	gleich(u.treffer(), 0, "beim dritten Riesen gibt es keinen Takt-Zuschlag, auch genau auf dem Schlag")
+	u.gewertet = true
+	gleich(u.treffer(), 2, "mit dem Andenken schon")
+	var laenge := func(n: String) -> float: return (load("res://assets/klaenge/%s.ogg" % n) as AudioStreamOggVorbis).get_length()
+	gleich(laenge.call(Musik.ORCHESTER), laenge.call(Musik.SPUREN[0]), "das Orchester ist genauso lang wie die Musik der ersten Minute")
+	gleich(Klang.tabelle["erster_fussel"]["dateien"][0], Klang.tabelle["plopp_klein"]["dateien"][0], "der letzte Fussel klingt wie der erste")
 	u.starte(11, 47.5) # wer später dazukommt, steigt mitten im Lied ein
 	gleich(floori(u.schlag()), 76, "Einstieg beim Gastgeber")
 	u.stopp()

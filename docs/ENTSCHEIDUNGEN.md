@@ -23,3 +23,5 @@
 - 30.12.2026 Hauptmenü zeigt ein fertiges Bild statt der 3D-Welt, geladen wird hinter einem Ladebalken: Das Übersetzen und Bauen im Hintergrund war das Ruckeln am Titelbildschirm.
 - 30.12.2026 Gebaut wird mit gerechneter Grafikkarte statt --headless, denn nur dann liegen die Shader schon übersetzt im Programm.
 - 30.12.2026 Grafikstufen Niedrig, Mittel, Hoch. Standard ist Hoch, nichts stellt sie von selbst um, nur der Spieler (Marc, 13:10). Beim Optimieren darf man im Bild keinen Unterschied sehen.
+- 30.12.2026 Der letzte Riese klingt aus der Stimme der Spielerfigur, nur langsamer abgespielt (`riesig` in `werkzeuge/klang/riese3.py`), und am Schluss laufen dieselben Klänge in normaler Größe. Der letzte Fussel und das Ende des letzten Fadens benutzen dieselben Dateien wie in der ersten Minute.
+- 30.12.2026 Die Musik von Schicht 17 bis 21 läuft über `Klang.takt`, gibt aber keinen Takt-Zuschlag (`GEWERTET_BIS`). Alles steht in C-Dur auf derselben Mühlenmelodie, damit in Schicht 21 alle 21 Stimmen zusammenpassen.
