@@ -61,8 +61,9 @@ func starten() -> void:
 	if _salz():
 		_saeulen = _groesste()
 		_getippt = 0
-	var schmal := 0.5 if _salz() else 0.62 if _schlote() or _hoehle() else 1.0 # er muss durchs Abflussloch
-	_bild.scale = Vector3(schmal, 1.0, schmal)
+	var schmal := 0.5 if _salz() else 0.62 if _hoehle() else 1.0 # er muss durchs Abflussloch
+	_bild.rotation = Vector3.ZERO
+	_bild.scale = Vector3.ONE * 0.7 if _schlote() else Vector3(schmal, 1.0, schmal)
 	_klammer_zeigen()
 	welt.hinweis.emit("Ganz langsam kommt etwas von oben …" if _salz() else "Bruno sucht etwas in der Hosentasche … und im Nabel." if welt.schichtwelt.thema.fundgrube else "Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch die Luke …" if _schlote() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
 
@@ -353,10 +354,9 @@ func _zuhalten(f: float, hoch: float) -> void:
 	var t := f * HAELT_S
 	var haelt := t > 0.0 and t < 4.6
 	s.haelt_zu = _nr if haelt else -1
-	# durch die Luke in der Mitte herein und schräg hinüber
-	var schraeg := clampf(hoch / 30.0, 0.0, 1.0)
+	# gestreckt durch die Luke herunter, erst unter der Decke biegt er sich hinüber zum Schlot
+	var schraeg := smoothstep(0.0, 6.0, hoch)
 	var o := Vector3(m.x * (1.0 - schraeg), m.y - 0.35 + hoch, m.z * (1.0 - schraeg))
-	_bild.rotation = Vector3(0, atan2(m.x, m.z), 0)
 	if haelt:
 		var druck := smoothstep(0.0, 4.4, t)
 		o += Vector3(sin(t * 47.0), 0.0, cos(t * 53.0)) * 0.07 * druck + Vector3.UP * (0.12 * druck * absf(sin(t * 9.0)) - 0.25 * smoothstep(0.0, 0.2, t))
@@ -375,12 +375,18 @@ func _zuhalten(f: float, hoch: float) -> void:
 		var u := t - 4.6
 		o.y += 4.6 * (1.0 - exp(-u * 9.0)) + 0.4 * sin(u * 4.0)
 		var faechelt := smoothstep(0.35, 0.7, u) * (1.0 - smoothstep(2.4, 2.9, u))
-		_bild.rotation.z = 0.32 * sin(u * 17.0) * faechelt
+		o += Vector3(m.z, 0, -m.x).normalized() * 1.7 * sin(u * 17.0) * faechelt
 		if faechelt > 0.4 and Engine.get_process_frames() % 6 == 0:
 			welt.effekte.zeigen("gaswoelkchen", m + Vector3.UP * 1.5)
 			if welt.ich.am_boden and welt.ich.ort.distance_to(m) < 8.0:
 				welt.fusselfeld.stossen(welt.ich.ort, 4.0, Vector3(3.0 * sin(u * 17.0), 1.0, 0))
-	_bild.position = o
+	# Das Mittelgelenk bleibt genau unter der Luke, so geht der Rest der Hand immer durch das Loch
+	var weit := Vector2(o.x, o.z)
+	if weit.length() > 0.05:
+		_bild.rotation = Vector3(0, atan2(o.x, o.z), 0)
+	var glied := Hand.MITTE.y * _bild.scale.y
+	_bild.beuge = Vector3(0, asin(clampf(weit.length() / glied, 0.0, 0.97)) - 0.05, 0.05 + 0.04 * sin(_t * 17.0))
+	_bild.position = o - _bild.basis * (_bild.glied(2) * Vector3.ZERO)
 	_bild.setzen()
 
 ## Er tippt auf, klebt fest, zieht und wackelt. Der Strang wird länger und dünner, bis er reißt.
