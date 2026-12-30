@@ -37,6 +37,7 @@ var mobil := Saugmobil.new()
 var kugel := Ueberraschung.new()
 var bahnen := Eisbahn.new()
 var rutschen := Schleimrutsche.new()
+var schwarm: Schwarm              # Schicht 6
 
 var _abgleich := 0.0
 var _magen := 240.0
@@ -58,6 +59,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 	Masse.rand = thema.rand
 	if thema.kaugummi:
 		brocken = Klumpen.new()
+	elif thema.fundgrube:
+		brocken = Geruempel.new()
 	masse = SeeMasse.new() if thema.schlamm else Masse.new()
 	if thema.schlamm:
 		(masse as SeeMasse).grund_anlegen(thema.oberflaeche, lose * menge)
@@ -65,14 +68,14 @@ func aufbauen(w: Welt, nr: int) -> void:
 		chip = Chipboden.new()
 		var grund := Chipboden.grund_bauen()
 		masse.anlegen(func(x: float, z: float) -> float: return grund[masse._punkt(x, z)], thema.oberflaeche, lose * menge)
-		# Die Hälfte des Raums gehört den Felsen: Er sinkt ein, wo einer herausbricht
-		var fels := masse.raum() * FELS_RAUM
-		masse.flocke_m3 *= 1.0 - FELS_RAUM
-		brocken.m3_je_flocke = fels / (float(l["brocken"][2]["anzahl"]) * float(l["brocken"][2]["flocken"]) * 0.75 * festes)
 	elif nr >= 5:
 		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
 	else:
 		masse.anlegen(g.haut, thema.oberflaeche, lose * menge)
+	if nr in [3, 6]: # Die Hälfte des Raums gehört den Felsen: Er sinkt ein, wo einer herausbricht
+		var fels := masse.raum() * FELS_RAUM
+		masse.flocke_m3 *= 1.0 - FELS_RAUM
+		brocken.m3_je_flocke = fels / (float(l["brocken"][2]["anzahl"]) * float(l["brocken"][2]["flocken"]) * 0.75 * festes)
 	if d.has("masse"):
 		masse.auspacken(d["masse"])
 	masse.beruhigen(60)
@@ -100,7 +103,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
-	if nr in [2, 4, 5]:
+	if nr in [2, 4, 5, 6]:
 		finger = Finger.new()
 		finger.welt = w
 		finger.vorbei = d.get("finger", false)
@@ -125,6 +128,11 @@ func aufbauen(w: Welt, nr: int) -> void:
 		regen.welt = w
 		add_child(regen)
 		_schweiss = float(d.get("schweiss", 300.0))
+	elif nr == 6:
+		schwarm = Schwarm.new()
+		schwarm.name = "Schwarm"
+		schwarm.welt = w
+		add_child(schwarm)
 	elif nr == 5:
 		hoehle = Hoehle.new()
 		add_child(hoehle)
@@ -143,7 +151,7 @@ func packen() -> Dictionary:
 	var feld := welt.fusselfeld
 	var lose := []
 	for i in Fusselfeld.MAX:
-		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT] and Tank.schicht_von(feld._art[i]) == thema.nr:
+		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT, Fusselfeld.Z.SCHWARM] and Tank.schicht_von(feld._art[i]) == thema.nr:
 			var o := feld._ort[i]
 			lose.append([snappedf(o.x, 0.1), snappedf(o.y, 0.1), snappedf(o.z, 0.1), feld._menge[i], feld._wert[i], feld._art[i], feld._farbe[i].to_html(false)])
 	var d := {"masse": m, "lose": lose, "brocken": brocken.packen(), "trichter": trichter.packen(), "magen": _magen, "adern": brocken.adern_offen()}

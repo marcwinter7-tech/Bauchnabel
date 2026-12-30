@@ -134,7 +134,7 @@ func _ready() -> void:
 	_spieler_anlegen(Netz.eigene_id(), true)
 	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
 	ich.presse.fertig.connect(func(n: int, stufe: int) -> void:
-		Klang.spiele_flach("presse_fertig", 1.0 / (1.0 + 0.12 * (stufe - 1)))
+		Klang.spiele_flach("presse_fertig" if stufe < 2 else "presse_super", 1.0 / (1.0 + 0.12 * (stufe - 1)))
 		ich.ansicht.rueckstoss(Vector3(0, 0.6, 1.4), Vector3(0.8, 0, 0))
 		hinweis.emit("%d %s gepresst" % [n, Spiel.bal.roh["fusion"]["namen"][stufe]]))
 	ich.presse.zu_wenig.connect(func() -> void:
@@ -386,7 +386,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -475,6 +475,7 @@ func _process(dt: float) -> void:
 	katapulte.pruefen(ich)
 	_benutzen(dt)
 	_alte_schicht(dt)
+	_ankunft()
 	if _gold_rest > 0.0:
 		_gold_regnen(dt)
 	_dauerklang()
@@ -612,7 +613,7 @@ func _sog_anfragen(kennung: int) -> void:
 		_sog_bestaetigen(kennung, multiplayer.get_remote_sender_id())
 
 func _sog_bestaetigen(kennung: int, wer: int) -> void:
-	if fusselfeld.ist_lose(kennung):
+	if fusselfeld.ist_lose(kennung) or fusselfeld.im_schwarm_von(kennung, wer):
 		_sog.rpc(kennung, wer)
 	elif wer == ich.id:
 		ich.saugen.abgelehnt(1.0)
@@ -1017,6 +1018,16 @@ func _durchbruch_zeigen(nr: int) -> void:
 	if nr < Spiel.LETZTE_SCHICHT:
 		var t := Thema.fuer(nr + 1)
 		get_tree().create_timer(1.6, false).timeout.connect(func() -> void: einblendung.emit(t.titel, t.unter))
+
+## Der Erste, der in einer neuen Schicht landet, schaltet ihre Knöpfe für alle frei.
+func _ankunft() -> void:
+	var nr := Spiel.stand.schicht_nr
+	if nr <= Spiel.stand.tiefste or schichtwelt == null or schichtwelt.thema.nr != nr or not Spiel.bin_gastgeber():
+		return
+	for s: Spieler in spieler.values():
+		if s.im_nabel() and s.ort.y < schichtwelt.thema.frisch + 10.0:
+			Spiel.schicht_betreten(nr)
+			return
 
 ## Nach einem Nieser: Wer eine Schicht schon kennt, muss ihr Ende nicht noch einmal von Hand öffnen.
 var _alt_uhr := 0.0

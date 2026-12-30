@@ -190,6 +190,7 @@ func test_ueberstufen_und_angebot() -> void:
 	gleich(Kaeufe.hoechststufe(b, s, "motor"), 4, "Motor in Schicht 1")
 	s.schicht_nr = 2
 	s.lage_beginnen(b, 2)
+	s.tiefste = 2
 	gleich(Kaeufe.hoechststufe(b, s, "motor"), 5, "Motor in Schicht 2")
 	s.stufen = {"handsauger": 1, "motor": 5}
 	var u: Dictionary = b.nach_id["motor"]
@@ -310,7 +311,8 @@ func test_grosser_nieser() -> void:
 	s.stufen["motor"] = 6
 	s.schicht_nr = 3; s.geschafft = 2
 	for k in [2, 3]: s.lage_beginnen(b, k)
-	gleich(s.tiefste, 3, "tiefste Schicht gemerkt")
+	wahr(s.tiefste < 3, "angelegt ist noch nicht betreten")
+	s.tiefste = 3
 	wahr(Nieser.reiz(b, s) < 0.7, "zwei von drei Schichten")
 	s.geschafft = 3
 	wahr(Nieser.bereit(b, s), "nach Schicht 3 bereit")
@@ -341,6 +343,7 @@ func test_grosser_nieser() -> void:
 	Spiel.stand = alt_stand
 	s.schicht_nr = 1; s.durchbruch = false
 	s.lage_beginnen(b, 2)
+	s.tiefste = 2
 	gleich(s.lagen[2]["noetig"], float(b.schicht(2)["masse"]) * 0.3, "Schicht 2 auch")
 	gleich(Kaeufe.werte(b, s, "gastgeber")["preis"] / (1.0 + float(b.start()["knopf_rot"]["bonus_preis"])) / b.grundwerte()["preis"], 1.9, "neun Hatschis: +90 Prozent")
 	wahr(Nieser.reiz(b, s) < 0.01, "Niesreiz wieder leer")
@@ -428,6 +431,7 @@ func test_zweiter_anlauf() -> void:
 	s.bestzeit = {1: 95.0, 3: 612.4}
 	s.schicht_nr = 3
 	s.lage_beginnen(Spiel.bal, 3)
+	s.tiefste = 3
 	s.lage()["zeit"] = 12.0
 	gleich(s.schichtzeit(), 12.0, "sonst die Zeit der Schicht")
 	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))

@@ -281,6 +281,8 @@ func _loeser() -> String:
 		return "schaum"
 	if welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
 		return "frost"
+	if welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
+		return "magnet"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
 
 ## Einfrieren und zerschlagen. Mit der Splitterkette wartet ein Mensch gern, bis noch ein Nachbar Glas ist.
@@ -325,6 +327,11 @@ func _harken(dt: float) -> void:
 		_brocken = sp.harke.ziel
 	if sp.hammer.an and sp.hammer.ziel >= 0:
 		_brocken = sp.hammer.ziel
+	if sp.magnet.an and sp.magnet.ziel >= 0:
+		_brocken = sp.magnet.ziel
+	if ding == "magnet" and welt.schichtwelt.schwarm.von(sp.id).size() > 52: # der Schwarm ist voll: einsaugen
+		_wechsel(M.SAMMELN)
+		return
 	if _brocken < 0 or not b.liste[_brocken].frei or _uhr > 60.0:
 		_runde += 1
 		_wechsel(M.DENKEN)
@@ -334,7 +341,7 @@ func _harken(dt: float) -> void:
 	var o := b.ort(_brocken)
 	if Spiel.frei("sprengbrause") and welt.schichtwelt.brause.vorrat == 3 and o.distance_to(sp.ort) < 9.0 and _schau(o, dt) < 0.2:
 		sp.steuerung.werfen_neu = true
-	if o.distance_to(sp.auge()) - b.groesse(b.liste[_brocken]) > (7.0 if ding == "schaum" else 4.0):
+	if o.distance_to(sp.auge()) - b.groesse(b.liste[_brocken]) > (7.0 if ding in ["schaum", "magnet"] else 4.0):
 		_geradeaus(o, dt)
 	else:
 		_schau(o, dt)

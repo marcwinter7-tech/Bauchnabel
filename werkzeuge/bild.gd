@@ -1006,3 +1006,47 @@ func szene_bank() -> void:
 			await knips("bank_baut_a")
 			await warte(2.2)
 		await knips("bank_" + was)
+
+## Fundgrube: was = blick, magnet, schwarm, sauger, wurf, trichter
+func szene_grube() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var ich := welt.ich
+	if _arg.has("anteil"):
+		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * float(_arg["anteil"])
+	kaufen(["magnet"])
+	var von: PackedStringArray = str(_arg.get("von", "-4,13")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "3,-6")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "2")), float(zu[1])))
+	ich.werkzeug_waehlen(1 if was in ["blick", "sauger"] else 2)
+	await warte(1.0)
+	if was in ["magnet", "schwarm", "sauger", "wurf", "trichter"]: # vor den nächsten freien Haufen
+		ich.werkzeug_waehlen(2)
+		var k := -1
+		for i in sw.brocken.liste.size():
+			var b := sw.brocken.liste[i]
+			if b.frei and b.wo != Geruempel.WAND and (k < 0 or sw.brocken.ort(i).distance_to(ich.ort) < sw.brocken.ort(k).distance_to(ich.ort)):
+				k = i
+		var o := sw.brocken.ort(k)
+		var weg := ((ich.ort - o) * Vector3(1, 0, 1)).normalized()
+		stelle(o.x + weg.x * 6.0, o.z + weg.z * 6.0, o)
+		await warte(0.5)
+		ich.blicke_zu(o)
+		ich.steuerung.saugen = true
+		if was != "magnet":
+			await warte(float(_arg.get("zieht", "5")))
+			ich.steuerung.saugen = false
+			if was == "sauger":
+				ich.werkzeug_waehlen(1)
+				ich.steuerung.saugen = false
+			elif was in ["wurf", "trichter"]:
+				if was == "trichter":
+					var t: Vector3 = welt.fusselfeld.trichter[1]
+					stelle(t.x * 0.2, t.z * 0.2, t)
+					await warte(1.0)
+				ich.steuerung.schiessen = true
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.0")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		await knips("g_%s_%05.1f" % [_arg.get("name", was), float(t)])

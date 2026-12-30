@@ -23,6 +23,7 @@ var sorten: Array[Sorte] = []      # fünf Formen für die losen Teile
 var grosse: Array[Sorte] = []      # die festen Brocken
 var stein := false                 # hart: Risse, eigene Farbe des Netzes, kein Fussel
 var schlamm := false               # zäh: löst sich mit Schaum und fließt davon
+var fundgrube := false             # Metall und Spielzeug: Magnet statt Hammer, siehe geruempel.gd
 var kaugummi := false              # klebt und friert: Klumpen hängen auch an Wand und Fäden, siehe klumpen.gd
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -30,9 +31,14 @@ var groesse := Vector2(0.85, 1.3)  # Meter
 var groesse_mittel := Vector2(1.8, 2.3)
 var klang_weg := "plopp_klein"
 var klang_rutsch := "lawine"
+var klang_bruch := "keks_bricht"   # ein Stück springt aus einem Fels
 var tiefe := 28.0                  # so tief liegt der Nabelboden unter dem Rand
 var rand := 19.4                   # bis hier reicht die Masse, dahinter steht die Wand
 var frisch := -9.5                 # Höhe der frischen Oberfläche in der Mitte
+
+const KRAM := [0, 1, 2, 4, 5]          # Formen des Kleinkrams: Münze, Schraube, Perle, Glöckchen, Bauklotz
+const METALL := [0, 1, 3]              # Plätze in KRAM, die der Magnet mitnimmt
+const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Silber, Kupfer, wie im Glas zu sehen
 
 static var _netze: Dictionary = {}
 
@@ -93,6 +99,25 @@ static func fuer(nr_: int) -> Thema:
 			t.tiefe = 70.0
 			t.rand = 17.0
 			t.frisch = -67.6
+		6:
+			t.titel = "Schicht 6: Die Fundgrube"
+			t.unter = "Alles, was Bruno je verloren hat. Es klimpert bei jedem Schritt."
+			t.stein = true
+			t.fundgrube = true
+			for k: int in KRAM:
+				t.sorten.append(_stein("kleinkram", k))
+			for k in 4:
+				t.grosse.append(_stein("geruempel", k))
+			t.stoff_boden = "fundgrube_boden"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.4, 0.72)
+			t.groesse_mittel = Vector2(1.0, 1.35)
+			t.klang_weg = "muenze"
+			t.klang_rutsch = "muenzlawine"
+			t.klang_bruch = "haufen_bricht"
+			t.tiefe = 84.0
+			t.rand = 17.0
+			t.frisch = -80.0
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -116,7 +141,7 @@ static func _sorte(datei: String, namen: Array, stoff: String, stoff_fern: Strin
 static func _stein(art: String, k: int) -> Sorte:
 	var gross := art.capitalize()
 	var s := _sorte("gestein_" + art, [gross + "Nah%d" % k, gross + "Mittel%d" % k, gross + "Fern%d" % k], art, art + "_fern", 2.0)
-	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.6, "kugel": 1.0, "klumpen": 0.85}[art]
+	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.4, "kugel": 1.0, "klumpen": 0.85, "geruempel": 0.95, "kleinkram": 0.5}[art]
 	return s
 
 ## Netz auf 1 m Größe gebracht. "Knubbel" sind grobe Kugeln für ferne Fusseln.
@@ -147,14 +172,24 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Color("6b4527").lerp(Color("8a5c34"), z.randf())
 	if kaugummi:
 		return Look.kaugummi_farbe(z)
+	if fundgrube:
+		return MUENZEN[mini(2, int(z.randf() * 3.0))]
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
 	return f if not stein or kaugummi else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
+## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
+static func muenzton(f: Color) -> Color:
+	if f.b > 0.6:
+		return Color(0.95, 1.15, 1.9)
+	return Color.WHITE if f.g > 0.5 else Color(0.92, 0.62, 0.62)
+
 ## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
+	if nr == 6:
+		return _duenen(x, z)
 	if nr == 5:
 		return _hoehle(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
@@ -185,6 +220,17 @@ func _bruch(x: float, z: float) -> float:
 	for q: Vector3 in [Vector3(11.5, -8.5, 3.4), Vector3(-13.0, 3.0, 2.8), Vector3(-3.0, -13.0, 2.2)]:
 		h += q.z * exp(-Vector2(x - q.x, z - q.y).length_squared() / 11.0)
 	return h + 0.18 * sin(x * 1.9) * cos(z * 1.7)
+
+## Fundgrube: zwei lange Dünen mit flachem Anstieg und steiler Seite. Ihre Kämme treffen sich in der Mitte.
+func _duenen(x: float, z: float) -> float:
+	var a := _kamm(z * 0.92 + x * 0.38 + 3.0 - 2.2 * sin(x * 0.21 + 0.6)) * (6.6 + 1.2 * sin(x * 0.17 + 2.0))
+	var b := _kamm(-x * 0.95 + z * 0.3 + 5.5 - 1.8 * sin(z * 0.24)) * 5.4 * smoothstep(-5.0, 3.0, z)
+	var c := _kamm(-(z * 0.8 - x * 0.6) - 11.0) * 4.2
+	var rand_hoch := 1.6 * smoothstep(11.0, 17.0, sqrt(x * x + z * z))
+	return -82.4 + maxf(maxf(a, b), c) + rand_hoch + 0.1 * sin(x * 2.1 + z * 0.7) * cos(z * 1.6)
+
+static func _kamm(d: float) -> float:
+	return pow(clampf(1.0 + d / 11.0, 0.0, 1.0), 1.35) if d < 0.0 else pow(clampf(1.0 - d / 5.8, 0.0, 1.0), 1.25)
 
 ## Kaugummihöhle: weiche Wellen, zum Rand hin etwas höher.
 func _hoehle(x: float, z: float) -> float:

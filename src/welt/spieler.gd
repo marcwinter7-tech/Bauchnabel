@@ -33,6 +33,7 @@ var schaum: Schaum
 var feder: Kitzelfeder
 var angel: Angel
 var frost: Frost
+var magnet: Magnet
 var kleben: Kleben
 var lawine: Eislawine
 var presse: Presse
@@ -69,6 +70,7 @@ func _ready() -> void:
 	feder = Kitzelfeder.new(self)
 	angel = Angel.new(self)
 	frost = Frost.new(self)
+	magnet = Magnet.new(self)
 	kleben = Kleben.new(self)
 	lawine = Eislawine.new(self)
 	presse = Presse.new(self)
@@ -136,6 +138,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "schaum"
 				elif welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
 					neu = "frost"
+				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
+					neu = "magnet"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
@@ -163,6 +167,7 @@ func _process(dt: float) -> void:
 			hammer.schritt(dt)
 			schaum.schritt(dt)
 			frost.schritt(dt)
+			magnet.schritt(dt)
 			lawine.schritt(dt)
 			feder.schritt(dt)
 			angel.schritt(dt)

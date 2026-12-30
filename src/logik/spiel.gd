@@ -20,7 +20,7 @@ signal runde_neu(hatschis: int)                               # neuer Stand nach
 signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 5           # so weit ist das Spiel gebaut
+const LETZTE_SCHICHT := 6           # so weit ist das Spiel gebaut
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -484,6 +484,17 @@ func _durchbruch(nr: int, belohnung: float, zeit: float) -> void:
 	durchbruch_geschafft.emit(belohnung, nr)
 	if schneller:
 		schneller_geschafft.emit(nr, zeit, vorher)
+
+## Erst wer unten angekommen ist, bekommt die Knöpfe der neuen Schicht zu kaufen. Der Gastgeber merkt es für alle.
+func schicht_betreten(nr: int) -> void:
+	if bin_gastgeber() and nr > stand.tiefste and nr == stand.schicht_nr:
+		_betreten.rpc(nr)
+
+@rpc("authority", "call_local", "reliable")
+func _betreten(nr: int) -> void:
+	stand.tiefste = maxi(stand.tiefste, nr)
+	_werte_puffer.clear()
+	werte_geaendert.emit()
 
 # ---------- Der Große Nieser ----------
 

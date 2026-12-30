@@ -33,7 +33,8 @@ static func alles(baum: SceneTree) -> void:
 	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
 			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern",
 			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf",
-			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter"]:
+			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter",
+			"geruempel", "geruempel_fern", "metallstachel", "kleinkram", "kleinkram_fern", "fundgrube_boden", "roentgen_inhalt", "kette"]:
 		stoffe.append(Look.material(name))
 	for d in ResourceLoader.list_directory("res://src/welt/"):
 		if d.ends_with(".gdshader"):

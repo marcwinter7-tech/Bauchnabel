@@ -8,9 +8,9 @@ uniform float kachel = 4.4; uniform float furchen = .30; uniform float flecken =
 uniform sampler2D fell_maske : filter_linear, repeat_disable, hint_default_black; global uniform vec4 haar_mitte;
 varying float fv; varying vec3 w; varying vec3 wo; varying float nassglanz; varying vec4 vc; varying vec3 wn;
 float fbm(vec3 p) { return texture(rausch, p).r * .55 + texture(rausch, p * 2.07 + .3).r * .27 + texture(rausch, p * 4.3 + .7).r * .18; }
-void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wo = objekt ? VERTEX : w; vc = COLOR; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); if (!objekt) VERTEX.y += boden_versatz(w.xz); }
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wo = objekt ? VERTEX : w; vc = COLOR; { vec3 q_ = MODEL_NORMAL_MATRIX * NORMAL; float l_ = length(q_); wn = l_ > 1e-4 ? q_ / l_ : vec3(0., 1., 0.); } if (!objekt) VERTEX.y += boden_versatz(w.xz); }
 void fragment() {
-	vec3 N = normalize(wn); vec3 bl = pow(abs(N), vec3(5.)); bl /= bl.x + bl.y + bl.z; float d = length(VERTEX);
+	float ln_ = length(wn); vec3 N = ln_ > 1e-4 ? wn / ln_ : vec3(0., 1., 0.); vec3 bl = pow(abs(N) + 1e-5, vec3(5.)); bl /= max(bl.x + bl.y + bl.z, 1e-5); float d = length(VERTEX);
 	vec3 kn = vec3(0.); vec3 dt = vec3(0.); float gew = 1.;
 	for (int i = 0; i < 2; i++) { // zwei Groessen gegen sichtbare Wiederholung
 		float k = i == 0 ? 1. / kachel : 1. / (kachel * 4.37); float st = i == 0 ? 1. : .26; mat2 r = i == 0 ? mat2(1.) : mat2(vec2(.8, .6), vec2(-.6, .8));
@@ -36,10 +36,11 @@ void fragment() {
 	if (wand && lichtflecken > 0.) { float wi = atan(w.z, w.x); vec3 q = vec3(wi * 19. * .16, w.y * .20, 0.); vec3 q2 = q + .35 * (texture(rausch, q * .7 + vec3(0., 0., TIME * .010)).rgb - .5); float f1 = texture(rausch, q2 * .50 + vec3(TIME * .010, TIME * .006, TIME * .012)).r, f2 = texture(rausch, q2 * 1.05 + vec3(-TIME * .012, .3, TIME * .014)).r; float f = smoothstep(.56, .74, f1 * .62 + f2 * .42); f *= 1.15; // weiche, grosse Goldflecken, kein Netz
 		EMISSION += (a * .7 + .12) * fleckfarbe * f * lichtflecken * smoothstep(nabel_boden + 26., nabel_boden + 4., w.y); }
 	if (roentgen > 0.) { vec3 a_ = ALBEDO, e_ = EMISSION; roentgen_an(a_, e_, N, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz), 0., w); ALBEDO = a_; EMISSION = e_; }
+	ALBEDO = clamp(ALBEDO, 0., 1.); EMISSION = clamp(EMISSION, 0., 12.); // an winzigen, schraeg gesehenen Dreiecken rechnet die Karte Eckpunktwerte weit ueber den Rand hinaus: ein negativer Bildpunkt wurde von der Hautstreuung zu einem schwarzen Fleck verschmiert
 }
-void light() {
+void light() { float at = clamp(ATTENUATION, 1e-6, 3.); // dicht an einer Lampe wuerde die Helligkeit sonst unendlich und die Hautstreuung verschmiert das zu einem schwarzen Fleck
 	float so = sonne_da(LIGHT_IS_DIRECTIONAL, w.y); float n = dot(NORMAL, LIGHT); vec3 wr = objekt ? vec3(.28, .20, .16) : wand ? mix(vec3(.16, .11, .09), vec3(.34, .13, .07), nabel_wand.z) : vec3(.34, .13, .07); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);
-	vec3 sch = vec3(pow(ATTENUATION, objekt ? .85 : .6), pow(ATTENUATION, .92), ATTENUATION); DIFFUSE_LIGHT += so * d * sch * LIGHT_COLOR / PI * mix(1., .55, fv);
-	vec3 H = normalize(VIEW + LIGHT + 1e-5); float nh = max(dot(NORMAL, H), 0.), r2 = ROUGHNESS * ROUGHNESS, a2 = r2 * r2, q = nh * nh * (a2 - 1.) + 1.; float fr = .035 + .965 * pow(clamp(1. - dot(VIEW, H), 0., 1.), 5.);
-	SPECULAR_LIGHT += so * LIGHT_COLOR / PI * ATTENUATION * max(n, 0.) * a2 / (4. * q * q * mix(.25, 1., r2)) * fr * glanz;
+	vec3 sch = vec3(pow(at, objekt ? .85 : .6), pow(at, .92), at); DIFFUSE_LIGHT += so * d * sch * LIGHT_COLOR / PI * mix(1., .55, fv);
+	vec3 H = normalize(VIEW + LIGHT + 1e-5); float nh = clamp(dot(NORMAL, H), 0., 1.), r2 = max(ROUGHNESS * ROUGHNESS, .02), a2 = r2 * r2, q = nh * nh * (a2 - 1.) + 1.; float fr = .035 + .965 * pow(clamp(1. - dot(VIEW, H), 0., 1.), 5.);
+	SPECULAR_LIGHT += so * LIGHT_COLOR / PI * at * max(n, 0.) * min(a2 / (4. * q * q * mix(.25, 1., r2)) * fr, 3.) * glanz;
 }

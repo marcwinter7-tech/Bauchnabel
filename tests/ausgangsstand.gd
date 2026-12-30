@@ -14,6 +14,9 @@ const MIT_3 := {"mahlwerk": 9, "motor": 7, "schuhe": 2, "tank": 7, "klinge": 11,
 ## nach dem Schlammsee, wie der automatische Spieler unten ankommt
 const MIT_4 := {"dicker_schaum": 1, "druckkessel": 10, "fusselangel": 1, "kicherpunkte": 1, "kitzelfeder": 1, "klinge": 14, "kronkorken_boot": 1, "mahlwerk": 12, "motor": 8, "robotertakt": 2, "saugerklasse": 21, "saugmobil": 1, "schaumkanone": 1, "schrubbi": 1, "seifenblasen": 1, "tank": 8, "tauchpumpe": 1, "troepfchenlupe": 1}
 
+## nach dem zweiten Großen Nieser und noch einmal hinunter, wie der automatische Spieler in der Fundgrube ankommt
+const MIT_5 := {"antihaft_duese": 1, "blasenflug": 1, "druckkessel": 13, "eiskratzer_fuer_schrubbi": 1, "eisnebel": 1, "frostsprueher": 1, "kaugummi_trampolin": 1, "klinge": 19, "laengeres_lachen": 1, "magnet": 1, "mahlwerk": 15, "motor": 9, "robotertakt": 3, "rueckspuelung": 1, "saugerklasse": 32, "schlammkugeln": 1, "schrubbine": 1, "selbstpresser": 1, "splitterkette": 1, "superpresse": 1, "tank": 9, "ueberraschungskugel": 1, "umbaubank": 1, "zweiter_anlauf": 1}
+
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
 	for id: String in MIT_1:
@@ -28,10 +31,15 @@ static func setzen(nr: int, geld := -1.0) -> void:
 	if nr >= 5:
 		for id: String in MIT_4:
 			st.stufen[id] = MIT_4[id]
+	if nr >= 6:
+		for id: String in MIT_5:
+			st.stufen[id] = MIT_5[id]
+		st.nieser = 2
 	st.durchbruch = true
 	st.schicht_nr = nr
 	st.geschafft = nr - 1
-	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8}.get(nr, 0.0)
+	st.tiefste = nr
+	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8, 6: 3.73e10}.get(nr, 0.0)
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr

@@ -10,7 +10,7 @@ signal geroestet(ort: Vector3, ring: int)
 signal aufgekommen(ort: Vector3, wucht: float)
 
 const KOERPER_R := 1.15      # so viel Platz schafft sich ein Putzer in einem Haufen
-enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS, DECKE } # DECKE gehört zur Oberfläche einer Schicht, siehe decke.gd
+enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS, DECKE, SCHWARM } # DECKE gehört zur Oberfläche einer Schicht, siehe decke.gd. SCHWARM folgt einem Magneten, siehe schwarm.gd
 
 const MAX := 6000
 const FORMEN := 5
@@ -25,6 +25,7 @@ var gelaende: Gelaende
 var trichter: Array[Vector3] = []   # Mitten der Öffnungen in Ruhelage: 0 = Mühle, danach die Fangtrichter
 var ringe: Array[Transform3D] = []  # Feuerringe vor den Trichtern, Achse Z
 var decke: Decke
+var schwarm: Schwarm
 var _wer_saugt := 0
 var trichter_radius := 2.5
 var zielhilfe := 1.0
@@ -130,6 +131,8 @@ func _sorte_bauen(schicht: int) -> void:
 
 func _toenung(i: int) -> Color:
 	var a := _art[i]
+	if Tank.schicht_von(a) == 6 and Tank.stufe_von(a) == 0:
+		return (Color(1.7, 1.25, 0.5) if Tank.form_von(a) == 4 else Thema.muenzton(_farbe[i])) if i % FORMEN == 0 else Color.WHITE
 	return _farbe[i] if not Tank.schicht_von(a) in [3, 4] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
 
 func _nachfaerben(i: int) -> void:
@@ -255,7 +258,7 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	_groesse[i] = _groesse_fuer(menge, art)
 	if not _sorte.has(Tank.schicht_von(art)):
 		_sorte_bauen(Tank.schicht_von(art))
-	_dreh[i] = Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
+	_dreh[i] = Basis(Vector3.UP, randf() * TAU) if _klatscht(art) else Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
 	_uhr[i] = 0.0
 	_glut[i] = 0.0
 	_schl[i] = kennung
@@ -266,6 +269,10 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	lose += 1
 	_einsortieren(i)
 	return i
+
+## Schlamm rollt nicht: Er klatscht flach hin und bleibt mit dem Bauch nach unten liegen.
+static func _klatscht(art: int) -> bool:
+	return Tank.schicht_von(art) == 4 and Tank.stufe_von(art) == 0
 
 static func _groesse_fuer(menge: float, art: int) -> float:
 	var stufe := Tank.stufe_von(art)
@@ -316,6 +323,42 @@ func ist_lose(kennung_nr: int) -> bool:
 	var i: int = _nach_schl.get(kennung_nr, -1)
 	return i >= 0 and (_z[i] == Z.LIEGT or _z[i] == Z.ROLLT or _z[i] == Z.DECKE)
 
+func im_schwarm_von(kennung_nr: int, wer: int) -> bool:
+	var i: int = _nach_schl.get(kennung_nr, -1)
+	return i >= 0 and _z[i] == Z.SCHWARM and _wer[i] == wer
+
+## Aus Metall und damit etwas für den Magneten
+func metall(i: int) -> bool:
+	return Tank.schicht_von(_art[i]) == 6 and Tank.stufe_von(_art[i]) == 0 and i % FORMEN in Thema.METALL
+
+## Ein loses Teil hängt sich an den Schwarm eines Spielers.
+func in_den_schwarm(kennung_nr: int, wer: int) -> int:
+	var i: int = _nach_schl.get(kennung_nr, -1)
+	if i < 0 or not ist_lose(kennung_nr):
+		return -1
+	if _z[i] != Z.ROLLT:
+		_aktiv.append(i)
+	if _z[i] == Z.DECKE:
+		_wer_saugt = wer
+		decke.genommen(i)
+	else:
+		lose -= 1
+	_austragen(i)
+	_z[i] = Z.SCHWARM
+	_wer[i] = wer
+	_uhr[i] = 0.0
+	_ort[i] += Vector3.UP * _hub(i)
+	return i
+
+## Und wieder heraus: fällt (oder fliegt als Schuss) mit diesem Tempo weiter.
+func aus_dem_schwarm(i: int, tempo: Vector3, als_schuss := false) -> void:
+	_z[i] = Z.SCHUSS if als_schuss else Z.ROLLT
+	_tempo[i] = tempo
+	_uhr[i] = 0.3 if als_schuss else 0.0
+	if not als_schuss:
+		lose += 1
+		_einsortieren(i)
+
 ## Legt ein Teil fertig ab, ohne dass es noch rollt. Für große Mengen auf einmal.
 func hinlegen(ort: Vector3, wert: float) -> void:
 	var i := anlegen(ort, Vector3.ZERO, 1.0, wert)
@@ -345,7 +388,7 @@ func packen() -> Dictionary:
 	var o := PackedVector3Array(); var w := PackedFloat32Array(); var f := PackedColorArray(); var k := PackedInt64Array()
 	var m := PackedFloat32Array(); var a := PackedInt32Array()
 	for i in MAX:
-		if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT:
+		if _z[i] in [Z.LIEGT, Z.ROLLT, Z.SCHWARM]:
 			o.append(_ort[i]); w.append(_wert[i]); f.append(_farbe[i]); k.append(_schl[i]); m.append(_menge[i]); a.append(_art[i])
 	return {"o": o, "w": w, "f": f, "k": k, "m": m, "a": a}
 
@@ -476,14 +519,14 @@ func stossen(ort: Vector3, radius: float, tempo: Vector3) -> void:
 
 func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 	var i: int = _nach_schl.get(kennung_nr, -1)
-	if i < 0 or not ist_lose(kennung_nr):
+	if i < 0 or not (ist_lose(kennung_nr) or im_schwarm_von(kennung_nr, spieler)):
 		return false
-	if _z[i] != Z.ROLLT:
+	if not _z[i] in [Z.ROLLT, Z.SCHWARM]:
 		_aktiv.append(i)
 	if _z[i] == Z.DECKE:
 		_wer_saugt = spieler
 		decke.genommen(i)
-	else:
+	elif _z[i] != Z.SCHWARM:
 		lose -= 1
 	_z[i] = Z.SOG
 	angesaugt.emit(kennung_nr, spieler)
@@ -545,6 +588,7 @@ func schritt(dt: float) -> void:
 			Z.ROLLT: weiter = _rollen(i, dt)
 			Z.SOG: weiter = _saugen(i, dt)
 			Z.SCHUSS: weiter = _fliegen(i, dt)
+			Z.SCHWARM: weiter = schwarm != null and schwarm.bewegen(i, dt)
 		if weiter:
 			_aktiv[n] = i
 			n += 1
@@ -615,7 +659,7 @@ func _hub(i: int) -> float:
 	return _knoten[_in[i]].position.y if _in[i] >= 0 else 0.0
 
 func _zeigen(i: int, b: Basis) -> void:
-	_lage[i] = Transform3D(b, _ort[i] if not _z[i] in [Z.SOG, Z.SCHUSS] else _ort[i] - Vector3.UP * _hub(i))
+	_lage[i] = Transform3D(b, _ort[i] if not _z[i] in [Z.SOG, Z.SCHUSS, Z.SCHWARM] else _ort[i] - Vector3.UP * _hub(i))
 	if _in[i] >= 0:
 		_mm[_in[i]].set_instance_transform(_platz[i], _lage[i])
 
@@ -630,7 +674,9 @@ func _rollen(i: int, dt: float) -> bool:
 	if frei != p: # prallt an der Wand ab
 		v = v.bounce(Vector3(-p.x, 0, -p.z).normalized()) * 0.45
 		p = frei
-	var boden := gelaende.hoehe(p.x, p.z) + r
+	var platt := _klatscht(_art[i])
+	var luft := _groesse[i] * 0.18 if platt else r
+	var boden := gelaende.hoehe(p.x, p.z) + luft
 	var am_boden := false
 	if p.y <= boden:
 		var nrm := gelaende.normale(p.x, p.z)
@@ -667,14 +713,14 @@ func _rollen(i: int, dt: float) -> bool:
 								am_boden = true
 					j = _naechst[j]
 	p = gelaende.begrenzen(p, 0.5)
-	p.y = maxf(p.y, gelaende.hoehe(p.x, p.z) + r)
+	p.y = maxf(p.y, gelaende.hoehe(p.x, p.z) + luft)
 	var weg := p - _ort[i]
 	_ort[i] = p
 	_tempo[i] = v
 	_einsortieren(i)
 	var flach := Vector3(weg.z, 0.0, -weg.x)
 	var l3 := flach.length()
-	if l3 > 0.0005:
+	if l3 > 0.0005 and not platt:
 		_dreh[i] = _dreh[i].rotated(flach / l3, l3 / r * 0.8)
 	if am_boden and v.length_squared() < 0.12:
 		_uhr[i] += dt

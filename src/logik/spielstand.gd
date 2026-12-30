@@ -11,7 +11,7 @@ var stufen: Dictionary = {}
 var spieler: Dictionary = {}        # Profil -> {"wahl": {gruppe: id}, "tank": []}
 var spielerzahl_preis := 1          # Koop-Faktor für Preise
 var schicht_nr := 1                 # tiefste erreichte Schicht dieser Runde
-var tiefste := 1                    # tiefste je erreichte Schicht, davon hängt die Tafel ab
+var tiefste := 1                    # tiefste je betretene Schicht, davon hängt ab, was die Tafel verkauft
 var geschafft := 0                  # tiefste je durchbrochene Schicht
 var nieser := 0                     # Zahl der Großen Nieser
 var runde_ab := 0.0                 # "verdient" beim Beginn dieser Runde
@@ -92,7 +92,6 @@ static func _auspacken(t: String) -> PackedFloat32Array:
 func lage_beginnen(bal: Balancing, nr: int) -> void:
 	lagen[nr] = {"geraeumt": 0.0, "noetig": float(bal.schicht(nr)["masse"]) * bal.koop_menge(spielerzahl_preis) * Nieser.menge(bal, self, nr), "spieler": spielerzahl_preis,
 		"verdient": 0.0, "zeit": 0.0, "durchbruch": false, "welt": {}, "menge": Nieser.menge(bal, self, nr), "fest": Nieser.festes(bal, self, nr)}
-	tiefste = maxi(tiefste, nr)
 
 ## Vor dem Nieser und beim Laden: Wie weit war jeder Stufenknopf schon?
 func hoechste_merken(bal: Balancing) -> void:

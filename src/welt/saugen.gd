@@ -42,7 +42,8 @@ func schritt(dt: float) -> void:
 		_angefragt[k] -= dt
 		if _angefragt[k] <= 0.0:
 			_angefragt.erase(k)
-	an = st.saugen and sp.werkzeug == "sauger" and not sp.spuelung.an
+	var eigene := _schwarm()
+	an = (st.saugen or not eigene.is_empty()) and sp.werkzeug == "sauger" and not sp.spuelung.an and (st.saugen or _platz())
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
 	stopfen.schritt(dt, an and anlauf > 0.35 and _platz())
 	_schiessen(dt)
@@ -80,6 +81,16 @@ func _schweif(dt: float) -> void:
 		_angefragt[nr] = 0.8
 		sp.welt.teil_ansaugen(nr)
 
+## Der eigene Münzschwarm zieht von selbst in die Düse, sobald man den Sauger in der Hand hat, das nächste Teil zuerst.
+func _schwarm() -> Array:
+	var s := sp.magnet.schwarm()
+	if s == null or sp.werkzeug != "sauger" or s.von(sp.id).is_empty():
+		return []
+	var m: Vector3 = sp.muendung()["ort"]
+	var l := s.von(sp.id).duplicate()
+	l.sort_custom(func(a: int, b: int) -> bool: return s.welt.fusselfeld._ort[a].distance_squared_to(m) < s.welt.fusselfeld._ort[b].distance_squared_to(m))
+	return l
+
 func _platz() -> bool:
 	return sp.tank.menge + _unterwegs < tankgroesse() - 0.001
 
@@ -116,8 +127,11 @@ func _sog(dt: float) -> void:
 	_voll_gemeldet = false
 	_vorrat = minf(_vorrat + kraft * dt, maxf(1.0, kraft * 0.12))
 	var maul := Spiel.wert("schluckgroesse")
-	for k in mini(funde.size(), 60):
-		var i := funde[k]
+	var alle := PackedInt32Array(_schwarm())
+	var schwarm := alle.size()
+	alle.append_array(funde)
+	for k in mini(alle.size(), 60):
+		var i := alle[k]
 		var teil := feld.teil(i)
 		# Große Teile machen Schulden: danach dauert es entsprechend länger bis zum nächsten
 		if _vorrat >= minf(teil["menge"], maxf(1.0, kraft * 0.1)) and _platz() and (Tank.form_von(teil["art"]) != 5 or maul >= 2.0):
@@ -128,7 +142,7 @@ func _sog(dt: float) -> void:
 			_unterwegs += teil["menge"]
 			_angefragt[nr] = 0.6
 			sp.welt.teil_ansaugen(nr)
-		else:
+		elif k >= schwarm:
 			# Was noch nicht dran ist, zappelt schon in Richtung Düse
 			var d: Vector3 = (m["ort"] as Vector3) - feld.ort_von(i)
 			var l := maxf(d.length(), 0.6)
@@ -256,6 +270,8 @@ func _schiessen(dt: float) -> void:
 		schiesst = false
 		return
 	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
+	if sp.werkzeug == "magnet" and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
+		return # die rechte Taste wirft jetzt den Schwarm
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)

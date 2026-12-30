@@ -42,6 +42,10 @@ class Berg:
 	var luft := 0.0               # aufgepumpt: 0 bis 1
 	var luft_soll := 0.0
 	var gepumpt := false          # jeder nur einmal
+	# nur in der Fundgrube, siehe geruempel.gd
+	var auf := 0.0                # so weit steht das Metall auf
+	var inhalt := "krempel"
+	var kette: Node3D
 
 var welt: Welt
 var masse: Masse
@@ -489,7 +493,7 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 	if b.sorte.art == "chips":
 		Klang.spiele("chip_gong", o)
 	elif thema.stein:
-		Klang.spiele("keks_bricht", o, 1.1 - 0.4 * anteil)
+		Klang.spiele(thema.klang_bruch, o, 1.1 - 0.4 * anteil)
 	Klang.spiele(thema.klang_rutsch if letzter else thema.klang_rutsch + "_klein", o, randf_range(0.92, 1.08), 1.0 if letzter else 0.45 + anteil)
 	welt.ich.wackeln((1.1 if letzter else 0.25 + anteil) * nah)
 	if letzter:

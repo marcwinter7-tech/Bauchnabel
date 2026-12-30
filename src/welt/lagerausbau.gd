@@ -107,6 +107,8 @@ func _bewohner(haus: Node3D, marker: String, datei: String, mass: float) -> void
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			lang = maxf(lang, mi.get_aabb().get_longest_axis_size())
 		mass = 1.5 / lang
+	for mi: Node3D in n.find_children("Kollision*", "", true, false): # nur zum Rechnen da
+		mi.visible = false
 	n.scale = Vector3.ONE * mass
 	m.add_child(n)
 

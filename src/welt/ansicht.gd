@@ -213,19 +213,23 @@ func _animieren(dt: float) -> void:
 				teil.visible = n == {"dicker_schaum": "Schaum_dick", "flutschaum": "Schaum_flut"}.get(art, "Schaum") or n == "kauf_" + art
 	elif aktuell == "frost":
 		_reif(dt)
+	elif aktuell == "magnet":
+		var art := Kaeufe.gewaehlt(Spiel.bal, Spiel.stand, Spiel.profil, "magnet")
+		for n: String in ["greifstrahl", "magnetsturm"]:
+			(_modelle["magnet"].find_child("kauf_" + n, true, false) as Node3D).visible = art == n
 	elif aktuell == "eislawine":
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "eislawine"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine"]:
 		if laeuft and jetzt not in ["start", "benutzen"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):

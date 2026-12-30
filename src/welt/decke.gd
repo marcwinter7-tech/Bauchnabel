@@ -105,7 +105,7 @@ func _setzen(p: int, wachsen: bool) -> bool:
 		g *= 1.26
 	var wert := menge * _wert * (float(Spiel.bal.roh["goldfussel"]["wert_mal"]) if gold else 1.0)
 	var farbe := Color(1.0, 0.62, 0.1) if gold else thema.farbe(_wuerfel)
-	var i := _feld.decke_anlegen(Vector3(o.x, masse.hoehe(o.x, o.y) + g * 0.12, o.y), g, menge, wert, farbe, Tank.art_fuer(4 if gold else (5 if mittel else 0), thema.nr), KENNUNG + p * 1000 + zaehler[p] % 1000)
+	var i := _feld.decke_anlegen(Vector3(o.x, masse.hoehe(o.x, o.y) + g * _hub(), o.y), g, menge, wert, farbe, Tank.art_fuer(4 if gold else (5 if mittel else 0), thema.nr), KENNUNG + p * 1000 + zaehler[p] % 1000)
 	if i < 0:
 		return false
 	if thema.schlamm: # Batzen schwimmen flach
@@ -199,6 +199,10 @@ func _nachkommen(dt: float) -> void:
 			e[1] = 1.0 + randf() # Boden erreicht: später noch einmal nachsehen, ob etwas nachgerutscht ist
 		_leer.append(e)
 
+## So hoch sitzt die Mitte eines Teils über dem Boden, je Meter Größe
+func _hub() -> float:
+	return 0.18 if thema.schlamm else 0.12
+
 func _bewegen(dt: float) -> void:
 	var n := 0
 	var ich := welt.ich.ort
@@ -211,6 +215,9 @@ func _bewegen(dt: float) -> void:
 		n += 1
 		if n > HOECHSTENS:
 			break
+		if not _platz_von.has(i): # inzwischen eingesaugt oder davongerollt
+			_bewegt.erase(i)
+			continue
 		var b: Array = _bewegt[i]
 		var o := _feld._ort[i]
 		var g := _feld._groesse[i]
@@ -219,15 +226,13 @@ func _bewegen(dt: float) -> void:
 		if b[2] < 0.0: # schrumpft weg, um an seinem Platz wieder zu erscheinen
 			gr = g * clampf(-b[2] / WACHSEN_S, 0.02, 1.0)
 			if b[2] + dt >= 0.0:
-				if not _platz_von.has(i):
-					continue
 				var h := heim[_platz_von[i]]
-				o = Vector3(h.x, masse.hoehe(h.x, h.y) + g * 0.12, h.y)
+				o = Vector3(h.x, masse.hoehe(h.x, h.y) + g * _hub(), h.y)
 				b[0] = 0.0
 		elif b[2] < WACHSEN_S:
 			var t: float = b[2] / WACHSEN_S
 			gr = g * (1.0 - pow(1.0 - t, 3.0)) * (1.0 + 0.18 * sin(t * PI))
-		var soll := masse.hoehe(o.x, o.z) + g * 0.12
+		var soll := masse.hoehe(o.x, o.z) + g * _hub()
 		var fuss := Vector2(o.x - ich.x, o.z - ich.z).length()
 		if fuss < g * 0.5 + 0.9: # unter den Füßen wird es eingedrückt und bleibt aus dem Gesicht
 			soll = minf(soll, lerpf(ich.y + 0.75, soll, smoothstep(g * 0.5 + 0.2, g * 0.5 + 0.9, fuss)) - g * 0.42)
@@ -248,7 +253,8 @@ func _bewegen(dt: float) -> void:
 				var lauf := Vector3(nx, 0, nz) / 0.8 * dt * 4.2
 				if Masse.liegt_drin(o.x + lauf.x, o.z + lauf.z):
 					o += lauf
-					_feld._dreh[i] = _feld._dreh[i].rotated(Vector3(lauf.z, 0, -lauf.x).normalized(), lauf.length() / g * 1.7)
+					if not thema.schlamm: # Batzen gleiten auf dem Bauch
+						_feld._dreh[i] = _feld._dreh[i].rotated(Vector3(lauf.z, 0, -lauf.x).normalized(), lauf.length() / g * 1.7)
 					liegt = false
 		var versatz := Vector3.ZERO
 		if b[1] > 0.01:
