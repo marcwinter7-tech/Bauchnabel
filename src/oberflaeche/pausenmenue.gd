@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Pause mit Einstellungen und Mitspielen. Im Netz läuft das Spiel im Hintergrund weiter.
 
 signal zum_menue
+signal einstellungen_offen(ja: bool)
+signal zum_admin
 
 var _titel: Label
 var _inhalt: VBoxContainer
@@ -48,8 +50,15 @@ func _ready() -> void:
 	_inhalt.add_child(ein)
 	_einstellungen = Einstellungsseite.new()
 	_einstellungen.visible = false
-	rand.add_child(_einstellungen)
-	ein.pressed.connect(func() -> void: _einstellungen.visible = not _einstellungen.visible)
+	add_child(_einstellungen)
+	ein.pressed.connect(func() -> void:
+		g.visible = false          # das Spiel dahinter soll ohne Schleier zu sehen sein
+		_einstellungen.oeffnen())
+	_einstellungen.zu.connect(func() -> void: g.visible = true)
+	_einstellungen.visibility_changed.connect(func() -> void: einstellungen_offen.emit(_einstellungen.visible))
+	var admin := Stil.knopf("Admin-Modus: alles ausprobieren", 26, Stil.FILZ_HELL)
+	admin.pressed.connect(func() -> void: zum_admin.emit())
+	_inhalt.add_child(admin)
 	var ende := Stil.knopf("Speichern und zum Hauptmenü", 26, Stil.FILZ_HELL)
 	ende.pressed.connect(func() -> void: zum_menue.emit())
 	_inhalt.add_child(ende)
@@ -73,6 +82,8 @@ func oeffnen(grund := "Pause") -> void:
 	Spiel.sichern()
 
 func schliessen() -> void:
+	if _einstellungen.visible:
+		_einstellungen.schliessen()
 	visible = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

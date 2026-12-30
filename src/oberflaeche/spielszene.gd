@@ -12,11 +12,14 @@ var wurz: Nieswurztafel
 var umbau: Umbautafel
 var milbenkarte: Milbenkarte
 var basarkarte: Basarkarte
+var admin: Adminmenue
 var _ende_gezeigt := false
 var _ende_uhr := 0.0
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
+	Admin.szene = self
+	add_child(Knallbild.new())
 	anzeige = Anzeige.new()
 	anzeige.welt = welt
 	add_child(anzeige)
@@ -38,11 +41,17 @@ func _ready() -> void:
 	basarkarte = Basarkarte.new()
 	add_child(basarkarte)
 	basarkarte.visibility_changed.connect(func() -> void: anzeige.fundkarte_verdecken(basarkarte.visible))
+	admin = Adminmenue.new()
+	add_child(admin)
 	pause = Pausenmenue.new()
 	add_child(pause)
+	pause.zum_admin.connect(func() -> void:
+		pause.schliessen()
+		admin.oeffnen())
 	ende = Endtafel.new()
 	add_child(ende)
 	pause.zum_menue.connect(_zum_menue)
+	pause.einstellungen_offen.connect(func(ja: bool) -> void: anzeige.visible = not ja and not Admin.anzeige_weg) # freie Sicht auf die Grafik
 	ende.zum_menue.connect(_zum_menue)
 	_ende_gezeigt = Riese.schluss(Spiel.bal, Spiel.stand)
 	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_aufbauen.call_deferred())
@@ -51,7 +60,8 @@ func _ready() -> void:
 	Netz.getrennt.connect(func(grund: String) -> void:
 		pause.oeffnen(grund))
 	if Netz.verbunden and not Spiel.bin_gastgeber():
-		welt.welt_anfragen.rpc_id(1)
+		Netz.eigene_welt_steht()
+		welt.welt_anfragen.rpc() # der Gastgeber schickt die Welt, alle zeigen ihr Werkzeug
 	if Spiel.frische_hatschis > 0:
 		_nach_dem_nieser()
 	if Spiel.stand.spielzeit < 1.0 and Spiel.stand.schicht_nr == 1:
@@ -64,6 +74,7 @@ func _zum_menue() -> void:
 	Spiel.nieser_still_vollenden() # wer mitten im Nieser geht, hat trotzdem geniest
 	Spiel.sichern()
 	Spiel.laeuft = false
+	Admin.vergessen()
 	Netz.trennen()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
@@ -120,7 +131,12 @@ func _process(dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if ende.visible:
 		return
-	if welt.anfall.kino():
+	if admin.visible:
+		if e.is_action_pressed("menue"):
+			admin.schliessen()
+			get_viewport().set_input_as_handled()
+		return
+	if welt.anfall.kino() or welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.kino():
 		return
 	if milbenkarte.visible or basarkarte.visible:
 		return
@@ -160,5 +176,5 @@ func _unhandled_input(e: InputEvent) -> void:
 			milbenkarte.oeffnen(welt.reitmilbe.daten(welt.ich.id))
 
 func _notification(was: int) -> void:
-	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and not is_instance_valid(Ladebild.da) and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not umbau.visible and not milbenkarte.visible and not basarkarte.visible and not ende.visible:
+	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and not is_instance_valid(Ladebild.da) and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not umbau.visible and not milbenkarte.visible and not basarkarte.visible and not ende.visible and not admin.visible:
 		pause.oeffnen()

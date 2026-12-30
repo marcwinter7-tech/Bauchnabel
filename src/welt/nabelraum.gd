@@ -10,6 +10,7 @@ const WAND_OBEN := -2.0                  # hinter der Hautlippe fangen die Falte
 const KRAGEN := 19.5                     # wie die Rückwand in Look.wand_bauen
 
 var welt: Welt
+var hinauf := 0.0                    # Regenbogenschnitt: Die Scheibe sinkt, im Bild steigt der Raum
 var kram: Wandkram
 var _nr := 2
 var _unten := 0.0
@@ -45,7 +46,7 @@ func lichter() -> Dictionary:
 
 func _process(_dt: float) -> void:
 	var g := welt.gelaende
-	position.y = g.luft # sonst klafft beim Niesen ein Spalt unter der Hautlippe
+	position.y = g.luft + hinauf # sonst klafft beim Niesen ein Spalt unter der Hautlippe
 	var a := g.atem_phase - 0.6
 	_licht["strahl"].basis = Basis(Vector3.RIGHT, sin(a) * STRAHL_WIEGEN) * Basis(Vector3.BACK, cos(a * 0.7) * STRAHL_WIEGEN) * _strahl_ruhe
 	for i in _laternen_ruhe.size():

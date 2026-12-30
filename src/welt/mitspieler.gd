@@ -13,6 +13,7 @@ var arbeitet := false
 var blaest := false                   # hält die Rückspülung
 var blase := false
 var stuermt := false                  # Magnetsturm: der Schwarm kreist um ihn
+var segelt := false                   # Kristallsegel ist offen
 var raketet := false                  # Deo-Rakete schiebt
 var _dose: Node3D
 var _dose_ap: AnimationPlayer
@@ -23,6 +24,7 @@ var _tempo := 0.0
 var _frisur := -1
 var _haare: BoneAttachment3D
 var _flocken := 0.0
+var werkzeug: Handwerkzeug
 
 func _ready() -> void:
 	_modell = Modelle.laden("mitspieler")
@@ -34,6 +36,9 @@ func _ready() -> void:
 	_ap.play("winken")
 	_ap.queue("ruhe")
 	ziel_ort = spieler.ort
+	werkzeug = Handwerkzeug.new()
+	werkzeug.figur = self
+	_modell.find_children("*", "Skeleton3D", true, false)[0].add_child(werkzeug)
 
 func empfangen(ort: Vector3, gier: float, nick: float, an: bool) -> void:
 	ziel_ort = ort
@@ -55,7 +60,7 @@ func _process(dt: float) -> void:
 		a = "springen"
 	elif _tempo > 0.6:
 		a = "laufen"
-	elif arbeitet:
+	elif arbeitet and spieler.werkzeug == "sauger":
 		a = "saugen"
 	elif _ap.current_animation == "winken":
 		a = "winken"
@@ -113,5 +118,9 @@ func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> BoneAttachm
 	was.transform = sk.get_bone_global_rest(sk.find_bone(knochen)).affine_inverse() * lage
 	return h
 
+## In Ruhehöhe: Atmen und Knurren des Bodens stecken in der Figur, nicht in der Rechnung.
 func muendung_ruhe() -> Vector3:
+	var o := werkzeug.muendung()
+	if o.is_finite():
+		return o - Vector3.UP * spieler.welt.gelaende.versatz(spieler.ort.x, spieler.ort.z)
 	return spieler.auge() + spieler.blick() * 0.9 - Vector3.UP * 0.35

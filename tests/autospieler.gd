@@ -5,7 +5,7 @@ extends Node
 
 signal kauf(id: String, zeit: float)
 
-enum M { DENKEN, SAMMELN, LEEREN, MAEHEN, PFROPF, PAUSE, KNOPF, HARKEN, FADEN, HINUNTER, KITZELN, ANGELN }
+enum M { DENKEN, SAMMELN, LEEREN, MAEHEN, PFROPF, PAUSE, KNOPF, HARKEN, FADEN, HINUNTER, KITZELN, ANGELN, BOHNE }
 
 var welt: Welt
 var kauft := true
@@ -34,6 +34,7 @@ func schritt(dt: float) -> void:
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
 	st.springen = false; st.springen_halten = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false; st.rutschen = false
+	_bohne_spaeter -= dt
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -65,6 +66,20 @@ func schritt(dt: float) -> void:
 		M.FADEN: _faden(dt)
 		M.KITZELN: _kitzeln(dt)
 		M.ANGELN: _angeln(dt)
+		M.BOHNE:
+			var bk := welt.schichtwelt.bohnen
+			var tr := welt.schichtwelt.trichter.liste[0]
+			var aussen := bk._platz + (Vector3(bk._platz.x - tr.x, 0, bk._platz.z - tr.z)).normalized() * 3.5
+			if _uhr < 9.0 and not bk.nah(sp.ort) and not _aussen: # von außen heran, zwischen Trichter und Fahrzeugen klemmt es
+				_aussen = _geradeaus(aussen, dt, 1.6)
+			elif _geradeaus(bk._platz, dt, 2.2) or bk.nah(sp.ort):
+				sp.steuerung.benutzen_neu = fmod(_uhr, 0.4) < dt
+			if not bk.bereit() or _uhr > 15.0:
+				if bk.bereit():
+					_bohne_spaeter = 60.0
+					print("Bohne verpasst: %.1f m weg, sitzt %s, gebunden %s, %s" % [Vector2(sp.ort.x - bk._platz.x, sp.ort.z - bk._platz.z).length(), sp.sitzt, sp.gebunden, sp.ort.snappedf(0.1)])
+				_aussen = false
+				_wechsel(M.DENKEN)
 		M.DENKEN: _denken()
 		M.SAMMELN: _sammeln(dt)
 		M.LEEREN: _leeren(dt)
@@ -116,6 +131,8 @@ func _wechsel(m: M) -> void:
 		runden += 1
 		getragen += welt.ich.tank.menge
 	modus = m
+	_gelegt = 0
+	_gas_weiter(G.FUELLEN)
 	_uhr = 0.0
 	_hat_ziel = false
 	_such_uhr = 0.0
@@ -145,8 +162,13 @@ func _einkaufen(dt: float) -> bool:
 	var bp := INF
 	# Ab Schicht 5 spart er auf den nächsten neuen Knopf und kauft Stufen nur nebenbei (schneller als nach Rückzahlzeit, gemessen)
 	var spart := Spiel.stand.schicht_nr >= 5 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) in [Kaeufe.Status.KAUFBAR, Kaeufe.Status.ZU_TEUER])
+	# Ab Schicht 9 wie im Rechenmodell: Neues Können zuerst. Fehlt dazu nur noch ein Fünftel, kauft er bloß noch ganz billige Stufen
+	var neues := Spiel.stand.schicht_nr >= 9 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR)
+	var knapp := Spiel.stand.schicht_nr >= 9 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.ZU_TEUER and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) < Spiel.stand.geld * 1.25)
 	for u in Spiel.bal.upgrades:
-		if spart and not Kaeufe.ist_einmalig(u) and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) > Spiel.stand.geld * 0.3:
+		if spart and not Kaeufe.ist_einmalig(u) and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) > Spiel.stand.geld * (0.08 if knapp else 0.3):
+			continue
+		if neues and not Kaeufe.ist_einmalig(u): # erst das neue Können, dann Stufen
 			continue
 		if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
 			var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
@@ -363,8 +385,13 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		for k in b.liste.size():
 			if welt.schichtwelt.festplatz and (b as Mottennester).haengt(k): # darunter läuft man hindurch
 				continue
-			if b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
+			if not welt.schichtwelt.schlote and not welt.schichtwelt.licht and b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
+		if welt.schichtwelt.licht: # unter einem Bogen geht man hindurch
+			var ro := (b as Kristalle).raum
+			for q in ro.wessen.size():
+				if ro.rollen[q * 5 + 3] < welt.ich.ort.y + 1.8 and ro.rollen[q * 5 + 4] > welt.ich.ort.y + 0.4:
+					h.append(Vector3(ro.rollen[q * 5], ro.rollen[q * 5 + 2] + 0.45, ro.rollen[q * 5 + 1]))
 		if welt.schichtwelt.festplatz:
 			h.append(Vector3(Festplatz.GARDEROBE.x, 3.3, Festplatz.GARDEROBE.y))
 			h.append(Vector3(Festplatz.INFO.x, 1.8, Festplatz.INFO.y))
@@ -376,6 +403,11 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 			for s: Array in welt.schichtwelt.stadt.sperren:
 				if absf(s[0].y - welt.ich.ort.y) < 2.4:
 					h.append(Vector3(s[0].x, s[1] + 0.35, s[0].z))
+		if welt.schichtwelt.schlote:
+			for m in welt.schichtwelt.schlote.muendung:
+				h.append(Vector3(m.x, 2.85, m.z))
+		if welt.schichtwelt.bohnen and welt.schichtwelt.bohnen.da() and modus != M.BOHNE:
+			h.append(Vector3(welt.schichtwelt.bohnen._platz.x, 1.9, welt.schichtwelt.bohnen._platz.z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
 			for q in s.bahn.get_baked_points(): # das Rohr kommt schräg herunter
@@ -409,6 +441,9 @@ func _denken_im_nabel() -> void:
 	if Spiel.frei("kitzelrausch") and welt.kitzel.regel.pause <= 0.0 and not welt.kitzel.lacht() and not welt.kitzel._verhindert():
 		_wechsel(M.KITZELN)
 		return
+	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit() and _bohne_spaeter <= 0.0:
+		_wechsel(M.BOHNE)
+		return
 	if Spiel.frei("angel") and welt.ich.angel._pause <= 0.0 and _runde % 6 == 5 and not welt.kitzel.lacht():
 		_runde += 1
 		_wechsel(M.ANGELN)
@@ -422,10 +457,11 @@ func _denken_im_nabel() -> void:
 				return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
+	_gedacht += 1
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
 	if welt.schichtwelt.rakete.bereit() and welt.schichtwelt.rakete.ort().distance_to(welt.ich.ort) < 8.0:
 		welt.schichtwelt.rakete.zuenden()
-	if Spiel.frei("mottenlampe" if _loeser() == "mottenschwarm" else _loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
+	if Spiel.frei("laser" if _loeser() == "laserpointer" else "mottenlampe" if _loeser() == "mottenschwarm" else _loeser()) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -433,6 +469,9 @@ func _denken_im_nabel() -> void:
 	_wechsel(M.SAMMELN)
 
 var _runde := 0
+var _gedacht := 0
+var _bohne_spaeter := 0.0
+var _aussen := false
 var _tank_alt := 0.0
 var _leer_uhr := 0.0
 var _brocken := -1
@@ -444,6 +483,8 @@ func _naechster_brocken() -> int:
 	for i in b.liste.size():
 		if b.liste[i].frei:
 			var d := b.ort(i).distance_to(welt.ich.ort)
+			if welt.schichtwelt.licht: # angeschnittene zuerst
+				d = maxf(0.5, d - 8.0 * b.liste[i].arbeit)
 			if d < best:
 				best = d; k = i
 	return k
@@ -459,16 +500,129 @@ func _loeser() -> String:
 		return "magnet"
 	if welt.schichtwelt.thema.festival and Spiel.frei("mottenlampe"):
 		return "mottenschwarm" if Umbau.hat(Spiel.stand, "mottenschwarm") else "mottenlampe"
+	if welt.schichtwelt.thema.schlote and Spiel.frei("gasballon"):
+		return "gasballon"
+	if welt.schichtwelt.thema.salz: # ohne Laser rührt er die Kristalle nicht an, das dauert zehn Minuten für einen
+		return "laserpointer"
 	if welt.schichtwelt.thema.moor and Umbau.hat(Spiel.stand, "discolaser"):
 		return "discolaser"
 	if welt.schichtwelt.thema.moor and Spiel.frei("discokugel"):
 		return "discokugel"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
 
+## Laserpointer: Kristall aussuchen, hinleuchten, das nächste angeschnittene Stück zuerst. Danach auf den Ständer damit,
+## er schneidet mit halber Kraft weiter, während gesaugt wird. Zweimal stellt er einen Spiegel in den Strahl.
+var _gesetzt := 0
+var _leuchtet := 0.0
+
+func _leuchten(dt: float) -> void:
+	var sp := welt.ich
+	var ks := welt.schichtwelt.brocken as Kristalle
+	var l := welt.schichtwelt.licht
+	var st := l.mein_staender()
+	if _uhr > 32.0: # irgendwo hängen geblieben: erst etwas anderes tun
+		print("LEUCHTEN HÄNGT bei %s, Ständer %s, Kristall %d, Werkzeug %s, geleuchtet %.0f s" % [sp.ort, st.ort if st else "keiner", _brocken, sp.werkzeug, _leuchtet])
+		_wechsel(M.SAMMELN)
+		return
+	if st: # erst zum Ständer und ihn holen
+		if _geradeaus(st.ort, dt, 1.7):
+			sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
+		_leuchtet = 0.0
+		if _uhr > 14.0:
+			_runde += 1
+			_wechsel(M.DENKEN)
+		return
+	if sp.werkzeug != "laserpointer":
+		sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.4) < dt else 0
+		return
+	if _brocken < 0 or ks.liste[_brocken].rest <= 0.0:
+		_brocken = _naechster_brocken()
+	if _brocken < 0:
+		_wechsel(M.DENKEN)
+		return
+	var o := ks.raum.mitte[_brocken] + Vector3.UP * minf(1.6, ks.raum.hoch[_brocken] * 0.6)
+	if o.distance_to(sp.auge()) > 9.0 and _uhr < 20.0:
+		_geradeaus(o, dt, 7.0)
+		sp.steuerung.saugen = true # im Gehen bleibt das Licht an
+		return
+	_schau(o, dt)
+	_leuchtet += dt
+	if _leuchtet > 14.0 or _uhr > 20.0: # weiter zum Saugen, der Ständer übernimmt
+		if welt.blickwahl.ist("") and welt.schrubbi.nah(sp) < 0:
+			sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
+		else: # ein Mensch schaut dafür kurz von Halm, Fahrzeug oder Schrubbi weg
+			sp.laser.abstellen()
+		return
+	sp.steuerung.saugen = true
+
+## Mit Taschenspiegel in der Tasche: Steht der Pointer, kommt noch ein Spiegel davor.
+func _spiegeln(dt: float) -> bool:
+	var sp := welt.ich
+	var l := welt.schichtwelt.licht
+	if l == null or not Spiel.frei("spiegel") or _gesetzt >= 3 or l.mein_staender() == null or l.dunkel:
+		return false
+	if sp.werkzeug != "taschenspiegel":
+		sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.4) < dt else 0
+		return _uhr < 4.0
+	var s := l.mein_staender()
+	var ziel := s.ort + s.hin * 4.0
+	if _schau(ziel, dt) < 0.15 and _uhr > 1.2:
+		sp.steuerung.saugen = _uhr < 3.0
+	if _uhr > 3.2:
+		_gesetzt += 1
+	return true
+
+## Angeschnittene Kristalle verschluckt der Schlund am Stück.
+func _schluckt(dt: float) -> bool:
+	var sp := welt.ich
+	var sw := welt.schichtwelt
+	if not sw.thema.salz or Spiel.wert("schluckgroesse") < 5.0 or sp.werkzeug != "sauger" or _voll() > 0.8:
+		return false
+	var ks := sw.brocken as Kristalle
+	var best := -1
+	var nah := 9.0
+	for k in ks.liste.size():
+		if ks.schluckbar(k) and ks.raum.mitte[k].distance_to(sp.ort) - ks.raum.dick[k] < nah:
+			nah = ks.raum.mitte[k].distance_to(sp.ort) - ks.raum.dick[k]
+			best = k
+	if best < 0:
+		return false
+	var o := ks.raum.mitte[best] + Vector3.UP * minf(1.4, ks.raum.hoch[best] * 0.5)
+	if nah > 3.0:
+		_geradeaus(o, dt, 2.0)
+	else:
+		_schau(o, dt)
+	sp.steuerung.saugen = true
+	return true
+
+## Durchbruch der Salzkristalle: fünf alte Spiegel absaugen und zur Mitte drehen
+func _alte_spiegel(dt: float) -> void:
+	var sp := welt.ich
+	var s := welt.schichtwelt.schnitt
+	if s.phase != Regenbogenschnitt.P.SPIEGEL:
+		return
+	var i := s.naechster(sp.ort)
+	if i < 0:
+		return
+	var a: Variant = s.alte[i]
+	if a.frei < 1.0:
+		if sp.werkzeug != "sauger":
+			sp.steuerung.werkzeug = 1
+		if a.ort.distance_to(sp.ort) > 3.2:
+			_geradeaus(a.ort, dt, 3.0)
+		else:
+			_schau(a.mitte, dt)
+			sp.steuerung.saugen = true
+	elif s.nah(sp.ort) != i:
+		_geradeaus(a.ort, dt, 1.2)
+	else:
+		_schau(Vector3(0, welt.gelaende.hoehe(0, 0) + 2.6, 0), dt)
+		sp.steuerung.benutzen = true
+
 ## Discokugel aufhängen, wo Klumpen stehen, dann hinzielen und halten. Mit dem Discolaser reicht es, danebenzustehen.
 var _wurf_uhr := 0.0
 
-func _leuchten(dt: float) -> void:
+func _discoleuchten(dt: float) -> void:
 	var sp := welt.ich
 	var br := welt.schichtwelt.brocken as Moorklumpen
 	var kug := welt.schichtwelt.moor.kugeln
@@ -533,6 +687,137 @@ func _frieren(dt: float) -> void:
 		sp.steuerung.saugen = true
 	elif ab < 0.15:
 		sp.steuerung.schiessen = true
+
+## Gasballon: am nächsten Schlot oder an einer Wolke füllen, mit dem Ballon zu den dicksten Platten gehen, absetzen,
+## weggehen, Funke werfen. Mit der Kettenreaktion legt er erst zwei Ballons, beim großen Rums reicht einer.
+enum G {FUELLEN, TRAGEN, AB, WEG, FUNKE, SCHAUEN}
+var _gas := G.FUELLEN
+var _gas_uhr := 0.0
+var _gas_ziel := Vector3.ZERO
+var _gelegt := 0
+var baelle := 0                       # für die Messung
+var knalle := 0
+
+## Erst liegt viel lose Asche da. Je dicker der Tank im Vergleich zur Kraft, desto mehr Zeit gehört den Platten.
+func _gas_dran() -> bool:
+	var asche := welt.schichtwelt.masse.flocken()
+	if welt.schichtwelt.licht: # der Ständer arbeitet weiter, also wird vor allem gesaugt, solange etwas herumliegt
+		var alles := 0.0
+		for m: Variant in zeiten:
+			alles += float(zeiten[m]) if m is int else 0.0
+		var liegt := asche + welt.fusselfeld.lose # auch was von den gefallenen Stücken herumliegt
+		var anteil_licht := 0.35 if liegt < 250.0 else 0.22 if liegt < 1500.0 else 0.1
+		return welt.schichtwelt.licht.mein_staender() == null or float(zeiten.get(M.HARKEN, 0.0)) < anteil_licht * alles
+	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
+	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
+	if asche < 8.0 * Spiel.wert("tank") / Spiel.bal.flocke(8): # keine acht Tankfüllungen mehr da
+		anteil = 0.75
+	var z := 0.0
+	for m: Variant in zeiten:
+		z += float(zeiten[m]) if m is int else 0.0
+	return float(zeiten.get(M.HARKEN, 0.0)) < anteil * z
+
+func _gas_weiter(g: G) -> void:
+	_gas = g
+	_gas_uhr = 0.0
+
+func _gasen(dt: float) -> void:
+	var sp := welt.ich
+	var gas := welt.schichtwelt.gas
+	var platten := gas.platten()
+	zeiten["gas_" + str(G.keys()[_gas]).to_lower()] = float(zeiten.get("gas_" + str(G.keys()[_gas]).to_lower(), 0.0)) + dt
+	if _uhr > 150.0:
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	_gas_uhr += dt
+	if sp.werkzeug != "gasballon":
+		sp.steuerung.werkzeug = 2 if fmod(_gas_uhr, 0.4) < dt else 0
+		return
+	var weit := Pupsschlote.reisst_um(gas.zahlen(), gas.wahl(sp.id))
+	match _gas:
+		G.FUELLEN:
+			var s := welt.schichtwelt.schlote
+			if sp.ballon.quelle().is_empty() or sp.ballon.ladung <= 0.0 and _gas_uhr < 0.2:
+				var best := Vector3.INF
+				for m in s.muendung:
+					if Vector2(m.x - sp.ort.x, m.z - sp.ort.z).length() < Vector2(best.x - sp.ort.x, best.z - sp.ort.z).length():
+						best = m
+				_geradeaus(best, dt, 4.0)
+				if sp.ballon.quelle().is_empty():
+					return
+			else:
+				_schau(sp.ballon.quelle()[0], dt)
+			sp.steuerung.saugen = true
+			if sp.ballon.ladung >= 1.0:
+				_gas_ziel = _beste_stelle(weit)
+				_gas_weiter(G.TRAGEN)
+		G.TRAGEN:
+			sp.steuerung.saugen = true # die Schnur festhalten
+			if _geradeaus(_gas_ziel, dt, 2.0) or _gas_uhr > 9.0:
+				_gas_weiter(G.AB)
+		G.AB:
+			_schau(_gas_ziel + Vector3.UP, dt)
+			if _gas_uhr > 0.7 and _gas_uhr - dt <= 0.7:
+				sp.steuerung.schiessen = true
+				_gelegt += 1
+				baelle += 1
+			if _gas_uhr > 1.0:
+				if not Spiel.frei("zuender"): # er sickert von selbst aus
+					_runde += 1
+					_wechsel(M.DENKEN)
+				elif _gelegt < (2 if Spiel.frei("kettenreaktion") and gas.wahl(sp.id) != "der_grosse_rums" else 1):
+					_gas_weiter(G.FUELLEN)
+				else:
+					_gas_weiter(G.WEG)
+		G.WEG:
+			var ab := Vector3(sp.ort.x - _gas_ziel.x, 0, sp.ort.z - _gas_ziel.z)
+			if ab.length() > weit + 1.5 or _gas_uhr > 4.0:
+				_gas_weiter(G.FUNKE)
+			else:
+				var hin := -_gas_ziel.normalized() * 9.0
+				_geradeaus(_gas_ziel + Vector3(hin.x, 0, hin.z).normalized() * (weit + 4.0), dt, 0.5)
+		G.FUNKE:
+			var b: Gas.Ballon = null
+			for q in gas.eigene(sp.id):
+				if b == null or q.ort.distance_to(sp.ort) < b.ort.distance_to(sp.ort):
+					b = q
+			if b == null or _gas_uhr > 12.0:
+				knalle += 1
+				_gas_weiter(G.SCHAUEN)
+			elif b.ort.distance_to(sp.ort) > 13.0:
+				_geradeaus(b.ort, dt, 9.0)
+			elif _schau(b.mitte() + Vector3.UP * 0.02 * b.ort.distance_to(sp.ort), dt) < 0.12:
+				sp.steuerung.schiessen = fmod(_gas_uhr, 1.2) < dt
+		G.SCHAUEN:
+			if _gas_uhr > 1.2:
+				_gelegt = 0
+				_runde += 1
+				_wechsel(M.DENKEN)
+
+## Wo liegen die meisten Platten beieinander, nicht zu weit weg? Das sieht man mit einem Blick.
+func _beste_stelle(weit: float) -> Vector3:
+	var sp := welt.ich
+	var l := welt.schichtwelt.brocken.liste
+	var schon := welt.schichtwelt.gas.eigene(sp.id)
+	var best := -INF
+	var o := sp.ort
+	for b in l:
+		if b.rest <= 0.0:
+			continue
+		var n := 0.0
+		for c in l:
+			if c.rest > 0.0 and Vector2(c.x - b.x, c.z - b.z).length() < weit:
+				n += 1.0
+		for q in schon: # der nächste Ballon kommt daneben, nah genug für die Kette
+			var d := Vector2(q.ort.x - b.x, q.ort.z - b.z).length()
+			n -= 6.0 if d < 4.0 or d > 6.6 else 0.0
+		n += 8.0 * b.arbeit # wo es schon glüht
+		n -= 0.12 * Vector2(b.x - sp.ort.x, b.z - sp.ort.z).length()
+		if n > best:
+			best = n
+			o = Vector3(b.x, b.y, b.z)
+	return o
 
 var im_takt := 0.5                    # so oft trifft er den Schlag. 0 = nie, 1 = immer
 var schlaege := [0, 0]                # alle Schläge mit dem Kamm, davon im Takt
@@ -602,8 +887,14 @@ func _harken(dt: float) -> void:
 	if _loeser() in Mottenzug.LAMPEN:
 		_locken(dt)
 		return
-	if _loeser() in ["discokugel", "discolaser"]:
+	if _loeser() == "gasballon":
+		_gasen(dt)
+		return
+	if _loeser() == "laserpointer":
 		_leuchten(dt)
+		return
+	if _loeser() in ["discokugel", "discolaser"]:
+		_discoleuchten(dt)
 		return
 	var sp := welt.ich
 	var b := welt.schichtwelt.brocken
@@ -686,6 +977,12 @@ func _faden(dt: float) -> void:
 	if welt.schichtwelt.fest:
 		_feiern(dt)
 		return
+	if welt.schichtwelt.orgel:
+		_orgeln(dt)
+		return
+	if welt.schichtwelt.schnitt:
+		_alte_spiegel(dt)
+		return
 	if welt.schichtwelt.stoepsel:
 		if _geradeaus(Vector3(0, 0, 0), dt, 4.5):
 			welt.ich.steuerung.benutzen = true
@@ -696,6 +993,57 @@ func _faden(dt: float) -> void:
 			if _geradeaus(kn.ende_ort(k), dt, 3.4):
 				welt.ich.steuerung.benutzen = true
 			return
+
+## Orgelakkord: Korken holen, zwischen zwei Puffs hineinschlagen, mit der Schnur außen herum, zünden
+var _orgel_uhr := 0.0
+var _orgel_phase := -1
+var _orgel_melden := 0.0
+var _winkel := 0.0
+
+func _orgeln(dt: float) -> void:
+	var o := welt.schichtwelt.orgel
+	var s := welt.schichtwelt.schlote
+	var sp := welt.ich
+	_orgel_uhr -= dt
+	_orgel_melden -= dt
+	if o.phase != _orgel_phase or _orgel_melden <= 0.0:
+		_orgel_phase = o.phase
+		_orgel_melden = 15.0
+		print("Orgel %s, %.0f s, trägt %d, verkorkt %d, steht %s, Aufforderung '%s'" % [Orgel.P.keys()[o.phase], o.uhr, o.traegt(sp.id), s.korken, sp.ort.snappedf(0.1), o.aufforderung()])
+	var e := false
+	match o.phase:
+		Orgel.P.KORKEN:
+			if o.traegt(sp.id) < 0:
+				var best := Vector3.INF
+				for c in o.korken:
+					if c.art == Orgel.K.LIEGT and c.ort.distance_to(sp.ort) < best.distance_to(sp.ort):
+						best = c.ort
+				e = best.is_finite() and _geradeaus(best, dt, 2.4) or o.aufforderung().begins_with("E: Korken")
+			else:
+				var ziel := Vector3.INF
+				for k in 5:
+					if s.korken & (1 << k) == 0 and Vector2(s.muendung[k].x - sp.ort.x, s.muendung[k].z - sp.ort.z).length() < Vector2(ziel.x - sp.ort.x, ziel.z - sp.ort.z).length():
+						ziel = s.muendung[k]
+				if ziel.is_finite():
+					var da := _geradeaus(ziel, dt, 3.2)
+					# hinauf auf den Schlot: springen, bis die Aufforderung erscheint
+					sp.steuerung.springen = da and o.aufforderung().begins_with("Auf") and fmod(_uhr, 0.5) < dt
+					if da:
+						sp.steuerung.laufen = Vector2(0, 1) if o.aufforderung().begins_with("Auf") else Vector2.ZERO
+					e = o.aufforderung().begins_with("E: Hinein")
+		Orgel.P.SCHNUR:
+			if o.fertig():
+				e = _geradeaus(o.trichter(), dt, 3.4)
+			elif o.haelt_ende(sp.id) < 0:
+				var p: Vector3 = o.straenge[0].punkte[-1]
+				e = _geradeaus(p, dt, 1.8) or o.aufforderung().begins_with("E: Zündschnur")
+				_winkel = atan2(p.z, p.x)
+			else:
+				var hier := atan2(sp.ort.z, sp.ort.x)
+				_geradeaus(Vector3(cos(hier + 0.35), 0, sin(hier + 0.35)) * (Pupsschlote.AUSSEN_M + 0.9), dt, 0.2)
+	if e and _orgel_uhr <= 0.0:
+		_orgel_uhr = 0.8
+		sp.steuerung.benutzen_neu = true
 
 ## Straßenfest: alle acht Gruppen abholen, zum Balkon, dann den Schlüssel drehen
 func _feiern(dt: float) -> void:
@@ -826,13 +1174,17 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser", "mottenlampe", "mottenschwarm"]:
+	if sp.im_nabel() and _spiegeln(dt):
+		return
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "mottenlampe", "mottenschwarm"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
 	if _pumpen(dt):
 		return
 	if sp.im_nabel():
+		if _schluckt(dt):
+			return
 		_such_uhr -= dt
 		if _such_uhr <= 0.0 or sp.ort.distance_to(_ziel) < 1.6:
 			_such_uhr = 1.4
@@ -866,7 +1218,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "kamm", "sprayfackel", "discokugel", "discolaser", "mottenlampe", "mottenschwarm"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "mottenlampe", "mottenschwarm"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1
@@ -953,7 +1305,7 @@ func _kitzeln(dt: float) -> void:
 		rauschs += 1
 		_wechsel(M.SAMMELN)
 		return
-	if _uhr > 70.0 or k.regel.pause > 0.0 or not sp.im_nabel():
+	if _uhr > (30.0 if welt.schichtwelt.licht else 70.0) or k.regel.pause > 0.0 or not sp.im_nabel(): # zwischen den Kristallen kommt er nicht an jede Stelle
 		_wechsel(M.SAMMELN)
 		return
 	if sp.werkzeug != "feder":

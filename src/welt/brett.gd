@@ -644,7 +644,7 @@ func _foto(z: Dictionary) -> void:
 	bild.world_3d = get_world_3d()
 	var k := Camera3D.new()
 	k.fov = 52.0
-	k.cull_mask = 1
+	k.cull_mask = 1 | Kulisse.TIEF
 	bild.add_child(k)
 	add_child(bild)
 	var o: Vector3 = z["ort"]

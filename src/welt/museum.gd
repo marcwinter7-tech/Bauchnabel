@@ -4,7 +4,9 @@ extends Node3D
 ## der Münzweg und die drei Großfunde. Wird vom Lagerausbau gefüttert.
 
 const WEG: Array[Vector2] = [Vector2(3.0, 36.0), Vector2(2.2, 38.0), Vector2(1.0, 39.8), Vector2(-0.6, 41.2)]
+const FAECHER := 40
 const IM_FACH := 0.4                  # Funde sind 1,2 m groß, das Fach 0,57
+const ZU_ZWEIT := 0.29                # ab Schicht 8 teilen sich je zwei ein Fach, schräg versetzt
 const RITT_S := 7.0
 const GRUESST_AB := 6.0
 
@@ -101,15 +103,21 @@ static func fach(id: String, riese := Riese.BRUNO) -> int:
 func regal_fuellen() -> void:
 	if _regal == null:
 		return
+	var riese := Riese.von_schicht(Spiel.bal, Spiel.stand.schicht_nr) # jeder Riese hat sein eigenes Regal
 	for id: String in Spiel.stand.funde:
-		var k := fach(id, Riese.von_schicht(Spiel.bal, Spiel.stand.schicht_nr))
-		if k < 0 or k >= 40 or _im_regal.has(id):
+		var k := fach(id, riese)
+		if k < 0 or k >= 2 * FAECHER or _im_regal.has(id):
 			continue
 		var n := Fundstuecke.modell(id)
-		n.scale = Vector3.ONE * IM_FACH
 		n.rotation.y = 0.4 * sin(k * 2.4)
-		(_regal.find_child("Fach_%02d" % k, true, false) as Node3D).add_child(n)
-		_im_regal[id] = true
+		(_regal.find_child("Fach_%02d" % (k % FAECHER), true, false) as Node3D).add_child(n)
+		_im_regal[id] = n
+	for id: String in _im_regal: # wer allein im Fach steht, darf groß sein
+		var k := fach(id, riese)
+		var zweit := _im_regal.keys().any(func(a: String) -> bool: return a != id and fach(a, riese) % FAECHER == k % FAECHER)
+		var n: Node3D = _im_regal[id]
+		n.scale = Vector3.ONE * (ZU_ZWEIT if zweit else IM_FACH)
+		n.position = Vector3(0.12, 0, 0.07) * (1.0 if k >= FAECHER else -1.0) if zweit else Vector3.ZERO
 
 func _process(dt: float) -> void:
 	for k in _zettel.size():

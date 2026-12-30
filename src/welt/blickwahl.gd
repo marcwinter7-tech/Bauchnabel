@@ -21,7 +21,7 @@ func ist(was: String) -> bool:
 
 func _suchen() -> String:
 	var ich := welt.ich
-	if ich.sitzt or ich.gebunden:
+	if ich.sitzt or ich.gebunden or welt.schichtwelt and welt.schichtwelt.e_vergeben(ich.ort):
 		return ""
 	var bester := VORNE if welt.autospieler == null else -INF # der Automat schaut dorthin, wo er arbeitet
 	var wahl := ""
@@ -52,6 +52,8 @@ func _in_reichweite(p: Vector3) -> Dictionary:
 		l["keks"] = sw.glueck.ort
 	if sw.schlitten.nah(p):
 		l["schlitten"] = sw.schlitten.ort
+	if sw.bohnen and sw.bohnen.bereit() and sw.bohnen.nah(p):
+		l["bohne"] = sw.bohnen._platz
 	var f := sw.fahrzeug_nah(p)
 	if f:
 		l["fahrzeug"] = f.ort

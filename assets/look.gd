@@ -23,6 +23,7 @@ const TOLLE_KEIME := [Vector4(-1.73, 9.97, 7.52, 0), Vector4(1.19, 10.90, 6.83, 
 const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}, 6: {"boden": -84.0, "glut": "#ffcf6a", "glut_kraft": 0.36, "rest": 0.34, "ton": "#8fd0d4", "strahl": "#fff4d8", "laterne": "#ffd27a", "wand": Vector3(0.74, 1, 0.40)}, 7: {"boden": -98.0, "glut": "#5d6fa8", "glut_kraft": 0.15, "rest": 0.18, "ton": "#8f9fd0", "strahl": "#cfd8ee", "laterne": "#7f93c8", "wand": Vector3(0.66, 1, 0.70)}, 8: {"boden": -112.0, "glut": "#b9a184", "glut_kraft": 0.24, "rest": 0.40, "ton": "#a2a6c8", "strahl": "#ffe2b4", "laterne": "#c2f08e", "wand": Vector3(0.78, 1, 0.30)}, 9: {"boden": -126.0, "glut": "#a9c2ea", "glut_kraft": 0.24, "rest": 0.62, "ton": "#c6d6f2", "strahl": "#fbf4ff", "laterne": "#dcd2ff", "wand": Vector3(1.02, 1, 0.12)}, 10: {"boden": -140.0, "glut": "#ffb45e", "glut_kraft": 0.05, "rest": 0.085, "ton": "#b9c0d8", "strahl": "#dfe6f2", "laterne": "#ffb066", "wand": Vector3(0.62, 1, 0.5)}, 11: {"boden": -22.0, "glut": "#7a4fd0", "glut_kraft": 0.22, "rest": 0.42, "ton": "#c8b8e8", "strahl": "#ffe6f4", "laterne": "#ff5fae", "wand": Vector3(0.66, 1, 0.70)}, 12: {"boden": -42.0, "glut": "#7a3cff", "glut_kraft": 0.16, "rest": 0.22, "ton": "#b8a4ea", "strahl": "#e6d2ff", "laterne": "#b46cff", "wand": Vector3(0.52, 1, 0.70)}, 15: {"boden": -98.0, "glut": "#ff9c50", "glut_kraft": 0.24, "rest": 0.46, "ton": "#ffd2a4", "strahl": "#ffc27a", "laterne": "#ffb066", "wand": Vector3(0.80, 1, 0.52)}}
 const WIND_STAERKE := 0.35
 # Salzkristalle, Farbe 0..6: Rosa, Bernstein, Blassgelb, Mint, Eisblau, Flieder, Klar. Der Ton ist, was nach etwa zwei Metern Salz vom Licht uebrig bleibt
+const SALZ_WANDTON := "#9a94b4" # Ton 7: hoch an der Wand, wo niemand hinkommt, blass wie die Salzhaut ringsum
 const SALZ_TOENE := ["#f4a0ad", "#f4c05e", "#fbeea6", "#a5e3c4", "#93c9f0", "#c2a8ee", "#e6eef2"]
 const FUSSEL := [["#2b7fb5", 5.0], ["#4fa3c9", 4.0], ["#2a5a94", 3.0], ["#8fc7cf", 2.4], ["#f0e4cd", 2.0], ["#f0683f", 1.1], ["#f5b93e", 0.8]]
 const KEKS := ["#8a4a1e", "#c98a45", "#e2b06c", "#f1d6a0"]
@@ -36,7 +37,7 @@ const STOFFE := {
 	"Creme": ["#efe3cc", 0.30, 0.0, 0.7, "#8d8378", 0.8, {}], "Petrol": ["#0f5c63", 0.30, 0.0, 0.7, "#c9b48a", 0.8, {}], "Koralle": ["#e2502f", 0.34, 0.0, 0.6, "#f2c9a5", 0.8, {}],
 	"Weiss": ["#f4efe6", 0.45, 0.0, 0.2, "#b9ab98", 0.5, {}], "Gelb": ["#f0ab3c", 0.34, 0.0, 0.6, "#fbe3ae", 0.8, {}],
 	"Messing": ["#c8913f", 0.26, 1.0, 0.0, "#f3cf86", 0.7, {}], "Stahl": ["#8f979c", 0.30, 1.0, 0.0, "#dfe5e8", 0.7, {}], "Gold": ["#f7b84a", 0.16, 1.0, 0.0, "#ffe3a0", 0.4, {}],
-	"Gummi": ["#23262b", 0.62, 0.0, 0.0, "#5a5d62", 0.4, {}], "Leder": ["#a9592a", 0.58, 0.0, 0.0, "#dba067", 0.75, {"narbung": 0.45}], "LederDunkel": ["#5c3420", 0.6, 0.0, 0.0, "#a06a3e", 0.75, {"narbung": 0.45}],
+	"StoffSchwarz": ["#1d1a26", 0.86, 0.0, 0.15, "#4a4458", 0.4, {"weben": 0.4}], "DoseSchwarz": ["#1f1b2a", 0.24, 0.0, 0.9, "#5b5470", 0.35, {}], "Gummi": ["#23262b", 0.62, 0.0, 0.0, "#5a5d62", 0.4, {}], "Leder": ["#a9592a", 0.58, 0.0, 0.0, "#dba067", 0.75, {"narbung": 0.45}], "LederDunkel": ["#5c3420", 0.6, 0.0, 0.0, "#a06a3e", 0.75, {"narbung": 0.45}],
 	"Overall": ["#d9502f", 0.86, 0.0, 0.0, "#f08a62", 0.35, {"weben": 1.0}], "OverallPetrol": ["#17616a", 0.86, 0.0, 0.0, "#5aa0a2", 0.35, {"weben": 1.0}],
 	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "HolzHell": ["#dcbd8a", 0.66, 0.0, 0.0, "#f6e3bd", 0.5, {"maser": 0.55}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
 	"Kork": ["#b98a58", 0.95, 0.0, 0.0, "#d9b285", 0.5, {"poren": 1.0}], "Pappe": ["#c9a273", 0.92, 0.0, 0.0, "#ead1ac", 0.6, {"weben": 0.3}], "Kohle": ["#2a2220", 0.95, 0.0, 0.0, "#5b4a42", 0.4, {"poren": 0.6}], "Kupfer": ["#b8633a", 0.26, 1.0, 0.0, "#f0ab80", 0.7, {}],
@@ -143,7 +144,7 @@ static func material(name: String) -> Material:
 		"milben_gewusel": m = shader_material("milben_gewusel", _licht_werte())
 		"salz", "salz_fern", "salzkorn", "salzkorn_fern":
 			var eb: Array = load(M + "salz_ebenen.gd").EBENEN; var ep := PackedVector4Array(); for i in range(0, eb.size(), 4): ep.append(Vector4(eb[i], eb[i + 1], eb[i + 2], eb[i + 3]))
-			m = shader_material("salz", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "ebenen": ep, "toene": PackedVector3Array(SALZ_TOENE.map(_v3)), "einfach": name.ends_with("_fern"), "boden_folgen": name.begins_with("salzkorn")}))
+			m = shader_material("salz", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "ebenen": ep, "toene": PackedVector3Array((SALZ_TOENE + [SALZ_WANDTON]).map(_v3)), "einfach": name.ends_with("_fern"), "boden_folgen": name.begins_with("salzkorn")}))
 		"laserstrahl", "laserpunkt": m = shader_material("laserstrahl", {"rausch": load(T + "rausch3d.res"), "punkt": name == "laserpunkt"}); m.render_priority = 3
 		"lichtfleck", "regenbogen": m = shader_material(name, {"rausch": load(T + "rausch3d.res")}); m.render_priority = 1 if name == "lichtfleck" else 2
 		"salz_boden": m = shader_material("salzboden", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
@@ -350,6 +351,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name == "Salzglas": var sg := shader_material("salzglas", {"rausch": load(T + "rausch3d.res"), "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}); _mat[k] = sg; return sg
 	if name == "Laserlinse": var ll: StandardMaterial3D = stoff("GlasRot", werkzeug).duplicate(); ll.resource_name = name; ll.albedo_color = Color(1.0, 0.25, 0.18, 0.9); ll.emission_enabled = true; ll.emission = Color(1.0, 0.22, 0.12); ll.emission_energy_multiplier = 0.6; _mat[k] = ll; return ll
 	if name == "Strick": var sr := shader_material("strick", {}); _mat[k] = sr; return sr
+	if name == "Sprayflamme": var spf := shader_material("sprayflamme", {"rausch": load(T + "rausch3d.res")}); _mat[k] = spf; return spf
 	if name == "Flamme": var fl := shader_material("flamme", {"rausch": load(T + "rausch3d.res")}); _mat[k] = fl; return fl
 	if name == "GlasRot" or name == "GlasBlau": var gf: StandardMaterial3D = stoff("Glas", werkzeug).duplicate(); gf.resource_name = name; gf.albedo_color = Color(1.0, 0.16, 0.10, 0.55) if name == "GlasRot" else Color(0.10, 0.45, 1.0, 0.55); gf.rim = 0.2; _mat[k] = gf; return gf
 	if name == "Glas" or name == "Lampe":
@@ -530,6 +532,22 @@ static func nest_schein(an: float, ort: Vector3) -> void:
 	var u: ShaderMaterial = material("urfell"); var b: ShaderMaterial = material("nest_boden"); u.set_shader_parameter("schein", an); u.set_shader_parameter("schein_ort", ort); b.set_shader_parameter("gold", an); b.set_shader_parameter("schein_ort", ort)
 	stoff("Ehering").set_shader_parameter("warm", an); material("wand").set_shader_parameter("urfilz", 1.0); var e: Dictionary = TIEFEN[10]; _tiefe.merge({"nabel_glut": _v3(e.glut) * lerpf(e.glut_kraft, 0.42, an), "nabel_rest": lerpf(e.rest, 0.16, an)}, true)
 	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest"]: m.set_shader_parameter(q, _tiefe[q])
+# Haarspray-Fackel (Schicht 11): zwei gemalte Schlaeuche laengs -Z ab der Duese. Danach sprayflamme_setzen(rueckgabe, ...) je Bild oder bei Aenderung
+static func sprayflamme_bauen(eltern: Node, laenge := 9.0) -> Node3D:
+	var w := Node3D.new(); w.name = "Sprayflamme"; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 40; var k := 44
+	for i in k + 1:
+		var h := float(i) / k; var r := 0.05 + 0.95 * pow(h, 0.85) * (1.0 - 0.62 * pow(h, 3.0)); var h2 := h + 0.01; var steig := (0.05 + 0.95 * pow(h2, 0.85) * (1.0 - 0.62 * pow(h2, 3.0)) - r) / (0.01 * laenge)
+		for j in n: var a := TAU * j / n; st.set_normal(Vector3(cos(a), sin(a), steig).normalized()); st.add_vertex(Vector3(cos(a) * r, sin(a) * r, -h))
+	for i in k:
+		for j in n: var a := i * n + j; var b := i * n + (j + 1) % n; for x in [a, a + n, b, b, a + n, b + n]: st.add_index(x)
+	var netz_ := st.commit()
+	for l in 2:
+		var m := MeshInstance3D.new(); m.name = ["Aussen", "Kern"][l]; m.mesh = netz_; var sm: ShaderMaterial = stoff("Sprayflamme").duplicate(); sm.set_shader_parameter("lage", float(l)); sm.set_shader_parameter("laenge", laenge); sm.render_priority = l; m.material_override = sm; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-4, -4, -laenge - 1.0), Vector3(8, 8, laenge + 2.0)); w.add_child(m)
+	eltern.add_child(w); return w
+# an 0..1 = Anzuenden und Loslassen weich fahren; frei 0..1 = Anteil der Laenge bis zum Aufprall (1 = trifft nichts); lack 0..1 = dort wird sie blau
+static func sprayflamme_setzen(flamme: Node3D, an: float, frei := 1.0, lack := 0.0) -> void:
+	flamme.visible = an > 0.01
+	for m: MeshInstance3D in flamme.get_children(): m.material_override.set_shader_parameter("an", an); m.material_override.set_shader_parameter("frei", frei); m.material_override.set_shader_parameter("lack", lack)
 # Rundbild aus drei Ebenen (texturen/<name>_hinten, _mitte, _vorn.webp), gewoelbt, Mitte bei -Z in abstand m. name = "hochzeit" oder "rocko_band". Material: rundbild_bauen(...).material_override
 static func rundbild_bauen(eltern: Node, name: String, abstand := 90.0, breite_grad := 96.0) -> MeshInstance3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var b := deg_to_rad(breite_grad); var h := abstand * b * 9.0 / 16.0
@@ -742,16 +760,17 @@ static func salzdrusen(w: Node3D, d: PackedFloat32Array, y_oben: float, y_unten:
 	while n < 60 * ringe and v < 4000:
 		v += 1; var i := z.randi_range(0, d.size() / 8 - 1) * 8; var o := Vector3(d[i], d[i + 1] + y_oben - 14.0 * (1 + z.randi_range(0, ringe - 1)), d[i + 2]); var nr := Vector3(d[i + 3], d[i + 4], d[i + 5]); var h := o.y - y_unten
 		if h < 0.4 or h > 7.5 or nr.y < -0.1 or z.randf() < smoothstep(1.5, 7.5, h) * 0.9: continue
-		n += 1; var fa := posmod(int(floorf(atan2(o.z, o.x) / TAU * 7.0 + z.randf_range(-0.6, 0.6))), 7); var gr := lerpf(2.3, 0.7, smoothstep(1.0, 8.0, h)) * z.randf_range(0.6, 1.3)
+		n += 1; var fa := posmod(int(floorf(atan2(o.z, o.x) / TAU * 7.0 + z.randf_range(-0.6, 0.6))), 7); var gr := lerpf(2.3, 0.7, smoothstep(1.0, 8.0, h)) * z.randf_range(0.6, 1.3); var fest := o.y >= TIEFEN[9].boden + 4.0; gr *= 0.7 if fest else 1.0 # die unteren sind einsaugbar, die oberen fest: klein, blass und tief in der Haut
 		for k in z.randi_range(6, 11):
 			var ri := (nr + Vector3(z.randfn(), z.randfn() + 0.5, z.randfn()) * (0.10 + 0.22 * minf(k, 3) / 3.0)).normalized(); var g := gr * z.randf_range(0.35, 1.0) * (1.0 if k else 1.3); var x := ri.cross(Vector3(0.3, 0.8, 0.5)).normalized(); var f: int = [3, 3, 0, 4][z.randi_range(0, 3)]; var br: float = g * [0.9, 1.0, 1.0, 1.5, 0.6][f]
-			if not tr.has(f): tr[f] = []
-			tr[f].append([Transform3D(Basis(x, ri, x.cross(ri)) * Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(br, g, br)), o - nr * 0.30 * gr + (Vector3(z.randfn(), z.randfn() * 0.5, z.randfn()) * 0.16 * gr).slide(nr)), salz_wert(0, 0, fa, z.randf())])
+			if fest: f = 3 if f != 0 else 0; br = g * 0.9
+			var fach: int = f + (0 if fest else 10); if not tr.has(fach): tr[fach] = []
+			tr[fach].append([Transform3D(Basis(x, ri, x.cross(ri)) * Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(br, g, br)), o - nr * (0.62 if fest else 0.50) * gr + (Vector3(z.randfn(), z.randfn() * 0.5, z.randfn()) * 0.13 * gr).slide(nr)), salz_wert(0, 0, 7 if fest else fa, z.randf())])
 	for f in tr:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("gestein_salz", "SalzFern%d" % f); mm.instance_count = tr[f].size()
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("gestein_salz", "SalzFern%d" % (f % 10)); mm.instance_count = tr[f].size()
 		for i in tr[f].size(): mm.set_instance_transform(i, tr[f][i][0]); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, tr[f][i][1])
 		var x := MultiMeshInstance3D.new(); x.name = "Drusen%d" % f; x.multimesh = mm; x.material_override = material("salz_fern"); w.add_child(x)
-
+		if f >= 10: x.set_meta("teile", tr[f].map(func(t: Array) -> Array: return [t[0], Color(SALZ_TOENE[posmod(int(t[1].b), 7)]), t[1]])); x.set_meta("art", "salz")
 # Haengen gebliebene Ketten ab Schicht 6: Girlanden von Falte zu Falte und einzelne Enden, an denen noch etwas baumelt
 static func wandketten(w: Node3D, d: PackedFloat32Array, y_oben: float, y_unten: float, z: RandomNumberGenerator) -> void:
 	var n := 0; var v := 0

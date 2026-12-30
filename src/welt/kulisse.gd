@@ -10,6 +10,9 @@ const NAHT := Nabelraum.WAND_OBEN  # bis hierher bleibt die Haut auf jeden Fall,
 const RAND := Vector2(22.0, -2.0)
 const IMMER := 1.0e9
 const TIEFSTES := [[24.0, -130.0], [55.0, -10.0], [82.0, -19.0], [IMMER, -60.0]] # bis zu diesem Abstand liegt nichts tiefer
+const SONNENLOS := -40.0          # die Sonne reicht bis etwa -28, der Rest ist Luft
+const TIEF := 1 << 9              # Lage der Teile, deren Sonnenschatten niemand sehen kann
+const TEILE_JE_BILD := 24
 
 var welt: Welt
 var _wind_zeit := 0.0
@@ -23,8 +26,12 @@ var _wald: Array[MultiMeshInstance3D] = []
 var _urform: Dictionary = {}      # MultiMesh -> Puffer in der Reihenfolge der Datei
 var _steil: Dictionary = {}       # MultiMesh -> wie steil man hinaufsehen muss, um Halm oder Schatten zu sehen (steilste zuerst)
 var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Schattens
+var _haarschatten := true
+var _wald_stand: Array = []       # Einstellungen, nach denen der Wald zuletzt gebaut wurde
 var buehne: Rockobuehne           # nur bei Rocko
 var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
+var _tiefe: Array[Node] = []      # der Reihe nach geprüft: liegt das Teil ganz im Sonnenlosen?
+var _tiefe_nr := 0
 var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurde
 
 func aufbauen() -> void:
@@ -37,6 +44,7 @@ func aufbauen() -> void:
 		add_child(buehne)
 		buehne.aufbauen(umgebung())
 	_haarwald_sparen()
+	sonne().shadow_caster_mask = 0xFFFFFFFF & ~TIEF
 	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
 
 ## Der Haarwald ist mit Abstand das Teuerste im Bild. Nahe Haare werfen ihren Schatten über ein einfaches
@@ -57,18 +65,26 @@ func _haarwald_sparen() -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wuerfe_merken()
 	_grafik()
-	Einstellungen.geaendert.connect(_grafik)
+	Einstellungen.grafik_geaendert.connect(_grafik)
 
 func _grafik() -> void:
+	von_oben(false) # gleich im nächsten Flugschritt kommt es passend zur neuen Stufe wieder
+	_von_oben.clear()
 	Grafik.umgebung_anpassen(_licht["umgebung"])
-	var nah: float = Grafik.wert("haar_nah")
+	Grafik.sonne_anpassen(sonne())
+	_haarschatten = int(Grafik.wert("haarschatten")) >= 2
+	var jetzt := [Grafik.wert("haar_nah"), Grafik.wert("haarwald")]
+	if jetzt == _wald_stand:       # das Sortieren dauert, darum nur, wenn sich am Wald etwas ändert
+		return
+	_wald_stand = jetzt
+	var nah: float = jetzt[0]
 	_steil.clear()
 	var fertig: Dictionary = {}    # Ort -> [Puffer, Steilheit]: nahe und ferne Halme eines Stücks sind dieselben
 	for m in _wald:
 		if not _steil.has(m.multimesh):
 			if not _urform.has(m.multimesh):
 				_urform[m.multimesh] = m.multimesh.buffer
-			var zahl := int(m.multimesh.instance_count * float(Grafik.wert("haarwald")))
+			var zahl := int(m.multimesh.instance_count * float(jetzt[1]))
 			if not fertig.has(m.position):
 				fertig[m.position] = _nach_steilheit(_urform[m.multimesh], zahl, m.position, m.material_override == Look.material("haar"))
 			if not fertig[m.position][0].is_empty():
@@ -87,16 +103,20 @@ func _nach_steilheit(puffer: PackedFloat32Array, zahl: int, mitte: Vector3, scha
 	if puffer.is_empty():          # ohne Anzeige gibt es keine Bilddaten
 		return [puffer, reihe]
 	reihe.resize(zahl)
+	var alle := range(puffer.size() / 20)
+	if zahl < alle.size(): # die Datei ist nach Gegenden sortiert: gleichmäßig auslichten, sonst bleiben kahle Felder mit geraden Kanten
+		alle.sort_custom(func(a: int, b: int) -> bool: return fposmod(a * 0.618034, 1.0) < fposmod(b * 0.618034, 1.0))
 	for i in zahl:
-		var o := i * 20
+		var o: int = alle[i] * 20
 		var p := mitte + Vector3(puffer[o + 3], puffer[o + 7], puffer[o + 11])
 		var laenge := Vector3(puffer[o + 1], puffer[o + 5], puffer[o + 9]).length() * 1.05
-		reihe[i] = Vector2(-steilheit(p, laenge, schatten), i)
+		reihe[i] = Vector2(-steilheit(p, laenge, schatten), alle[i])
 	reihe.sort()
 	var neu := PackedFloat32Array()
 	for v in reihe:
 		neu.append_array(puffer.slice(int(v.y) * 20, int(v.y) * 20 + 20))
-	neu.append_array(puffer.slice(zahl * 20))
+	for i in range(zahl, alle.size()):
+		neu.append_array(puffer.slice(alle[i] * 20, alle[i] * 20 + 20))
 	return [neu, reihe]
 
 ## Wie steil man aus dem Nabel über den Rand hinaufsehen muss, damit irgendetwas aus der Kugel um p zu sehen ist,
@@ -138,6 +158,7 @@ func _blick_messen(k: Camera3D) -> float:
 func aussortieren() -> void:
 	if not is_inside_tree():
 		return
+	_tief_sortieren()
 	var k := get_viewport().get_camera_3d()
 	var b := _blick_messen(k)
 	if b < _blick or b >= _blick + 0.06:
@@ -152,12 +173,31 @@ func aussortieren() -> void:
 	for m in _wald:
 		var da := m.multimesh.visible_instance_count > 0
 		if _wirft.has(m):
-			var faellt := _schatten_im_bild(_wirft[m], sicht)
+			var faellt := _haarschatten and _schatten_im_bild(_wirft[m], sicht)
 			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				da = da and faellt
 			else:
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if faellt else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = da
+
+## Die Sonne steht so schräg, dass sie höchstens 28 m tief in den Nabel scheint. Was ganz darunter liegt, wirft für sie nur
+## Schatten auf Dunkles: Es kommt in eine eigene Lage, die beim Sonnenschatten ausgelassen wird. Lampen zeichnen seinen Schatten weiter.
+## Je Bild ein paar Teile, reihum. Wer aufsteigt, bekommt seinen Schatten lange vor dem ersten Sonnenstrahl zurück.
+func _tief_sortieren() -> void:
+	if welt == null or welt.schichtwelt == null or Spiel.stand.schicht_nr < 4:
+		return
+	welt.fusselfeld.tief_sortieren(alles_zeigen)
+	if _tiefe_nr >= _tiefe.size():
+		_tiefe = welt.schichtwelt.find_children("*", "GeometryInstance3D", true, false)
+		_tiefe_nr = 0
+	for k in mini(TEILE_JE_BILD, _tiefe.size() - _tiefe_nr):
+		var g: Variant = _tiefe[_tiefe_nr]
+		_tiefe_nr += 1
+		if not is_instance_valid(g) or not (g.layers in [1, TIEF]) or not g.is_inside_tree():
+			continue
+		var tief: bool = not alles_zeigen and (g is MasseBild or (g.global_transform * g.get_aabb()).end.y < SONNENLOS)
+		if tief != (g.layers == TIEF):
+			g.layers = TIEF if tief else 1
 
 ## Der Kasten und sein ganzer Weg mit dem Licht: Liegt beides jenseits einer Seite des Blickfelds, trifft der Schatten nichts Sichtbares.
 static func _schatten_im_bild(w: PackedVector3Array, sicht: Array[Plane]) -> bool:
@@ -265,3 +305,57 @@ func wind(dt: float, staerke: float) -> void:
 	var w := _brise * WIND_NORMAL * _wind / (1.0 + absf(zug) * 3.0) + Vector2(0, zug)
 	RenderingServer.global_shader_parameter_set("wind_staerke", w.length())
 	RenderingServer.global_shader_parameter_set("wind_richtung", w.normalized())
+
+# ---------- Von oben gesehen (nur beim Fliegen im Admin-Modus) ----------
+
+const DUENN_AB := 96.0           # ab hier werden die Haare zum Rand hin kürzer und weniger
+const DUENN_BIS := 138.0
+var _von_oben := {}              # Stück Haarwald -> [dicht, dünn]
+var _oben := false
+var _himmel_unten: Shader = null
+
+## Vom Boden aus sieht man nie, wo der Haarwald aufhört. Aus der Luft läuft er deshalb weich aus.
+func von_oben(ja: bool) -> void:
+	if ja == _oben:
+		return
+	_oben = ja
+	_himmel_von_oben(ja)
+	if ja:
+		for m: MultiMeshInstance3D in _wald:
+			if m.material_override == Look.material("flaum"):
+				if not _von_oben.has(m):
+					_von_oben[m] = [m.multimesh, _auslaufend(m.multimesh, m.position)]
+				m.multimesh = _von_oben[m][1]
+	else:
+		for m: MultiMeshInstance3D in _von_oben:
+			m.multimesh = _von_oben[m][0]
+
+## Unter dem gemalten Zimmer zieht das Rundbild sonst Streifen. Das sieht man nur von so weit oben.
+func _himmel_von_oben(ja: bool) -> void:
+	var m := umgebung().sky.sky_material as ShaderMaterial
+	if m == null or not m.get_shader_parameter("bild"):
+		return
+	if _himmel_unten == null:
+		_himmel_unten = m.shader
+	m.shader = load("res://assets/shader/himmel_oben.gdshader") if ja else _himmel_unten
+
+static func _auslaufend(dicht: MultiMesh, mitte: Vector3) -> MultiMesh:
+	var b := dicht.buffer
+	if b.is_empty(): # ohne Anzeige gibt es keine Bilddaten
+		return dicht
+	var weg := PackedFloat32Array()
+	for i in dicht.instance_count:
+		var o := i * 20
+		var r := Vector2(b[o + 3] + mitte.x, b[o + 11] + mitte.z).length()
+		var g := 1.0 - smoothstep(DUENN_AB, DUENN_BIS, r)
+		if g < fposmod(i * 0.618034, 1.0) * 0.9: # erst werden es weniger ...
+			continue
+		var h := b.slice(o, o + 20)
+		for k: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]: # ... und die übrigen kürzer
+			h[k] *= 0.25 + 0.75 * g
+		weg.append_array(h)
+	var mm := dicht.duplicate() as MultiMesh
+	mm.instance_count = weg.size() / 20
+	mm.visible_instance_count = mm.instance_count
+	mm.buffer = weg
+	return mm

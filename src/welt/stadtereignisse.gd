@@ -26,7 +26,7 @@ var denkmal := -1                     # an diesem Haus war er
 var eingezogen := 0
 var tanzt := false                    # ich tanze mit: drei Milben auf dem Kopf
 var _haus := -1
-var _finger: Node3D
+var _finger: Hand
 var _denkmal: Node3D
 var _sonne := 1.0
 var _band := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
@@ -211,7 +211,7 @@ func _fingern(vor: float) -> void:
 	var dunkel := smoothstep(1.0, 5.0, uhr) * (1.0 - smoothstep(GEHT_AB + 1.0, GEHT_AB + 4.0, uhr))
 	welt.kulisse.sonne().light_energy = _sonne * (1.0 - 0.5 * dunkel)
 	if _finger == null:
-		_finger = Modelle.laden("finger")
+		_finger = Hand.new()
 		_finger.scale = Vector3.ONE * 0.62
 		add_child(_finger)
 	_finger.visible = uhr > 3.0
@@ -228,8 +228,14 @@ func _fingern(vor: float) -> void:
 		seite = sin(f * TAU) * 0.55
 	if uhr > GEHT_AB:
 		hoch += 60.0 * pow((uhr - GEHT_AB) / 4.0, 2.0)
-	_finger.position = dach + t.basis.x.normalized() * seite + Vector3.UP * hoch
-	_finger.rotation = Vector3(0.28, t.basis.get_euler().y + PI, 0.0)
+	# Die Gelenke folgen: Vor jedem Tippen zieht er den Finger an, beim Streichen liegt er flacher
+	var krumm := 0.38 + 0.05 * sin(uhr * 2.1)
+	for k: float in TIPPT:
+		krumm += 0.30 * exp(-pow((uhr - k + 0.24) / 0.12, 2.0)) - 0.16 * exp(-pow((uhr - k) / 0.13, 2.0))
+	_finger.beuge = Vector3(krumm * 0.35, krumm, krumm * 0.4)
+	_finger.druck = 0.5 * clampf(1.0 - hoch, 0.0, 1.0)
+	var ort := dach + t.basis.x.normalized() * seite + Vector3.UP * (hoch + 0.3)
+	_finger.greifen(ort, Vector2(dach.x, dach.z) * 0.55 + Vector2(seite * 0.2, 0.0), Finger.ARM)
 	for k: float in TIPPT:
 		if _ab(vor, k):
 			Klang.spiele("kruste_klopf", dach, 0.8, 0.7)

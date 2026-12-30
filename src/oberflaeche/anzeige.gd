@@ -226,7 +226,7 @@ func _gekauft(id: String, stufe: int) -> void:
 		einblenden(u["name"], u["text"])
 
 func _process(dt: float) -> void:
-	_wurzel.visible = not welt.anfall.kino()
+	_wurzel.visible = not (welt.anfall.kino() or welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.kino())
 	_fernrohr.staerke = welt.kanone.fernrohr_anteil()
 	_fernrohr.gold = move_toward(_fernrohr.gold, 1.0 if welt.kanone.zielt() and welt.kanone.auf_nase() else 0.0, dt * 7.0)
 	_uhr += dt
@@ -293,12 +293,15 @@ func _ruhiges_zeigen() -> void:
 			break
 	_knopf_ecke.visible = kaufbar
 
+func _ziel_schnitt() -> String:
+	return "" if welt.schichtwelt and welt.schichtwelt.schnitt and welt.schichtwelt.schnitt.kino() else "Saugt die fünf alten Spiegel frei und dreht sie zur Mitte!"
+
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest()}.get(st.schicht_nr, "")
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt()}.get(st.schicht_nr, "")
 		return
 	if welt.anfall.laeuft:
 		_ziel.text = ""
@@ -322,6 +325,8 @@ func _ziel_zeigen() -> void:
 	var fehlt := Kaeufe.preis(Spiel.bal, st, id) - st.geld
 	var name: String = Spiel.bal.nach_id[id]["name"]
 	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
+	if st.schicht_nr == 8 and st.unten_offen():
+		_ziel.text = "Noch eine Schicht bis zum nächsten Nieser"
 
 func _ziel_fest() -> String:
 	var fest := welt.schichtwelt.fest if welt.schichtwelt else null
@@ -353,6 +358,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.leine.aufforderung()
 	elif welt.bank.nah(welt.ich.ort):
 		t = welt.bank.aufforderung()
+	elif welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.laeuft() and welt.schichtwelt.orgel.aufforderung() != "":
+		t = welt.schichtwelt.orgel.aufforderung()
 	elif Spiel.frei("kitzelrausch") and welt.kitzel.regel.voll(welt.kitzel.zahlen()):
 		t = "C: Bruno kitzeln!"
 	elif welt.ich.werkzeug == "angel" and welt.ich.im_nabel() and not welt.ich.sitzt and welt.ich.angel.aufforderung() != "":
@@ -365,6 +372,10 @@ func _aufforderung_zeigen() -> void:
 		t = welt.schrubbi.aufforderung(welt.schrubbi.nah(welt.ich))
 	elif welt.lager.zuwachs.museum.kreisel_nah(welt.ich.ort):
 		t = "E: Auf den Kreisel setzen"
+	elif welt.lager.zuwachs.laternen and welt.lager.zuwachs.laternen.nah(welt.ich.ort) >= 0:
+		t = "E: An der Laterne zupfen"
+	elif welt.lager.zuwachs.sternwarte and (welt.lager.zuwachs.sternwarte.schaut or welt.lager.zuwachs.sternwarte.nah(welt.ich.ort)):
+		t = welt.lager.zuwachs.sternwarte.aufforderung()
 	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):
 		var sw := welt.schichtwelt
 		var faden := sw.knoten.ende_nah(welt.ich.ort) if sw.knoten else -1
@@ -396,12 +407,18 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Mittanzen"
 		elif sw.brett and sw.brett.aufforderung() != "":
 			t = sw.brett.aufforderung()
+		elif sw.licht and _salz_aufforderung() != "":
+			t = _salz_aufforderung()
+		elif sw.muehlen.nah(welt.ich.ort) and not welt.ich.sitzt and sw.muehlen.aufforderung(welt.ich.ort) != "":
+			t = "E: " + sw.muehlen.aufforderung(welt.ich.ort)
 		elif welt.ich.frost.ziel >= 0 and sw.hoehle:
 			var kl := sw.brocken as Klumpen
 			if kl.gefroren(welt.ich.frost.ziel):
 				t = "Glas! Rechte Maustaste: zerschlagen"
 			elif welt.ich.frost.an or welt.ich.frost.gemerkt > 0.0:
 				t = "Einfrieren …  %d %%" % int(welt.ich.frost.gemerkt * 100.0)
+		elif sw.schlote and _schlot_aufforderung() != "":
+			t = _schlot_aufforderung()
 		elif sw.see and sw.see.ente.schatz_nah(welt.ich.ort):
 			t = "E: In die Ente greifen"
 		elif welt.ich.schaum.ziel >= 0 and (welt.ich.schaum.an or sw.brocken.liste[welt.ich.schaum.ziel].arbeit > 0.0):
@@ -419,13 +436,14 @@ func _aufforderung_zeigen() -> void:
 		elif welt.blickwahl.ist("keks"):
 			t = "E: Glückskeks knacken"
 		elif welt.blickwahl.ist("fahrzeug"):
-			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
+			var wagen := sw.fahrzeug_nah(welt.ich.ort)
+			t = wagen.anrede() if wagen else "" # der Blick ist einen Moment älter als der Ort
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
 		elif welt.blickwahl.ist("feuerwerk"):
 			t = "E: Rakete anzünden"
 		elif welt.blickwahl.ist("halm"):
-			t = "E: Durch den Halm nach oben"
+			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
 	if t == "" and welt.blickwahl.ist("basar"):
@@ -482,6 +500,90 @@ func _lehre_fundgrube(s: Spieler) -> String:
 		return "Linke Maustaste halten, bis er voll geladen ist: Alles im Umkreis zerspringt" if s.werkzeug == "splitterschlag" else "5 drücken: Splitterschlag nehmen"
 	return ""
 
+## Pupsschlote: was die Taste oder die Maus gerade bewirkt
+func _schlot_aufforderung() -> String:
+	var s := welt.ich
+	var sw := welt.schichtwelt
+	if not s.im_nabel():
+		return ""
+	if sw.schlote.surft:
+		return "E: Loslassen" if s.ort.y < Schlote.DECKE - 9.0 else ""
+	if s.sitzt:
+		return ""
+	if welt.blickwahl.ist("bohne") or welt.blickwahl.ist("") and sw.bohnen.nah(s.ort) and not sw.bohnen.bereit():
+		return sw.bohnen.aufforderung()
+	if Spiel.frei("schlotsurfen") and sw.schlote.auf_schlot(s.ort) >= 0 and not s.ballon.an:
+		return "Gleich pufft er. Genau dann Leertaste!"
+	if s.werkzeug == "gasballon":
+		if s.ballon.ladung > 0.0:
+			return "Voll! Loslassen" if s.ballon.ladung >= 1.0 else "Füllen …  %d %%" % int(s.ballon.ladung * 100.0)
+		if s.ballon.kein_gas > 0.0:
+			return "Hier ist kein Gas. Näher an einen Schlot oder eine Wolke"
+	elif s.werkzeug == "blubberbombe" and s.blubber.laedt():
+		return "Aufschäumen …  %d %%" % int(s.blubber.ladung * 100.0)
+	return ""
+
+## Salzkristalle: was die Taste oder die Maus gerade bewirkt
+func _salz_aufforderung() -> String:
+	var s := welt.ich
+	var sw := welt.schichtwelt
+	if not s.im_nabel() or s.sitzt or sw.schnitt.kino():
+		return ""
+	if sw.schnitt.aufforderung() != "":
+		return sw.schnitt.aufforderung()
+	if sw.licht.staender_nah(s.ort):
+		return "E: Laserpointer vom Ständer nehmen"
+	if s.werkzeug == "taschenspiegel" and s.handspiegel.haelt < 0 and sw.licht.spiegel.im_blick(s.auge(), s.blick(), Taschenspiegel.REICHT) >= 0:
+		return "Linke Maustaste halten: drehen.  Rechte Maustaste: zurücknehmen"
+	if s.werkzeug == "lichtsense" and s.sense.laedt():
+		return "Aufladen …  %d %%" % int(s.sense.ladung * 100.0)
+	if s.laser.an and sw.licht.dunkel:
+		return "Batterie leer"
+	return ""
+
+func _lehre_salz(s: Spieler) -> String:
+	var sw := welt.schichtwelt
+	for d: Array in [
+		["laser", s.laser.geleuchtet_s > 4.0, "2 drücken: Laserpointer nehmen" if s.werkzeug != "laserpointer" else "Linke Maustaste halten und auf einen Kristall leuchten"],
+		["spiegel", s.handspiegel.gedreht_s > 1.5, "Noch einmal 2 drücken: Taschenspiegel nehmen" if s.werkzeug == "laserpointer" else "2 drücken: erst der Laserpointer, dann der Spiegel" if s.werkzeug != "taschenspiegel" else "Linke Maustaste setzt einen Spiegel. Gedrückt halten und schauen dreht ihn"],
+		["staender", s.laser.abgestellt > 0, "E mit dem Laserpointer in der Hand: auf den Ständer stellen. Er leuchtet weiter, mit halber Kraft"],
+		["kristallsegel", s.segel.luft_s > 1.5, "In der Luft Leertaste halten: Das Kristallsegel trägt dich"],
+		["glaston", sw.licht.klingt.count(1) > 0, "Drei Kristalle derselben Farbe kurz nacheinander anstoßen oder beschießen"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		var frei := "laser" if d[0] == "staender" else str(d[0])
+		if d[0] == "staender" and not _schon.has("spiegel"):
+			continue
+		if Spiel.frei(frei) and not _schon.has(d[0]) and not s.sitzt:
+			return d[2]
+	if Umbau.hat(Spiel.stand, "lichtsense") and not _schon.has("lichtsense"):
+		if s.sense.gemaeht > 0:
+			_schon["lichtsense"] = true
+		return "Linke Maustaste halten, bis die Sense voll ist: Sie mäht alles vor euch ab" if s.werkzeug == "lichtsense" else "5 drücken: Lichtsense nehmen"
+	return ""
+
+## Jedes neue Können wird einmal erklärt und verschwindet, sobald man es benutzt hat.
+func _lehre_schlote(s: Spieler) -> String:
+	var sw := welt.schichtwelt
+	var schnur := sw.gas.an_der_schnur(s.id)
+	for d: Array in [
+		["gasballon", s.ballon.gefuellt_s > 2.0 and s.ballon.ladung <= 0.0, "2 drücken: Gasballon nehmen" if s.werkzeug != "gasballon" else "Auf einen puffenden Schlot oder eine Gaswolke zielen und linke Maustaste halten" if s.ballon.ladung <= 0.0 else "Loslassen: Er treibt mit dem Wind. Die Bänder zeigen, wohin"],
+		["zuender", sw.gas.ketten.size() > 0, "" if not s.werkzeug in ["gasballon", "zuender"] else "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
+		["schlotsurfen", sw.schlote.luftzeit > 2.0, "Auf einen Schlot klettern und beim Puff Leertaste drücken"],
+		["laufsauger", s.sitzt, "Am Trichter steht der Laufsauger. E: hinaufklettern"],
+		["bohnenkanone", sw.bohnen.schuesse > 0, "Am Trichter: Schießt Bruno eine Bohne in den Mund"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and d[2] != "" and not s.sitzt:
+			return d[2]
+	if Umbau.hat(Spiel.stand, "blubberbombe") and not _schon.has("blubberbombe"):
+		if s.blubber.laedt():
+			_schon["blubberbombe"] = true
+		return "Linke Maustaste halten, bis sie voll ist: zwölf Seifenblasen voller Gas" if s.werkzeug == "blubberbombe" else "5 drücken: Blubberbombe nehmen"
+	return ""
+
 ## Milbenstadt: Pfeife, Schwarzes Brett und Reitmilbe werden einmal erklärt.
 func _lehre_stadt(s: Spieler) -> String:
 	for d: Array in [
@@ -501,6 +603,9 @@ var _neben_uhr := 0.0
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
+	if _schon.size() != st.gelernt.size(): # was einmal sitzt, wird auch nach dem Laden nicht wieder erklärt
+		_schon.merge(st.gelernt)
+		st.gelernt.merge(_schon)
 	var s := welt.ich
 	var t := ""
 	if st.stufen.is_empty() and st.verdient < 40.0:
@@ -552,6 +657,10 @@ func _lehre_zeigen() -> void:
 		t = _lehre_fundgrube(s)
 	elif st.schicht_nr == 7 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_stadt(s)
+	elif st.schicht_nr == 8 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_schlote(s)
+	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_salz(s)
 	if _neben_uhr > NEBENBEI_S or Spiel.ist_bereit(): # Nebensachen nicht ewig anpreisen und nie am Ende einer Schicht
 		pass
 	elif t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:

@@ -3,7 +3,7 @@ extends Node3D
 ## Verstärker: eine Box neben der Mühle. Der Zeiger zeigt den Schwung, die Membran schlägt im Takt.
 ## Bei vollem Ausschlag hüpft alles Lose um sie herum mit.
 
-const ORT := Vector2(-3.7, 28.3)
+const ORT := Vector2(3.1, 29.6)
 const UMKREIS := 6.0
 
 var welt: Welt

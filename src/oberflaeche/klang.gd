@@ -11,7 +11,8 @@ const TABELLE := "res://assets/klaenge/klaenge.json"
 const STIMMEN := 40
 const STIMMEN_FLACH := 24
 const GLEICHE := 7              # so viele gleiche Klänge höchstens auf einmal, danach verstummt der älteste davon
-const LADEN_MS := 1.5           # so lange darf das Laden im Hintergrund je Bild dauern
+const LADEN_ZUGLEICH := 2       # so viele Dateien laden Nebenfäden vor, das Bild wartet nie darauf
+const LADEN_PAUSE_MS := 8       # dazwischen Luft lassen, sonst kommt auf vollen Rechnern die Musik aus dem Takt
 const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
 const VERGESSEN_S := 0.3        # so lange klingt ein Dauergeräusch weiter, wenn es niemand mehr anfordert
 
@@ -21,12 +22,16 @@ var wurm := Wurmlied.new()
 var _tabelle: Dictionary = {}
 var _dateien: Dictionary = {}
 var _offen: Array[String] = []  # noch nicht geladene Dateien
+var _unterwegs: Array[String] = [] # laden gerade die Nebenfäden
+var _laden_ab := 0
 var _raum: Array[AudioStreamPlayer3D] = []
 var _flach: Array[AudioStreamPlayer] = []
 var _wer_raum: Array[String] = []
 var _wer_flach: Array[String] = []
 var _seit_raum: PackedInt64Array = []
 var _seit_flach: PackedInt64Array = []
+var _regler_raum := PackedFloat32Array() # was der Regler der Klanggruppe beim Start dazugab, in dB
+var _regler_flach := PackedFloat32Array()
 var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg, Alter der letzten Anforderung]
 var vergessen: Dictionary = {}  # Name -> wie oft ein Dauergeräusch niemand abgestellt hat (für tests/dauerton.gd)
 var _zuletzt: Dictionary = {}
@@ -63,33 +68,51 @@ func _ready() -> void:
 		_flach.append(q)
 	_wer_raum.resize(STIMMEN)
 	_seit_raum.resize(STIMMEN)
+	_regler_raum.resize(STIMMEN)
 	_wer_flach.resize(STIMMEN_FLACH)
 	_seit_flach.resize(STIMMEN_FLACH)
+	_regler_flach.resize(STIMMEN_FLACH)
+	Einstellungen.geaendert.connect(_nachregeln)
 	_hall_bus = AudioServer.get_bus_index(&"Welt")
 	if _hall_bus >= 0:
 		_hall = AudioServer.get_bus_effect(_hall_bus, 0) as AudioEffectReverb
 
 func _process(dt: float) -> void:
-	if not _offen.is_empty():
+	if not _offen.is_empty() or not _unterwegs.is_empty():
 		_vorladen()
 	for name: String in _schleifen.keys(): # eine Gruppe legt unterwegs neue an
 		_schleife_schritt(name, _schleifen[name], dt)
-	if _hall and _hall_ist != _hall_soll:
-		_hall_ist = move_toward(_hall_ist, _hall_soll, dt * 0.35)
+	var hall_soll := _hall_soll if Einstellungen.hole("ton_hall") else 0.0
+	if _hall and _hall_ist != hall_soll:
+		_hall_ist = move_toward(_hall_ist, hall_soll, dt * 0.35)
 		_hall.wet = _hall_ist
 		AudioServer.set_bus_effect_enabled(_hall_bus, 0, _hall_ist > 0.004)
 
 ## Lädt nach und nach alle Klänge, solange noch niemand sie braucht. So stockt beim ersten Abspielen nichts.
 func _vorladen() -> void:
-	var bis := Time.get_ticks_usec() + int(LADEN_MS * 1000.0)
-	while not _offen.is_empty() and Time.get_ticks_usec() < bis:
-		var paar := (_offen.pop_back() as String).split("/")
-		_laden(paar[0], paar[1])
+	for i in range(_unterwegs.size() - 1, -1, -1):
+		var paar := _unterwegs[i].split("/")
+		if ResourceLoader.load_threaded_get_status("res://assets/klaenge/" + paar[1]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_unterwegs.remove_at(i)
+			_laden(paar[0], paar[1])
+	if Time.get_ticks_msec() < _laden_ab:
+		return
+	_laden_ab = Time.get_ticks_msec() + LADEN_PAUSE_MS
+	while _unterwegs.size() < LADEN_ZUGLEICH and not _offen.is_empty():
+		var naechste: String = _offen.pop_back()
+		var paar := naechste.split("/")
+		var pfad := "res://assets/klaenge/" + paar[1]
+		if not _dateien.has(paar[1]) and ResourceLoader.exists(pfad) and ResourceLoader.load_threaded_request(pfad) == OK:
+			_unterwegs.append(naechste)
 
 func _laden(name: String, datei: String) -> AudioStream:
 	if not _dateien.has(datei):
 		var pfad := "res://assets/klaenge/" + datei
-		var w := load(pfad) as AudioStream if ResourceLoader.exists(pfad) else null
+		var w: AudioStream
+		if ResourceLoader.load_threaded_get_status(pfad) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			w = ResourceLoader.load_threaded_get(pfad) as AudioStream
+		elif ResourceLoader.exists(pfad):
+			w = load(pfad) as AudioStream
 		if w is AudioStreamWAV and _tabelle[name].get("schleife", false):
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0
@@ -140,6 +163,28 @@ func _stimme(spieler: Array, wer: Array[String], seit: PackedInt64Array, name: S
 		return aelteste
 	return frei if frei >= 0 else fast_fertig
 
+var lachgas := false            # alle Stimmen rutschen zwei Oktaven hoch
+const STIMMHAFT := ["milbe_", "chor_", "bruno_", "koenigin_", "reitmilbe_", "schrubbi_", "laeufer_huch"]
+
+## Schicht 9: Alles Laute tritt zurück, damit man das Salz hört. 0 = normal, 1 = ein Drittel leiser.
+var andacht := 0.0
+const ANDACHT := ["salz_", "laser_", "spiegel_", "raum_", "koerner_", "segel", "schlund", "regenbogen", "traenen", "sense", "peitsche_", "bruno_", "milben_schhh", "fuenf_toene", "scheibe_", "urfussel_", "augen_", "ui_"]
+
+func _andacht_db(name: String) -> float:
+	if andacht <= 0.0:
+		return 0.0
+	for a: String in ANDACHT:
+		if name.begins_with(a):
+			return 0.0
+	return linear_to_db(1.0 - 0.34 * andacht)
+
+func _stimme_mal(name: String) -> float:
+	if lachgas:
+		for a: String in STIMMHAFT:
+			if name.begins_with(a):
+				return 4.0
+	return 1.0
+
 func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 	var h := tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04)))
 	if t.has("leiter"):
@@ -148,7 +193,25 @@ func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 		var stufe: int = 0 if jetzt - int(l[1]) > LEITER_S * 1000.0 else mini(int(l[0]) + 1, t["leiter"].size() - 1)
 		_leitern[name] = [stufe, jetzt]
 		h *= pow(2.0, float(t["leiter"][stufe]) / 12.0)
-	return clampf(h, 0.05, 8.0)
+	return clampf(h * _stimme_mal(name), 0.05, 8.0)
+
+## Einstellung des Spielers für die Gruppe, zu der dieser Klang gehört
+func _regler(name: String) -> float:
+	return Einstellungen.gruppe_db(name, str(_tabelle[name].get("bus", "Welt")))
+
+## Ein Regler wurde bewegt: Auch was gerade klingt, wird sofort lauter oder leiser.
+func _nachregeln() -> void:
+	for teil: Array in [[_raum, _wer_raum, _regler_raum], [_flach, _wer_flach, _regler_flach]]:
+		var regler: PackedFloat32Array = teil[2]
+		for i in regler.size():
+			if teil[0][i].playing:
+				var neu := _regler(teil[1][i])
+				teil[0][i].volume_db += neu - regler[i]
+				regler[i] = neu
+		if teil[0] == _raum:
+			_regler_raum = regler
+		else:
+			_regler_flach = regler
 
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
 func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void:
@@ -163,7 +226,8 @@ func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void
 	p.stream = s
 	p.bus = StringName(str(t.get("bus", "Welt")))
 	p.global_position = ort
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
+	_regler_raum[i] = _regler(name)
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_raum[i] + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 
@@ -179,7 +243,8 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var t: Dictionary = _tabelle[name]
 	p.stream = s
 	p.bus = StringName(str(t.get("bus", "Welt")))
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
+	_regler_flach[i] = _regler(name)
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_flach[i] + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 	if t.has("duckt"):
@@ -247,7 +312,7 @@ func _schleife_schritt(name: String, l: Array, dt: float) -> void:
 				if _schleifen.has(n):
 					(_schleifen[n][0] as AudioStreamPlayer).stop()
 		return
-	p.volume_db = float(l[3]) + linear_to_db(ist)
+	p.volume_db = float(l[3]) + linear_to_db(ist) + _regler(name) + _andacht_db(name)
 	if not p.playing:
 		if t.has("gruppe"): # alle auf einmal, die übrigen stumm: nur so bleiben sie auf die Millisekunde zusammen
 			for n: String in _gruppe(t["gruppe"]):

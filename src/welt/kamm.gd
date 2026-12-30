@@ -49,7 +49,7 @@ func schritt(dt: float) -> void:
 	_alter_schlag = nr
 
 func _schlagen(selbst: bool) -> void:
-	sp.ansicht.zuschlagen(not selbst)
+	sp.ansicht.durchziehen(not selbst)
 	schlagpause = SCHLAG_S
 	if ziel < 0:
 		Klang.spiele_flach("kamm_hol", 1.25, 0.6)
