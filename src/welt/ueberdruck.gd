@@ -76,6 +76,7 @@ func _ziehen(dt: float) -> void:
 	_takt = TAKT_S
 	var weit := float(_zahlen()["reichweite_m"])
 	geholt += sp.saugen.alles_holen(sp.auge(), weit, Spiel.wert("tank") * TAKT_S / float(_zahlen()["zug_s"]) * 1.3)
+	sp.welt.beifussel.im_sog(sp.auge(), sp.blick(), weit, -1.0, sp.id, 25)
 	for k in 3:
 		var a := randf() * TAU
 		var o := sp.ort + Vector3(sin(a), 0, cos(a)) * randf_range(3.0, weit)

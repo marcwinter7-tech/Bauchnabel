@@ -21,6 +21,7 @@ var neigung := 0.0                    # legt die Kamera in die Kurve
 var im_zug := false
 var _bild: Node3D
 var _winkel := 0.0
+var _boden := 0.0
 
 func _init(s: Spieler) -> void:
 	sp = s
@@ -57,6 +58,7 @@ func _auf() -> void:
 	richtung = Vector3(-sin(sp.gier), 0, -cos(sp.gier))
 	_winkel = atan2(sp.ort.x, sp.ort.z)
 	hoch = 0.0
+	_boden = sp.ort.y
 	if _bild == null:
 		_bild = Modelle.laden("goldkissen")
 		sp.welt.add_child(_bild)
@@ -93,7 +95,7 @@ func _fahren(dt: float) -> void:
 		neu.z = aussen.z * innen
 		r = innen
 	neu.y = sp.ort.y
-	var frei := sp.welt.hindernisse_weg(neu, 0.5, true, sp.ort)
+	var frei := sp.welt.hindernisse_weg(neu, 0.5, false, sp.ort)
 	var schub := Vector3(frei.x - neu.x, 0, frei.z - neu.z)
 	if schub.length() > 0.02 and hoch < 1.2: # am Fell prallt man weich ab
 		var n := schub.normalized()
@@ -118,7 +120,10 @@ func _fahren(dt: float) -> void:
 	_anhaengen(dt)
 	var hinauf := smoothstep(WAND_AB, innen, r) * WAND_HOCH * clampf(tempo / float(z["hoechstens_m_s"]), 0.2, 1.0)
 	hoch = lerpf(hoch, hinauf, 1.0 - exp(-dt * 5.0))
-	neu.y = g.hoehe(neu.x, neu.z) + hoch
+	# Über die Büschel im Nestwall geht es drüber wie über Buckel
+	var boden := sp.welt.standhoehe(neu.x, neu.z) * (1.0 - hoch / WAND_HOCH) + g.hoehe(neu.x, neu.z) * (hoch / WAND_HOCH)
+	_boden = lerpf(boden, _boden, exp(-dt * (16.0 if boden > _boden else 6.0)))
+	neu.y = maxf(_boden, g.hoehe(neu.x, neu.z)) + hoch
 	sp.tempo = richtung * tempo
 	sp.ort = neu
 	sp.am_boden = true

@@ -8,6 +8,7 @@ const ARTEN := {
 	5: [["papierwitz", "Kaugummipapier mit Witz", "papier"], ["milchzahn", "Milchzahn", "milchzahn"], ["automatenring", "Spielzeugring aus dem Automaten", "ring"], ["dino", "Plastikdino", "dino"], ["murmel", "Murmel", "murmel"], ["zahnspange", "Brunos Zahnspange", "zahnspange"]],
 	6: [["zinnsoldat", "Zinnsoldat", "zinnsoldat"], ["sechserwuerfel", "Würfel mit lauter Sechsen", "wuerfel"], ["medaille", "Medaille fürs Seepferdchen", "medaille"], ["schluessel", "Schlüssel, der nirgends passt", "schluessel"], ["kirmeskarte", "Freikarte für die Kirmes", "kirmeskarte"], ["matroschka", "Matroschka", "matroschka"]],
 	8: [["duftbaum", "Duftbaum ohne Duft", "duftbaum"], ["bohnendose", "Leere Bohnendose", "bohnendose"], ["kohleherz", "Kohle in Herzform", "kohleherz"], ["gasrechnung", "Gasrechnung von 1987", "gasrechnung"], ["troete", "Verschmorte Tröte", "troete"], ["wunderkerze", "Wunderkerze", "wunderkerze"]],
+	10: [["schnuller", "Brunos Schnuller", "schnuller"], ["zahnkette", "Milchzahnkette", "zahnkette"], ["schleife", "Stück Nabelschnur mit Schleife", "schleife"], ["mammut", "Mammutfigur", "mammut"], ["kinderfoto", "Brunos erstes Kinderfoto", "kinderfoto"], ["einladung", "Einladungskarte zur Hochzeit", "einladung"]],
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
 }
@@ -20,9 +21,13 @@ var _zeit := 0.0
 var _bild: Node3D
 var _licht: OmniLight3D
 var _schein: MeshInstance3D
+var uralt := false                # Urfund: einer je Schicht, zählt so viel wie der größte Glückstreffer
 var _hoch := 0.0                  # hüpft gerade heraus
 
 func _ready() -> void:
+	Spiel.gekauft.connect(func(id: String, _s: int) -> void:
+		if id == "urfund":
+			_uhr = minf(_uhr, 4.0)) # gleich der erste
 	_uhr = float(Spiel.bal.roh["funde"]["alle_s"]) * 0.6
 	Spiel.fund_gemacht.connect(_gemacht)
 
@@ -48,6 +53,10 @@ func vorziehen(x: float, z: float) -> void:
 func ueberspringen() -> void:
 	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
 
+## Steckt in dieser Schicht noch der uralte Fund?
+func urfund_da() -> bool:
+	return Spiel.frei("urfund") and Spiel.stand.lagen.has(welt.schichtwelt.thema.nr) and not Spiel.stand.lage().get("urfund", false)
+
 func art_ziehen() -> String:
 	return _art()[0]
 
@@ -65,14 +74,17 @@ func _process(dt: float) -> void:
 				_uhr = float(Spiel.bal.roh["funde"]["alle_s"])
 				var a := randf() * TAU
 				var r := randf_range(7.0, 15.0)
-				welt.schichtwelt.fund_legen.rpc(_art()[0], sin(a) * r, cos(a) * r)
+				if urfund_da(): # nimmt den Platz des nächsten gewöhnlichen ein. Der erste im Nest ist Brunos Schnuller
+					welt.schichtwelt.fund_legen.rpc("schnuller" if welt.schichtwelt.thema.nr == 10 else str(_art()[0]), sin(a) * r, cos(a) * r, true)
+				else:
+					welt.schichtwelt.fund_legen.rpc(_art()[0], sin(a) * r, cos(a) * r)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
 	_hoch = move_toward(_hoch, 0.0, dt * 4.0)
 	ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 0.75 + sin(minf(_hoch / 2.6, 1.0) * PI) * 1.8
 	_bild.position = ort + Vector3.UP * (welt.gelaende.versatz(ort.x, ort.z) + 0.12 * sin(_zeit * 2.2))
 	_bild.rotation.y += dt * 1.1
-	_schein.visible = Spiel.frei("spuernase")
+	_schein.visible = Spiel.frei("spuernase") or uralt
 	_licht.light_energy = 1.4 + 0.5 * sin(_zeit * 3.0)
 	if _hoch <= 0.0 and (welt.ich.ort.distance_to(ort) < 2.4 or welt.ich.saugen.an and welt.ich.auge().distance_to(ort) < 5.0 and welt.ich.blick().dot((ort - welt.ich.auge()).normalized()) > 0.9):
 		var id := liegt
@@ -95,8 +107,9 @@ func innen(id: String, x: float, z: float, tiefe: int) -> void:
 	welt.effekte.zeigen("funken", Vector3(x, welt.gelaende.hoehe(x, z) + 1.0, z))
 	welt.hinweis.emit(["", "", "Doppelter Boden! Da steckt noch einer drin.", "Und noch einer!", "Schon wieder einer. Das ist der letzte."][tiefe])
 
-func legen(id: String, x: float, z: float) -> void:
+func legen(id: String, x: float, z: float, alt := false) -> void:
 	liegt = id
+	uralt = alt
 	_tiefe = 1
 	_hoch = 0.0
 	_genommen = ""
@@ -105,6 +118,8 @@ func legen(id: String, x: float, z: float) -> void:
 		_bild.queue_free()
 	_bild = modell(id)
 	add_child(_bild)
+	if alt:
+		_versteinern()
 	_licht = OmniLight3D.new()
 	_licht.light_color = Color("ffe08a")
 	_licht.omni_range = 4.5
@@ -124,7 +139,22 @@ func legen(id: String, x: float, z: float) -> void:
 	m.albedo_color = Color(1.0, 0.8, 0.35, 0.55)
 	_schein.material_override = m
 	_bild.add_child(_schein)
-	Klang.spiele("fund", Vector3(x, welt.gelaende.hoehe(x, z), z))
+	Klang.spiele("fund", Vector3(x, welt.gelaende.hoehe(x, z), z), 0.6 if alt else 1.0)
+	if alt:
+		welt.hinweis.emit("Der Stein da glüht ja. Das ist gar kein Stein!")
+
+## Uralt: größer als die anderen und mit einer Kruste aus Stein, durch die es golden schimmert.
+func _versteinern() -> void:
+	for n: MeshInstance3D in _bild.find_children("*", "MeshInstance3D", true, false):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.42, 0.37, 0.33, 0.62)
+		m.roughness = 0.95
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color("7a4a12")
+		m.emission_energy_multiplier = 0.5
+		n.material_overlay = m
+	(_bild.get_child(0) as Node3D).scale *= 1.7
 
 func nehmen() -> void:
 	var id := liegt if liegt != "" else _genommen
@@ -134,8 +164,14 @@ func nehmen() -> void:
 	_genommen = ""
 	_bild.visible = false
 	welt.effekte.zeigen("funken", ort)
+	var alt := uralt
+	uralt = false
+	if alt:
+		Spiel.stand.lage()["urfund"] = true
+		welt.effekte.zeigen("muenzen", ort + Vector3.UP)
+		welt.einblendung.emit("Ein Urfund!", "%s, älter als alles hier" % name_von(id))
 	if Spiel.bin_gastgeber():
-		Spiel.fund_auszahlen(wert(), id)
+		Spiel.fund_auszahlen(wert(float(Spiel.bal.roh["funde"]["hoechstens_mal"]) if alt else 0.0), id)
 		if Fundgrube.noch_einer(Spiel.bal, Spiel.werte("gastgeber"), _tiefe, randf()):
 			var t := _tiefe + 1
 			var wo := ort

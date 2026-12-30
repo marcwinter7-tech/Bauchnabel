@@ -29,6 +29,7 @@ var hoehle: Hoehle                # Schicht 5
 var blase: Riesenblase            # Ende von Schicht 5
 var murmel: Riesenmurmel          # Ende von Schicht 6
 var raum := Nabelraum.new()
+var armee: Milbenarmee               # ab Schicht 10: stürmt, wenn jemand die Fahne schwenkt
 var glocken: Hochzeitsglocken        # ab Schicht 10 über dem ersten Trichter
 var stuerme: Stuerme                  # ab Schicht 10: Wirbel aus dem Glas
 var nest: Urfusselnest                    # Schicht 10
@@ -225,6 +226,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		stuerme.name = "Stuerme"
 		add_child(stuerme)
 		stuerme.aufbauen(w)
+		armee = Milbenarmee.new()
+		armee.name = "Milbenarmee"
+		add_child(armee)
+		armee.welt = w
 		glocken = Hochzeitsglocken.new()
 		glocken.name = "Hochzeitsglocken"
 		add_child(glocken)
@@ -292,6 +297,8 @@ func packen() -> Dictionary:
 		d["brett"] = brett.packen()
 	if nest:
 		d["nest"] = nest.packen()
+	if glocken:
+		d["glocken"] = glocken.packen()
 	if schlote:
 		d["schlote"] = schlote.packen()
 		d["gas"] = gas.packen()
@@ -898,8 +905,8 @@ func knoten_rollt() -> void:
 	knoten.rollen()
 
 @rpc("authority", "call_local", "reliable")
-func fund_legen(id: String, x: float, z: float) -> void:
-	funde.legen(id, x, z)
+func fund_legen(id: String, x: float, z: float, uralt := false) -> void:
+	funde.legen(id, x, z, uralt)
 
 @rpc("authority", "call_local", "reliable")
 func fund_innen(id: String, x: float, z: float, tiefe: int) -> void:

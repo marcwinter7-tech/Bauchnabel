@@ -10,6 +10,7 @@ signal nest_zittert(nr: int, anteil: float)
 
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
+const STROM_JE_S := 5.0         # so viele Stücke fliegen mindestens je Sekunde, große werden dafür geteilt
 const VERLOREN_S := 4.0         # länger fliegt nichts
 const FLOCKEN_JE_S := 40.0             # Flöckchen, die niemandem gehören, zählen nichts und gehen nebenbei mit
 
@@ -359,6 +360,8 @@ func _schiessen(dt: float) -> void:
 	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
 	if sp.werkzeug == "magnet" and sp.magnet.schwarm() and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
 		return # die rechte Taste wirft jetzt den Schwarm
+	if sp.werkzeug == "pfeife":
+		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
@@ -370,7 +373,7 @@ func _schiessen(dt: float) -> void:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
 	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
-		var teil := sp.tank.entnehmen()
+		var teil := sp.tank.entnehmen(rate / STROM_JE_S)
 		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
 		var stufe := Tank.stufe_von(teil["art"])
 		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)

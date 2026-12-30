@@ -302,7 +302,7 @@ static func _groesse_fuer(menge: float, art: int) -> float:
 	if stufe == Tank.LADUNG:
 		return 2.3
 	if stufe > 0: # Gepresstes: klein, aber dick
-		return 0.95 + 0.2 * stufe
+		return (0.95 + 0.2 * stufe) * clampf(pow(menge / float(Tank.flocke.get(Tank.schicht_von(art), 1.0)), 0.33), 0.5, 1.0)
 	var schicht := Tank.schicht_von(art)
 	var g := randf_range(0.42, 0.68) * pow(maxf(menge / float(Tank.flocke.get(schicht, 1.0)), 0.2), 0.33)
 	return g if schicht == 1 else minf(g * 1.5, 1.05) # größer würde es die Sicht versperren

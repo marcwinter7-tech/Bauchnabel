@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel", "fahne": "milbenfahne"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05), "magnet": Vector3(0.09, -0.10, -0.02)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76, "magnet": 0.82} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -317,6 +317,12 @@ func _animieren(dt: float) -> void:
 		_hand_fuellen(_animationen.get("hand"))
 	elif aktuell == "hobel":
 		_hobeln(dt)
+		return
+	elif aktuell == "fahne":
+		var fa: AnimationPlayer = _animationen["fahne"]
+		fa.get_animation("schwenken").loop_mode = Animation.LOOP_LINEAR
+		if _naechstes == "" and not fa.is_playing():
+			_spiele("schwenken", 0.15)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "wirbelglas": spieler.glas.an(), "schatztornado": spieler.glas.an(), "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false}.get(aktuell, spieler.schneiden.laeuft)

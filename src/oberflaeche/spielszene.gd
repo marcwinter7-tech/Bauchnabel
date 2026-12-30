@@ -22,6 +22,9 @@ func _ready() -> void:
 	anzeige.welt = welt
 	add_child(anzeige)
 	welt.eingetaucht.connect(func() -> void: add_child(Schlammblende.new()))
+	var atem := Atemblende.new()
+	atem.welt = welt
+	add_child(atem)
 	welt.geplatzt.connect(func() -> void: add_child(Kaugummiblende.new()))
 	tafel = Tafel.new()
 	add_child(tafel)

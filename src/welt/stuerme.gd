@@ -210,6 +210,8 @@ func _process(dt: float) -> void:
 		_tragen(s, dt, arbeiten)
 		if arbeiten and Spiel.bin_gastgeber():
 			_loesen(s)
+			if s.sortiert:
+				_sortieren(s)
 		_zeigen(s)
 		laut = maxf(laut, clampf(1.2 - welt.ich.ort.distance_to(s.ort) / 26.0, 0.0, 1.0) * _staerke(s))
 		if s.uhr >= s.lebt and s.beugt < 0.0:
@@ -371,6 +373,23 @@ func _loesen(s: Sturm) -> void:
 					break
 		if not kennungen.is_empty():
 			_aufwirbeln.rpc(s.nr, s.dreh < 0.0, kennungen)
+
+## Schatztornado: Ein Fund in seiner Nähe schwebt nach innen und landet im Rucksack.
+func _sortieren(s: Sturm) -> void:
+	var f := welt.schichtwelt.funde
+	if f.liegt == "" or Vector2(f.ort.x - s.ort.x, f.ort.z - s.ort.z).length() > s.r * 1.5:
+		return
+	if Vector2(f.ort.x - s.ort.x, f.ort.z - s.ort.z).length() < s.r * 0.5:
+		welt.schichtwelt.fund_nehmen.rpc()
+	else:
+		_fund_zieht.rpc(s.ort)
+
+@rpc("authority", "call_local", "unreliable_ordered")
+func _fund_zieht(hin: Vector3) -> void:
+	var f := welt.schichtwelt.funde
+	var weg := (hin - f.ort) * Vector3(1, 0, 1)
+	f.ort += weg.limit_length(1.6)
+	f._hoch = maxf(f._hoch, 0.8)
 
 # ---------- Über dem Trichter ----------
 
