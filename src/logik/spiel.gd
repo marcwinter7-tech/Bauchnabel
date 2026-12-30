@@ -61,13 +61,6 @@ func neues_spiel(platz_nr: int) -> void:
 	stand.schicht_beginnen(bal, 1)
 	_zuruecksetzen()
 
-## Ein stehender Stand nur fürs Hauptmenü: läuft nicht, wird nie gespeichert.
-func vorschau() -> void:
-	stand = Spielstand.new()
-	stand.schicht_beginnen(bal, 1)
-	_werte_puffer.clear()
-	laeuft = false
-
 func spiel_laden(platz_nr: int) -> bool:
 	var s := Speicher.laden(platz_nr)
 	if s == null:
