@@ -2,6 +2,8 @@ extends Node
 ## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
 ## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
 ## Zu zweit: werkzeuge/koop.sh finale ab=1 (rolle=gastgeber und rolle=gast)
+## Mit einem Spielstand aus einem älteren Paket: alt=/pfad/platz93.json. Er wird geladen, landet in Schicht 10, spielt das Finale und
+## läuft bei Rocko weiter: ankommen, sichern, laden. Danach liegt er auf Platz 97 (weiter mit durchspielen.tscn -- stand=97).
 ## Mit Bildern (ohne --headless, unter xvfb-run): fotos=4:2.0,4:12.5,5:6 aus=/tmp/bilder  (Bild:Sekunde)
 
 var welt: Welt
@@ -10,6 +12,8 @@ var _ab := 1
 var _rolle := ""
 var _bis := 8
 var _laden := false
+var _alt := ""
+var _vorher := {}                      # das hatte man vor dem Finale
 var _seit := 0.0
 var _gesamt := 0.0
 var _fehler := 0
@@ -30,6 +34,7 @@ func _ready() -> void:
 		if a.begins_with("ab="): _ab = int(a.substr(3))
 		if a.begins_with("bis="): _bis = int(a.substr(4))
 		if a == "laden=1": _laden = true
+		if a.begins_with("alt="): _alt = a.substr(4)
 		if a.begins_with("rolle="): _rolle = a.substr(6)
 		if a.begins_with("aus="): _aus = a.substr(4)
 		if a.begins_with("fotos="):
@@ -53,7 +58,10 @@ func _ready() -> void:
 		assert(Netz.beitreten("127.0.0.1") == OK)
 		return
 	Spiel.neues_spiel(97)
-	Ausgangsstand.setzen(10)
+	if _alt != "":
+		_altes_laden()
+	else:
+		Ausgangsstand.setzen(10)
 	Spiel._werte_puffer.clear()
 	assert(_rolle == "" or Netz.gastgeber_werden() == OK)
 	_bauen()
@@ -64,6 +72,14 @@ func _ready() -> void:
 	l["verdient"] = 1e9
 	if _rolle == "":
 		welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+
+func _altes_laden() -> void:
+	DirAccess.copy_absolute(_alt, ProjectSettings.globalize_path(Speicher.pfad(97)))
+	_wahr(Spiel.spiel_laden(97), "der alte Stand lässt sich laden")
+	var s := Spiel.stand
+	_wahr(s.schicht_nr == 10 and s.geschafft == 9, "er steht jetzt in Schicht 10, Nieser %d" % s.nieser)
+	Spiel.speichern_erlaubt = true
+	_vorher = {"nieser": s.nieser, "funde": s.funde.duplicate(true), "perlmutt": s.perlmutt, "nieswurz": s.nieswurz.duplicate(), "hatschi": s.hatschi_gesamt}
 
 func _bauen() -> void:
 	_szene = (load("res://src/oberflaeche/spielszene.tscn") as PackedScene).instantiate()
@@ -292,6 +308,9 @@ func _neue_runde() -> void:
 		_wahr(Spiel.stand.nieser >= 1 and Spiel.stand.schicht_nr != 10, "neue Runde: Nieser %d, Schicht %d" % [Spiel.stand.nieser, Spiel.stand.schicht_nr])
 		_wahr(_ab > 7 or not Spiel.stand.andenken.is_empty(), "Andenken übersteht den Umzug")
 	_runde_seit += get_process_delta_time()
+	if _alt != "" and _runde_seit < 45.0:
+		_bei_rocko()
+		return
 	if _runde_seit > 6.0:
 		welt = (get_children() if _rolle == "" else get_tree().root.get_children()).back().get_node_or_null("Welt") # die Spielszene hat sich neu aufgebaut
 		_wahr(welt != null and not welt.finale.laeuft(), "danach läuft das Finale nicht mehr")
@@ -315,3 +334,26 @@ func _speichern_und_laden() -> void:
 	_laden = false
 	_laden_lief = true
 	_merk = {}
+
+## Nach dem Umzug: ankommen, umsehen, sichern und laden.
+func _bei_rocko() -> void:
+	welt = (get_children() if _rolle == "" else get_tree().root.get_children()).back().get_node_or_null("Welt")
+	if welt == null or not welt.is_inside_tree() or welt.ich == null:
+		return
+	var s := Spiel.stand
+	if _runde_seit > 20.0:
+		welt.ich.steuerung.laufen = Vector2(0, 1)
+		welt.ich.steuerung.saugen = true
+		welt.ich.gier += get_process_delta_time() * 0.3
+	if _runde_seit > 38.0 and _einmal_je("da"):
+		_wahr(Riese.bei_rocko() and s.nieser == 5 and s.schicht_nr == 11, "bei Rocko: Nieser %d, Schicht %d" % [s.nieser, s.schicht_nr])
+		for k: String in _vorher["funde"]:
+			if not s.funde.has(k): _wahr(false, "Fund %s fehlt" % k)
+		_wahr(s.perlmutt >= int(_vorher["perlmutt"]) and s.hatschi_gesamt > int(_vorher["hatschi"]), "Perlmutt %d und Hatschis %d sind mitgekommen" % [s.perlmutt, s.hatschi_gesamt])
+		_wahr(_vorher["nieswurz"].all(func(n: String) -> bool: return s.nieswurz.has(n)), "der Nieswurz blüht noch")
+		_wahr(not s.unten_offen() and not Riese.schluss(Spiel.bal, s), "Schicht 11 liegt voll da, kein Schluss-Hinweis")
+		_wahr(welt.ich.ort.is_finite() and welt.ich.ort.y > -60.0, "ich stehe auf Rocko: %s" % welt.ich.ort)
+		_wahr(FileAccess.file_exists(Speicher.pfad(97)), "der neue Stand ist gesichert")
+		Spiel.sichern()
+		var g := Speicher.laden(97)
+		_wahr(g != null and g.nieser == 5 and g.schicht_nr == 11 and g.andenken == s.andenken and is_equal_approx(g.geld, s.geld), "und lässt sich wieder laden, Geld %.0f" % s.geld)
