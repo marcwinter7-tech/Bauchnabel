@@ -40,3 +40,4 @@
 - 30.12.2026 Schicht 9: Die Kraft eines Lasers bleibt immer gleich, aber 40 % gehen an den Kristall, auf den man zielt, und angeschnittene Kristalle ziehen mehr Licht an. Gleichmäßig verteilt fiel elf Minuten lang kein Stück.
 - 30.12.2026 Schicht 9: Kristalle fallen in vier Stücken von oben nach unten, jedes kippt als Ganzes und zerspringt erst am Boden. Gerechnet wird nur beim Gastgeber, die Strahlen zeichnet jeder Rechner für sich aus Ort und Richtung der Pointer.
 - 30.12.2026 Sternwarte: Der Wecker zeigt 6 Uhr plus die gespielte Zeit. Durchs Fernrohr schaut jeder für sich, übers Netz geht nichts.
+- Werkzeuge der Mitspieler (`handwerkzeug.gd`): Das Modell bestimmt die Griffe, die Arme rechnen sich dorthin. So braucht kein Werkzeug eigene Körperanimationen, neue nur einen Eintrag in `GRIFFE`, wenn es eine `_fern`-Fassung hat.

@@ -685,7 +685,7 @@ func szene_mitspieler() -> void:
 		s.ort = o
 		s.werkzeug = haelt[k]
 		s.figur.empfangen(o, PI + dreh, float(_arg.get("nick", "-0.25")), false)
-	stelle(m.x, m.z, Vector3(m.x, welt.gelaende.hoehe(m.x, m.z) + 0.9, m.z - 3.6))
+	stelle(m.x, m.z, Vector3(m.x, welt.gelaende.hoehe(m.x, m.z) + float(_arg.get("auge", "1.15")), m.z - float(_arg.get("weit", "3.6"))))
 	welt.ich.ansicht.visible = false
 	await warte(1.4)
 	for n: Node in get_tree().root.find_children("*", "", true, false):
