@@ -21,6 +21,7 @@ var _zettel: Zettel
 var _zeigt := -2
 
 func beginnen() -> void:
+	hemd.welt = welt
 	add_child(hemd)
 	hemd.dahinter("hochzeit")
 	hemd.licht(0.75)
@@ -107,7 +108,7 @@ func aufforderung() -> String:
 		return "Warten auf die anderen" if welt.spieler.size() > 1 else ""
 	if _an_der_bank():
 		if _werkzeug() in Andenken.VERGOLDBAR and not _werkzeug() in Andenken.meister(Spiel.stand, Spiel.profil):
-			return "E: %s golden machen. Mit 1 bis 7 wechselt ihr" % ich.ansicht.name_von(_werkzeug())
+			return "E: %s golden machen. Mit 1 bis 7 wechselt ihr" % Andenken.VERGOLDBAR[_werkzeug()]
 		return "Mit 1 bis 7 ein anderes Werkzeug nehmen"
 	return "Zur Umbaubank: Ein Werkzeug wird golden" if _seit > 3.0 else ""
 
@@ -149,7 +150,8 @@ func gesagt(wer: int, was: String, wert: Variant) -> void:
 			var s: Spieler = welt.spieler.get(wer)
 			if s:
 				welt.effekte.zeigen("funken", s.ort + Vector3.UP * 1.3)
-				s.ansicht_vergolden(str(wert[1]))
+				if s.lokal:
+					s.ansicht.vergolden(str(wert[1]))
 
 func packen() -> Dictionary:
 	return {"stimmen": _stimmen, "entschieden": _entschieden, "gold": _gold}

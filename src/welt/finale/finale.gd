@@ -99,8 +99,8 @@ func _schluss() -> void:
 	akt.enden()
 	bild = 0
 	set_process(false)
-	Nieserblende.holen(get_tree()).halten()
-	Spiel.reis_gutschreiben(reisgeld)
+	Nieserblende.holen(get_tree()).halten(true)
+	Spiel.bonus_geben(reisgeld)
 	Spiel.umzug_vollenden()
 
 func _process(dt: float) -> void:

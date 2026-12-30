@@ -27,8 +27,9 @@ var _bumm := 0.0
 var _konfetti := GPUParticles3D.new()
 
 func beginnen() -> void:
+	hemd.welt = welt
 	add_child(hemd)
-	hemd.dahinter("rocko")
+	hemd.dahinter("rocko_band")
 	hemd.licht(1.0)
 	if welt.volk.arche:
 		welt.volk.arche.visible = false
@@ -60,7 +61,7 @@ func beginnen() -> void:
 	klein.position = _ort + Vector3(3.6, 0, 2.4)
 	if welt.ich.ort.distance_to(_ort) > 24.0 or welt.ich.ort.y < -4.0:
 		var p := Vector2(-4.0 + mein_platz() * 1.4, 35.0)
-		hinsetzen(Vector3(p.x, g.hoehe(p.x, p.y), p.y), Buehne.SPALT)
+		hinsetzen(Vector3(p.x, g.hoehe(p.x, p.y), p.y), Hemd.SPALT)
 	Klang.spiele_flach("rocko_gitarre")
 	f.orchester = 0
 	_konfetti.amount = 260
@@ -150,7 +151,7 @@ func _ablegen(dt: float) -> void:
 	if _jetzt(TSCHI + 0.12, dt):
 		f.blende.farbe(Color("fff6e6"), 0.0, 0.7)
 	if _jetzt(TSCHI + 1.15, dt): # hinaus: ein Herzschlag über dem Abgrund aus Licht
-		_konfetti.global_position = Buehne.SPALT + Vector3(0, 4, -34)
+		_konfetti.global_position = Hemd.SPALT + Vector3(0, 4, -34)
 		_konfetti.emitting = true
 		Klang.spiele_flach("menge_jubel_gross", 1.0, 0.9)
 		Klang.schleife("wind", 0.0)
@@ -181,9 +182,9 @@ func _lage() -> Transform3D:
 		return Transform3D(_grund * Basis(Vector3.RIGHT, -neig + 0.03 * sin(f.t * 3.0)), _ort + Vector3.UP * v)
 	var her := u - TSCHI
 	var a := _ort
-	var b := Buehne.SPALT
-	var c := b + Vector3(0, 9.0, -34.0)
-	var d := b + Vector3(0, -7.0, -78.0)
+	var b := Hemd.SPALT
+	var c := b + Vector3(0, 7.0, -26.0)
+	var d := b + Vector3(0, -4.0, -56.0)
 	var p: Vector3
 	var x := clampf(her / 1.1, 0.0, 1.0)
 	if her < 1.1:
@@ -272,7 +273,7 @@ func gesagt(wer: int, was: String, _wert: Variant) -> void:
 		Klang.spiele("springen", _ort, 0.9)
 		if wer == welt.ich.id:
 			welt.ich.kopfstoss(Vector3(0, -1.6, 0))
-			welt.ich.blicke_zu(Buehne.SPALT)
+			welt.ich.blicke_zu(Hemd.SPALT)
 	elif was == "ablegen" and u < 0.0:
 		u = 0.0
 

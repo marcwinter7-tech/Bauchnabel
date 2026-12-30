@@ -259,9 +259,23 @@ func _process(dt: float) -> void:
 	_wuensche.zeigen()
 	_aufforderung_zeigen()
 	_lehre_zeigen()
+	_finale_zeigen()
 	_wackeln = maxf(0.0, _wackeln - dt * 0.9)
 	_knopf_ecke.pivot_offset = _knopf_ecke.size * 0.5
 	_knopf_ecke.rotation = sin(_uhr * 26.0) * 0.07 * _wackeln
+
+## Im Finale bleibt nur stehen, was man gerade braucht: Aufforderung und Hinweis.
+func _finale_zeigen() -> void:
+	var an := welt.finale.laeuft()
+	if an == _im_finale and not an:
+		return
+	_im_finale = an
+	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank]:
+		n.visible = not an
+	for n: Control in [_ziel, _lehre_kasten, _wunsch]:
+		n.visible = n.visible and not an
+
+var _im_finale := false
 
 const RUHIG_S := 0.12
 var _ruhig_uhr := 0.0
@@ -336,7 +350,9 @@ var zeigt_reitmilbe := false            # nichts anderes will gerade die Taste E
 
 func _aufforderung_zeigen() -> void:
 	var t := ""
-	if welt.pfropf.kann_ziehen(welt.ich.ort):
+	if welt.finale.aufforderung() != "" or welt.finale.laeuft():
+		t = welt.finale.aufforderung()
+	elif welt.pfropf.kann_ziehen(welt.ich.ort):
 		t = "E halten: Am Wurzelhaar ziehen" if welt.pfropf.zug < 0.02 else "Zieh!  %d %%" % int(welt.pfropf.zug * 100.0)
 	elif welt.anfall.laeuft:
 		t = welt.anfall.aufforderung()

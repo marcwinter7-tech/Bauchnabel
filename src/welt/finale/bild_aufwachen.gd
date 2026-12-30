@@ -13,7 +13,7 @@ const RUTSCHER := ["fass", "zelt", "badeente", "kernseife"]
 
 var haelt := false
 var _neig := Feder.new(16.0, 4.2)
-var _hemd: Node3D
+var _hemd: Hemd
 var _dinge: Array[Node3D] = []
 var _treppe := 0.0
 var klein := KleinerFussel.new()
@@ -43,21 +43,24 @@ func schritt(dt: float) -> void:
 		welt.hinweis.emit("Psst. Da oben bewegt sich etwas.")
 		welt.ich.fuehren(_schau_hin)
 	if jetzt(1.6):
-		g.pose("ein_auge", 30.0)
+		g.pose("auge_auf", 30.0)
+		g.blick = Vector2.ZERO
 		Klang.spiele_flach("augen_auf", 0.7)
 	if jetzt(3.6):
-		g.pose("auge_auf", 26.0)
+		g.blinzeln()
 		Klang.spiele_flach("bruno_schnieft", 0.95, 0.7)
 	if jetzt(5.4):
-		g.pose("schaut_hand", 18.0)
+		g.blick = Vector2(-14.0, -16.0) # auf die Hand, da steckt der Ring
 	if jetzt(7.0):
-		g.pose("schaut_uhr", 26.0)
+		g.blick = Vector2(20.0, -4.0) # zum Wecker
 		Klang.schleife("feder_tickt", 0.8, 0.9)
 	if jetzt(8.6):
 		g.pose("staunt", 40.0)
+		g.blinzeln_an = false
 		Klang.schleife("feder_tickt", 0.0)
 	if jetzt(WAS):
 		g.pose("ruft", 120.0)
+		g.blick = Vector2.ZERO
 		Klang.spiele_flach("bruno_was")
 		f.blende.sprechen("WAS?!  SCHON SO SPÄT?!", 2.9, 92, Color("fff0d0"))
 		welt.ich.wackeln(2.6)
@@ -154,10 +157,11 @@ func _rutschen_lassen(dt: float) -> void:
 func _hemd_faellt() -> void:
 	if _hemd == null:
 		_hemd = Hemd.new()
+		_hemd.welt = welt
 		add_child(_hemd)
 		Klang.spiele_flach("hemd_faellt")
 		Klang.schleife("sturm", 0.0)
-	(_hemd as Hemd).senken(smoothstep(HEMD, HEMD + 2.8, f.t))
+	_hemd.senken(smoothstep(HEMD, HEMD + 2.8, f.t))
 	for k in 4: # Knopf für Knopf wird es dunkel
 		if jetzt(HEMD + 3.0 + k * 0.62):
 			Klang.spiele_flach("hemd_knopf_%d" % k)
@@ -178,6 +182,11 @@ func enden() -> void:
 	ich.sitzt = false
 	if ich.gefuehrt.is_valid():
 		ich.loslassen()
+	var g := welt.anfall.gesicht
+	g.blick = Vector2.ZERO
+	g.blinzeln_an = true
+	g.pose("ruhe")
+	g.visible = false
 	welt.gelaende.luft = 0.0
 	Klang.schleife("sturm", 0.0)
 	Klang.schleife("feder_tickt", 0.0)

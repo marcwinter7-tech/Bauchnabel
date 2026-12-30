@@ -146,13 +146,10 @@ func _rollen(dt: float) -> void:
 	var umfallen := smoothstep(0.965, 1.0, s_weg) # am Ende taumelt er wie eine Münze und legt sich hin
 	var o := _boden(p)
 	var achse := Vector3(hin.y, 0, -hin.x) # Rad: Achse quer zur Fahrt
-	var steht := Basis(achse, Vector3.UP.cross(achse).normalized(), Vector3.UP).orthonormalized()
 	var b := Basis(Vector3(hin.x, 0, hin.y), _kipp.x.z * 0.10 + sin(uhr * 1.7) * 0.05) * Basis(achse, _roll) * Basis(Quaternion(Vector3.UP, achse))
 	if umfallen > 0.0:
 		b = b.orthonormalized().slerp(Basis(Vector3.UP, 0.4), umfallen)
 	ring.transform = Transform3D(b, o + Vector3.UP * lerpf(HALBMESSER, 0.62, umfallen) + _v(p.x, p.y))
-	if steht.determinant() == 0.0:
-		return
 	if randf() < dt * 14.0 and _tempo > 0.02:
 		welt.effekte.zeigen("staub", o)
 		welt.fusselfeld.stossen(o, 3.0, Vector3(hin.x, 0.5, hin.y) * 5.0)

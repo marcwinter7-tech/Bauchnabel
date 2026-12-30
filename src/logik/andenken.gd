@@ -27,7 +27,8 @@ static func mitnehmen(stand: Spielstand, id: String) -> void:
 # ---------- Meisterwerkzeug ----------
 
 ## Diese Werkzeuge kann man vergolden lassen: alles, womit man löst oder saugt.
-const VERGOLDBAR := ["sauger", "harke", "hammer", "schaum", "frost", "magnet", "schere", "rasierer", "ballon", "eislawine", "splitterschlag", "blubberbombe", "schatztornado", "wirbelglas"]
+## Diese Werkzeuge gibt es golden, dazu ihr Name in der Anzeige
+const VERGOLDBAR := {"sauger": "Sauger", "harke": "Fusselharke", "hammer": "Presslufthammer", "schaum": "Schaumkanone", "frost": "Frostsprüher", "magnet": "Magnet", "schere": "Schere", "rasierer": "Rasierer", "ballon": "Gasballon", "eislawine": "Eislawine", "splitterschlag": "Splitterschlag", "blubberbombe": "Blubberbombe", "schatztornado": "Schatztornado", "wirbelglas": "Wirbelglas"}
 
 static func meister(stand: Spielstand, profil: String) -> Array:
 	return stand.meister.get(profil, [])

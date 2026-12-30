@@ -112,7 +112,7 @@ func schritt(dt: float) -> void:
 		_seile[k].spannen(Vector3(o.x * 0.1, minf(h + 26.0, 24.0), o.z * 0.1), o, 0.9, dt)
 	_spieler_setzen(dt)
 	_greifen(dt)
-	rueck.zeigen(nr, h)
+	rueck.zeigen(nr, h, f.t)
 	Klang.schleife("wind", 0.25 + 0.05 * clampf(tempo, 0.0, 8.0), 0.8 + 0.06 * clampf(tempo, 0.0, 8.0))
 	if f.t > dauer - 1.6:
 		f.blende.farbe(Color("fff2d8"), 1.0, 1.5) # das Morgenlicht blendet

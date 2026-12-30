@@ -6,6 +6,7 @@ extends Node3D
 const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel", "fahne": "milbenfahne"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05), "magnet": Vector3(0.09, -0.10, -0.02)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76, "magnet": 0.82} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
+const BLANK := ["Messing", "Kupfer", "Stahl", "Petrol", "Altgold"] # das wird beim Vergolden golden
 const GRIFF := Vector3(0.2, -0.25, -0.4)
 const SCHNITT_S := 0.4 # so lang ist die Animation der Schere
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
@@ -56,6 +57,8 @@ func _modell(name: String) -> Node3D:
 		gurt.visible = false
 	m.visible = false
 	_modelle[name] = m
+	if name in Andenken.meister(Spiel.stand, Spiel.profil):
+		vergolden(name)
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap:
 		_animationen[name] = ap
@@ -67,6 +70,19 @@ func _modell(name: String) -> Node3D:
 		if name == "sauger":
 			_lupe_anbauen(mp)
 	return m
+
+## Meisterwerkzeug: Alles Blanke und Lackierte wird golden, Griffe, Garn und Glas bleiben, wie sie sind.
+func vergolden(name: String) -> void:
+	if not _modelle.has(name):
+		return
+	for n: MeshInstance3D in _modelle[name].find_children("*", "MeshInstance3D", true, false):
+		if n.mesh == null:
+			continue
+		for i in n.mesh.get_surface_count():
+			var m := n.mesh.surface_get_material(i)
+			var stoff := m.resource_name if m else ""
+			if BLANK.any(func(b: String) -> bool: return stoff.begins_with(b)):
+				n.set_surface_override_material(i, Look.stoff("Meistergold", true))
 
 ## Tröpfchenlupe: ein Niestropfen hängt vor dem Rüssel
 func _lupe_anbauen(an: Node3D) -> void:

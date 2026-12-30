@@ -105,7 +105,7 @@ func _neu_aufbauen() -> void:
 
 ## Die letzte Schicht, die es bisher gibt, ist nach dem Nieser noch einmal durchbrochen.
 func _alles_geschafft() -> bool:
-	return Spiel.stand.nieser > 0 and Spiel.stand.schicht_nr >= Spiel.LETZTE_SCHICHT and Spiel.stand.unten_offen()
+	return Spiel.stand.nieser > 0 and Spiel.stand.schicht_nr >= Spiel.LETZTE_SCHICHT and Spiel.stand.unten_offen() and Spiel.stand.schicht_nr != Nieser.BRUNO_ENDE # dort geht es mit dem Finale weiter
 
 func _process(dt: float) -> void:
 	if not _ende_gezeigt and _alles_geschafft():
@@ -127,7 +127,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				t.call("schliessen")
 				get_viewport().set_input_as_handled()
 			return
-	if e.is_action_pressed("tafel") and not pause.visible:
+	if e.is_action_pressed("tafel") and not pause.visible and not welt.finale.laeuft():
 		tafel.umschalten()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("menue"):
@@ -136,6 +136,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			pause.umschalten()
 		get_viewport().set_input_as_handled()
+	elif welt.finale.laeuft():
+		return
 	elif e.is_action_pressed("benutzen"):
 		if tafel.visible:
 			tafel.schliessen()

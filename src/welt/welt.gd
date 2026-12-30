@@ -35,6 +35,7 @@ var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
 var reitmilbe := Reitmilbe.new()
 var blickwahl := Blickwahl.new(self)
+var finale := Finale.new()
 var seilbahn := Milbenbahn.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
@@ -103,6 +104,8 @@ func _ready() -> void:
 	bank.aufbauen()
 	stoppuhr.aufbauen()
 	leine.aufbauen()
+	finale.aufbauen(self)
+	add_child(finale)
 	kanone.getroffen.connect(Spiel.nieser_starten)
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
@@ -112,6 +115,7 @@ func _ready() -> void:
 	_bepflanzen()
 	if Spiel.stand.schicht_nr >= 2:
 		schicht_oeffnen(Spiel.stand.schicht_nr)
+		finale.wieder.call_deferred(Spiel.stand.lage()["welt"].get("finale", {}))
 	fusselfeld.getroffen.connect(_getroffen)
 	fusselfeld.angekommen.connect(_angekommen)
 	fusselfeld.aufgekommen.connect(func(o: Vector3, w: float) -> void:
@@ -596,6 +600,8 @@ func lager_wachsen() -> void:
 
 func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
+	if ich.steuerung.benutzen_neu and finale.benutzen() or finale.laeuft(): # im Finale gehört E den acht Bildern
+		return
 	if ich.steuerung.klatschen_neu and Spiel.frei("zunft_haendler") and not Spiel.stand.angebote.is_empty():
 		Spiel.einschlagen()
 	if ich.steuerung.hammer_neu:
@@ -1168,7 +1174,7 @@ func _durchbruch_zeigen(nr: int) -> void:
 	lager_wachsen()
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
-	if not Netz.verbunden and nr != 3:
+	if not Netz.verbunden and nr != 3 and nr != Nieser.BRUNO_ENDE:
 		Engine.time_scale = 0.3
 		get_tree().create_timer(0.4, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
 	if nr < Spiel.LETZTE_SCHICHT:
@@ -1273,6 +1279,7 @@ func _mitspieler_weg(id: int) -> void:
 func welt_anfragen() -> void:
 	if Spiel.bin_gastgeber():
 		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
+		finale.nachholen(multiplayer.get_remote_sender_id())
 
 @rpc("authority", "call_remote", "reliable")
 func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:

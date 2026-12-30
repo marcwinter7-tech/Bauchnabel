@@ -1,29 +1,25 @@
 class_name Rueckblick
 extends Node3D
-## Die neun Schichten, durch die der Ring nach oben fährt: Bühnenbild von Look, höchstens zwei auf einmal, eine im Voraus gebaut.
+## Die neun Schichten, durch die der Ring nach oben fährt: Bühnenbilder von Look. Höchstens drei zugleich, die nächste ist im Voraus gebaut.
+
+const HOCH := 14.0
 
 var welt: Welt
 var _da: Dictionary = {}              # Schicht -> Node3D
-var _nr := 10
 
-func zeigen(nr: int, hoehe: float) -> void:
-	_nr = nr
-	if nr - 1 >= 1 and hoehe > -14.0 * nr + 5.0 or nr == 10:
-		_bauen(nr - 1)
-	_bauen(nr)
+## y = Höhe des Rings
+func zeigen(nr: int, y: float, zeit: float) -> void:
+	for n: int in [nr, nr - 1]:
+		if n >= 1 and n <= 9 and not _da.has(n):
+			_da[n] = Look.rueckblick(self, n)
+			break # nie zwei in einem Bild bauen
 	for n: int in _da.keys():
-		if n > nr + 1 or n == nr + 1 and hoehe > -14.0 * n + 14.0 + 3.0:
+		if y > -HOCH * (n - 1) + 10.0:
 			(_da[n] as Node3D).queue_free()
 			_da.erase(n)
-	for n: int in _da: # die nächste Schicht sieht man durch ihr Loch schon über sich
-		(_da[n] as Node3D).visible = n >= nr - 1
-
-func _bauen(nr: int) -> void:
-	if nr < 1 or nr > 9 or _da.has(nr):
-		return
-	var n := Look.rueckblick(nr)
-	add_child(n)
-	_da[nr] = n
+		else:
+			Look.rueckblick_bewegen(_da[n], clampf(y / HOCH + n, 0.0, 1.0), zeit)
+	Look.rueckblick_licht(minf(y, -1.0))
 
 ## Beim Durchfahren grüßt jede Schicht auf ihre Art.
 func gruessen(nr: int) -> void:

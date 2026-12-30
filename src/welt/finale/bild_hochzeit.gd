@@ -35,6 +35,7 @@ func beginnen() -> void:
 	_reis_s = float(Urnest.zahlen(Spiel.bal)["finale"]["reis_s"])
 	f.reisgeld = 0.0
 	f.blende.farbe(Color("120c0a"), 0.0, 3.0)
+	hemd.welt = welt
 	add_child(hemd)
 	hemd.dahinter("hochzeit")
 	hemd.licht(0.0)
@@ -57,7 +58,7 @@ func beginnen() -> void:
 	_wert_je = float(lage.get("verdient", 0.0)) * 0.06 / KOERNER
 
 func _spalt() -> Vector3:
-	return Look.HEMD_SPALT
+	return Hemd.SPALT
 
 func schritt(dt: float) -> void:
 	var t := f.t
