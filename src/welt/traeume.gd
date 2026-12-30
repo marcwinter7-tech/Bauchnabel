@@ -4,9 +4,9 @@ extends Node
 ## Der Gastgeber würfelt Art und Zeitpunkt, nie während eines anderen Ereignisses und nie im Durchbruch.
 
 const KOMMT_S := 4.0                    # so lange kündigt er sich an
-const FARBE := {"schweben": Color("b9a8ff"), "wind": Color("9fd8d2"), "schnee": Color("dfeaff"), "seifenblasen": Color("ffc4dc"), "gewitter": Color("8fa6e8"), "watteschnee": Color("eef3ff"), "goldregen": Color("ffd98a")}
-const TITEL := {"schweben": ["Er träumt vom Fliegen", "Alles wiegt nur noch ein Drittel."], "wind": ["Er träumt vom Meer", "Ein Wind trägt alles Lose zum Trichter."], "schnee": ["Er träumt vom Winter", "Watte fällt. Alles Lose klumpt zusammen."], "seifenblasen": ["Er träumt von der Badewanne", "Alles Lose schwebt. Lauft einfach hindurch."], "gewitter": ["Er träumt vom Gewitter", "Überall springen kleine Blitze."], "watteschnee": ["Er träumt von Schnee aus Watte", "Loses klumpt groß zusammen."], "goldregen": ["Er träumt vom Goldregen", "Jede zwanzigste Flocke glänzt."]}
-const KLANG := {"schweben": "traum_schweben", "wind": "traum_wind", "schnee": "traum_schnee", "seifenblasen": "traum_blasen", "gewitter": "traum_wind", "watteschnee": "traum_schnee", "goldregen": "traum_schweben"}
+const FARBE := {"schwere": Color("ffb98a"), "schweben": Color("b9a8ff"), "wind": Color("9fd8d2"), "schnee": Color("dfeaff"), "seifenblasen": Color("ffc4dc"), "gewitter": Color("8fa6e8"), "watteschnee": Color("eef3ff"), "goldregen": Color("ffd98a")}
+const TITEL := {"schwere": ["Er träumt vom Fallen", "Jeder Planet zieht doppelt so stark."], "schweben": ["Er träumt vom Fliegen", "Alles wiegt nur noch ein Drittel."], "wind": ["Er träumt vom Meer", "Ein Wind trägt alles Lose zum Trichter."], "schnee": ["Er träumt vom Winter", "Watte fällt. Alles Lose klumpt zusammen."], "seifenblasen": ["Er träumt von der Badewanne", "Alles Lose schwebt. Lauft einfach hindurch."], "gewitter": ["Er träumt vom Gewitter", "Überall springen kleine Blitze."], "watteschnee": ["Er träumt von Schnee aus Watte", "Loses klumpt groß zusammen."], "goldregen": ["Er träumt vom Goldregen", "Jede zwanzigste Flocke glänzt."]}
+const KLANG := {"schwere": "traum_schweben", "schweben": "traum_schweben", "wind": "traum_wind", "schnee": "traum_schnee", "seifenblasen": "traum_blasen", "gewitter": "traum_wind", "watteschnee": "traum_schnee", "goldregen": "traum_schweben"}
 const WIND_ALLE := 0.25
 const WINDTEILE := 60
 
@@ -35,7 +35,7 @@ func ist(id: String) -> bool:
 	return art == id and t >= KOMMT_S
 
 func _dauer() -> float:
-	return KOMMT_S + float(Schlafzimmer.traeume(Spiel.bal)["dauer_s"])
+	return KOMMT_S + 40.0 if art == "schwere" else KOMMT_S + float(Schlafzimmer.traeume(Spiel.bal)["dauer_s"])
 
 func _verhindert() -> bool:
 	var sw := welt.schichtwelt
@@ -49,6 +49,8 @@ func beginnen(id: String) -> void:
 func _beginnt(id: String) -> void:
 	if not TITEL.has(id):
 		return
+	if id == "schweben" and welt.schichtwelt and welt.schichtwelt.sterne: # geschwebt wird hier ohnehin
+		id = "schwere"
 	art = id
 	t = 0.0
 	gesehen += 1
@@ -88,6 +90,8 @@ func _vorbei() -> void:
 	_faerben(0.0)
 	Klang.schleife(KLANG[war], 0.0)
 	welt.fusselfeld.schweben(0.0, _uhr)
+	if welt.schichtwelt and welt.schichtwelt.sterne:
+		welt.schichtwelt.sterne.planeten.schwer = 1.0
 	welt._nachwirkung_anwenden()
 	if _flocken:
 		_flocken.emitting = false
@@ -105,6 +109,24 @@ func _schweben(_dt: float) -> void:
 	Fusselfeld.SCHWERKRAFT *= s
 	Spieler.FALL *= s
 	welt.fusselfeld.schweben(0.35 * staerke, _uhr)
+
+## Im All: Jeder Planet zieht doppelt so stark, Staub regnet auf ihn hinunter.
+func _schwere(dt: float) -> void:
+	if welt.schichtwelt == null or welt.schichtwelt.sterne == null:
+		return
+	var p := welt.schichtwelt.sterne.planeten
+	p.schwer = 1.0 + staerke
+	_boee -= dt
+	if _boee > 0.0:
+		return
+	_boee = WIND_ALLE
+	var feld := welt.fusselfeld
+	var liste := feld.im_kegel(welt.ich.ort, Vector3.UP, 20.0, -1.0)
+	for i: int in liste.slice(0, WINDTEILE):
+		var o := feld.ort_von(i)
+		var k := p.naechster(o)
+		if k >= 0 and p.abstand(k, o) < 14.0 and p.abstand(k, o) > 1.0:
+			feld.zupfen(i, (p.ort(k) - o).normalized() * 1.6 * staerke)
 
 func _wind(dt: float) -> void:
 	_boee -= dt
@@ -126,7 +148,7 @@ func _wind_schritt() -> void:
 		for k in feld.trichter:
 			if k.distance_squared_to(o) < ziel.distance_squared_to(o):
 				ziel = k
-		var hin := (ziel - o) * Vector3(1, 0, 1)
+		var hin := (ziel - o) * (Vector3.ONE if welt.gelaende.im_all(o) else Vector3(1, 0, 1))
 		if hin.length() > 3.0:
 			feld.zupfen(i, hin.normalized() * maxf(0.0, tempo - feld.tempo_von(i).dot(hin.normalized())))
 
@@ -190,7 +212,7 @@ func _seifenblasen(dt: float) -> void:
 	if fmod(_uhr, 0.35) < dt:
 		var a := randf() * TAU
 		var o := ich.ort + Vector3(sin(a), 0, cos(a)) * randf_range(2.0, 10.0)
-		o.y = welt.gelaende.hoehe(o.x, o.z) + randf_range(0.5, 3.0)
+		o.y = (welt.gelaende.hoehe(o.x, o.z) if not welt.gelaende.im_all(ich.ort) else ich.ort.y - 1.0) + randf_range(0.5, 3.0)
 		welt.effekte.zeigen("seife", o)
 
 static func _flocken_bauen() -> GPUParticles3D:

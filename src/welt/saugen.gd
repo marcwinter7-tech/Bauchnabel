@@ -11,6 +11,7 @@ signal nest_zittert(nr: int, anteil: float)
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
 const STROM_JE_S := 5.0         # so viele Stücke fliegen mindestens je Sekunde, große werden dafür geteilt
+const SCHUSS_IM_ALL := 34.0       # m/s
 const VERLOREN_S := 4.0         # länger fliegt nichts
 const FLOCKEN_JE_S := 40.0             # Flöckchen, die niemandem gehören, zählen nichts und gehen nebenbei mit
 
@@ -379,6 +380,12 @@ func flugbahn(ort: Vector3) -> Vector3:
 		var hin := kl.ort(glas) - ort
 		var zeit := maxf(0.12, hin.length() / 24.0)
 		return hin / zeit + Vector3.UP * g * zeit * 0.5
+	if sp.welt.gelaende.im_all(ort): # schwerelos: geradeaus, und wer ungefähr zum Trichter schaut, trifft
+		for tr in feld.trichter:
+			var hin := tr - ort
+			if hin.length() < weite and hin.angle_to(b) < 0.24 + 1.2 / maxf(hin.length(), 1.0):
+				return (hin + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.7).normalized() * SCHUSS_IM_ALL
+		return b * SCHUSS_IM_ALL * randf_range(0.92, 1.0)
 	for tr in feld.trichter:
 		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()

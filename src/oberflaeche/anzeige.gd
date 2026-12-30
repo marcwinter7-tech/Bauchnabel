@@ -301,7 +301,7 @@ func _ziel_zeigen() -> void:
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(), 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, "")
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(), 20: welt.schichtwelt.sterne.parade.ziel() if welt.schichtwelt and welt.schichtwelt.sterne else "", 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, "")
 		return
 	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.text = ""
@@ -354,6 +354,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.lager.zuwachs.friseur.aufforderung()
 	elif welt.himmelslager.aufforderung() != "":
 		t = welt.himmelslager.aufforderung()
+	elif welt.sternlager.aufforderung() != "":
+		t = welt.sternlager.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
 	elif welt.lager.nachttisch and welt.lager.nachttisch.nah(welt.ich.ort):
@@ -389,6 +391,8 @@ func _aufforderung_zeigen() -> void:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
 		elif sw.wolken and sw.wolken.aufforderung(welt.ich) != "":
 			t = sw.wolken.aufforderung(welt.ich)
+		elif sw.sterne and sw.sterne.aufforderung(welt.ich) != "":
+			t = sw.sterne.aufforderung(welt.ich)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
 			t = sw.moor.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):

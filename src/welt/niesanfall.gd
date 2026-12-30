@@ -42,11 +42,32 @@ func aufbauen() -> void:
 func _los() -> void:
 	laeuft = true
 	t = 0.0
+	_urknall = Riese.bei_groesstem() and Spiel.stand.nieser == 9 and welt.schichtwelt != null and welt.schichtwelt.sterne != null
+	if _urknall:
+		welt.schichtwelt.alle_absteigen()
+		welt.ich.fuehren(welt.schichtwelt.sterne.nova.nieser_kamera)
+		Nieserblende.holen(get_tree())
+		return
 	Nieserblende.holen(get_tree())
 	gesicht.pose("kitzel", 40.0)
 
+var _urknall := false                  # der zehnte: Er kommt aus dem Nichts, siehe supernova.gd
+
+func _urknall_schritt(dt: float) -> void:
+	t += dt
+	Einstellungen.verstummen(0.7 * smoothstep(1.0, 9.0, t))
+	welt.schichtwelt.sterne.nova.nieser_schritt(t)
+	if t >= Supernova.N_ENDE:
+		laeuft = false
+		Einstellungen.verstummen(0.0)
+		if Spiel.bin_gastgeber():
+			Spiel.stern_merken("falsch", true)
+		Nieserblende.holen(get_tree()).weiss(1.0)
+		Nieserblende.holen(get_tree()).halten()
+		Spiel.nieser_vollenden()
+
 func ueberspringbar() -> bool:
-	return laeuft and Spiel.stand.nieser > 0 and t < STILLE
+	return laeuft and not _urknall and Spiel.stand.nieser > 0 and t < STILLE
 
 @rpc("authority", "call_local", "reliable")
 func ueberspringen() -> void:
@@ -59,12 +80,14 @@ func ueberspringen() -> void:
 
 ## Kino: Anzeige ausblenden, Blick geht zur Nase
 func kino() -> bool:
-	return laeuft and t > KINO_AB
+	return laeuft and (_urknall or t > KINO_AB)
 
 func kann_halten(ort: Vector3) -> bool:
 	return ort.y > -4.0 and (Vector2(ort.x, ort.z).distance_to(Pfefferkanone.ORT) < 4.0 or Vector2(ort.x, ort.z).distance_to(Gelaende.LAGER) < HALTEN_NAH or Vector2(ort.x, ort.z).distance_to(Gelaende.START) < 6.0)
 
 func aufforderung() -> String:
+	if _urknall:
+		return ""
 	if not laeuft or t < HALTEN_AB or t > STILLE:
 		return "Leertaste: Überspringen" if ueberspringbar() and Spiel.bin_gastgeber() else ""
 	if haelt:
@@ -73,7 +96,7 @@ func aufforderung() -> String:
 
 ## Wind für die Kulisse: -1 = zur Nase gezogen, +4 = Orkan von der Nase her
 func wind() -> float:
-	if not laeuft:
+	if not laeuft or _urknall:
 		return 0.0
 	if t >= TSCHI:
 		return 4.2 * minf(1.0, (t - TSCHI) / 0.08) * exp(-maxf(0.0, t - TSCHI - 1.6) * 0.5)
@@ -89,10 +112,13 @@ func wind() -> float:
 
 ## In der Stille steht sogar der Wind still.
 func windtempo() -> float:
-	return 0.0 if laeuft and t > STILLE and t < TSCHI else 1.0
+	return 0.0 if laeuft and not _urknall and t > STILLE and t < TSCHI else 1.0
 
 func _process(dt: float) -> void:
 	if not laeuft:
+		return
+	if _urknall:
+		_urknall_schritt(dt)
 		return
 	if ueberspringbar() and Spiel.bin_gastgeber() and welt.ich.steuerung.springen:
 		ueberspringen.rpc()

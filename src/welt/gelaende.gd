@@ -14,6 +14,10 @@ const DECKE := -32.0          # Schicht 19: hier hört der Schacht auf, darunter
 const HIMMEL_WEIT := 58.0     # so weit darf man dort hinaus
 const INSEL_AB := -78.0       # tiefer fliegt nichts Loses mehr an der Insel vorbei
 const ABGRUND := -400.0
+const ALL_MITTE := Vector3(0, -200, 0) # Schicht 20: Hier schwebt der Rasen mit dem Trichter, ringsum ein Kugelraum
+const ALL_R := 60.0
+const ALL_AB := -120.0        # darunter gilt der Kugelraum, darüber noch der Schacht
+const PFUETZE := -20.0        # im Schacht liegt eine Pfütze voller Sterne: Wer hineinfällt, ist im All
 const LIPPE := -9.0           # darüber ist noch die Haut des Nabelrands
 const HALBWINKEL := deg_to_rad(50.0) # links und rechts der +Z-Achse
 const MUEHLE := Vector2(0.0, 27.0)
@@ -23,6 +27,7 @@ const START := Vector2(-4.0, 36.0)
 var masse: Masse              # Füllung der Schicht, sobald der Nabel offen ist
 var tief := false             # ab Schicht 3: statt der Hautschüssel ein Schacht mit senkrechten Wänden
 var himmel := false          # Schicht 19: unter dem Schacht liegt eine Wolkeninsel im Freien
+var sterne := false          # Schicht 20: unter dem Schacht liegt das All
 var stadt := false            # ab Schicht 7 wird der Schacht unten weiter
 var nabel_offen := false     # vor dem Durchbruch schließt der Haarpfropf den Nabel
 var atem_hub := 0.3
@@ -44,6 +49,8 @@ func _init() -> void:
 
 ## Oberkante, auf der man steht: Haut oder, im offenen Nabel, die Masse der Schicht.
 func hoehe(x: float, z: float) -> float:
+	if sterne and nabel_offen and masse and x * x + z * z < NABEL_RADIUS * NABEL_RADIUS:
+		return masse.hoehe(x, z) if Masse.liegt_drin(x, z) else ABGRUND
 	if himmel and nabel_offen and masse and x * x + z * z < NABEL_RADIUS * NABEL_RADIUS and not Masse.liegt_drin(x, z):
 		var r := sqrt(x * x + z * z)
 		return masse.hoehe(x / r * (Masse.rand - 0.3), z / r * (Masse.rand - 0.3)) if r < Masse.rand + 1.2 else ABGRUND
@@ -68,6 +75,8 @@ func normale(x: float, z: float) -> Vector3:
 
 ## Worauf lose Teile liegen. Über der Lippe ist auch im Schacht noch die Haut des Nabelrands: Dort gleiten sie hinunter.
 func ablage(p: Vector3) -> float:
+	if sterne and p.y < ALL_AB:
+		return masse.hoehe(p.x, p.z) if masse and Masse.liegt_drin(p.x, p.z) and p.y > ALL_MITTE.y - 1.0 else ABGRUND
 	if himmel and p.y < DECKE and p.x * p.x + p.z * p.z >= NABEL_RADIUS * NABEL_RADIUS:
 		return ABGRUND
 	return maxf(hoehe(p.x, p.z), haut(p.x, p.z)) if auf_der_lippe(p) else hoehe(p.x, p.z)
@@ -101,6 +110,8 @@ func wand(y: float) -> float:
 func wand_weg(p: Vector3, abstand := 0.0) -> Vector3:
 	if not tief or p.y > LIPPE:
 		return p
+	if im_all(p):
+		return im_kugelraum(p, abstand)
 	var r := Vector2(p.x, p.z).length()
 	var innen := (HIMMEL_WEIT if himmel and p.y < DECKE - 1.0 and p.y > INSEL_AB else wand(p.y)) - abstand
 	return p if r <= innen else Vector3(p.x / r * innen, p.y, p.z / r * innen)
@@ -109,6 +120,8 @@ func wand_weg(p: Vector3, abstand := 0.0) -> Vector3:
 func begrenzen(p: Vector3, rand := 0.0) -> Vector3:
 	if himmel and p.y < LIPPE:
 		return _im_himmel(p, rand)
+	if im_all(p):
+		return im_kugelraum(p, rand)
 	p = wand_weg(p, rand)
 	var r := Vector2(p.x, p.z).length()
 	var w := winkel(p.x, p.z)
@@ -133,6 +146,13 @@ func _im_himmel(p: Vector3, rand: float) -> Vector3:
 			return Vector3(p.x, DECKE - 2.0, p.z)
 		return Vector3(p.x / r * (WAND - rand), p.y, p.z / r * (WAND - rand))
 	return p if r <= HIMMEL_WEIT - rand else Vector3(p.x / r * (HIMMEL_WEIT - rand), p.y, p.z / r * (HIMMEL_WEIT - rand))
+
+## Gilt hier schon der Kugelraum von Schicht 20?
+func im_all(p: Vector3) -> bool:
+	return sterne and p.y < ALL_AB
+
+func im_kugelraum(p: Vector3, rand := 0.0) -> Vector3:
+	return ALL_MITTE + (p - ALL_MITTE).limit_length(ALL_R - rand)
 
 func auf_spielflaeche(x: float, z: float, rand := 0.0) -> bool:
 	var r := sqrt(x * x + z * z)

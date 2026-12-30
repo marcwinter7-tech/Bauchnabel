@@ -31,6 +31,7 @@ var salz := false                  # Kristalle, die nur Licht schneidet, siehe k
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var himmel := false                # Wolkenwolle: eine Insel im Freien, siehe wolkenwolle.gd und gewitterberge.gd
+var sterne := false                # Sternstaub: ein Kugelraum voller Planeten, siehe sternenraum.gd und planeten.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -50,6 +51,8 @@ const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Sil
 const LACK := [Color("ff4fa0"), Color("1fb5bd"), Color("ffc93c"), Color("4a3a66"), Color("4a3a66")] # Spitzen in Pink, Petrol und Gelb, dazwischen Schwarz
 const GLITZER := [Color("b04fe0"), Color("ff5fc0"), Color("6f7bff"), Color("e8c1ff"), Color("ffd76a")] # Pailletten im Moor
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
+
+const STERNFARBEN := [Color("f6e7c4"), Color("bcd3ff"), Color("ffd2a0"), Color("d9c3ff"), Color("a9ecea"), Color("ffb7cf")] # Sternstaub: warmes Weiß, Eisblau, Bernstein, Flieder, Türkis, Rosa
 
 static var _netze: Dictionary = {}
 
@@ -251,6 +254,25 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -90.0
 			t.trichter = Vector2(3.0, 3.4)
+		20:
+			SternPlatzhalter.anmelden()
+			t.titel = "Schicht 20: Der Sternstaub"
+			t.unter = "Kein Boden, keine Wände. Nur ihr."
+			t.sterne = true
+			for k in 5: # drei Sorten Staub, zwei Monde
+				var name := "Staub%d" % k if k < 3 else "Mond%d" % (k - 3)
+				t.sorten.append(_sorte("sterne", [name + "Nah", name + "Mittel", name + "Fern"], "sternstaub" if k < 3 else "mondstein", "sternstaub" if k < 3 else "mondstein", 1.0))
+			t.grosse.append(_sorte("sterne", ["Mond0Nah", "Mond0Mittel", "Mond0Fern"], "mondstein", "mondstein", 1.0))
+			t.stoff_boden = "rasenstueck"
+			t.groesse = Vector2(0.34, 0.62)
+			t.groesse_mittel = Vector2(1.1, 1.7)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "planet_bricht"
+			t.klang_bruch = "planet_bricht"
+			t.tiefe = -Gelaende.ALL_MITTE.y
+			t.rand = 7.5
+			t.frisch = Gelaende.ALL_MITTE.y
+			t.trichter = Vector2(0.0, -1.5)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -287,6 +309,8 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 		m = Fusselfeld.knubbel(int(name[-1]))
 	elif datei == "wolken":
 		m = WolkenPlatzhalter.netz(name)
+	elif datei == "sterne":
+		m = SternPlatzhalter.netz(name)
 	else:
 		m = Look.netz(datei, name)
 		if mass != 1.0:
@@ -319,6 +343,8 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
 	if himmel:
 		return Color.WHITE.lerp(Color(0.86, 0.91, 1.0), z.randf())
+	if sterne:
+		return STERNFARBEN[mini(5, int(pow(z.randf(), 1.3) * 6.0))]
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
@@ -335,6 +361,8 @@ static func muenzton(f: Color) -> Color:
 
 ## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
+	if sterne: # das alte Rasenstück, sanft gewölbt
+		return -tiefe - 0.012 * (x * x + z * z) + 0.10 * sin(x * 0.9 + 1.0) * cos(z * 0.8)
 	if nr == 9: # eine dünne Schicht Körner auf glattem Grund
 		return Look.salz_hoehe(x, z) + 0.5
 	if nr == 8:

@@ -306,6 +306,7 @@ func _nachrieseln(anzahl: int) -> void:
 func treffer_melden(menge: float, wert_roh: float, schicht := 1, seit := 0.0) -> void:
 	if frei("regenmuehle"):
 		wert_roh *= Wolken.regen_mal(bal, stand.spielzeit - seit)
+	wert_roh *= Sternstaub.supernova_mal(bal, stand, seit)
 	if bin_gastgeber():
 		_treffer_buchen(menge, wert_roh, schicht)
 	else:
@@ -329,7 +330,7 @@ func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh, stand.schicht_nr)
 	if schicht == stand.schicht_nr:
 		# ohne den Regen über der Mühle, sonst zählte er bei den Helfern zweimal
-		_selbst.append([stand.spielzeit, menge, wert_roh / (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0)])
+		_selbst.append([stand.spielzeit, menge, wert_roh / (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0) / Sternstaub.supernova_mal(bal, stand)])
 	if Nachwirkung.hat(stand, "echo"):
 		_echo_dazu(betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
@@ -387,7 +388,7 @@ func eigene_leistung() -> Array[float]:
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	if bin_gastgeber() and menge > 0.0:
-		var betrag := wert_roh * float(werte("gastgeber")["preis"]) * (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0)
+		var betrag := wert_roh * float(werte("gastgeber")["preis"]) * (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0) * Sternstaub.supernova_mal(bal, stand)
 		_gutschrift.rpc(betrag, menge, menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0), schicht, muehlenwerk.schwung, stand.geld + betrag, stand.feder)
 
 ## Schwungspeicher: Alles, was in der Feder steckt, kommt auf einmal.
@@ -582,6 +583,14 @@ func himmel_merken(was: String, wert: Variant) -> void:
 @rpc("authority", "call_local", "reliable")
 func _himmel_merken(was: String, wert: Variant) -> void:
 	stand.himmel[was] = wert
+
+## Schicht 20 (Spielstand.sterne), genauso. Nur der Gastgeber ruft das.
+func stern_merken(was: String, wert: Variant) -> void:
+	_stern_merken.rpc(was, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _stern_merken(was: String, wert: Variant) -> void:
+	stand.sterne[was] = wert
 
 ## Nach einer gefangenen Sternschnuppe ist Gold bei allen öfter.
 func werte_neu_alle() -> void:

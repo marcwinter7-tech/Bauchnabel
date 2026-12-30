@@ -34,7 +34,10 @@ func _eng() -> bool:
 
 ## Wer gerade etwas anderes tut, fliegt nicht: Seil, Klebeschuhe, Welle, Fahrzeuge gehen vor.
 func _darf() -> bool:
-	return Spiel.frei("fliegen") and not sp.sitzt and not sp.gebunden and not sp.welt.haken.aktiv() and not sp.kleben.haelt and not (sp.welt.schichtwelt and sp.welt.schichtwelt.schlote and sp.welt.schichtwelt.schlote.surft)
+	return (Spiel.frei("fliegen") or im_all()) and not sp.sitzt and not sp.gebunden and not sp.welt.haken.aktiv() and not sp.kleben.haelt and not (sp.welt.schichtwelt and sp.welt.schichtwelt.schlote and sp.welt.schichtwelt.schlote.surft)
+
+func im_all() -> bool:
+	return sp.welt.gelaende.im_all(sp.ort)
 
 ## true = Laufen fällt aus
 func schritt(dt: float) -> bool:
@@ -51,6 +54,10 @@ func schritt(dt: float) -> bool:
 			_aus()
 			sp.tempo.y = minf(sp.tempo.y, 0.0)
 		_druck = 0.0
+	if not an and im_all() and not sp.am_boden and sp._luftzeit > LUFT_S: # hier draußen fällt nichts, man treibt
+		an = true
+		_seit = 0.0
+		_gier = sp.gier
 	if not an:
 		schraeg = move_toward(schraeg, 0.0, dt)
 		return false

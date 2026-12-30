@@ -55,6 +55,10 @@ var kamm: Kamm
 var fackel: Sprayfackel
 var kugelwerfer: Kugelwerfer
 var blitzgabel: Blitzgabel        # Schicht 19
+var lasso: Lasso                  # Schicht 20
+var lasso_zieht := false          # holt den Planeten am Seil heran
+var mond: Mondgang
+var oben := Basis.IDENTITY        # Schicht 20: Auf einem Planeten steht man mit den Füßen zu ihm
 var flug: Flug
 var windhose: Windhose
 var gleitet := false              # auf Spiegelstiefeln übers Moor
@@ -114,6 +118,8 @@ func _ready() -> void:
 	kugelwerfer = Kugelwerfer.new(self)
 	blitzgabel = Blitzgabel.new(self)
 	flug = Flug.new(self)
+	lasso = Lasso.new(self)
+	mond = Mondgang.new(self)
 	windhose = Windhose.new(self)
 	if lokal:
 		kamera = Camera3D.new()
@@ -144,13 +150,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		_maus += (e as InputEventMouseMotion).relative
 
 func blick() -> Vector3:
-	return Vector3(-sin(gier) * cos(nick), sin(nick), -cos(gier) * cos(nick))
+	return oben * Vector3(-sin(gier) * cos(nick), sin(nick), -cos(gier) * cos(nick))
 
 func auge() -> Vector3:
-	return ort + Vector3.UP * AUGE
+	return ort + oben.y * AUGE
 
 func blicke_zu(ziel: Vector3) -> void:
-	var d := ziel - auge()
+	var d := oben.inverse() * (ziel - auge())
 	gier = atan2(-d.x, -d.z)
 	nick = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.5, 1.5)
 
@@ -193,6 +199,8 @@ func werkzeug_waehlen(platz: int) -> void:
 			neu = "harke"
 			if welt.schichtwelt.thema.himmel and Spiel.frei("blitz"):
 				neu = "blitzgabel"
+			elif welt.schichtwelt.thema.sterne and Spiel.frei("lasso"):
+				neu = "schwerkraftlasso"
 			elif Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
 				neu = "hammer"
 				if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
@@ -221,7 +229,7 @@ func werkzeug_waehlen(platz: int) -> void:
 			welt.werkzeug_melden(neu)
 
 func im_nabel() -> bool:
-	return welt.schichtwelt != null and (Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5 or welt.schichtwelt.wolken != null and ort.y < Gelaende.LIPPE)
+	return welt.schichtwelt != null and (Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5 or welt.schichtwelt.frei_schwebend() and ort.y < Gelaende.LIPPE)
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -246,6 +254,7 @@ func _process(dt: float) -> void:
 			fackel.schritt(dt)
 			kugelwerfer.schritt(dt)
 			blitzgabel.schritt(dt)
+			lasso.schritt(dt)
 			windhose.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
@@ -284,6 +293,8 @@ func _laufen(dt: float) -> void:
 		return
 	if Admin.fliegt:
 		Freiflug.schritt(self)
+		return
+	if mond.schritt(dt):
 		return
 	if flug.schritt(dt):
 		return
@@ -545,8 +556,8 @@ func _kamera_stellen(dt: float) -> void:
 	_wackel_uhr += dt
 	var w := _wackel * _wackel
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
-	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
-	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln + flug.schraeg)
+	kamera.position = oben * (Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06)
+	kamera.basis = oben * Basis.from_euler(Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln + flug.schraeg + mond.rollt))
 	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
 	_schub = maxf(0.0, _schub - dt / 1.6)

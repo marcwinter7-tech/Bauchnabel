@@ -33,6 +33,8 @@ var trichter: Array[Vector3] = []   # Mitten der Öffnungen in Ruhelage: 0 = Mü
 var ringe: Array[Transform3D] = []  # Feuerringe vor den Trichtern, Achse Z
 var decke: Decke
 var schwarm: Schwarm
+var spirale := 0.0                    # Ereignishorizont
+var planeten: Planeten              # Schicht 20: Loses weicht ihnen aus
 var _wer_saugt := 0
 var trichter_radius := 2.5
 var zielhilfe := 1.0
@@ -182,6 +184,8 @@ static func _spitzenton(c: Color) -> float: # 0 Pink, 0,33 Petrol, 0,66 Gelb
 
 ## Welches der fünf Netze dieses Teil hat. In der Milbenstadt sind nur die mittleren Teile Müllbündel mit Schleife.
 func _form(i: int) -> int:
+	if Tank.schicht_von(_art[i]) == 20: # drei Sorten Staub, zwei Monde
+		return 3 + i % 2 if Tank.form_von(_art[i]) == 5 else i % 3
 	if Tank.schicht_von(_art[i]) != 7:
 		return i % FORMEN
 	return 3 + i % 2 if Tank.form_von(_art[i]) == 5 else i % 3
@@ -697,6 +701,8 @@ func _loslassen(i: int) -> void:
 
 func hat_halt(i: int) -> bool:
 	var p := _ort[i]
+	if gelaende.im_all(p): # im All braucht nichts Halt
+		return true
 	var r := _groesse[i] * 0.42
 	if p.y <= gelaende.ablage(p) + r + HALT_LUFT:
 		return true
@@ -797,7 +803,77 @@ func tief_sortieren(zeigen: bool) -> void:
 			return
 	_knoten[k].layers = Kulisse.TIEF
 
+## Schwerelos: Es gleitet aus und bleibt nach höchstens sechs Metern stehen. Die Planeten schieben es beiseite.
+func _treiben(i: int, dt: float) -> bool:
+	var v := Sternstaub.treiben(_tempo[i], dt)
+	var p := _ort[i] + v * dt
+	if planeten:
+		p = planeten.schieben(p, _groesse[i] * 0.4)
+	p = gelaende.im_kugelraum(p, 1.0)
+	var h := gelaende.ablage(p) + _groesse[i] * 0.42
+	if p.y < h and p.y > h - 2.5: # auf dem Rasen bleibt es liegen
+		p.y = h
+		v.y = maxf(v.y, 0.0)
+	var weg := p - _ort[i]
+	_ort[i] = p
+	_tempo[i] = v
+	_einsortieren(i)
+	var l := weg.length()
+	if l > 0.0005:
+		_dreh[i] = _dreh[i].rotated(weg.cross(Vector3(0.3, 0.8, 0.5)).normalized(), l * 0.9)
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+	_uhr[i] = _uhr[i] + dt if v.length_squared() < 0.02 else 0.0
+	if _uhr[i] > 0.3:
+		_z[i] = Z.LIEGT
+		_rollt_seit[i] = 0.0
+		_dreh[i] = _dreh[i].orthonormalized()
+		return false
+	return true
+
+const FANG := 1.25                     # im All zieht der Trichter etwas weiter an als sonst
+const SCHUSS_S := 3.0                  # so lange fliegt dort ein Schuss, dann treibt er
+
+## Im All fliegt alles geradeaus, und der Trichter fängt von jeder Seite.
+func _fliegen_im_all(i: int, dt: float) -> bool:
+	var v := _tempo[i]
+	var p := _ort[i]
+	_uhr[i] += dt
+	var q := p + v * dt
+	for k in trichter.size():
+		if trichter[k].y > Gelaende.ALL_AB:
+			continue
+		var s := Geometry3D.get_closest_point_to_segment(trichter[k], p, q)
+		if s.distance_to(trichter[k]) <= trichter_radius * FANG:
+			flug_s = _uhr[i]
+			getroffen.emit(_wer[i], teil(i), s, k)
+			_entfernen(i)
+			return false
+	_ort[i] = q
+	var l := v.length()
+	var vz := v / maxf(l, 0.001)
+	var g := _groesse[i] * smoothstep(-0.05, 0.4, _uhr[i])
+	var seite := vz.cross(Vector3.UP if absf(vz.y) < 0.95 else Vector3.RIGHT).normalized()
+	var hoch := seite.cross(vz)
+	var dreh := _uhr[i] * 7.0 + i
+	var s2 := seite * cos(dreh) + hoch * sin(dreh)
+	_zeigen(i, Basis(s2 * g * 0.88, vz.cross(s2) * g * 0.88, vz * g * 1.3))
+	if _uhr[i] > SCHUSS_S or gelaende.im_kugelraum(q, 1.0) != q or planeten and planeten.trifft(q):
+		_z[i] = Z.ROLLT
+		_uhr[i] = 0.0
+		daneben.emit(_menge[i], _wer[i])
+		lose += 1
+		_tempo[i] = v * 0.3
+		_einsortieren(i)
+	return true
+
 func _rollen(i: int, dt: float) -> bool:
+	if gelaende.im_all(_ort[i]):
+		return _treiben(i, dt)
+	if gelaende.sterne and gelaende.tief and _ort[i].y < Gelaende.PFUETZE: # durch die Pfütze ins All
+		var hin := Vector3(_ort[i].x, 0, _ort[i].z).normalized() * 9.0
+		_ort[i] = Gelaende.ALL_MITTE + hin + Vector3(0, 11.0 + fmod(i * 0.618, 1.0) * 5.0, 0)
+		_tempo[i] = Vector3(0, -2.0, 0) + hin * 0.3
+		return true
 	var v := _tempo[i]
 	var p := _ort[i]
 	var r := _groesse[i] * 0.42
@@ -882,6 +958,11 @@ func _saugen(i: int, dt: float) -> bool:
 	var e := t * t * (0.35 + 0.65 * t)
 	var a := _von[i].lerp(_von[i] + _schiefe[i], minf(1.0, e * 2.0)).lerp(vorn, e)
 	var p := a.lerp(vorn.lerp(ziel, e), e)
+	if spirale > 0.0: # der Ereignishorizont: Alles biegt sich in einer Schraube hinein
+		var s := (m["richtung"] as Vector3)
+		var q := s.cross(Vector3.UP if absf(s.y) < 0.95 else Vector3.RIGHT).normalized()
+		var w := _uhr[i] * 9.0 + i * 0.7
+		p += (q * cos(w) + s.cross(q) * sin(w)) * spirale * sin(t * PI) * minf(1.7, 0.12 * _von[i].distance_to(ziel) + 0.25)
 	var lauf := p - _ort[i]
 	_ort[i] = p
 	var g := _groesse[i] * (1.0 if t < 0.7 else lerpf(1.0, 0.22, (t - 0.7) / 0.3))
@@ -901,6 +982,8 @@ func _saugen(i: int, dt: float) -> bool:
 	return true
 
 func _fliegen(i: int, dt: float) -> bool:
+	if gelaende.im_all(_ort[i]):
+		return _fliegen_im_all(i, dt)
 	var v := _tempo[i]
 	var p := _ort[i]
 	_uhr[i] += dt

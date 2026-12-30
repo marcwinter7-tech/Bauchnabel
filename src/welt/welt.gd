@@ -52,6 +52,7 @@ var kreisel := Wicklerkreisel.new()
 var box := Verstaerkerbox.new()
 var traeume := Traeume.new()       # nur beim dritten Riesen, statt Takt und Finger
 var schnuppen := Sternschnuppen.new()
+var sternlager := Sternlager.new() # Startrampe, Mobile und Klappstuhl aus Schicht 20
 var himmelslager := Himmelslager.new() # Regenmühle, Barometer und schwarzes Schaf aus Schicht 19
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
@@ -87,7 +88,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume, schnuppen, himmelslager]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume, schnuppen, himmelslager, sternlager]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -98,8 +99,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; traeume.name = "Traeume"; schnuppen.name = "Sternschnuppen"; himmelslager.name = "Himmelslager" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume, schnuppen, himmelslager]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; traeume.name = "Traeume"; schnuppen.name = "Sternschnuppen"; himmelslager.name = "Himmelslager"; sternlager.name = "Sternlager" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume, schnuppen, himmelslager, sternlager]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -123,6 +124,7 @@ func _ready() -> void:
 	traeume.aufbauen()
 	schnuppen.aufbauen()
 	himmelslager.aufbauen()
+	sternlager.aufbauen()
 	fusselfeld.daneben.connect(func(menge: float, _wer: int) -> void: Spiel.daneben_zaehlen(menge))
 	if kanone.visible:
 		_hindernisse.append(kanone.hindernis())
@@ -514,7 +516,7 @@ var _raus_schub := 0.0
 const UEBERFLUG := 9.0
 
 func _alle_weg(p: Vector3, r: float, haufen: bool) -> Vector3:
-	if schichtwelt and schichtwelt.wolken and p.y < Gelaende.LIPPE: # unter dem Bauch steht nichts vom Bauch im Weg
+	if schichtwelt and schichtwelt.frei_schwebend() and p.y < Gelaende.LIPPE: # unter dem Bauch steht nichts vom Bauch im Weg
 		return schichtwelt.hindernis_weg(p, r, haufen)
 	if p.y > maxf(gelaende.haut(p.x, p.z), Gelaende.LIPPE) + UEBERFLUG: # darüber fliegt man hinweg
 		return p
@@ -529,6 +531,8 @@ func _alle_weg(p: Vector3, r: float, haufen: bool) -> Vector3:
 
 ## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
 func standhoehe(x: float, z: float) -> float:
+	if schichtwelt and schichtwelt.sterne and ich and gelaende.im_all(ich.ort): # unter einem ist nur der Rasen
+		return gelaende.hoehe(x, z) if x * x + z * z < 60.0 else Gelaende.ABGRUND
 	if schichtwelt and schichtwelt.wolken and ich and ich.ort.y < Gelaende.LIPPE:
 		return schichtwelt.wolken.standhoehe(x, z, ich.ort.y)
 	if schichtwelt == null or x * x + z * z >= 400.0:
@@ -617,7 +621,7 @@ func in_der_stadt() -> bool:
 
 func _umgebung(dt: float) -> void:
 	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / (18.0 if Riese.bei_groesstem() else 5.0), TAU)
-	gelaende.atem_hub = move_toward(gelaende.atem_hub, (0.0 if schichtwelt and schichtwelt.wolken and ich.im_nabel() else 0.05 if in_der_stadt() else 0.3) if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
+	gelaende.atem_hub = move_toward(gelaende.atem_hub, (0.0 if schichtwelt and schichtwelt.frei_schwebend() and ich.im_nabel() else 0.05 if in_der_stadt() else 0.3) if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
 	if schichtwelt and schichtwelt.thema.fundgrube and (_knurr > 0.0 or _knurr_soll > 0.0):
 		Look.huepfen_setzen(clampf(_knurr * 2.2, 0.0, 1.0)) # die Münzen hüpfen, wenn der Magen knurrt
 	_knurr = move_toward(_knurr, _knurr_soll, dt * 0.35)
@@ -631,7 +635,7 @@ func _umgebung(dt: float) -> void:
 
 func _dauerklang() -> void:
 	sogklang.schritt(get_process_delta_time())
-	var im_himmel := schichtwelt != null and schichtwelt.wolken != null and ich.im_nabel() and Wolkenwolle.im_himmel(ich.ort)
+	var im_himmel := schichtwelt != null and schichtwelt.wolken != null and ich.im_nabel() and Wolkenwolle.im_himmel(ich.ort) or gelaende.im_all(ich.ort)
 	Klang.hall(0.0 if not ich.im_nabel() or im_himmel else 0.1 + 0.14 * clampf(-ich.ort.y / 12.0, 0.0, 1.0))
 	Klang.schleife("rasierer", ich.schneiden.anlauf, 1.0 - 0.18 * ich.schneiden.last)
 	Klang.schleife("harke_zug", 1.0 if ich.harke.an else 0.0, 0.9 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
@@ -672,10 +676,10 @@ func _benutzen(dt: float) -> void:
 		Spiel.versteigern()
 	if ich.steuerung.feder_neu and Spiel.stand.feder > 0.0:
 		Spiel.feder_loslassen()
-	var unten := schichtwelt != null and schichtwelt.wolken != null and ich.im_nabel() # weit draußen über der Wolke liegt oben der halbe Bauch
+	var unten := schichtwelt != null and schichtwelt.frei_schwebend() and ich.im_nabel() # weit draußen über der Wolke liegt oben der halbe Bauch
 	if unten:
 		_benutzen_im_nabel()
-	elif ich.steuerung.benutzen_neu and himmelslager.benutzen():
+	elif ich.steuerung.benutzen_neu and (himmelslager.benutzen() or sternlager.benutzen()):
 		pass
 	elif ich.steuerung.benutzen_neu and not anfall.laeuft and (kanone.zielt() or (not ich.gebunden and kanone.nah(ich.ort))):
 		kanone.benutzen()
@@ -715,6 +719,11 @@ func _benutzen_im_nabel() -> void:
 		_am_faden = true
 		ich.gebunden = true
 		return
+	if schichtwelt.sterne:
+		if schichtwelt.sterne.parade.kino():
+			return
+		if st.benutzen_neu and schichtwelt.sterne.benutzen():
+			return
 	var faden := schichtwelt.knoten.ende_nah(ich.ort) if schichtwelt.knoten else -1
 	_am_faden = faden >= 0 and st.benutzen
 	if _am_faden:
@@ -1271,6 +1280,34 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Am Barometer neben der Mühle wählt ihr, wovon er als Nächstes träumt.")
 	elif id == "sternschnuppen":
 		hinweis.emit("Haltet Ausschau am Himmel. Wer eine Sternschnuppe im Flug fängt, hat einen Wunsch frei.")
+	elif id == "schwerkraftlasso":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Linke Maustaste halten, zielen, loslassen: Der Planet hängt am Haargummi. Zieht ihn an andere, dann zermahlen sie sich.")
+	elif id == "umlaufbahn":
+		hinweis.emit("Fangt bis zu drei Planeten. Sie kreisen um euch, ihr fliegt nur noch hin.")
+	elif id == "planetenschleuder":
+		hinweis.emit("Mit einem Planeten am Seil die linke Maustaste halten: Schwung holen, zielen, loslassen.")
+	elif id == "mondsprung":
+		hinweis.emit("Fliegt dicht an einen Planeten, dann zieht er euch an. Leertaste springt, auch zum nächsten.")
+	elif id == "ereignishorizont":
+		hinweis.emit("Das kleine Loch aus dem Beutel ist erwachsen geworden. Sein Lätzchen hat es behalten.")
+	elif id == "gezeiten":
+		hinweis.emit("Haltet C gedrückt, wenn der Kitzelrausch beginnt: Dann kommt die Flut.")
+	elif id == "supernova":
+		hinweis.emit("Bringt einen Fusselstern zur Mühle und drückt E. Eine Minute lang zählt alles mehr.")
+	elif id == "milchstrassenbahn":
+		hinweis.emit("Die Milben verlegen Schienen von Planet zu Planet. Bitte in Fahrtrichtung unten aussteigen.")
+	elif id == "milbenraumfahrt":
+		hinweis.emit("Drei, zwei, zwei, eins. Die ersten Milben fliegen ins All.")
+	elif id == "sonnenofen":
+		hinweis.emit("Unter der Mühle brennt eine kleine Sonne. Schaut ab und zu in den Himmel.")
+	elif id == "kometengold":
+		hinweis.emit("Alle vier Minuten zieht ein Komet vorbei. Fliegt nah heran und drückt E.")
+	elif id == "sternschnuppennetz":
+		hinweis.emit("Das Netz fängt Sternschnuppen. Die Supernova braucht jetzt keinen eigenen Stern mehr.")
+	elif id == "letzter_atemzug":
+		hinweis.emit("Einmal in der Minute atmet der Riese ein, und ihr saugt mit seiner Lunge.")
 	elif id == "zweiter_fangtrichter":
 		hinweis.emit("T drücken: Der zweite Trichter kommt dorthin, wo du hinschaust.")
 
@@ -1307,6 +1344,8 @@ func _durchbruch_zeigen(nr: int) -> void:
 		takt.beginnen(nr + 1)
 		if schichtwelt.wolken:
 			schichtwelt.wolken.ankommen()
+		if schichtwelt.sterne:
+			schichtwelt.sterne.ankommen()
 	lager_wachsen()
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
@@ -1323,7 +1362,7 @@ func _ankunft() -> void:
 	if nr <= Spiel.stand.tiefste or schichtwelt == null or schichtwelt.thema.nr != nr or not Spiel.bin_gastgeber():
 		return
 	for s: Spieler in spieler.values():
-		if s.im_nabel() and s.ort.y < schichtwelt.thema.frisch + 10.0:
+		if s.im_nabel() and (s.ort.y < schichtwelt.thema.frisch + 10.0 or gelaende.im_all(s.ort)):
 			Spiel.schicht_betreten(nr)
 			return
 
@@ -1369,6 +1408,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.moor.ball.von_selbst()
 	elif nr == 19 and schichtwelt.wolken:
 		schichtwelt.wolken.amboss.von_selbst()
+	elif nr == 20 and schichtwelt.sterne:
+		schichtwelt.sterne.parade.von_selbst()
 
 # ---------- Mitspieler ----------
 

@@ -53,7 +53,7 @@ func _process(dt: float) -> void:
 	spieler.ort = spieler.ort.lerp(ziel_ort, f) if spieler.ort.distance_to(ziel_ort) < 12.0 else ziel_ort
 	spieler.gier = lerp_angle(spieler.gier, ziel_gier, f)
 	spieler.nick = lerpf(spieler.nick, ziel_nick, f)
-	rotation.y = spieler.gier
+	basis = spieler.oben * Basis(Vector3.UP, spieler.gier)
 	_liegen(dt)
 	var weg := spieler.ort - vorher
 	_tempo = lerpf(_tempo, Vector2(weg.x, weg.z).length() / maxf(dt, 0.001), 1.0 - exp(-dt * 12.0))

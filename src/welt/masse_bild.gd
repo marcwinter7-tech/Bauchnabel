@@ -15,7 +15,7 @@ var _textur: ImageTexture
 
 func aufbauen(m: Masse, t: Thema) -> void:
 	masse = m
-	_wand = t.nr >= 3
+	_wand = t.nr >= 3 and not t.sterne
 	_glatt = t.salz
 	if t.milben:
 		_kanten_messen()

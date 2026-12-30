@@ -46,6 +46,7 @@ var fest: Strassenfest            # Ende von Schicht 7
 var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
 var wolken: Wolkenwolle            # Schicht 19
+var sterne: Sternenraum           # Schicht 20
 var brett: Brett                  # Wünsche der Milben
 var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
 var gas: Gas                      # Ballons, Funken, Knalle
@@ -94,6 +95,9 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Moorklumpen.new()
 	elif thema.himmel:
 		brocken = Gewitterberge.new()
+	elif thema.sterne:
+		brocken = Planeten.new()
+		decke = Staubdecke.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -115,6 +119,9 @@ func aufbauen(w: Welt, nr: int) -> void:
 		masse.anlegen(Thema.schlothaut, thema.oberflaeche, lose * menge)
 	elif thema.salz:
 		masse.anlegen(Look.salz_hoehe, thema.oberflaeche, lose * menge)
+	elif thema.sterne: # der Rasen selbst wird nicht weniger, alles Lose schwebt
+		masse.anlegen(func(x: float, z: float) -> float: return thema.oberflaeche.call(x, z) - 1.0, thema.oberflaeche, 1.0)
+		masse.flocke_m3 = 0.0
 	elif nr >= 5:
 		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
 	else:
@@ -153,6 +160,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 	if stadt:
 		stadt.einrichten(brocken as Kruste)
 		stadt.tuer_offen.connect(w.volk.aus_der_tuer)
+	if decke is Staubdecke:
+		(decke as Staubdecke).legen(lose * menge, str((d.get("sterne", {}) as Dictionary).get("staub", "")))
 	decke.aufbauen(w, masse, thema)
 	decke.fuellen()
 	trichter.aufbauen(w, d.get("trichter", [[thema.trichter.x, thema.trichter.y]]))
@@ -236,6 +245,11 @@ func aufbauen(w: Welt, nr: int) -> void:
 		wolken = Wolkenwolle.new()
 		add_child(wolken)
 		wolken.aufbauen(w, d.get("wolken", {}))
+	if thema.sterne:
+		sterne = Sternenraum.new()
+		sterne.name = "Sternenraum"
+		add_child(sterne)
+		sterne.aufbauen(w, d.get("sterne", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -332,6 +346,8 @@ func packen() -> Dictionary:
 		d["moor"] = moor.packen()
 	if wolken:
 		d["wolken"] = wolken.packen()
+	if sterne:
+		d["sterne"] = sterne.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -396,7 +412,7 @@ func laeufer_rufbar() -> bool:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt or thema.salz or haarspray or wolken: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or thema.salz or haarspray or frei_schwebend(): # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	p = muehlen.hindernis_weg(p, r)
@@ -420,7 +436,7 @@ func lose_zurueck() -> void:
 		if a.size() == 3: # alte Stände kannten nur die Menge
 			masse.schuetten(a[0], a[1], a[2], 6.0)
 			continue
-		var p := Vector3(a[0], maxf(a[1], welt.gelaende.hoehe(a[0], a[2]) + 0.2), a[2])
+		var p := Vector3(a[0], maxf(a[1], welt.gelaende.hoehe(a[0], a[2]) + 0.2) if not thema.sterne else a[1], a[2])
 		welt.fusselfeld.anlegen(p, Vector3.ZERO, a[3], a[4], Color(str(a[6])), int(a[5]))
 
 func _process(dt: float) -> void:
@@ -459,9 +475,13 @@ func _process(dt: float) -> void:
 	if finger and not finger.vorbei and Spiel.stand.anteil(Spiel.bal) > FINGER_AB and not (regen and regen.laeuft()) and not welt.kitzel.lacht() and not welt.nacht.laeuft():
 		_finger.rpc()
 
+## Unter dem Schacht ist es offen: Dort steht nichts vom Bauch im Weg, und man ist auch weit draußen noch im Nabel.
+func frei_schwebend() -> bool:
+	return thema.himmel or thema.sterne
+
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or wolken and wolken.laeuft() or welt.takt.droppt())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or wolken and wolken.laeuft() or sterne and sterne.laeuft() or welt.takt.droppt())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -585,6 +605,8 @@ func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3) -> void:
 		teile = clampi(roundi(flocken * 0.08), 1, 5)
 	elif thema.stein: # Fels zerfällt ganz in Stücke
 		teile = clampi(roundi(flocken / 4.5), 2, mini(26, welt.fusselfeld.plaetze_frei() - 300))
+	elif thema.sterne:
+		teile = clampi(roundi(flocken / 2.5), 2, 18)
 	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(maxi(teile, 0)), maxi(teile, 0))
 
 @rpc("authority", "call_local", "reliable")
@@ -1013,7 +1035,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "wolken": wolken.welt_packen() if wolken else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "wolken": wolken.welt_packen() if wolken else {}, "sterne": sterne.welt_packen() if sterne else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -1033,5 +1055,7 @@ func welt_auspacken(d: Dictionary) -> void:
 		moor.welt_auspacken(d["moor"])
 	if wolken:
 		wolken.welt_auspacken(d["wolken"])
+	if sterne:
+		sterne.welt_auspacken(d["sterne"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

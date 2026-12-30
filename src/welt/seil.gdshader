@@ -1,0 +1,8 @@
+shader_type spatial;
+// Haargummi am Lasso: ein Rohr entlang Z (0 bis 1), das sich zwischen zwei Punkte legt und durchhängt.
+render_mode ambient_light_disabled, cull_back;
+uniform vec3 von; uniform vec3 nach; uniform vec3 hang = vec3(0.); uniform float dick = .05; uniform float zittert = 0.; uniform vec3 farbe : source_color = vec3(.62, .13, .16); uniform sampler2D faser : filter_linear_mipmap, repeat_enable; uniform vec3 mitte = vec3(0.); uniform float kreis = 0.; uniform vec3 achse = vec3(0., 1., 0.);
+varying vec2 u; varying vec3 wn;
+vec3 lauf(float t) { if (kreis > 0.) { vec3 a = normalize(achse), s = normalize(cross(a, abs(a.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), q = cross(a, s); float w = t * TAU; return mitte + (s * cos(w) + q * sin(w)) * kreis * (1. + .012 * sin(w * 5.)); } return mix(von, nach, t) + hang * 4. * t * (1. - t) + hang * zittert * sin(t * 18. + TIME * 30.) * .2 * sin(t * PI); }
+void vertex() { float t = VERTEX.z; vec3 a = lauf(t), b = lauf(t + .01); vec3 z = normalize(b - a + 1e-5); vec3 s = normalize(cross(z, abs(z.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), q = cross(s, z); wn = s * VERTEX.x + q * VERTEX.y; float d = dick * (1. + .10 * sin(t * 260.)); vec3 wp = a + wn * d; u = vec2(atan(VERTEX.x, VERTEX.y) / TAU, t * 30.); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.)).xyz; }
+void fragment() { float f = texture(faser, vec2(u.x * 2. + u.y, u.y * 2.)).r; float g = step(.93, fract(u.x + u.y * .5)); vec3 c = mix(farbe * (.6 + .7 * f), vec3(.85, .68, .34), g * .8); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); float r = pow(1. - abs(dot(NORMAL, VIEW)), 2.); ALBEDO = c; ROUGHNESS = .8; EMISSION = c * (.10 + .25 * r); }

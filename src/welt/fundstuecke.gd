@@ -12,6 +12,7 @@ const ARTEN := {
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 	11: [["blockfloete", "Blockflöte", "blockfloete"], ["kassette", "Kassette", "kassette"], ["plektrum", "Zerbrochenes Plektrum", "plektrum"], ["spraydeckel", "Haarspraydeckel", "spraydeckel"], ["ohrstoepsel", "Ohrstöpsel", "ohrstoepsel"], ["buehnenpass", "Bühnenpass", "buehnenpass"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
+	20: [["astronautenbrot", "Astronautenbrot", "brot"], ["zahnspange", "Zahnspange mit Ring", "spange"], ["klorollenfernrohr", "Fernrohr aus einer Klorolle", "fernrohr"], ["leuchtstern", "Leuchtstern vom Kinderzimmer", "leuchtstern"], ["klappstuhl", "Vergessener Klappstuhl", "klappstuhl"], ["mondstein", "Mondstein (es ist ein Milchzahn)", "milchzahn"]],
 	19: [["drachenschnur", "Drachenschnur", "drachen"], ["pilotenbrille", "Pilotenbrille", "pilotenbrille"], ["luftballon", "Verirrter Luftballon", "ballon"], ["wetterhahn", "Wetterhahn", "wetterhahn"], ["schirm", "Regenschirm von innen nach außen", "schirm_umgeklappt"], ["flaschenpost", "Flaschenpost mit einer Wolke darin", "flaschenpost"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
 }
@@ -58,6 +59,17 @@ func vorziehen(x: float, z: float) -> void:
 func ueberspringen() -> void:
 	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
 
+## Worauf ein Fund liegt. Im All schwebt er, neben den Planeten.
+func _grund(x: float, z: float) -> float:
+	var r := welt.schichtwelt.sterne
+	if r == null:
+		return welt.gelaende.hoehe(x, z)
+	var p := Gelaende.ALL_MITTE + Vector3(x, 6.0 * sin(x * 1.7 + z), z)
+	for k in 3:
+		var q := r.planeten.schieben(p, 1.6)
+		p.y += (q.y - p.y) * 1.0 if absf(q.y - p.y) > 0.3 else (2.0 if q != p else 0.0)
+	return p.y
+
 func art_ziehen() -> String:
 	return _art()[0]
 
@@ -78,7 +90,7 @@ func _naechster() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 19]) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 19, 20]) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:
@@ -89,17 +101,17 @@ func _process(dt: float) -> void:
 			if _uhr <= 0.0:
 				_uhr = float(Spiel.bal.roh["funde"]["alle_s"])
 				var a := randf() * TAU
-				var r := randf_range(7.0, 15.0)
+				var r := randf_range(7.0, 15.0) if not welt.schichtwelt.sterne else randf_range(12.0, 27.0)
 				welt.schichtwelt.fund_legen.rpc(_naechster(), sin(a) * r, cos(a) * r)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
 	_hoch = move_toward(_hoch, 0.0, dt * 4.0)
-	ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 0.75 + sin(minf(_hoch / 2.6, 1.0) * PI) * 1.8
+	ort.y = _grund(ort.x, ort.z) + 0.75 + sin(minf(_hoch / 2.6, 1.0) * PI) * 1.8
 	_bild.position = ort + Vector3.UP * (welt.gelaende.versatz(ort.x, ort.z) + 0.12 * sin(_zeit * 2.2))
 	_bild.rotation.y += dt * 1.1
 	_schein.visible = Spiel.frei("spuernase")
 	if _huegel:
-		_huegel.position = Vector3(ort.x, welt.gelaende.hoehe(ort.x, ort.z) + welt.gelaende.versatz(ort.x, ort.z), ort.z)
+		_huegel.position = Vector3(ort.x, _grund(ort.x, ort.z) + welt.gelaende.versatz(ort.x, ort.z), ort.z)
 		_huegel.scale = Vector3.ONE * move_toward(_huegel.scale.x, 1.0, dt / HUEGEL_S)
 	_licht.light_energy = 1.4 + 0.5 * sin(_zeit * 3.0)
 	if _hoch <= 0.0 and (welt.ich.ort.distance_to(ort) < 2.4 or welt.ich.saugen.an and welt.ich.auge().distance_to(ort) < 5.0 and welt.ich.blick().dot((ort - welt.ich.auge()).normalized()) > 0.9):
@@ -119,8 +131,8 @@ func innen(id: String, x: float, z: float, tiefe: int) -> void:
 	legen(id, x, z)
 	_tiefe = tiefe
 	_hoch = 2.6
-	Klang.spiele("matroschka", ort + Vector3.UP * welt.gelaende.hoehe(x, z), 1.0 + 0.15 * (tiefe - 2))
-	welt.effekte.zeigen("funken", Vector3(x, welt.gelaende.hoehe(x, z) + 1.0, z))
+	Klang.spiele("matroschka", ort + Vector3.UP * _grund(x, z), 1.0 + 0.15 * (tiefe - 2))
+	welt.effekte.zeigen("funken", Vector3(x, _grund(x, z) + 1.0, z))
 	welt.hinweis.emit(["", "", "Doppelter Boden! Da steckt noch einer drin.", "Und noch einer!", "Schon wieder einer. Das ist der letzte."][tiefe])
 
 func legen(id: String, x: float, z: float) -> void:
@@ -153,7 +165,7 @@ func legen(id: String, x: float, z: float) -> void:
 	_schein.material_override = m
 	_bild.add_child(_schein)
 	_huegel_bauen(x, z)
-	Klang.spiele("fund", Vector3(x, welt.gelaende.hoehe(x, z), z))
+	Klang.spiele("fund", Vector3(x, _grund(x, z), z))
 
 ## Schatzglanz: Glitzer sammelt sich über dem Fund zu einem funkelnden Hügel, darüber steht ein Schimmer, den man von überall sieht.
 const HUEGEL_S := 6.0
@@ -165,9 +177,11 @@ func _huegel_bauen(x: float, z: float) -> void:
 		_huegel = null
 	if not Spiel.frei("schatzglanz"):
 		return
+	if welt.schichtwelt.sterne:
+		return
 	_huegel = RockoPlatzhalter.glitzerhuegel()
 	add_child(_huegel)
-	_huegel.position = Vector3(x, welt.gelaende.hoehe(x, z), z)
+	_huegel.position = Vector3(x, _grund(x, z), z)
 	_huegel.scale = Vector3.ONE * 0.01
 
 func nehmen() -> void:
@@ -226,7 +240,7 @@ static func modell(id: String) -> Node3D:
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:
-				alle = WolkenPlatzhalter.funde() if nr == 19 else RockoPlatzhalter.modell("funde_%d" % nr)
+				alle = WolkenPlatzhalter.funde() if nr == 19 else SternPlatzhalter.fundstuecke() if nr == 20 else RockoPlatzhalter.modell("funde_%d" % nr)
 				name = "Fund_" + str(a[2])
 	var n := alle.find_child(name, true, false) as Node3D
 	n.owner = null

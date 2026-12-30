@@ -59,6 +59,10 @@ func _dazu(x: float, z: float) -> void:
 	_melden()
 
 func setzen(nr: int, x: float, z: float) -> void:
+	if welt.schichtwelt.thema.sterne: # nur auf dem Rasen steht er
+		var p := Vector2(x, z).limit_length(5.4)
+		x = p.x
+		z = p.y
 	if nr >= liste.size():
 		_dazu(x, z)
 		return
@@ -95,6 +99,11 @@ static func _drehen(profil: Array, seiten: int) -> ArrayMesh:
 ## Der Halm: vom Hals des Trichters zur Seite, an der Wand hinauf, über den Rand bis zur Mühle.
 func _halm_legen(s: Stelle) -> void:
 	s.halm_y = s.y
+	if welt.schichtwelt.thema.sterne: # Der Halm führt nicht durchs All, man wird nach oben angesaugt
+		s.bahn = Curve3D.new()
+		s.bahn.add_point(Vector3(s.x, s.y - 0.5, s.z), Vector3.ZERO, Vector3(0, 2, 0))
+		s.bahn.add_point(Vector3(s.x, s.y + 26.0, s.z), Vector3(0, -6, 0))
+		return
 	var c := Curve3D.new()
 	c.bake_interval = 0.11
 	var zur := Vector3(-s.x, 0, 25.0 - s.z).normalized()
@@ -175,9 +184,9 @@ func getroffen(nr: int, menge: float) -> void:
 ## Der Trichter steht im Weg, höher als sein Rand ist man drüber. Um den Halm geht man herum.
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
 	for s in liste:
-		if p.y < s.y - 0.4:
+		if p.y < s.y - 0.4 and p.y > s.y - 8.0:
 			p = welt._raus(p, s.x, s.z, 1.55 + r)
-		if Vector2(p.x - s.x, p.z - s.z).length() < HALM_WEIT:
+		if not welt.schichtwelt.thema.sterne and Vector2(p.x - s.x, p.z - s.z).length() < HALM_WEIT:
 			for q in s.bahn.get_baked_points():
 				if q.y > p.y - 0.3 and q.y < p.y + KOPF_FREI:
 					p = welt._raus(p, q.x, q.z, HALM_R + HALM_LUFT + r)
@@ -211,7 +220,8 @@ func _process(dt: float) -> void:
 		if absf(s.halm_y - s.y) > 0.5:
 			_halm_legen(s)
 		s.wuchs = minf(s.wuchs + dt * WUCHS, 200.0)
-		s.halm.material_override.set_shader_parameter("gewachsen", s.wuchs)
+		if s.halm.material_override:
+			s.halm.material_override.set_shader_parameter("gewachsen", s.wuchs)
 	for wer: int in fahrt.keys():
 		var sp: Spieler = welt.spieler.get(wer)
 		var e: Array = fahrt[wer]
@@ -226,6 +236,8 @@ func _process(dt: float) -> void:
 		if t >= 1.0:
 			fahrt.erase(wer)
 			sp.gebunden = false
+			if welt.schichtwelt.sterne:
+				welt.schichtwelt.sterne.hinauf(sp)
 			sp.schleudern(Vector3(4.2, 6.5, 3.6))
 			Klang.spiele_flach("plopp")
 			welt.effekte.zeigen("flusen", sp.ort + Vector3.UP)
