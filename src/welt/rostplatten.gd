@@ -204,7 +204,7 @@ func arbeiten(k: int, geleistet: float, _kraft_je_s: float, von: Vector3) -> voi
 	_neu[k] = true
 	var soll := voll * (1.0 - Piercing.geloest(b.arbeit))
 	if b.rest - soll > 0.5 or (b.arbeit >= 1.0 and b.rest > 0.0):
-		welt.schichtwelt.schub_senden(k, b.rest - soll, b.arbeit >= 1.0, von)
+		welt.schichtwelt.schub_senden(k, b.rest - soll, b.arbeit >= 1.0, von, 6 if schoen and am_ring(k) else 26) # Flugrost fällt vom ganzen Ring auf einmal: wenige, dafür schwere Schuppen
 
 ## Helfer tragen einen Schub ab, ohne dass etwas herunterfällt. Reichen die Flocken noch nicht, bleibt alles, wie es ist.
 func abknabbern(k: int, flocken: float) -> bool:

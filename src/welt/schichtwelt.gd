@@ -580,13 +580,14 @@ func _zieht_an(k: int) -> void:
 	if s and k >= 0 and k < brocken.liste.size():
 		brocken.zieht_an(k, s.ort)
 
-func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3) -> void:
+func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3, hoechstens := 26) -> void:
 	var mittel := 3.0 if Spiel.frei("lawinenspalter") else 12.0
 	var teile := clampi(roundi(flocken * 0.45 / mittel), 1, 26 if Spiel.frei("lawinenspalter") else 12)
 	if thema.schlamm: # das meiste läuft als Bach davon
 		teile = clampi(roundi(flocken * 0.08), 1, 5)
 	elif thema.stein: # Fels zerfällt ganz in Stücke
 		teile = clampi(roundi(flocken / 4.5), 2, mini(26, welt.fusselfeld.plaetze_frei() - 300))
+	teile = mini(teile, hoechstens)
 	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(maxi(teile, 0)), maxi(teile, 0))
 
 @rpc("authority", "call_local", "reliable")

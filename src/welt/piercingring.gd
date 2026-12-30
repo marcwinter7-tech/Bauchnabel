@@ -6,6 +6,7 @@ extends Node3D
 const KNABBERN := 0.4                 # so viel von dem, was Helfer schaffen, holen sie vom Ring statt vom Boden
 const KNABBERN_SEIL := 0.7            # mit der Kletterseilschaft
 const HAELT_S := 0.5                  # so lange gilt eine Gabel nach ihrer letzten Meldung
+const WELLE_TEMPO := 2.4 # rad/s, so läuft ein Schlag nach beiden Seiten durch das Metall
 const FEGEN_S := 0.2
 const REGEN_S := 0.5                  # so oft bekommt der übrige Ring seinen Teil
 const REGEN_AB_S := 20.0              # so lange muss der Ring am Stück klingen
@@ -377,8 +378,8 @@ func _process(dt: float) -> void:
 	if _fegen <= 0.0:
 		_fegen = FEGEN_S
 		_boden_wandert()
-		if _flugrost_los:
-			_flugrost_fallen(Vector3.ZERO)
+	if _flugrost_los:
+		_flugrost_fallen()
 	_seilschaft(dt)
 	_wieder_da()
 	if not Spiel.bin_gastgeber() or Spiel.stand.unten_offen() or laeuten.laeuft():
@@ -503,12 +504,12 @@ func anschlagen(o: Vector3, _staerke: float) -> void:
 			rost.surren(k, 0.8)
 	if Spiel.bin_gastgeber() and rost.schoen:
 		_flugrost_los = true
-		_flugrost_fallen(o)
 
-## Hat der Ring schon einmal geläutet, genügt ein Schlag. Was dann noch im Boden steckt, fällt ab, sobald es auftaucht.
-func _flugrost_fallen(o: Vector3) -> void:
+## Hat der Ring schon einmal geläutet, genügt ein Schlag: Der Rost fällt dort, wo die Welle gerade ankommt. Was noch im Boden steckt, fällt ab, sobald es auftaucht.
+func _flugrost_fallen() -> void:
 	for k in rost.erreichbare():
-		rost.arbeiten(k, rost.noetig(k), 0.0, o)
+		if _welle < 0.0 or absf(angle_difference(_welle_ab, rost.ring[k].x + rost.dreh)) < _welle * WELLE_TEMPO:
+			rost.arbeiten(k, rost.noetig(k), 0.0, Vector3.ZERO)
 
 func _wellen(dt: float) -> void:
 	if _welle < 0.0:
@@ -516,7 +517,7 @@ func _wellen(dt: float) -> void:
 	var vor := _welle
 	_welle += dt
 	for s: float in [-1.0, 1.0]:
-		var w := _welle_ab + s * _welle * 2.4
+		var w := _welle_ab + s * _welle * WELLE_TEMPO
 		if int(vor * 14.0) != int(_welle * 14.0):
 			welt.effekte.zeigen("glitzer", Piercing.punkt(Spiel.bal, w, randf() * TAU, 0.3))
 	if _welle > 1.4:
