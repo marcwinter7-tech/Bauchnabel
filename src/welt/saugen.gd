@@ -187,6 +187,8 @@ func _sog(dt: float) -> void:
 	var alle := PackedInt32Array(_schwarm())
 	var schwarm := alle.size()
 	alle.append_array(funde)
+	if Spiel.frei("baendchen"):
+		alle = _einlass(alle, schwarm)
 	for k in mini(alle.size(), 60):
 		var i := alle[k]
 		var teil := feld.teil(i)
@@ -222,6 +224,22 @@ func _sog(dt: float) -> void:
 		_unterwegs += sp.welt.glatthaut.ansaugen(von, hin, weite + 1.2, c, _platz_rest(), dt)
 	if not taucht:
 		_nest_ziehen(dt, von, weite, c, kraft)
+
+## Bändchenkontrolle: Goldenes und Großes darf vor, Staub stellt sich hinten an. Der eigene Schwarm kommt trotzdem zuerst.
+var _kontrolle := 0.0
+
+func _einlass(alle: PackedInt32Array, schwarm: int) -> PackedInt32Array:
+	var feld := sp.welt.fusselfeld
+	var schlange := Array(alle.slice(schwarm, schwarm + 160))
+	if schlange.size() < 2:
+		return alle
+	schlange.sort_custom(func(a: int, b: int) -> bool: return feld._wert[a] > feld._wert[b])
+	if feld._wert[schlange[0]] > feld._wert[schlange[-1]] * 6.0 and Time.get_ticks_msec() * 0.001 > _kontrolle:
+		_kontrolle = Time.get_ticks_msec() * 0.001 + 14.0
+		Klang.spiele_flach("bitte_sehr", 1.0, 0.6)
+	var aus := alle.slice(0, schwarm)
+	aus.append_array(PackedInt32Array(schlange))
+	return aus
 
 ## Trockener Schlamm bleibt im Hals stecken: "Blörb". Kostet nichts, erklärt aber, wozu man Schaum braucht.
 var _bloerb := 0.0
@@ -387,8 +405,8 @@ func flugbahn(ort: Vector3) -> Vector3:
 	for tr in feld.trichter:
 		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()
-		var schief := absf(wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI))
-		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
+		var schief := absf(wrapf(atan2(-d.x, -d.z) - atan2(-b.x, -b.z), -PI, PI))
+		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and b.y > sin(-0.75):
 			# Blick zum Trichter genügt: schöner Bogen genau hinein
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)

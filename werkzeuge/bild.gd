@@ -48,6 +48,7 @@ func _ready() -> void:
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
+	set_meta("schaut", true)
 	if _arg.has("fest"): # gleiche Würfel in jedem Lauf, damit sich zwei Stände Punkt für Punkt vergleichen lassen
 		seed(1)
 		for n: Node in [welt.fusselfeld, welt.beifussel, welt.nester]:
@@ -763,7 +764,7 @@ func szene_mitspieler() -> void:
 		s.ort = o
 		s.werkzeug = haelt[k]
 		s.figur.empfangen(o, PI + dreh, float(_arg.get("nick", "-0.25")), false)
-	stelle(m.x, m.z, Vector3(m.x, welt.gelaende.hoehe(m.x, m.z) + 0.9, m.z - 3.6))
+	stelle(m.x, m.z, Vector3(m.x, welt.gelaende.hoehe(m.x, m.z) + float(_arg.get("auge", "1.15")), m.z - float(_arg.get("weit", "3.6"))))
 	welt.ich.ansicht.visible = false
 	await warte(1.4)
 	for n: Node in get_tree().root.find_children("*", "", true, false):
@@ -1632,6 +1633,7 @@ func szene_verdeckt() -> void:
 		get_viewport().disable_3d = false
 		for art in 3: # alles, aussortiert, noch einmal alles (zeigt, ob das Bild von selbst flimmert)
 			welt.kulisse.alles_zeigen = art != 1
+			for q in 120: welt.kulisse._tief_sortieren() # geht reihum
 			welt.kulisse.aussortieren()
 			await RenderingServer.frame_post_draw
 			var t := Time.get_ticks_msec()
@@ -1652,7 +1654,7 @@ func szene_verdeckt() -> void:
 				var e := b[2].get_pixel(x, y)
 				aus[2] += int(c != e)
 				aus[3] = maxi(aus[3], maxi(maxi(absi(c.r8 - e.r8), absi(c.g8 - e.g8)), absi(c.b8 - e.b8)))
-		print("Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d, höchstens %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], aus[3], halme[1], halme[0], ms[1], ms[0]])
+		print("Bild Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d, höchstens %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], aus[3], halme[1], halme[0], ms[1], ms[0]])
 		if _arg.has("bilder"):
 			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i]); b[2].save_png("%s/weg%d_gegenprobe.png" % [_arg["aus"], i])
 
@@ -1669,7 +1671,7 @@ func szene_anteile() -> void:
 		get_viewport().disable_3d = false
 		await RenderingServer.frame_post_draw
 		var alles := await _bildzeit()
-		print("Anteil %s alles %d ms" % [o[0], alles])
+		print("Bild Anteil %s alles %d ms" % [o[0], alles])
 		var u: Environment = welt.kulisse._licht["umgebung"]
 		var sonne: DirectionalLight3D = welt.kulisse.sonne()
 		var msaa := get_viewport().msaa_3d
@@ -1677,14 +1679,14 @@ func szene_anteile() -> void:
 				["SSAO", func(an: bool) -> void: u.ssao_enabled = an], ["Leuchten", func(an: bool) -> void: u.glow_enabled = an]]:
 			was[1].call(false)
 			await RenderingServer.frame_post_draw
-			print("Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
+			print("Bild Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
 			was[1].call(true)
 		for n: Node in welt.get_children():
 			if n is Node3D and n.visible:
 				n.visible = false
 				await RenderingServer.frame_post_draw
 				var t := alles - await _bildzeit()
-				if absi(t) > alles * 0.01: print("Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
+				if absi(t) > alles * 0.01: print("Bild Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
 				n.visible = true
 		get_viewport().disable_3d = true
 
@@ -1700,7 +1702,8 @@ func _gaskosten(was: String) -> void:
 	for n: Node in s.find_children("*", "", true, false) + welt.schichtwelt.orgel.find_children("*", "", true, false):
 		if n is GeometryInstance3D and (n as GeometryInstance3D).material_override is ShaderMaterial and n.visible:
 			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
-			teile[name] = teile.get(name, []) + [n]
+			if name != "boden": # das sind die Schlote selbst
+				teile[name] = teile.get(name, []) + [n]
 	get_tree().paused = true
 	get_viewport().disable_3d = false
 	var im_bild := 0
@@ -2513,6 +2516,147 @@ func szene_moor() -> void:
 		if _arg.has("zaehl"):
 			print("Bild Lichtpunkte ", m.kugeln._nr, " hell ", m.kugeln.liste[welt.ich.id].hell if m.kugeln.liste.has(welt.ich.id) else -1.0, " ", m.kugeln._flecken.slice(0, 3).map(func(d: Decal) -> Array: return [d.visible, d.global_transform, d.modulate, d.emission_energy]))
 		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
+## Piercingring. was=ankunft|bauch|kopfueber|rad|sturm|schloss|blank|laeuten|flug|schlag|stern|glocke, sauber=0..1, am=w,v (Grad, haftet dort), zu=w,v (Grad, schaut dorthin)
+## oder von=x,z zu3=x,y,z. zeiten=...
+func szene_ring() -> void:
+	var gewollt := _arg.duplicate() # was hier von selbst dazukommt, gilt nicht für das nächste Bild einer Folge
+	var sw := welt.schichtwelt
+	var p := sw.piercing
+	var ich := welt.ich
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(["stimmgabel"] if was == "ankunft" else ["stimmgabel", "magnetschuhe", "rostregen", str(_arg.get("ton", "tiefer_ton")), "kletterseilschaft", "rostfresser", "gravur", "glockenschlag", "ohrlaeppchen_echo"])
+	if was != "schloss":
+		p.ereignisse.schloss = Ringereignisse.S.POLIERT
+		p.ereignisse._schloss_bauen()
+	var weg := float(_arg.get("sauber", "0"))
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	for k in p.rost.ring.size():
+		if z.randf() < weg:
+			p.rost.liste[k].rest = 0.0
+			p.rost.liste[k].arbeit = 1.0
+	p.rost.stellen()
+	if was == "bauch" and not _arg.has("am"): # am Ring neben einem Bauch
+		for b in p.baeuche:
+			if b < p.rost.ring.size() and p.rost.ring[b].x < 1.2 and p.rost.ring[b].x > -0.6:
+				_arg["am"] = "%f,%f" % [rad_to_deg(p.rost.ring[b].x + 0.45), rad_to_deg(p.rost.ring[b].y)]
+				_arg["zu"] = "%f,%f" % [rad_to_deg(p.rost.ring[b].x), rad_to_deg(p.rost.ring[b].y)]
+	elif was == "kopfueber" and not _arg.has("am"):
+		_arg["am"] = "20,180"
+		_arg["zu"] = "-25,150"
+	elif was in ["blank", "stern"] and not _arg.has("von"): # die Gravur liest man von vorn
+		p.ereignisse.rad_war = true
+		_arg["von"] = "-6.5,12.5"
+		_arg["zu3"] = "0,-43,0"
+	elif was == "schloss" and not _arg.has("am"):
+		p.ereignisse._schloss_da()
+		_arg["am"] = "%f,50" % rad_to_deg(Ringereignisse.SCHLOSS_W + 0.12)
+		_arg["zu3"] = "%f,%f,%f" % [p.ereignisse._schloss_ort().x, p.ereignisse._schloss_ort().y - 0.5, p.ereignisse._schloss_ort().z]
+	var von: PackedStringArray = str(_arg.get("von", "-7,11")).split(",")
+	ich.ort = Vector3(float(von[0]), 0, float(von[1]))
+	if ich.ring.an:
+		ich.ring.loesen(Vector3.ZERO)
+	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z)
+	freiraeumen(ich.ort, 2.5)
+	if _arg.has("am"):
+		var a: PackedStringArray = str(_arg["am"]).split(",")
+		ich.ring.haften(deg_to_rad(float(a[0])), deg_to_rad(float(a[1])), false)
+	ich.werkzeug_waehlen(int(_arg.get("hand", "2")))
+	if _arg.has("zu"):
+		var a: PackedStringArray = str(_arg["zu"]).split(",")
+		ich.blicke_zu(Piercing.punkt(Spiel.bal, deg_to_rad(float(a[0])), deg_to_rad(float(a[1]))))
+	else:
+		var a: PackedStringArray = str(_arg.get("zu3", "0,-46,0")).split(",")
+		ich.blicke_zu(Vector3(float(a[0]), float(a[1]), float(a[2])))
+	if was == "kette": # die Milben am Seil, von der Seite
+		var kt := welt.schichtwelt.trichter.liste[0]
+		await warte(0.5)
+		ich.blicke_zu(p._kette[4].position)
+		print("Bild Kette ", p._kette[4].position, " Trichter ", kt.x, " ", kt.z)
+	await warte(1.0)
+	match was:
+		"rad": p.ereignisse._starten(Ringereignisse.E.RAD)
+		"sturm": p.ereignisse._starten(Ringereignisse.E.STURM)
+		"laeuten", "flug", "schlag", "stern":
+			p.ereignisse.rad_war = true
+			p.laeuten._beginnt()
+			p.laeuten._weiter(Laeuten.P.PENDELT)
+			p.laeuten.stoesse = 3 if was == "laeuten" else 4
+			if was != "laeuten":
+				p.laeuten._geschubst(5, 0)
+			if was in ["schlag", "stern"]:
+				p.laeuten.uhr = Laeuten.FLUG_S
+			if was == "stern":
+				await warte(0.3)
+				p.laeuten.uhr = Laeuten.KLINGT_S - 2.0
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			if was == "bauch":
+				ich.steuerung.saugen = true
+		await knips("ring_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+	_arg = gewollt
+
+
+## Milben-Festival. was=ankunft|nester|lampe|schwarm|raub|regen|kind|finger|ballade|rakete|surfen|stand|glut|garderobe|motte|tanz|mond|summen|oeffnen, abend=0..1, leer=0..1 (so viele Nester sind weg), von=x,z zu=x,z hoch=<m> zeiten=...
+func szene_festival() -> void:
+	var sw := welt.schichtwelt
+	var f := sw.festplatz
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(["fanclub"] if was == "ankunft" else ["fanclub", "backgroundchor", "mottenlampe", "essensstaende", "glutkern", "feuerwerk", "crowdsurfen", "zahme_motten"])
+	var lage: Dictionary = Spiel.stand.lage()
+	lage["geraeumt"] = float(lage["noetig"]) * float(_arg.get("abend", "0"))
+	var weg := float(_arg.get("leer", "0"))
+	for k in sw.brocken.liste.size():
+		if fposmod(k * 0.618, 1.0) < weg:
+			sw.brocken.liste[k].rest = 0.001
+	var von: PackedStringArray = str(_arg.get("von", "5,14")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "0,-10")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "3")), float(zu[1]))
+	stelle(float(von[0]), float(von[1]), ziel)
+	freiraeumen(Vector3(float(von[0]), 0, float(von[1])), float(_arg.get("frei", "2.5")))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(0.6)
+	var ort := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])), float(zu[1]))
+	var ich := welt.ich
+	var lampe := was in ["lampe", "schwarm", "tanz"]
+	if lampe or was == "motte":
+		ich.werkzeug_waehlen(2)
+	match was:
+		"raub":
+			for q in 70:
+				var stueck := ort + Vector3(randf() * 4.0 - 2.0, 0.5 + randf(), randf() * 4.0 - 2.0)
+				welt.fusselfeld.anlegen(stueck, Vector3.ZERO, Spiel.bal.flocke(15), 1.0, Color.TRANSPARENT, 0, welt.fusselfeld.kennungen_holen(1))
+			await warte(1.5)
+			var b: Array = f.ereignisse._beute_suchen()
+			f.ereignisse._starten(Festivalereignisse.E.RAUB, b[0], b[1], b[2])
+		"regen": f.ereignisse._starten(Festivalereignisse.E.REGEN, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"kind": f.ereignisse._starten(Festivalereignisse.E.KIND, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"finger": f.ereignisse._starten(Festivalereignisse.E.FINGER, f.ereignisse._nester_suchen(), Vector3.ZERO, Vector3.ZERO)
+		"ballade": f.ereignisse._starten(Festivalereignisse.E.BALLADE, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"rakete": sw.rakete._los(int(_arg.get("bild", "0")))
+		"glut": f.zug.glut_melden(true)
+		"garderobe": f._garderobe_auf(true)
+		"motte", "tanz", "mond", "summen", "oeffnen":
+			f.motte._beginnt()
+			if was != "motte": f.motte._weiter({"tanz": GrosseMotte.P.SITZT, "mond": GrosseMotte.P.MOND, "summen": GrosseMotte.P.SUMMEN, "oeffnen": GrosseMotte.P.OFFEN}[was])
+			if was == "tanz": f.motte._kommt()
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			ich.steuerung.saugen = lampe or was == "motte" and vorher > 19.0
+			if was == "schwarm" and vorher > 0.5 and not ich.mottenlampe.ziele.is_empty():
+				var nr: int = ich.mottenlampe.ziele[0]
+				sw.brocken.arbeiten(nr, sw.brocken.voll * Spiel.bal.flocke(15) * sw.brocken.haerte * 0.03, 1.0, ort)
+			if was == "surfen":
+				ich.steuerung.laufen = Vector2(0, 1)
+				ich.steuerung.rutschen = vorher > 0.2
+		await knips("festival_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
@@ -2660,6 +2804,63 @@ func _admin_ueberraschung(menue: Adminmenue) -> void:
 	(menue._schichten.get_child(-1) as Button).pressed.emit()
 	await warte(0.3)
 	await knips("admin_8_ueberraschung")
+
+## Nabelwand rundum. Ohne Zusatz ein Bild je Richtung: grad=200,20 von=Abstand,Höhe hin=Höhe. Mit loch=1 steht draußen alles in
+## Grün: Jeder grüne Punkt ist ein Loch, durch das man ins Freie sieht (fünf Richtungen, vom Rand bis zum Boden).
+func szene_wand() -> void:
+	var k := Camera3D.new()
+	welt.add_child(k)
+	k.current = true
+	k.fov = float(_arg.get("weit", "80"))
+	var name := str(_arg.get("name", "s%d" % Spiel.stand.schicht_nr))
+	stelle(1.0, 6.0, Vector3(0, -30, 0))
+	await warte(3.0)
+	for n in get_child(0).get_children():
+		if n is CanvasLayer:
+			n.visible = false
+	if not _arg.has("loch"):
+		var von := str(_arg.get("von", "6,-6")).split_floats(",")
+		for g in str(_arg.get("grad", "200")).split_floats(","):
+			var hin := Vector3(sin(deg_to_rad(g)), 0, cos(deg_to_rad(g)))
+			k.look_at_from_position(-hin * von[0] + Vector3.UP * von[1], hin * 19.0 + Vector3.UP * float(_arg.get("hin", "-2")))
+			await knips("wand_%s_%03d" % [name, g])
+		return
+	var kugel := MeshInstance3D.new()
+	var netz := SphereMesh.new()
+	var unten := welt.gelaende.hoehe(0.0, 15.0)
+	netz.radius = 60.0
+	netz.height = 160.0 - 2.0 * unten # reicht auch unter den tiefsten Boden
+	netz.flip_faces = true
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.disable_fog = true
+	m.albedo_color = Color(0, 1, 0)
+	kugel.mesh = netz
+	kugel.material_override = m
+	welt.add_child(kugel)
+	k.fov = 50.0
+	var loecher := 0
+	for i in 5:
+		var hin := Vector3(sin(TAU * i / 5), 0, cos(TAU * i / 5))
+		var y := -11.0
+		while y > unten - 4.0:
+			k.look_at_from_position(-hin * 2.0 + Vector3.UP * y, hin * 19.0 + Vector3.UP * y)
+			get_viewport().disable_3d = false
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var b := get_viewport().get_texture().get_image()
+			get_viewport().disable_3d = true
+			var zahl := 0
+			for p in range(b.get_width() * 6, b.get_width() * b.get_height()): # ganz oben schaut man schon über den Rand
+				var c := b.get_pixel(p % b.get_width(), p / b.get_width())
+				zahl += int(c.g > 0.6 and maxf(c.r, c.b) < c.g * 0.35)
+			if zahl > 0:
+				loecher += 1
+				b.save_png("%s/loch_%s_%03d_%02d.png" % [_arg["aus"], name, i * 72, -y])
+				print("Bild Loch: %d Grad, Höhe %.1f: %d grüne Punkte" % [i * 72, y, zahl])
+			y -= 13.0
+	print("Bild Lochsuche %s: %d Ansichten mit Löchern, Boden bei %.1f" % [name, loecher, unten])
+
 
 ## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
 func szene_fall() -> void:

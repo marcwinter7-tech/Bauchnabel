@@ -1537,6 +1537,97 @@ func test_trockenkarte() -> void:
 	t.alles()
 	gleich(t.anteil(), 1.0, "alles Tanzfläche")
 
+# ---------- Schicht 13: Piercingring ----------
+
+func test_ring_koordinaten() -> void:
+	for w: float in [0.0, 0.7, 2.9, -2.2]:
+		for v: float in [0.0, 1.2, -1.9, 3.1]:
+			var l := Piercing.lage(Spiel.bal, Piercing.punkt(Spiel.bal, w, v, 0.4))
+			gleich(snappedf(wrapf(l[0] - w, -PI, PI), 0.001), 0.0, "Winkel um den Ring")
+			gleich(snappedf(wrapf(l[1] - v, -PI, PI), 0.001), 0.0, "Winkel um das Rohr")
+			gleich(snappedf(l[2], 0.001), 0.4, "Abstand vom Metall")
+	gleich(Piercing.punkt(Spiel.bal, 0.0, 0.0).y, -36.0, "der Scheitel reicht bis unter das Moor")
+	gleich(Piercing.mitte(Spiel.bal).y, Moor.BOGEN_MITTE, "Schicht 12 zeigt denselben Ring")
+
+func test_ring_platten() -> void:
+	var p := Piercing.platten()
+	gleich(p.size(), int(Piercing.zahlen(Spiel.bal)["ring"]["platten"]), "104 Platten am Ring")
+	gleich(p.size() + int(Piercing.zahlen(Spiel.bal)["ring"]["bodenplatten"]), int(Spiel.bal.schicht(13)["brocken"][2]["anzahl"]), "mit den Felsen genau die Zahl der Schicht")
+	var g := Piercing.bodenhoehe(Spiel.bal)
+	var unten := p.filter(func(q: Vector2) -> bool: return Piercing.vergraben(Spiel.bal, q, 0.0, g))
+	gleich(unten.size(), 34, "ein Drittel ist vergraben")
+	var dreh := deg_to_rad(float(Piercing.zahlen(Spiel.bal)["riesenrad"]["winkel_grad"]))
+	for q: Vector2 in unten:
+		wahr(not Piercing.vergraben(Spiel.bal, q, dreh, g), "nach dem Riesenrad liegt jede davon frei")
+	gleich(Piercing.geloest(0.24), 0.0, "noch hält alles")
+	gleich(Piercing.geloest(1.0), 1.0, "nach vier Schüben ist sie weg")
+
+func test_ring_baeuche() -> void:
+	var g := Piercing.bodenhoehe(Spiel.bal)
+	var orte := PackedVector3Array()
+	for q: Vector2 in Piercing.platten():
+		if not Piercing.vergraben(Spiel.bal, q, 0.0, g):
+			orte.append(Piercing.punkt(Spiel.bal, q.x, q.y))
+	for saat in 40:
+		var b := Piercing.baeuche(Spiel.bal, orte, saat)
+		gleich(b.size(), 8, "acht Bäuche")
+		var bogen := 0
+		var enge := INF
+		for k in 8:
+			bogen += int(absf(orte[b[k]].y + 50.0) > 9.0)
+			for q in k:
+				enge = minf(enge, orte[b[k]].distance_to(orte[b[q]]))
+		wahr(bogen >= 2, "zwei am Bogen")
+		wahr(enge > Piercing.BAUCH_M * 1.2, "sie überlappen sich nicht (%.1f m)" % enge)
+	gleich(Piercing.baeuche(Spiel.bal, orte, 7), Piercing.baeuche(Spiel.bal, orte, 7), "bei allen dieselben")
+	gleich(Piercing.baeuche(Spiel.bal, orte.slice(0, 3), 1).size(), 3, "bleiben nur drei Platten, sind es drei")
+	gleich(Piercing.baeuche(Spiel.bal, PackedVector3Array(), 1).size(), 0, "ohne Rost keine")
+	gleich(Piercing.in_bauch(Vector3(1, 0, 0), PackedVector3Array([Vector3(9, 0, 0), Vector3.ZERO])), 1, "der nahe zählt")
+	gleich(Piercing.in_bauch(Vector3(4, 0, 0), PackedVector3Array([Vector3(9, 0, 0), Vector3.ZERO])), -1, "daneben")
+
+func test_ring_kraft_immer_gleich() -> void:
+	gleich(Piercing.reicht(Spiel.bal, -1, true), 1, "daneben eine Platte")
+	gleich(Piercing.reicht(Spiel.bal, 3, false), 5, "im Bauch fünf")
+	gleich(Piercing.reicht(Spiel.bal, 3, true), 8, "im Akkord acht")
+	for n: int in [1, 5, 8]:
+		var offen := PackedFloat32Array()
+		for k in n:
+			offen.append(1.0 - 0.1 * k)
+		var summe := 0.0
+		for x in Haarspray.verteilen(offen, 0.8):
+			summe += x
+		gleich(summe, 0.8, "%d Platten bekommen zusammen genau dieselbe Arbeit" % n)
+	var t := Piercing.regen_teilen(Spiel.bal, 1.4, true)
+	gleich(t.x, 1.0, "Rostregen: eins dort, wo man ansetzt")
+	gleich(t.y, 0.4, "vier Zehntel am übrigen Ring")
+	gleich(Piercing.regen_teilen(Spiel.bal, 1.4, false), Vector2(1.4, 0.0), "ohne Rostregen alles auf einmal")
+	gleich(Piercing.prisma_teil(Spiel.bal, 100.0) * 4.0, 140.0, "Klangprisma: 1,4-fach in vier Treffern")
+
+func test_ring_gravur_und_glocke() -> void:
+	var b := Piercing.buchstabenplatten(Spiel.bal)
+	gleich(b.size(), 12, "zwölf Buchstaben")
+	gleich(Piercing.buchstabe(Spiel.bal, 0) + Piercing.buchstabe(Spiel.bal, 1) + Piercing.buchstabe(Spiel.bal, 11), "FÜT", "FÜR IMMER LAUT")
+	gleich(Piercing.spruch(Spiel.bal, [0, 3, 11]), "F··  I····  ···T", "der Rest liegt noch unter Rost")
+	gleich(Piercing.gravur_mal(Spiel.bal, 0), 1.0, "ohne Buchstaben nichts")
+	gleich(snappedf(Piercing.gravur_mal(Spiel.bal, 12), 0.01), 1.1, "alle zusammen zehn Prozent")
+	var geld := 0.0
+	var letzter := -99.0
+	var schlaege := 0
+	for s in 600: # zehn Minuten lang jede Sekunde dagegenschießen
+		if Piercing.glocke_bereit(Spiel.bal, letzter, s):
+			letzter = s
+			schlaege += 1
+		geld += float(Piercing.zahlen(Spiel.bal)["glocke"]["mal"]) if s - letzter < float(Piercing.zahlen(Spiel.bal)["glocke"]["dauer_s"]) else 1.0
+	gleich(schlaege, 30, "höchstens dreimal je Minute")
+	gleich(geld / 600.0, 1.4, "im Schnitt nie mehr als das 1,4-Fache")
+
+func test_ring_laeuten() -> void:
+	wahr(Piercing.stoss_sitzt(Spiel.bal, 0.45) and Piercing.stoss_sitzt(Spiel.bal, 3.55), "um den Umkehrpunkt herum großzügig")
+	wahr(not Piercing.stoss_sitzt(Spiel.bal, 2.0), "auf der anderen Seite nicht")
+	for k in 5:
+		wahr(Piercing.pendel(0.0, k + 1) > Piercing.pendel(0.0, k), "jeder Stoß trägt weiter")
+	wahr(not Piercing.hilfe(Spiel.bal, 89.0) and Piercing.hilfe(Spiel.bal, 90.0), "nach 90 s helfen Roadies")
+
 func test_moor_ring_passt_zu_schicht_13() -> void:
 	var r: Dictionary = Spiel.bal.roh["piercingring"]["ring"]
 	gleich(Moor.BOGEN_MITTE, float(r["mitte_y_m"]), "der Scheitel gehört zum selben Ring")
@@ -1544,6 +1635,76 @@ func test_moor_ring_passt_zu_schicht_13() -> void:
 	gleich(Moor.BOGEN_DICK, float(r["rohr_radius_m"]), "gleich dick")
 	gleich(Moor.bogen_hoehe(0.0, 0.0), -36.0, "der Scheitel ragt zwei Meter aus dem Moor")
 	gleich(Moor.bogen_hoehe(0.0, 3.0), -INF, "daneben ist kein Ring")
+
+# ---------- Schicht 15: Milben-Festival ----------
+
+func test_festival_licht_teilt_genau() -> void:
+	for n: int in [1, 2, 5]:
+		var t := Festival.licht_teilen(1000.0, PackedInt32Array(range(n)))
+		gleich(_summe(t), 1000.0, "%d Nester im Licht: zusammen genau gleich viel Kraft" % n)
+	gleich(Festival.licht_teilen(1000.0, PackedInt32Array()), {}, "kein Nest im Licht")
+	gleich(Festival.kraft_mal(Spiel.bal, true), 1.4, "Mottenschwarm")
+	gleich(Festival.geloest(0.2), 0.0, "noch raschelt es nur")
+	var vorher := 0.0
+	var dicke := 0.0
+	for s in range(1, 5):
+		var g := Festival.geloest(s / 4.0)
+		wahr(g - vorher > dicke, "Schub %d ist größer als der vorige" % s)
+		dicke = g - vorher
+		vorher = g
+	gleich(vorher, 1.0, "nach vier Schüben ist das Nest leer")
+	wahr(Festival.raschelt(0.24) > Festival.raschelt(0.05), "vor dem Schub raschelt es lauter")
+
+func test_festival_schwarm() -> void:
+	var tr: Array[Vector3] = [Vector3(10, 0, 0)]
+	var p := Vector3.ZERO
+	for k in 200:
+		p = Festival.folgen(Spiel.bal, p, Vector3(10, 2, 0), tr, 0.05)
+	gleich(snappedf(Vector2(p.x - 10.0, p.z).length(), 0.01), 5.0, "vor der Mühle halten sie fünf Meter Abstand")
+	gleich(Festival.folgen(Spiel.bal, Vector3.ZERO, Vector3(-20, 0, 0), tr, 1.0).x, -7.0, "sieben Meter in der Sekunde")
+	gleich(Festival.haufen(7, 40), Festival.haufen(7, 40), "der Haufen liegt bei allen gleich")
+	wahr(Festival.haufen(39, 40).length() < 3.5, "vierzig Stücke liegen auf einem Haufen")
+	gleich(Festival.platz(230), 10, "höchstens 240 Motten")
+
+func test_festival_staende_zahlen_genau_ein_drittel_mehr() -> void:
+	for stueck: float in [1.0, 7.0, 100.0]:
+		var l := Festival.Ladung.new()
+		var geld := 0.0
+		var rest := 100.0
+		while rest > 0.0001:
+			var m := minf(rest, stueck)
+			geld += m * l.mal(Spiel.bal, m, 100.0)
+			rest -= m
+		gleich(snappedf(geld, 0.001), 130.0, "Ladung in Stücken zu %d bringt das 1,3-Fache" % stueck)
+		gleich(l.mal(Spiel.bal, 5.0, 100.0), 1.0, "die Schlange ist satt")
+		l.schritt(0.1, 0.9, true)
+		wahr(l.verkauft > 0.0, "mitten in der Salve beginnt keine neue Runde")
+		l.schritt(1.0, 0.7, false)
+		gleich(l.verkauft, 0.0, "Tank wieder über halb voll: neue Schlange")
+	var w := Festival.Ladung.new()
+	w.mal(Spiel.bal, 40.0, 100.0)
+	w.schritt(11.0, 0.1, false)
+	wahr(w.verkauft > 0.0, "nach elf Sekunden noch dieselbe Runde")
+	w.schritt(1.1, 0.1, false)
+	gleich(w.verkauft, 0.0, "nach zwölf Sekunden eine neue")
+	gleich(Festival.stand_schnitt(Spiel.bal), 1.3, "Helfer bekommen den Schnitt")
+
+func test_festival_abend_welle_motte() -> void:
+	gleich(Festival.abend(0.0), 0.0, "am Anfang spätes Gold")
+	gleich(Festival.abend(1.0), 1.0, "am Durchbruch tiefe Nacht")
+	wahr(Festival.welle(Spiel.bal, 0.0, 0.0) > 0.9, "unter dem Reiter sind die Hände oben")
+	gleich(Festival.welle(Spiel.bal, 0.0, 4.5), 0.0, "die Welle ist acht Meter breit")
+	gleich(Festival.welle(Spiel.bal, 6.0, 0.0), 0.0, "weit davor steht noch keiner auf")
+	gleich(Spiel.bal.roh["fusion"]["namen"][Festival.GLUT_STUFE], "Glutkern", "die richtige Fusionsstufe")
+	gleich(Festival.hitze(Spiel.bal, 0.0), 1.0, "frisch glüht er")
+	gleich(Festival.hitze(Spiel.bal, 21.0), 0.0, "nach zwanzig Sekunden glimmt er nur noch")
+	wahr(Festival.lichter(1, 1, 6.0) >= Festival.VIELE_LICHTER, "allein genügt ein Licht")
+	wahr(Festival.lichter(1, 4, 60.0) < Festival.VIELE_LICHTER, "zu viert machen alle mit")
+	var r := 0.0
+	for k in 24:
+		r = Festival.runde(r, k * TAU / 24.0, (k + 1) * TAU / 24.0)
+	gleich(snappedf(r, 0.001), snappedf(TAU, 0.001), "einmal im Kreis")
+
 ## Haarspraywald: gleiche Kraft für ein, fünf und acht Haare, der Takt schenkt etwas und nimmt nie etwas weg
 func test_haarspraywald() -> void:
 	var b := Spiel.bal

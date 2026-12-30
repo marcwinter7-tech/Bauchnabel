@@ -189,8 +189,7 @@ Alle 18 Lagerteile sind fuer genau ihren Ort im Spiel an die gewoelbte Haut ange
 - Pruefstand: schau.gd mit `glatt=1` (Bahnen und Schaum) oder `glatt=ganz lauf=.45`.
 
 ## Titelbild und Symbol
-titel/ (Titelbildschirm in Ebenen, gebaut von werkzeuge/titel/packen.py): zimmer, kopf, brust, bauch, berg, dazu *_weht (wo Haare wehen), Figuren als Sammelbilder, fusseln, haar, lage.json (Maße). Neu rechnen: titel.py speichern=1, dann titel_ebenen.py ebene=... gr=2730x1536 spp=36 (je 4 bis 7 Min.) und titel_figuren.py was=rot|gelb|blau|schrubbi|fusseln|haar. Bewegung: src/oberflaeche/titelbild.gd, titel_haare.gd, titel_fusseln.gd.
-texturen/schriftzug.webp (durchsichtig), symbol.ico (16 bis 256), symbol.png (1024). Quellen: titel.py, titel_szene.py, schriftzug.py, symbol.py, symbol_bild.py. Anderer Name: `schriftzug.py text=Neuername`.
+texturen/titelbild.webp (3840 x 2160), texturen/titelbild_vorn.webp (vorderste Haare, durchsichtig), texturen/schriftzug.webp (durchsichtig), symbol.ico (16 bis 256), symbol.png (1024). Quellen: titel.py, titel_szene.py, schriftzug.py, symbol.py, symbol_bild.py. Anderer Name: `schriftzug.py text=Neuername`.
 
 ## Schicht 8: Pupsschlote (Bilder 70, 72, 73)
 **Aufbau** (Reihenfolge wie in quellen/grube.gd, Funktion `schlote()`): `Look.tiefe_setzen(8)`, `Look.wand_bauen(self, -84, -112, 8)`, `Look.nabel_licht(self, 8)`, `Look.schlot_decke(self)`, Boden, Krusten, Ruß, `Look.schlote_bauen(self, boden)`.
@@ -232,3 +231,59 @@ texturen/schriftzug.webp (durchsichtig), symbol.ico (16 bis 256), symbol.png (10
 - **Blick hindurch**: `var f := Look.fernrohr_bauen(ebene, stunde)` legt das Bild als Vollbild über alles. Werte am Stoff `f.material`: `blick` (0..1, 0..1, wohin man schaut, guter Anfang .66, .62), `zoom` 1 bis 3, `scharf` 0..1 (beim Drehen am Ring), `auf` 0..1 (öffnet sich wie eine Blende), `uhrzeit` in Stunden. Der Wecker zeichnet seine Zeiger selbst, bitte `uhrzeit` jedes Bild setzen, damit der Sekundenzeiger tickt.
 - **Regenbögen am Tag**: `Look.lager_regenbogen(self, Vector2(20.6, 38.9), hoehe)`, `hoehe(x, z)` liefert die Höhe der Haut. In der Nacht unsichtbar schalten.
 - Neue Bilddatei: `assets/texturen/fernrohr.webp`, bitte ins Vorwärmen aufnehmen.
+
+## Schicht 10: Nest des Urfussels und Finale (Bilder ab 82)
+- **Nest:** `Look.nest_hoehe(x, z)` ist die Bodenhöhe (Kessel, Ringwall bei etwa 11,5 m, Rinne dahinter). Material `nest_boden`: Shaderwert `hoehen` ist eine Höhentextur, Beispiel in grube.gd `nest()`. `Look.nest_filz()` = plattes Fell [Lage, Form, Zusatz] für `gestein_urfell`, `Look.nest_reste()` = Fundstücke im Wall [Datei, Netz mit %s, Stoff, Lagen, Farben, Zusatz]. Beides nur Schmuck.
+- **Licht in drei Akten:** `Look.nest_schein(an, ort)` mit an 0..1 (Akt 1 etwa .15, Akt 2 .5, Akt 3 1) und ort = Mitte des Rings. Stellt Fell, Boden, Ring, Wände und Nebel zusammen. Nach `tiefe_setzen` erneut rufen.
+- **Fell des Urfussels:** `gestein_urfell.glb`, Netze `UrfellNah0..3`, `UrfellMittel0..3`, `UrfellFern0..3`, Material `urfell`. Lage je Marker `Fell_00..59`: `Look.urfell_lage(marker.global_transform, groesse_in_m, zufall, hinten)`. Fusselkinder und Nestknäuel: `gestein_urfluse.glb`, `UrfluseNah0..7` und so weiter (5 bis 7 mit Wolle), gleiches Material. Beide brauchen die mitgelieferte .import (keine LODs, keine Kompression).
+- **Ring:** `ehering.glb`, Stoffe `Ehering` (Shaderwerte `warm`, `gravur_licht`). Der Text sitzt jetzt als Gravur im Shader (gravur.png), der modellierte Text ist aus dem Modell entfernt. Gravur innen bei -Z.
+- **Fahrt nach oben:** `var k := Look.rueckblick(eltern, n)` baut Schicht n (1 bis 9) als einen Node3D in Weltkoordinaten: Boden bei -14 n, Decke bei -14 (n - 1), Loch in der Mitte mit Radius `Look.RUECK_LOCH` = 6,6 m. k muss auf (0,0,0) bleiben. Jedes Bild `Look.rueckblick_bewegen(k, t, zeit)`: t 0..1 = wie weit der Ring durch das Geschoss ist, zeit in s. `Look.rueckblick_licht(y)` mit y = Höhe des Rings blendet Nebel und Farben. Zum Aufräumen k.queue_free(). Beispiel: grube.gd `fahrt(y)`.
+- **Hemd:** `hemd.glb`, Ursprung = Mitte des Spalts, 104 x 92 m, senkrecht, draußen ist -Z. Netze `Bahn_L`, `Bahn_R`, leere Knoten `Knopf_0` (y -19) und `Knopf_1` (y +19). Der Spalt klafft dazwischen, in der Mitte rund 8,5 m breit, und ist fest geformt. Licht: `Look.material("hemdstoff").set_shader_parameter("licht", 0..1)`, dazu `licht_farbe`, `atem` (m, wie weit es sich mit dem Atem hebt) und `wandern` (Tempo der Falten).
+- **Hochzeitsbild:** `Look.rundbild_bauen(eltern, "hochzeit", abstand_m, breite_grad)`: ein Bogen in Richtung -Z um den Ursprung des Knotens. Shaderwerte an `material_override`: `hell`, `leben` (Bewegung), `nah` 0..1 (vorn kommt näher), `takt` (nur fürs Bühnenlicht). Geprüft mit 70 m und 110 Grad. Das Zimmer dahinter ausblenden, sonst schaut es am Rand hervor. Dasselbe später mit "rocko_band".
+- **Brunos offene Augen:** Neue Fassung in bauchnabel-quellen/gesicht (gesicht.gdshader und brunos_gesicht.gd, beide zusammen nach src/welt) und `assets/texturen/augen_auf.webp`. Posen `auge_auf`, `staunt`, `ruft`, `gluecklich`, `weint`. `blick` (Vector2 in Grad, 0,0 = zu den Spielern) und `blinzeln()` von außen, Blinzeln kommt sonst von selbst (`blinzeln_an`).
+- **Lager danach:** `ringplatz.glb` bei x 16.0, z 48.0 und `dankesbrief.glb` bei x 4.6, z 51.0, Drehung wie bei den anderen Lagerteilen (Blick zum Startplatz -4, 36, also rotation.y -2.111 und -2.621) und wie die Sternwarte nach dem Hang gekippt, an den Bauch angeschmiegt (Ringplatz .06 m tief, siehe LAGER und LAGER_TIEF in schau.gd). Lichter `Licht_0..3` und `Licht_0`. Der Platz im Haarwald ist in `HAARWALD_FREI` schon frei.
+
+## Schicht 10, Nachbesserung (Brunos Finale)
+- **Bruno lacht neu:** `gesicht.gdshader` und `brunos_gesicht.gd` (bauchnabel-quellen/gesicht, beide zusammen nach src/welt) ersetzen die alte Fassung. Aufruf bleibt gleich: `pose("gluecklich")` = gehobene Wangen, Lachfalten, offener Mund; `pose("weint")` = dasselbe Lachen mit nassen Augen und dicken Tränen. Beim Wechsel ins Lachen (0,7 s) kneift er von selbst kurz die Augen zu, dahinter wechselt das Bild. Neu: `augen_zu` 0..1 kneift die Augen beim Lachen ganz zu, zum Beispiel kurz im Takt der Lacher. Alle wachen Posen haben jetzt matte Haut.
+- **Neue Bilder ins Vorwärmen:** `lachen_auf.webp`, `lachen_zu.webp`, `ruhe_matt.webp`, `lachen_fluss.png` (verlustfrei, ohne Verkleinerungsstufen). Die `.import`-Dateien unbedingt mitnehmen: `augen_auf` und `lachen_auf` brauchen `process/fix_alpha_border=false`, sonst entstehen Klötzchen am Lidrand.
+- **Hochzeitsbild:** gleicher Aufruf, nur die drei Bilder tauschen. `hochzeit_vorn.webp` ist jetzt 3072x1728.
+- **Zweites Fundregal:** `fundregal_2.glb`, Marker `Fach_00` bis `Fach_39` wie beim ersten, ab Schicht 8 bei x=-21.6, z=31.2 (dort angepasst, `HAARWALD_FREI` lässt den Platz frei). (21.8, 36.6) geht nicht, da steht die Sternwarte.
+- `Look.stoff("Honig")` gibt es jetzt.
+
+## Schicht 11: Rocko (Gesicht, Raum, Bühne)
+- `Look.riese_setzen("rocko", Rückgabe von licht_aufbauen)` stellt Haut, Licht und das Rundbild `backstage.webp` um (Sofa, Garderobe, Schminkspiegel, Bühnentür). `Look.takt_setzen(0..1)` für das Bühnenlicht. Der alte Platzhalter `backstage.gdshader` und das gebaute Sofa fallen damit weg.
+- Gesicht: `bauchnabel-quellen/gesicht/rockos_gesicht.gd`, `rockos_gesicht.gdshader`, `rockos_gitarre.gdshader` nach `src/welt` kopieren. `RockosGesicht.new()` als Kind der Welt, folgt der Kamera von selbst.
+  - `pose(name, haerte)`: schlaeft, zuckt, grinst, singt, nase_auf, greift_gitarre, haa, haaa, niest, schlaeft_ohne. `setzen(name)` ohne Übergang (nach dem Laden).
+  - `zucken(staerke)`, `schlag(staerke)` auf jeden Takt (Kopf wippt, Stacheln federn), `takt` 0..1.
+  - `niesen()` spielt den ganzen Großen Nieser (9 s). Signal `nieser(teil)`: 1 "Haaa" mit Akkord (2,0 s), 2 "HAAAA" (3,7 s), 3 "TSCHIIII!" (5,4 s, Sonnenbrille fliegt über uns hinweg), 4 schläft wieder (9,0 s). Danach steht er ohne Brille da (`schlaeft_ohne`), bis `setzen("schlaeft")` kommt.
+- Erster Blick durch den Hemdspalt: `Look.rundbild_bauen(eltern, "rocko_band")`, drei Ebenen wie bei `hochzeit`.
+- Jacke `lederjacke.glb`, Lager `friseursalon.glb`, Fahnen `rockofahnen.glb`, Frisuren `tolle.glb`, `gestein_stachelhaar.glb`.
+
+## Schicht 12: Glitzermoor
+- `Look.tiefe_setzen(12)`, `Look.wand_bauen(..., 12)`: violette Wände, acht `Haken_0..7` (Marker `Oese` für die Kugeln) und alte Lamettagirlanden kommen von selbst. Neue Girlande: `Look.girlande_bauen(eltern, a, b, durchhang)`.
+- Boden: `Look.moor_bauen(eltern, y, karte, farben, hoehen, 20.0)`, Material `moor_boden`. ACHTUNG, das alte Material `glitzermoor` (Variante vom Schlammsee) bleibt nur für den Platzhalter.
+  - `karte` r = trocken je Punkt über ±20 m. 0 nass, dann Puder mit Rissen, dann runde Platten, ab 1 fertiger Tanzboden. Weich verlaufend malen, dann wächst der Boden von selbst.
+  - `farben` rgb = Farbe der Platte, a = leuchtet. Platten sind 1,5 m groß, gelesen wird in der Plattenmitte. `welle` = Zeit in Takten, `schwappen` 0..1.
+- `Look.moor_hell(0..1)`: Durchbruch, Wände, Boden, Klumpen und Bogen werden zusammen hell.
+- Klumpen `gestein_glitzerklumpen.glb`: GlitzerklumpenNah|Mittel|Fern0..4, Ursprung in der MITTE, Radius etwa 1, Fuß bei y = -1. Material `glitzerklumpen` (Nah) und `glitzerklumpen_fern`. Zusatzwert r = trocken, g = Schub 0..1 (vier Schübe von oben nach unten), a = Zufall.
+- Pailletten `gestein_paillette.glb`: PailletteNah|Mittel|Fern0..4 (Durchmesser 1,8, liegt flach) und PaillettehaufenNah|Mittel|Fern0..2 (Radius 1, Fuß y = 0), Material `paillette`. Einzelne färbt die Instanzfarbe (`Look.PAILLETTEN`), Haufen färben sich selbst.
+- Rostiger Bogen `rostbogen.glb`, Netz `Bogen`, Material `rostbogen`, Scheitel = Ursprung bei y -36, liegt entlang x. Ersetzt den braunen Hügel. `trocken` 0..1 trocknet den Guss mit.
+- Einzelne Tanzplatte: Material `tanzplatte`, Instanzwerte `an`, `ton`.
+- Nebel: `Look.glitzerwolke_bauen(eltern, ort, masse, dicht, wuchs, regen)`. Bombe: masse 8, `wuchs` 0 auf 1, am Ende `dicht` auf 0. Regen: flach und breit, `regen` 1. Lichtstrahlen darin: `Look.glitzerstrahlen(kugel, [Vector4(Ziel, Stärke)])`, höchstens 24.
+- Lager: `discozelt.glb` bei (-6 | 51,5), genau dort angepasst. Marker `Kugel`, Platten `Platte_0..7`.
+
+## Schicht 13: Piercingring (Bilder ab 102)
+- `Look.tiefe_setzen(13)`, `Look.wand_bauen(..., 13)`. Boden der Schicht -56, Ringmitte (0, -50, 0), Scheitel -36 (Außenkante).
+- **Ring:** `var ring := Look.ring_bauen(eltern)`, Knoten in der Ringmitte, zum Riesenrad um z drehen. Netze `Teil_00..23` (15 Grad je Teil, 00 oben, im Uhrzeigersinn von +z gesehen), Material `ringmetall`. Der Ring liegt auf der Sichtebene 1024, damit sein eigenes Licht ihn nicht ausbleicht: bitte in Kameras und Lampen nicht wegmaskieren.
+  - `Look.ring_karte_setzen(textur)`: 512 x 128, r = sauber 0..1. u = Winkel um den Ring ab Scheitel im Uhrzeigersinn, v = Winkel um das Rohr (0 außen, 0,5 innen). Weich verlaufend malen, die schuppige scharfe Kante macht der Stoff selbst. 1 Meter = 1/75,4 in u und 1/12,6 in v.
+  - `Look.ring_lage(u, v, hoch)`: Lage auf der Oberfläche in Ringkoordinaten, y zeigt vom Metall weg. Damit Platten, Schuppen und Ansatzpunkte setzen.
+  - `Look.ring_muster([Vector4(u, v, Form 0..7, Stärke 0..1)])`, höchstens 8, etwa 3,6 m Radius. Stärke langsam auf 1 fahren, dann ordnet sich der Rost.
+  - Shaderwerte: `sauber_ueberall`, `welle` (Sekunden seit dem Glockenschlag, -1 = aus) mit `welle_ort` (u), `beben` 0..1, `gravur_licht` 0..1.
+  - Gravur innen: FÜR⚡IMMER⚡LAUT⚡, 15 Felder zu 24 Grad. Mitte von Feld k = (k + 0,5) / 15 in u. Buchstaben in den Feldern 0 F, 1 Ü, 2 R, 4 I, 5 M, 6 M, 7 E, 8 R, 10 L, 11 A, 12 U, 13 T, Blitze 3, 9, 14.
+- **Licht:** `Look.ring_silber(0..1)` ist der eine Regler. 0 = dunkel und rot, 1 = der Ring ist die Lampe der Schicht (Wände, Ringlicht, Bögen an der Wand). Nach `tiefe_setzen` erneut rufen. `Look.ring_schein_bauen(eltern)` einmal bauen (18 Lichtbögen an Wand und Boden), `Look.ring_schwung(Meter)` lässt sie mitschaukeln.
+- **Rostplatten** `gestein_rostplatte.glb`: RostplatteNah|Mittel|Fern0..4 (2,7 m, Unterseite folgt dem Rohr, x längs am Ring) und RostfelsNah|Mittel|Fern0..2 (Radius 1,35, Fuß y = 0), Materialien `rostplatte` und `rostfels`. Zusatzwert r = Risse, g = Surren 0..1, b = Abtrag 0..1 (blättert von außen nach innen ab, für die vier Schübe z. B. .25, .5, .75, 1), a = Zufall (bestimmt auch den Farbton).
+- **Loses** `gestein_rostkrume.glb`: RostkrumeNah|Mittel|Fern0..4 (Radius 0,5) Material `rostkrume`, RostschuppeNah|Mittel|Fern0..2 (dünnes Laub, 1 m) Material `rostschuppe`.
+- **Boden:** Material `rost_boden`, Werte `hoehen`, `halb`, `schritt` wie bei den anderen Höhenböden, Beispiel in grube.gd `ringraum()`. `Look.boden_figuren([Vector4(x, z, Form, Stärke)])`, höchstens 6, Radius `figur_mass` = 6 m. `stern` 0..1 für den Durchbruch: ab 0 ordnet sich der ganze Staub zum Stern, ab 0,62 reißt der Rand auf und leuchtet.
+- **Klangformen** 0..7: Kreise, Stern 5, Gitter, Gitter fein, Stern 8, Blüte, Karo, Strahlenkranz. Ring und Boden benutzen dieselben (klangmuster.gdshaderinc).
+- **Lager:** `glockenturm.glb` bei (-4,7 | 28,6) neben der Mühle, genau dort angepasst, gekippt wie das Discozelt. Marker `Seil` (Griff) und `Klang`. Bewegungen `laeuten` (6 s, Schläge bei 0,3 s, 1,5 s und 2,8 s) und `schwingen` (6 s, Schleife, Wind).
+- Zum Vorwärmen: `gravur_laut.png`. Neu seit Schicht 12: `rundbild` kennt `nebel` (bei rocko_band schon gesetzt), `haut` kennt `wandrest` (kommt aus TIEFEN, bei Schicht 1 bis 11 null).
