@@ -31,7 +31,7 @@ func nacht(n: float) -> void:
 
 ## Der Nieser des Größten: Die Hand hebt sich davor, weit oben beschlägt etwas Rundes und wird langsam wieder klar.
 func niesen(t: float) -> void:
-	var her := t - Niesanfall.TSCHI
+	var her := t - float(Niesanfall.NORMAL["tschi"])
 	_himmel.set_shader_parameter("hebt", smoothstep(-4.6, -1.4, her) * (1.0 - smoothstep(1.3, 2.9, her)))
 	_himmel.set_shader_parameter("rund", smoothstep(0.1, 0.9, her) * (1.0 - 0.75 * smoothstep(1.4, 3.2, her)))
 	if her > 0.0 and her < 0.2:
