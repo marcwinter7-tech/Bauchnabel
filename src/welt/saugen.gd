@@ -101,6 +101,8 @@ func schritt(dt: float) -> void:
 
 ## Sogschweif: Im Laufen zieht man alles Lose in 3 m Umkreis hinter sich her, es wandert von selbst in den Tank.
 func _schweif(dt: float) -> void:
+	if Andenken.hat(Spiel.stand, "bartlocke") and not an and sp.werkzeug != "hand" and _platz(): # Alles Lose kommt von selbst
+		einholen(sp.ort + Vector3.UP * 0.6, 7.0, 0.5, dt)
 	if not Spiel.frei("sogschweif") or Vector2(sp.tempo.x, sp.tempo.z).length() < 2.0 or an or sp.werkzeug == "hand" or not _platz():
 		return
 	einholen(sp.ort + Vector3.UP * 0.6, 3.0, 0.35, dt, -0.2) # nicht, was vor einem liegt

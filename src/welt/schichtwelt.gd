@@ -297,6 +297,8 @@ func packen() -> Dictionary:
 		d["brett"] = brett.packen()
 	if nest:
 		d["nest"] = nest.packen()
+	if welt.finale.bild > 0:
+		d["finale"] = welt.finale.packen()
 	if glocken:
 		d["glocken"] = glocken.packen()
 	if schlote:
@@ -457,6 +459,7 @@ func _lose_abgleichen(l: PackedInt64Array) -> void:
 # ---------- Brocken lösen ----------
 
 func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
+	geleistet *= Andenken.mal(Spiel.bal, Spiel.stand, Spiel.profil, welt.ich.werkzeug)
 	if Spiel.bin_gastgeber():
 		_haus_wunsch(k, geleistet, welt.ich)
 		brocken.arbeiten(k, geleistet * brocken.werkzeug_mal(k, welt.ich.werkzeug), kraft, welt.ich.ort)

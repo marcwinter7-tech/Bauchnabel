@@ -137,10 +137,13 @@ static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictiona
 	# "groesse" ist die Bauart des Saugers: Kraft, Tank und Schusstempo wachsen zusammen
 	for name: String in ["saugkraft", "tank", "schussrate"]:
 		w[name] *= float(w["groesse"])
+	if "sauger" in Andenken.meister(stand, profil):
+		for name: String in ["saugkraft", "tank", "schussrate"]:
+			w[name] *= Andenken.mal(bal, stand, profil, "sauger")
 	w["schussweite"] = minf(float(w["schussweite_max"]), float(w["schussweite"]) + float(w.get("schussweite_je_druckkessel", 0.0)) * stufe(stand, "druckkessel"))
 	if float(w.get("fundalbum", 0.0)) > 0.0: # jede gefundene Art zählt einmal
 		w["preis"] *= 1.0 + float(bal.roh["funde"].get("album_je_art", 0.02)) * stand.funde.size()
-	w["preis"] *= Nieser.geldbonus(bal, stand)
+	w["preis"] *= Nieser.geldbonus(bal, stand) * (3.0 if Andenken.hat(stand, "ehering_abdruck") else 1.0)
 	if stand.knopf_rot:
 		w["preis"] *= 1.0 + float(bal.start()["knopf_rot"]["bonus_preis"])
 	return w

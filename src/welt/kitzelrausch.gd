@@ -17,6 +17,7 @@ var schweben := 0.0                   # 0 bis 1
 var _feder_s := 0.0                   # gestrichene Zeit seit dem letzten Schritt
 var _punkt_s := 0.0
 var _sende := 0.0
+const BRAUT_PAUSE := 0.6              # Brautstrauß: So viel kürzer schnauft Bruno danach
 var _puffer := Vector2.ZERO
 var _t := -1.0                        # Zeit im Rausch, unter 0 = keiner
 var _hub := Feder.new(34.0, 4.5)
@@ -44,7 +45,7 @@ func zahlen() -> Dictionary:
 
 ## Mit "Längeres Lachen" dauert es zehn Sekunden länger.
 func dauer() -> float:
-	return maxf(float(zahlen()["dauer_s"]), Spiel.wert("rausch_dauer_s"))
+	return maxf(float(zahlen()["dauer_s"]), Spiel.wert("rausch_dauer_s")) * (2.0 if Andenken.hat(Spiel.stand, "brautstrauss") else 1.0)
 
 func lacht() -> bool:
 	return _t >= 0.0
@@ -120,6 +121,8 @@ func _verhindert() -> bool:
 @rpc("any_peer", "call_local", "reliable")
 func _ausloesen() -> void:
 	if Spiel.bin_gastgeber() and not _verhindert() and regel.starten(zahlen(), Spiel.frei("kicherpunkte")):
+		if Andenken.hat(Spiel.stand, "brautstrauss"): # zwei Räusche mehr je Runde
+			regel.pause *= BRAUT_PAUSE
 		_los.rpc(regel.pause, regel.saat, regel.doppelt)
 
 @rpc("authority", "call_local", "reliable")

@@ -3,6 +3,8 @@ extends RefCounted
 ## Der Große Nieser: Wann Bruno niesen kann, was er bringt und was danach neu beginnt.
 ## "Angenäht ist angenäht. Nur die Stufen fallen ab."
 
+const BRUNO_ENDE := 10                # nach dieser Schicht ziehen alle um
+
 static func _zahlen(bal: Balancing) -> Dictionary:
 	return bal.roh["nieswurz"]
 
@@ -115,7 +117,7 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	stand.geld = 0.0
 	stand.hoechste_merken(bal)
 	for id: String in stand.stufen.keys():
-		if not Kaeufe.ist_einmalig(bal.nach_id[id]):
+		if not Kaeufe.ist_einmalig(bal.nach_id[id]) and not Andenken.behaelt(stand, id):
 			stand.stufen.erase(id)
 	var gratis := startstufen(bal, stand)
 	if gratis > 0:

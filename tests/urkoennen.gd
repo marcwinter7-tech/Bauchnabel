@@ -91,7 +91,7 @@ func _process(dt: float) -> void:
 				_kam = 0.0
 				_merk = [Spiel.stand.lage()["geraeumt"], ich.tank.menge, ich.ort]
 			if _merk != null and _seit > 3.2:
-				st.schiessen = _seit < 4.6
+				st.schiessen = _seit < 4.6 and not _leer
 				_leer = _leer or ich.tank.menge < 1.0
 				if _seit > 8.0:
 					var kam: float = float(Spiel.stand.lage()["geraeumt"]) - float(_merk[0])
