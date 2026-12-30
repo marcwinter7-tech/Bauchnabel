@@ -44,7 +44,7 @@ func _process(dt: float) -> void:
 	if _jetzt(vor, SOFA):
 		_wumms()
 	if _jetzt(vor, SCHNARCHT):
-		Klang.spiele_flach("rocko_schnarcht_0")
+		Klang.spiele_flach("rocko_schnarcht")
 		welt.hinweis.emit("Rocko schläft. Es klingt wie ein Verstärker.")
 	if _jetzt(vor, NICKT):
 		welt.einblendung.emit("Rockos Bauch", "Sein Herz schlägt weiter. Eine Milbe nickt schon mit.")

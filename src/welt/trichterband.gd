@@ -99,7 +99,7 @@ func _process(dt: float) -> void:
 
 func _schlag(nr: int) -> void:
 	if _band and welt.ich.im_nabel():
-		Klang.spiele("trommel_fell_%d" % (nr % 3), _band.position, 1.35 if nr % 4 < 3 else 1.0, 0.35)
+		Klang.spiele("trommel_fell", _band.position, 1.35 if nr % 4 < 3 else 1.0, 0.35)
 
 # ---------- Was danebenfällt ----------
 

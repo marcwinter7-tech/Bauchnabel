@@ -505,7 +505,7 @@ func _hallt(o: Vector3) -> void:
 	var weit := Vector2(o.x - MIKRO.x, o.z - MIKRO.z).length()
 	if mikro == 1 and weit < 7.0 and absf(o.y - Boxengraben.BUEHNE) < 2.0:
 		_schritt += 1
-		Klang.spiele_flach("mikro_schritt_%d" % (_schritt % 4), 1.0, lerpf(1.0, 0.35, weit / 7.0))
+		Klang.spiele_flach("mikro_schritt", 1.0, lerpf(1.0, 0.35, weit / 7.0))
 
 func _mikro_schritt(dt: float) -> void:
 	if mikro != 1:

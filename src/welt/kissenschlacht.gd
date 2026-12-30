@@ -81,7 +81,7 @@ func haelt() -> bool:
 	return getragen > 0 or _wartet > 0.0
 
 func _wolke(o: Vector3) -> void:
-	Klang.spiele("kissen_platzt_%d" % (randi() % 3), o)
+	Klang.spiele("kissen_platzt", o)
 	welt.effekte.zeigen("daunen", o)
 	welt.effekte.zeigen("daunen", o + Vector3.UP * 0.8)
 
@@ -170,4 +170,4 @@ func _treffbar() -> bool:
 func _hinsetzen() -> void:
 	_sitzt = SITZT_S
 	welt.ich.kopfstoss(Vector3(0, -4.5, 0))
-	Klang.spiele_flach("spieler_lacht_%d" % (randi() % 3))
+	Klang.spiele_flach("spieler_lacht")

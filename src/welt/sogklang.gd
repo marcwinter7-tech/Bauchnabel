@@ -31,7 +31,6 @@ var _fump_uhr := 0.0
 var _kasse_uhr := 0.0
 var _gebruell := 0.0
 
-var _salven_nr := 0
 
 func _init(w: Welt) -> void:
 	welt = w
@@ -78,8 +77,7 @@ func schiessen(fuellung: float, mit_hand: bool) -> void:
 
 ## Taktmühle: Eine ganze Salve hat den Sauger verlassen. Auf dem Schlag klingt sie doppelt so satt.
 func salve(auf_dem_schlag: bool) -> void:
-	_salven_nr = (_salven_nr + 1) % 4
-	Klang.spiele_flach(("salve_schlag_%d" if auf_dem_schlag else "salve_neben_%d") % _salven_nr, 1.0, 1.0 if auf_dem_schlag else 0.8)
+	Klang.spiele_flach("salve_schlag" if auf_dem_schlag else "salve_neben", 1.0, 1.0 if auf_dem_schlag else 0.8)
 
 ## Eine eigene Flocke ist in Trichter oder Mühle gelandet.
 func treffen(ort: Vector3) -> void:

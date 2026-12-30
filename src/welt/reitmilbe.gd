@@ -386,7 +386,7 @@ func _fressen(t: Tier, dt: float) -> void:
 	if n > 0 and _satt <= 0.0:
 		_satt = 0.32
 		t.kaut = 0.4
-		Klang.spiele("reitmilbe_frisst_%d" % (randi() % 3), t.ort, randf_range(0.94, 1.06), 0.8)
+		Klang.spiele("reitmilbe_frisst", t.ort, randf_range(0.94, 1.06), 0.8)
 
 # ---------- Bild und Klang ----------
 

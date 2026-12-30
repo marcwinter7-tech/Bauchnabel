@@ -212,7 +212,7 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 	welt.effekte.zeigen("staub", o + Vector3.UP * hoch * 0.4)
 	Klang.spiele("falten_%d" % clampi(b.schuebe - 1, 0, 3), o, randf_range(0.93, 1.07), 0.8 + 0.2 * float(letzter))
 	if b.schuebe == 1:
-		Klang.spiele("moebel_knarrt_%d" % (k % 4), o)
+		Klang.spiele("moebel_knarrt", o)
 	if letzter:
 		welt.schichtwelt.zimmer.buegel(o, k)
 	welt.ich.wackeln((0.35 if letzter else 0.15) * clampf(1.0 - welt.ich.ort.distance_to(o) / 16.0, 0.0, 1.0))
@@ -220,7 +220,7 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 func zieht_an(k: int, von: Vector3) -> void:
 	super.zieht_an(k, von)
 	if randf() < 0.012:
-		Klang.spiele("moebel_knarrt_%d" % (randi() % 4), ort(k), 1.1, 0.4)
+		Klang.spiele("moebel_knarrt", ort(k), 1.1, 0.4)
 
 # ---------- Möbelschlucker ----------
 
@@ -242,7 +242,7 @@ func verschlucken(k: int, wer: int, kennung: int) -> void:
 	super.verschlucken(k, wer, kennung)
 	liste[k].arbeit = 1.0
 	gefaltet_n += 1
-	Klang.spiele("treppenhaus_%d" % (k % 3), ort(k))
+	Klang.spiele("treppenhaus", ort(k))
 	welt.schichtwelt.zimmer.geschluckt(ort(k))
 
 # ---------- Umkreis, Blick, Körper ----------

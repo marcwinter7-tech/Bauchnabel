@@ -59,7 +59,7 @@ func schritt(dt: float) -> void:
 		ort = sp.muendung()["ort"]
 		_tempo = sp.blick() * 9.0
 		sp.ansicht.schuss()
-		Klang.spiele_flach("loch_schluckt_%d" % (randi() % 4), 1.3, 0.5)
+		Klang.spiele_flach("beutel_raus")
 	if not aussen:
 		ziel = -1
 		return
@@ -80,7 +80,7 @@ func _heim(dt: float) -> void:
 	var sw := sp.welt.schichtwelt
 	if da:
 		aussen = false
-		Klang.spiele_flach("loch_schluckt_0", 0.8, 0.4)
+		Klang.spiele_flach("beutel_schnapp")
 	if sw and sw.beutelwerk:
 		sw.beutelwerk.melden(ort, not da, watte(), INF if da else dt)
 
@@ -101,7 +101,7 @@ func _fliegen(dt: float) -> void:
 	_auf_ab += absf(_tempo.y) * dt if absf(_tempo.y) > 3.0 else -_auf_ab * dt
 	if _auf_ab > TUNKEN_M: # bringt nichts, tun aber alle
 		_auf_ab = 0.0
-		Klang.spiele("loch_gluckst_%d" % (randi() % 5), ort)
+		Klang.spiele("loch_gluckst", ort)
 		gegluckst.emit()
 
 func _falten(dt: float, sw: Schichtwelt) -> void:

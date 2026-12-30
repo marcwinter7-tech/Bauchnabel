@@ -561,7 +561,7 @@ func _seilschaft(dt: float) -> void:
 	_hepp -= dt
 	if _hepp <= 0.0:
 		_hepp = 3.0
-		Klang.spiele("seilschaft_hepp", _kette[KETTE / 2].position, 1.0, 0.45)
+		Klang.spiele("seilschaft_hepp" if randf() < 0.8 else "seilschaft_kichern", _kette[KETTE / 2].position, 1.0, 0.45)
 
 var _seil: Seil
 

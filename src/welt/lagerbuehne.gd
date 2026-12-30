@@ -100,4 +100,4 @@ func _ton(i: int) -> void:
 	if i % 4 == 0:
 		Klang.spiele("spieluhr", o, 0.25 * pow(2.0, int(_lied[i]) / 12.0), 0.9)
 	if i % 2 == 0:
-		Klang.spiele("trommel_fell_%d" % (i / 2 % 3), o, 1.4, 0.35)
+		Klang.spiele("trommel_fell", o, 1.4, 0.35)

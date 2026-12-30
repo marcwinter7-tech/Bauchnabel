@@ -87,6 +87,7 @@ func buegel(o: Vector3, k: int) -> void:
 		RockoPlatzhalter.teil(n, RockoPlatzhalter.rolle(0.035, 0.035, 0.62, 8), "HolzHell", Vector3(0.27 * s, -0.08, 0), Vector3(0, 0, (PI * 0.5 - 0.35) * -s))
 	RockoPlatzhalter.teil(n, RockoPlatzhalter.rolle(0.03, 0.03, 1.06, 8), "HolzHell", Vector3(0, -0.19, 0), Vector3(0, 0, PI * 0.5))
 	RockoPlatzhalter.teil(n, RockoPlatzhalter.reif(0.09, 0.02), "Stahl", Vector3(0, 0.12, 0), Vector3(PI * 0.5, 0, 0))
+	Klang.spiele("buegel_segelt", o + Vector3.UP * 2.6)
 	_buegel.append([n, o + Vector3.UP * 2.6, 0.7 * (k % 3)])
 
 func _buegel_segeln(dt: float) -> void:
@@ -178,7 +179,7 @@ func _pakete_klappen(dt: float) -> void:
 		n.scale = Vector3(1.0, 1.0 + 7.0 * auf, 1.0) * (1.0 - smoothstep(0.75, 1.0, t))
 		n.rotation.y = auf * 1.5
 		if vor < 0.0 and t >= 0.0:
-			Klang.spiele("falten_%d" % (_pakete.size() % 4), o, 1.15, 0.6)
+			Klang.spiele("paket_auf", o)
 			welt.effekte.zeigen("staub", o)
 		if t > 1.0:
 			n.queue_free()

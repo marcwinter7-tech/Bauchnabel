@@ -165,7 +165,7 @@ func _ready() -> void:
 	_spieler_anlegen(Netz.eigene_id(), true)
 	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
 	ich.presse.fertig.connect(func(n: int, stufe: int) -> void:
-		Klang.spiele_flach("presse_fertig" if stufe < 2 else "presse_super", 1.0 / (1.0 + 0.12 * (stufe - 1)))
+		Klang.spiele_flach(["presse_fertig", "presse_fertig", "presse_super", "presse_mega"][mini(stufe, 3)])
 		ich.ansicht.rueckstoss(Vector3(0, 0.6, 1.4), Vector3(0.8, 0, 0))
 		hinweis.emit("%d %s gepresst" % [n, Spiel.bal.roh["fusion"]["namen"][stufe]]))
 	ich.presse.zu_wenig.connect(func() -> void:

@@ -82,7 +82,7 @@ func _schuss(o: Vector3, hin: Vector3, arbeit: float, ladung: float, luft: bool,
 	var mal := float(zahlen()["umbau"]["kraft_mal"]) if donner else 1.0
 	arbeit = clampf(arbeit, 0.0, kraft_von(wer) * 2.1 * float(Spiel.bal.roh["boxengraben"]["kanone"]["voll_schlaege"]) * 0.6)
 	welle_zeigen(o, hin, float(k["kegel_m"]), deg_to_rad(float(k["kegel_grad"])) * 0.5, 0.35 + 0.65 * ladung)
-	var ton := "kanone_wumm_%d" % (_dran % 4) if ladung > 0.3 else "kanone_klein_%d" % (_dran % 3)
+	var ton := "kanone_wumm_%d" % (_dran % 4) if ladung > 0.3 else "kanone_klein"
 	if wer == welt.ich.id:
 		Klang.spiele_flach(ton, 1.0, 0.7 + 0.3 * ladung)
 	else:
@@ -313,7 +313,7 @@ func _schlag(_nr: int) -> void:
 			continue
 		w.noch -= 1
 		welle_zeigen(w.ort, w.hin, WOLKE_KEGEL_M, 1.2, 0.45)
-		Klang.spiele("kanone_klein_%d" % (w.noch % 3), w.ort, 1.15, 0.7)
+		Klang.spiele("kanone_klein", w.ort, 1.15, 0.7)
 		welt.effekte.zeigen("russ", w.ort)
 		if Spiel.bin_gastgeber():
 			arbeiten(w.ort, w.hin, w.arbeit, w.von)

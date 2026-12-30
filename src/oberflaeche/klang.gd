@@ -33,6 +33,9 @@ var _seit_flach: PackedInt64Array = []
 var _regler_raum := PackedFloat32Array() # was der Regler der Klanggruppe beim Start dazugab, in dB
 var _regler_flach := PackedFloat32Array()
 var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg, Alter der letzten Anforderung]
+var unbekannt: Dictionary = {} # Name -> wie oft ihn jemand rief, obwohl es ihn nicht gibt (für tests)
+var _einmalig: Dictionary = {} # Dauergeräusch -> dieselbe Aufnahme ohne Schleife
+var _klingt_aus: Dictionary = {} # Spieler -> [Aufnahme, Lautstärke]: Dauergeräusche, die nur kurz erklingen
 var vergessen: Dictionary = {}  # Name -> wie oft ein Dauergeräusch niemand abgestellt hat (für tests/dauerton.gd)
 var _zuletzt: Dictionary = {}
 var _leitern: Dictionary = {}   # Name -> [Stufe, Zeitpunkt]
@@ -82,6 +85,8 @@ func _process(dt: float) -> void:
 		_vorladen()
 	for name: String in _schleifen.keys(): # eine Gruppe legt unterwegs neue an
 		_schleife_schritt(name, _schleifen[name], dt)
+	if not _klingt_aus.is_empty():
+		_ausklingen()
 	var hall_soll := _hall_soll if Einstellungen.hole("ton_hall") else 0.0
 	if _hall and _hall_ist != hall_soll:
 		_hall_ist = move_toward(_hall_ist, hall_soll, dt * 0.35)
@@ -127,6 +132,7 @@ func kennt(name: String) -> bool:
 
 func _datei(name: String) -> AudioStream:
 	if not _tabelle.has(name):
+		unbekannt[name] = int(unbekannt.get(name, 0)) + 1
 		return null
 	var liste: Array = _tabelle[name]["dateien"]
 	if liste.is_empty():
@@ -213,6 +219,33 @@ func _nachregeln() -> void:
 		else:
 			_regler_flach = regler
 
+const EINMAL_S := 3.0                  # so lange erklingt ein Dauergeräusch höchstens, wenn es nur einmal gerufen wird
+const EINMAL_AUS_S := 0.7
+
+## Ein Dauergeräusch, das jemand nur einmal ruft, liefe sonst für immer: Es bekommt eine Aufnahme ohne Schleife und klingt aus.
+func _einmal(name: String, s: AudioStream, p: Node) -> AudioStream:
+	_klingt_aus.erase(p)
+	if not _tabelle[name].get("schleife", false):
+		return s
+	if not _einmalig.has(name):
+		var k: AudioStream = s.duplicate()
+		if k is AudioStreamWAV:
+			k.loop_mode = AudioStreamWAV.LOOP_DISABLED
+		elif k is AudioStreamOggVorbis:
+			k.loop = false
+		_einmalig[name] = k
+	return _einmalig[name]
+
+func _ausklingen() -> void:
+	for p: Node in _klingt_aus.keys():
+		var a: Array = _klingt_aus[p]
+		var rest: float = (minf(EINMAL_S, a[0].get_length()) - p.get_playback_position()) / EINMAL_AUS_S
+		if not p.playing or rest <= 0.0:
+			p.stop()
+			_klingt_aus.erase(p)
+		elif rest < 1.0:
+			p.volume_db = a[1] + linear_to_db(rest)
+
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
 func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var s := _datei(name)
@@ -223,13 +256,15 @@ func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void
 	_wer_raum[i] = name
 	_seit_raum[i] = Time.get_ticks_msec()
 	var t: Dictionary = _tabelle[name]
-	p.stream = s
+	p.stream = _einmal(name, s, p)
 	p.bus = StringName(str(t.get("bus", "Welt")))
 	p.global_position = ort
 	_regler_raum[i] = _regler(name)
 	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_raum[i] + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
+	if p.stream != s:
+		_klingt_aus[p] = [p.stream, p.volume_db]
 
 ## Geräusch ohne Ort, für Oberfläche und eigenes Werkzeug.
 func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
@@ -241,12 +276,14 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	_wer_flach[i] = name
 	_seit_flach[i] = Time.get_ticks_msec()
 	var t: Dictionary = _tabelle[name]
-	p.stream = s
+	p.stream = _einmal(name, s, p)
 	p.bus = StringName(str(t.get("bus", "Welt")))
 	_regler_flach[i] = _regler(name)
 	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_flach[i] + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
+	if p.stream != s:
+		_klingt_aus[p] = [p.stream, p.volume_db]
 	if t.has("duckt"):
 		musik.leiser(float(t["duckt"]), s.get_length() * 0.7)
 

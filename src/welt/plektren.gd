@@ -80,7 +80,7 @@ func _process(dt: float) -> void:
 		var p := _ort(f, t)
 		if not f.zack and t > 0.28:
 			f.zack = true
-			Klang.spiele("plektrum_%d" % (n % 3), p, 1.0, 0.6)
+			Klang.spiele("plektrum", p, 1.0, 0.6)
 			welt.effekte.zeigen("flusen", p, Color("a39b9b"))
 		var weg := (_ort(f, minf(1.0, t + 0.02)) - p).normalized()
 		var b := Basis(Vector3.UP, f.uhr * 26.0).rotated(weg if weg.length_squared() > 0.5 else Vector3.RIGHT, 0.5 * f.seite)

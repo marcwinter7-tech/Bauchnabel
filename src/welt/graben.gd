@@ -304,9 +304,9 @@ func _huepfen() -> void:
 		_schritte -= 1
 		_schub_schritt()
 	if _landet >= 0 and t.phase() * t.schlag_s() > float(zahlen()["huepfen"]["dauer_s"]) * 0.8:
-		Klang.spiele("kram_huepft_%d" % (_landet % 4), welt.ich.ort, 1.0, 0.45)
+		Klang.spiele("kram_huepft", welt.ich.ort, 1.0, 0.45)
 		if _landet % 4 == 2:
-			Klang.spiele("kabel_schlabbert_%d" % (_landet % 3), welt.ich.ort, 1.0, 0.3)
+			Klang.spiele("kabel_schlabbert", welt.ich.ort, 1.0, 0.3)
 		_landet = -1
 
 func _exit_tree() -> void:

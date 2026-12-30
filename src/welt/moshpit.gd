@@ -162,7 +162,7 @@ func _rennen(k: Kreis, dt: float, dauer: float) -> void:
 		var wer := randi() % LEUTE
 		k.rempelt[wer] = 1.0
 		var o := k.milben.multimesh.get_instance_transform(wer).origin
-		Klang.spiele("mosh_entschuldigung_%d" % (randi() % 3), o, randf_range(0.9, 1.15), 0.8)
+		Klang.spiele("mosh_entschuldigung", o, randf_range(0.9, 1.15), 0.8)
 	for n in LEUTE:
 		k.rempelt[n] = maxf(0.0, k.rempelt[n] - dt * 1.8)
 		var a := (n + 0.35 * sin(n * 5.0)) * TAU / LEUTE + seite * k.uhr * 5.0 / k.radius
