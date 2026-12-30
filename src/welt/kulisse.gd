@@ -26,18 +26,23 @@ var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Sch
 var _haarschatten := true
 var _wald_stand: Array = []       # Einstellungen, nach denen der Wald zuletzt gebaut wurde
 var buehne: Rockobuehne           # nur bei Rocko
+var stoff: Stoffbuehne            # nur beim dritten Riesen
 var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
 var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurde
 
 func aufbauen() -> void:
 	Look.tiefe_setzen(1)
 	_licht = Look.licht_aufbauen(self)
-	Look.riese_setzen("rocko" if Riese.bei_rocko() else "bruno", _licht) # Haut, Licht und Haarwald gehören allen Welten
+	Look.riese_setzen(Riese.look(), _licht) # Haut, Licht und Haarwald gehören allen Welten
 	_landschaft = Look.landschaft_bauen(self, false)
 	if Riese.bei_rocko():
 		buehne = Rockobuehne.new()
 		add_child(buehne)
 		buehne.aufbauen(umgebung())
+	elif Riese.bei_groesstem():
+		stoff = Stoffbuehne.new()
+		add_child(stoff)
+		stoff.aufbauen(umgebung())
 	_haarwald_sparen()
 	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
 

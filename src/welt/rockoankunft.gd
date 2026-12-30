@@ -38,7 +38,7 @@ func _process(dt: float) -> void:
 		Klang.spiele_flach("reissverschluss")
 		welt.hinweis.emit("Ein Reißverschluss, so lang wie eine Straße …")
 	if t > REISST and vor < OFFEN + 1.0:
-		var auf := smoothstep(REISST + 0.6, OFFEN + 1.0, t)
+		var auf := clampf((t - REISST - 0.6) / Rockobuehne.JACKE_S, 0.0, 1.0)
 		welt.kulisse.buehne.jacke(auf)
 		welt.nacht.verdunkeln(1.0 - smoothstep(0.05, 0.8, auf))
 	if _jetzt(vor, SOFA):
