@@ -58,6 +58,7 @@ class Robo:
 
 var welt: Welt
 var liste: Array[Robo] = []
+var seile: Dictionary = {}            # Nummer -> [wo er am Seil zieht, wohin er schaut]
 var _sende := 0.0
 var _schicht := -1
 var _rennen_in := 90.0
@@ -254,6 +255,12 @@ func _rechnen(r: Robo, dt: float) -> void:
 		r.fussel = minf(r.fussel + je_s * dt, je_s * STAPEL_S)
 	if welt.schichtwelt and welt.schichtwelt.stoepsel and welt.schichtwelt.stoepsel.strudelt():
 		_kreiseln(r, dt)
+		return
+	if seile.has(r.nr) and not r.zustand in [Z.KIPPT, Z.LIEGT]: # Hau ruck: Er hilft an einem freien Seil
+		if _gehe(r, seile[r.nr][0], dt, 0.5, 2.2):
+			_drehen(r, seile[r.nr][1] - r.ort, dt)
+			r.jubel = 0.2
+		r.uhr = 0.0
 		return
 	r.kippt_in -= dt
 	if r.kippt_in <= 0.0 and r.zustand in [Z.SUCHT, Z.BRINGT] and not _rennt:

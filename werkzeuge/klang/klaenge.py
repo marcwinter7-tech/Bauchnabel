@@ -77,17 +77,6 @@ def _(i):
     gummi = wandernd(gummi, 400 + 1400 * t, 3)
     return (gummi + _riss(s, 0.5, 0.9, 22, [(520, 1, 0.01), (1300, 0.6, 0.006)]) * 0.35) * bogen(n, [(0, 0), (0.1, 0.8), (0.95, 1), (1, 0.4)])
 
-@klang("katapult", 1, -17, 0.03)
-def _(i):
-    # Boing wie eine Maultrommel, der Mund geht dabei auf und zu
-    s = 1.1; n = int(s * SR); t = np.arange(n) / SR
-    f = 98 * (1 + 0.5 * np.exp(-t / 0.05)) * (1 + 0.035 * np.exp(-t / 0.4) * np.sin(2 * np.pi * 13 * t))
-    puls = np.sign(ton(f)) * 0.5 + ton(f)
-    mund = 700 + 900 * np.abs(np.sin(2 * np.pi * (6.5 - 2.5 * t) * t)) * np.exp(-t / 0.5)
-    y = (wandernd(puls, mund, 8) * 1.3 + ton(f) * 0.6) * huelle(n, 0.002, 0.6)
-    wusch = wandernd(rausch(0.5), bogen(int(0.5 * SR), [(0, 500), (0.3, 2600), (1, 500)]), 2) * bogen(int(0.5 * SR), [(0, 0), (0.25, 1), (1, 0)])
-    return raum(mische((0, y, 1), (0.02, wusch, 0.9)), 0.7, 0.16)
-
 @klang("plopp", 1, -12, 0.0)
 def _(i):
     # DER Plopp: Unterdruck, Riesenkorken, Nachhall tief aus dem Nabel, Fusselregen

@@ -15,6 +15,7 @@ signal fund_gemacht(id: String, betrag: float)
 signal kaufbar_geworden(id: String)
 signal stand_ersetzt
 signal nachrieseln(anzahl: int)
+signal feder_los(betrag: float)                               # die Uhrfeder des Schwungspeichers springt
 signal nieser_beginnt                                         # der Schuss sitzt, Bruno holt Luft
 signal runde_neu(hatschis: int)                               # neuer Stand nach dem Nieser, die Welt muss neu gebaut werden
 signal nieswurz_gewachsen(id: String)
@@ -165,6 +166,8 @@ func _process(dt: float) -> void:
 	if not laeuft:
 		return
 	stand.spielzeit += dt
+	if stand.feder > 0.0:
+		stand.feder_zeit += dt
 	_wuensche_altern(dt)
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
 	if stand.schicht_nr >= 2:
@@ -177,6 +180,8 @@ func _process(dt: float) -> void:
 	if not bin_gastgeber():
 		return
 	_nachwirkungen_altern(dt)
+	if stand.feder > 0.0 and stand.feder_zeit >= float(Fundgrube.zahlen(bal)["schwungspeicher"]["voll_s"]):
+		feder_loslassen()
 	_ereignisse_pruefen(dt)
 	_seit_speichern += dt
 	if _seit_speichern >= SPEICHERN_ALLE_S:
@@ -236,11 +241,12 @@ func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 		_echo_dazu(betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
 	var zaehlt := menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0)
-	_gutschrift.rpc(betrag, menge, zaehlt, schicht, muehlenwerk.schwung, stand.geld + betrag)
+	_gutschrift.rpc(betrag, menge, zaehlt, schicht, muehlenwerk.schwung, stand.geld + betrag, stand.feder + Fundgrube.feder_plus(bal, werte("gastgeber"), betrag, muehlenwerk.schwung))
 
 @rpc("authority", "call_local", "reliable")
-func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwung: float, geld_neu: float) -> void:
+func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwung: float, geld_neu: float, feder: float) -> void:
 	stand.geld = geld_neu
+	stand.feder = feder
 	stand.verdient += betrag
 	if stand.schicht_nr >= 2:
 		stand.lage()["verdient"] += betrag
@@ -259,7 +265,29 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	if bin_gastgeber() and menge > 0.0:
 		var betrag := wert_roh * float(werte("gastgeber")["preis"])
-		_gutschrift.rpc(betrag, menge, menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0), schicht, muehlenwerk.schwung, stand.geld + betrag)
+		_gutschrift.rpc(betrag, menge, menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0), schicht, muehlenwerk.schwung, stand.geld + betrag, stand.feder)
+
+## Schwungspeicher: Alles, was in der Feder steckt, kommt auf einmal.
+func feder_loslassen() -> void:
+	if bin_gastgeber():
+		_feder_anfragen()
+	else:
+		_feder_anfragen.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _feder_anfragen() -> void:
+	if bin_gastgeber() and stand.feder > 0.0:
+		_feder_los.rpc(roundf(stand.feder))
+
+@rpc("authority", "call_local", "reliable")
+func _feder_los(betrag: float) -> void:
+	stand.feder = 0.0
+	stand.feder_zeit = 0.0
+	if stand.schicht_nr >= 2:
+		stand.lage()["verdient"] += betrag
+	_bonus(betrag, "")
+	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	feder_los.emit(betrag)
 
 ## Geld, das nicht aus der Mühle kommt (Fundstücke). Der Gastgeber rechnet den Betrag aus.
 func bonus_geben(betrag: float, fund := "") -> void:

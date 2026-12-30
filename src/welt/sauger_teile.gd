@@ -3,6 +3,7 @@ extends RefCounted
 ## Zeigt am Sauger, was gekauft wurde (Düsen, Motoren, größerer Tank) und wie voll er ist.
 
 var _s: Spieler
+var _wurzel: Node3D
 var _teile: Dictionary = {}
 var _fuellung: Array[Node3D] = []
 var _feder := Feder.new(170.0, 9.0) # der Inhalt wackelt nach
@@ -10,9 +11,12 @@ var _zeigt := -1
 var _sorte := 1                    # aus welcher Schicht der Inhalt im Glas stammt
 var _fussel: Array[Array] = []     # ursprüngliches Netz und Material je Füllstück
 var _hoehe := 1.0
+var _maul: AnimationPlayer         # Walfischmaul mit Barten aus Kammzinken
+var _schluckt := 0.0
 
 func _init(spieler: Spieler, modell: Node3D) -> void:
 	_s = spieler
+	_wurzel = modell
 	for n: String in ["Duese_normal", "Duese_breit", "Duese_lang", "Grosses_maul", "Motor_1", "Motor_2", "Motor_3", "Motor_4", "Tank"]:
 		_teile[n] = modell.find_child(n, true, false)
 	for i in 24:
@@ -27,10 +31,11 @@ func schritt(dt: float) -> void:
 	var breit := int(st.get("duese_breit", 0)) > 0
 	var lang := int(st.get("duese_lang", 0)) > 0
 	# Rüssel und Trichter schließen sich aus; wer nichts davon hat, sieht die normale Düse
-	_sichtbar("Duese_breit", breit and not lang)
-	_sichtbar("Duese_lang", lang)
-	_sichtbar("Duese_normal", not breit and not lang)
-	_sichtbar("Grosses_maul", int(st.get("grosses_maul", 0)) > 0 and not breit and not lang)
+	var wal := _walfisch(dt)
+	_sichtbar("Duese_breit", breit and not lang and not wal)
+	_sichtbar("Duese_lang", lang and not wal)
+	_sichtbar("Duese_normal", not breit and not lang and not wal)
+	_sichtbar("Grosses_maul", int(st.get("grosses_maul", 0)) > 0 and not breit and not lang and not wal)
 	for k in 4:
 		_sichtbar("Motor_%d" % (k + 1), int(st.get("motor", 0)) > k)
 	var tank: Node3D = _teile["Tank"]
@@ -48,6 +53,31 @@ func schritt(dt: float) -> void:
 		_zeigt = voll
 		for i in _fuellung.size():
 			_fuellung[i].visible = i < voll
+
+## Das Walfischmaul ersetzt jede andere Düse. Es klappt auf, solange der Sog läuft.
+func _walfisch(dt: float) -> bool:
+	if int(Spiel.stand.stufen.get("walfischmaul", 0)) == 0:
+		return false
+	if _maul == null:
+		var n := Modelle.laden("walfischmaul", true)
+		(_wurzel.find_child("Duese", true, false) as Node3D).add_child(n)
+		_maul = n.find_child("AnimationPlayer", true, false)
+		_maul.play("ruhe")
+	_schluckt -= dt
+	if _schluckt > 0.0:
+		return true
+	var auf := _s.saugen.an
+	if auf and _maul.current_animation != "auf" and _maul.assigned_animation != "auf":
+		_maul.play("auf")
+	elif not auf and _maul.assigned_animation != "ruhe":
+		_maul.play("ruhe", 0.25)
+	return true
+
+func schlucken() -> void:
+	if _maul:
+		_schluckt = 0.45
+		_maul.stop()
+		_maul.play("schlucken")
 
 func _sichtbar(name: String, ja: bool) -> void:
 	var n: Node3D = _teile[name]

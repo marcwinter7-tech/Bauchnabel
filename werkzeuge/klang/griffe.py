@@ -153,6 +153,12 @@ def anmelden(klang):
         b = koernig(3.2, 62, lambda u: ballen(zf(0.9, 2.4)) * zf(0.25, 1), lambda u: np.sin(np.pi * min(1, u * 1.25 + 0.05)) if u < 0.7 else (1.05 - u))
         return raum2(mische((0, faser(0.35, 90, 900, 6500), 1.0), (0, druck(260, 90, 0.2), 0.9), (0.08, zwei(wusch(), wusch()), 1.2), (0.05, bass, 0.3), (0.2, b, 0.85), (0.3, faser(2.4, 260), 0.25)), 1.7, 0.24, 2800)
 
+    @klang("frost_start", 3, -20, 0.04)
+    def _(i):
+        # krrk-ting: Eis greift zu
+        k = koernig(0.16, 170, lambda u: moden(0.04, [(zf(2400, 6800), 1, 0.005), (zf(900, 1800), 0.4, 0.004)], 0.0002) * zf(0.2, 1), lambda u: 0.3 + 0.7 * u)
+        return raum2(mische((0, k, 0.8), (0.14, moden(0.8, [(hz([19, 24, 16][i]), 1, 0.16), (hz([19, 24, 16][i]) * 2.76, 0.35, 0.06)], 0.0005), 0.4)), 0.6, 0.18, 7000)
+
     # ---------- Menü und Knopftafel ----------
     @klang("ui_drueber", 3, -33, 0.03, bus="Hand")
     def _(i): return mische((0, moden(0.05, [(1320 + 60 * i, 1, 0.006), (2900, 0.4, 0.003)], 0.0003), 0.8), (0, tief(rausch(0.03), 3000) * huelle(int(0.03 * SR), 0.0008, 0.008), 0.5))

@@ -89,6 +89,17 @@ func _inhalt_zeigen(b: Berg) -> void:
 		mi.multimesh.set_instance_custom_data(0, c)
 
 ## r = Lücken, g = Metall steht auf. Beides wandert weich, neu gesetzt wird nur bei sichtbarer Änderung.
+## Was an der Kette hängt, trägt nur, wer von oben kommt.
+func standhoehe(x: float, z: float, h: float) -> float:
+	var fuss := welt.ich.ort.y if welt.ich else -INF
+	for b in liste:
+		if b.frei and (b.wo != WAND or b.y < fuss + 0.75):
+			var g := groesse(b) * 0.92
+			var d2 := (x - b.x) * (x - b.x) + (z - b.z) * (z - b.z)
+			if d2 < g * g:
+				h = maxf(h, b.y + sqrt(g * g - d2) * b.sorte.dicke)
+	return h
+
 func _risse_zeigen(b: Berg) -> void:
 	var st := roundi(b.weich * 40.0) * 100 + roundi(b.auf * 20.0)
 	if st == b.stufe:
@@ -126,6 +137,19 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 	super(k, flocken, letzter, von, basis, teile)
 	if letzter:
 		geoeffnet.emit(k, liste[k].inhalt)
+
+## Ganze Haufen nimmt nur das Walfischmaul.
+func schluckbar(k: int) -> bool:
+	return liste[k].frei and (Ueberraschung.hat("maul") or (liste[k].arbeit >= Fundgrube.schluckt_ab(Spiel.bal) and Spiel.wert("schluckgroesse") >= 4.0))
+
+func verschlucken(k: int, wer: int, kennung: int) -> void:
+	var b := liste[k]
+	if b.kette:
+		_kette_reisst(b)
+	super(k, wer, kennung)
+	geoeffnet.emit(k, b.inhalt)
+	if wer == welt.ich.id:
+		welt.ich.ansicht.maul_schluckt()
 
 func abstuerzen() -> void:
 	for b in liste:

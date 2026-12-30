@@ -300,6 +300,15 @@ func test_alter_spielstand() -> void:
 	gleich(s.schicht_nr, 2, "wer durch war, steht jetzt in Schicht 2")
 	wahr(s.lage().has("noetig"), "Schicht 2 ist angelegt")
 
+func test_haarkatapult_weg() -> void:
+	var d := _frisch().als_daten()
+	d["version"] = 3
+	d["stufen"] = {"schuhe": 2, "haarkatapult": 1}
+	d["hoechst"] = {"haarkatapult": 1, "motor": 4}
+	var s := Spielstand.aus_daten(Speicher.umwandeln(d))
+	gleich(s.stufen, {"schuhe": 2}, "das Haarkatapult fällt weg, der Rest bleibt")
+	gleich(s.hoechst, {"motor": 4}, "auch beim Rückkauf")
+
 func test_weiter_nach_altem_ende() -> void:
 	# Ein älteres Programm endete nach Schicht 3. Wer dort fertig war, steht nach dem Laden in Schicht 4.
 	var vorher := Spiel.stand
@@ -316,6 +325,51 @@ func test_weiter_nach_altem_ende() -> void:
 	Speicher.loeschen(97)
 	Spiel.laeuft = false
 	Spiel.stand = vorher; Spiel.platz = platz
+
+func test_schwungspeicher() -> void:
+	var w := {"schwungspeicher": 1.0}
+	gleich(Fundgrube.feder_plus(Spiel.bal, w, 1000.0, 1.0), 300.0, "30 % der Einnahme wandern in die Feder")
+	gleich(Fundgrube.feder_plus(Spiel.bal, w, 1000.0, 0.8), 0.0, "ohne vollen Schwung nichts")
+	gleich(Fundgrube.feder_plus(Spiel.bal, {}, 1000.0, 1.0), 0.0, "ohne Knopf nichts")
+	var vorher := Spiel.stand
+	Spiel.stand = _frisch()
+	Spiel.stand.feder = 500.0
+	Spiel.stand.feder_zeit = 12.0
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(Spiel.stand.als_daten())))
+	gleich([t.feder, t.feder_zeit], [500.0, 12.0], "Feder übersteht das Laden")
+	var geld := Spiel.stand.geld
+	Spiel.feder_loslassen()
+	gleich([Spiel.stand.geld - geld, Spiel.stand.feder, Spiel.stand.feder_zeit], [500.0, 0.0, 0.0], "loslassen zahlt alles auf einmal aus")
+	Spiel.feder_loslassen()
+	gleich(Spiel.stand.geld - geld, 500.0, "leere Feder zahlt nichts")
+	Spiel.stand = vorher
+
+func test_doppelter_boden() -> void:
+	var w := {"doppelter_boden": 1.0}
+	wahr(Fundgrube.noch_einer(Spiel.bal, w, 1, 0.1), "einer von fünf hat noch einen")
+	wahr(not Fundgrube.noch_einer(Spiel.bal, w, 1, 0.5), "die anderen nicht")
+	wahr(not Fundgrube.noch_einer(Spiel.bal, w, 4, 0.0), "höchstens vier ineinander")
+	wahr(not Fundgrube.noch_einer(Spiel.bal, {}, 1, 0.0), "nur mit Knopf")
+
+func test_hauruck() -> void:
+	var takt := float(Hauruck.zahlen(Spiel.bal)["takt_s"])
+	wahr(Hauruck.im_takt(takt * 3.0 + 0.1, takt) and Hauruck.im_takt(takt * 3.0 - 0.1, takt), "knapp daneben zählt")
+	wahr(not Hauruck.im_takt(takt * 3.5, takt), "zwischen den Schlägen nicht")
+	var z := 0.0
+	var t := 0.0
+	while z < 1.0:
+		z += Hauruck.zug(Spiel.bal, 0.02); t += 0.02
+	wahr(absf(t - 12.0) < 0.1, "ohne Takt 12 s")
+	z = 0.0; t = 0.0
+	while z < 1.0: # jeder Schlag sitzt
+		var n := int(t / takt)
+		z += Hauruck.zug(Spiel.bal, 0.02); t += 0.02
+		if int(t / takt) != n: z += Hauruck.ruck(Spiel.bal, 1)
+	wahr(t > 5.5 and t < 7.5, "im Takt gut doppelt so schnell")
+	gleich(Hauruck.faellig(Spiel.bal, [], 0.1), "", "noch keiner fällig")
+	gleich(Hauruck.faellig(Spiel.bal, [], 0.13), "uhr", "erst die Uhr")
+	gleich(Hauruck.faellig(Spiel.bal, ["uhr"], 0.3), "ritter", "dann der Ritter")
+	gleich(Hauruck.faellig(Spiel.bal, ["uhr", "ritter", "kreisel"], 0.9), "", "alle geborgen")
 
 func test_riesenmurmel() -> void:
 	var z: Dictionary = Fundgrube.zahlen(Spiel.bal)["murmel"]

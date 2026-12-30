@@ -335,14 +335,6 @@
   "streuung": 0.03,
   "bus": "Welt"
  },
- "katapult": {
-  "dateien": [
-   "katapult.wav"
-  ],
-  "db": -5.1,
-  "streuung": 0.03,
-  "bus": "Welt"
- },
  "plopp": {
   "dateien": [
    "plopp.wav"
@@ -2327,5 +2319,15 @@
   "db": -6.5,
   "streuung": 0.02,
   "bus": "Hand"
+ },
+ "frost_start": {
+  "dateien": [
+   "frost_start_0.wav",
+   "frost_start_1.wav",
+   "frost_start_2.wav"
+  ],
+  "db": 0.3,
+  "streuung": 0.04,
+  "bus": "Welt"
  }
 }

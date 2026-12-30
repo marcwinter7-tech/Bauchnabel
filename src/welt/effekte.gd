@@ -20,6 +20,7 @@ const ARTEN := {
 	"kaugummi": {"n": 12, "zeit": 0.8, "tempo": 4.0, "streu": 110.0, "schwere": 9.0, "gross": 0.26, "farbe": Color("ef7fb8"), "vorrat": 10, "form": "klecks"},
 	"frost": {"n": 18, "zeit": 0.9, "tempo": 3.0, "streu": 180.0, "schwere": 0.4, "gross": 0.7, "farbe": Color(0.86, 0.95, 1.0, 0.5), "vorrat": 12, "form": "wolke"},
 	"eisstaub": {"n": 26, "zeit": 1.1, "tempo": 6.5, "streu": 180.0, "schwere": 8.0, "gross": 0.09, "farbe": Color("dff4ff"), "vorrat": 12, "form": "funke"},
+	"bluete": {"n": 9, "zeit": 1.3, "tempo": 2.2, "streu": 60.0, "schwere": 0.8, "gross": 0.15, "farbe": Color("ffbfd8"), "vorrat": 16, "form": "span"},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 

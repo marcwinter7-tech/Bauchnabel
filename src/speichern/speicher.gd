@@ -68,7 +68,16 @@ static func umwandeln(d: Dictionary) -> Dictionary:
 		d = _von_1_auf_2(d)
 	if v <= 2:
 		d = _von_2_auf_3(d)
+	if v <= 3:
+		d = _von_3_auf_4(d)
 	d["version"] = Spielstand.VERSION
+	return d
+
+## Version 4: Das Haarkatapult gibt es nicht mehr. Wer es gekauft hatte, verliert nur diesen Knopf.
+static func _von_3_auf_4(d: Dictionary) -> Dictionary:
+	for feld: String in ["stufen", "hoechst"]:
+		if d.get(feld) is Dictionary:
+			(d[feld] as Dictionary).erase("haarkatapult")
 	return d
 
 ## Version 3: der Große Nieser. Wer schon weiter war, bekommt "geschafft" aus den offenen Schichten.
