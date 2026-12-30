@@ -49,7 +49,8 @@ func _modell(name: String) -> Node3D:
 		Laufrad.anbauen(spieler, m)
 		var schlauch := m.find_child("Schlauch", true, false) as Node3D
 		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
-			schlauch.global_basis = Basis(Vector3.BACK, -0.8) * schlauch.global_basis.scaled(Vector3.ONE * 0.8)
+			var hier := _halter.global_basis # gedreht wird vor dem Auge, egal wohin man beim Auspacken gerade schaut
+			schlauch.global_basis = hier * Basis(Vector3.BACK, -0.8) * (hier.inverse() * schlauch.global_basis).scaled(Vector3.ONE * 0.8)
 	var gurt := m.find_child("Gurte", true, false) as Node3D
 	if gurt: # sein abgeschnittenes Ende hinge sonst links unten im Bild
 		gurt.visible = false
