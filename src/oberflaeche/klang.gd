@@ -11,7 +11,8 @@ const TABELLE := "res://assets/klaenge/klaenge.json"
 const STIMMEN := 40
 const STIMMEN_FLACH := 24
 const GLEICHE := 7              # so viele gleiche Klänge höchstens auf einmal, danach verstummt der älteste davon
-const LADEN_ZUGLEICH := 4       # so viele Dateien lädt ein Nebenfaden vor, das Bild wartet nie darauf
+const LADEN_ZUGLEICH := 2       # so viele Dateien laden Nebenfäden vor, das Bild wartet nie darauf
+const LADEN_PAUSE_MS := 8       # dazwischen Luft lassen, sonst kommt auf vollen Rechnern die Musik aus dem Takt
 const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
 const VERGESSEN_S := 0.3        # so lange klingt ein Dauergeräusch weiter, wenn es niemand mehr anfordert
 
@@ -21,7 +22,8 @@ var wurm := Wurmlied.new()
 var _tabelle: Dictionary = {}
 var _dateien: Dictionary = {}
 var _offen: Array[String] = []  # noch nicht geladene Dateien
-var _unterwegs: Array[String] = [] # lädt gerade der Nebenfaden
+var _unterwegs: Array[String] = [] # laden gerade die Nebenfäden
+var _laden_ab := 0
 var _raum: Array[AudioStreamPlayer3D] = []
 var _flach: Array[AudioStreamPlayer] = []
 var _wer_raum: Array[String] = []
@@ -87,6 +89,9 @@ func _vorladen() -> void:
 		if ResourceLoader.load_threaded_get_status("res://assets/klaenge/" + paar[1]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_unterwegs.remove_at(i)
 			_laden(paar[0], paar[1])
+	if Time.get_ticks_msec() < _laden_ab:
+		return
+	_laden_ab = Time.get_ticks_msec() + LADEN_PAUSE_MS
 	while _unterwegs.size() < LADEN_ZUGLEICH and not _offen.is_empty():
 		var naechste: String = _offen.pop_back()
 		var paar := naechste.split("/")
