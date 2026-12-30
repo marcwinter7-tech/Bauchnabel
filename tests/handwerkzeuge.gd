@@ -3,7 +3,7 @@ extends Node
 ## godot --headless --path . --fixed-fps 30 res://tests/handwerkzeuge.tscn
 
 const ALLE := ["hand", "sauger", "schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "pfeife", "magnet", "laserpointer", "taschenspiegel", "hobel", "peitsche",
-	"gasballon", "zuender", "eislawine", "splitterschlag", "milben_mineure", "blubberbombe", "lichtsense"]
+	"gasballon", "zuender", "eislawine", "splitterschlag", "milben_mineure", "blubberbombe", "lichtsense", "kamm", "sprayfackel", "stimmgabel", "klangprisma"]
 
 var welt: Welt
 var s: Spieler

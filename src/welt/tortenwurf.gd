@@ -51,7 +51,7 @@ func _werfen(ziel: Vector3) -> void:
 	_ziel = Vector3(ziel.x, welt.gelaende.hoehe(ziel.x, ziel.z), ziel.z)
 	_t = 0.0
 	_liegt = false
-	_stueck = Modelle.laden("hochzeitstorte_stueck") if RockoPlatzhalter.gibt_es("hochzeitstorte_stueck") else RockoPlatzhalter.tortenstueck()
+	_stueck = Modelle.laden("hochzeitstorte_stueck")
 	add_child(_stueck)
 	_stueck.position = VON
 	Klang.spiele("kugel_wurf", welt.ich.ort + Vector3.UP * 12.0, 0.7, 1.0)

@@ -11,9 +11,11 @@ const STANDARD := {
 	"laut_gesamt": 0.8, "laut_effekte": 1.0, "laut_musik": 0.7, "laut_ohrwurm": 1.0,
 	"laut_sauger": 1.0, "laut_plopp": 1.0, "laut_werkzeug": 1.0, "laut_schritte": 1.0, "laut_welt": 1.0, "laut_muehle": 1.0, "laut_geld": 1.0,
 	"laut_bruno": 1.0, "laut_nieser": 1.0, "laut_helfer": 1.0, "laut_fahrt": 1.0, "laut_umgebung": 1.0, "laut_menue": 1.0, "laut_rest": 1.0,
-	"ton_geraet": "Default", "ton_hintergrund": true, "ton_hall": true, "ton_nacht": false, "ton_mono": false,
+	"ton_geraet": "Default", "ton_hintergrund": true, "ton_hall": true, "ton_nacht": false, "ton_mono": false, "ruhiger_horizont": false,
 	"fensterart": 0, "fenstergroesse": 1, "bildschirm": -1, "bildsperre": 1, "fps_grenze": 0, "fps_hintergrund": 0, "zaehler": 0,
 	"taktring": true, "taktkreis": true, "klang_versatz_ms": 0.0, # Rockos Takt, siehe taktgefuehl.gd
+	"ruhiger_flug": false, "dichter_boden": false, # Schicht 19, siehe flug.gd und himmelsblick.gd
+	"gelernt": {}, # Hinweise, die schon einmal da waren, siehe anzeige.gd
 	"helligkeit": 1.0, "kontrast": 1.0, "farbkraft": 1.0,
 	"qualitaet": 2, "grafik_eigen": {},
 }
@@ -55,6 +57,11 @@ func aus_datei(c: ConfigFile) -> void:
 
 func setzen(name: String, wert: Variant) -> void:
 	mehrere_setzen({name: wert})
+
+## Nur aufschreiben, ohne Grafik und Ton neu einzustellen
+func merken(name: String, wert: Variant) -> void:
+	werte[name] = wert
+	_sichern_in = SPARPAUSE_S
 
 func mehrere_setzen(neu: Dictionary) -> void:
 	var anders: Array[String] = []

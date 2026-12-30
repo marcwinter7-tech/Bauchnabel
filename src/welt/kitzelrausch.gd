@@ -282,9 +282,9 @@ func _schunkeln(dt: float) -> void:
 		return
 	var l := Spiel.eigene_leistung()
 	_schunkel_menge += dt
-	if _schunkel_menge >= 0.5 and l.x > 0.0:
-		var menge := Glitzermoor.schunkel_menge(Spiel.bal, l.x, _schunkel_menge)
-		Spiel.helfer_buchen(menge, menge * l.y / l.x, Spiel.stand.schicht_nr)
+	if _schunkel_menge >= 0.5 and l[0] > 0.0:
+		var menge := Glitzermoor.schunkel_menge(Spiel.bal, l[0], _schunkel_menge)
+		Spiel.helfer_buchen(menge, menge * l[1] / l[0], Spiel.stand.schicht_nr)
 		_schunkel_menge = 0.0
 
 # ---------- Glitzerpresse ----------

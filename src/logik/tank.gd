@@ -132,6 +132,25 @@ func entnehmen(hoechstens := INF) -> Dictionary:
 		menge = 0.0
 	return t
 
+## Wolkenwolle: Alles Lose einer Schicht fliegt als ein einziger Bausch. Gepresstes, Gold und Röllchen bleiben für danach.
+func bausch() -> Dictionary:
+	var vorn := inhalt[0]
+	if vorn["art"] == ROELLCHEN or stufe_von(vorn["art"]) > 0:
+		return entnehmen()
+	var aus := vorn.duplicate()
+	aus["menge"] = 0.0
+	aus["wert"] = 0.0
+	var rest: Array[Dictionary] = []
+	for t in inhalt:
+		if t["art"] != ROELLCHEN and stufe_von(t["art"]) == 0 and schicht_von(t["art"]) == schicht_von(vorn["art"]):
+			aus["menge"] += t["menge"]
+			aus["wert"] += t["wert"]
+		else:
+			rest.append(t)
+	inhalt = rest
+	menge = maxf(0.0, menge - aus["menge"]) if not rest.is_empty() else 0.0
+	return aus
+
 func anteil(groesse: float) -> float:
 	return clampf(menge / maxf(groesse, 1.0), 0.0, 1.0)
 
