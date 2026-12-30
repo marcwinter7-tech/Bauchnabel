@@ -413,7 +413,8 @@ func _aufforderung_zeigen() -> void:
 		elif welt.blickwahl.ist("keks"):
 			t = "E: Glückskeks knacken"
 		elif welt.blickwahl.ist("fahrzeug"):
-			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
+			var f := sw.fahrzeug_nah(welt.ich.ort)
+			t = f.anrede() if f else "" # eben noch da, jetzt schon abgefahren
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
 		elif welt.blickwahl.ist("halm"):
