@@ -36,6 +36,7 @@ static func laden(platz: int) -> Spielstand:
 
 ## Mitgelieferte Stände zum Ausprobieren (Start mit "-- probe=nieser") liegen auf einem eigenen Platz, der echte Stand bleibt unberührt.
 const PROBE_PLATZ := 90
+const GAST_PLATZ := 92               # wer bei jemandem mitspielt, schreibt nie in seinen eigenen Stand
 
 static func probe_hinlegen(name: String) -> bool:
 	var von := "res://daten/probe_%s.json" % name

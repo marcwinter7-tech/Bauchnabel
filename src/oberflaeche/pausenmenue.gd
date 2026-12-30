@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Pause mit Einstellungen und Mitspielen. Im Netz läuft das Spiel im Hintergrund weiter.
 
 signal zum_menue
+signal zum_admin
 
 var _titel: Label
 var _inhalt: VBoxContainer
@@ -50,6 +51,9 @@ func _ready() -> void:
 	_einstellungen.visible = false
 	rand.add_child(_einstellungen)
 	ein.pressed.connect(func() -> void: _einstellungen.visible = not _einstellungen.visible)
+	var admin := Stil.knopf("Admin-Modus: alles ausprobieren", 26, Stil.FILZ_HELL)
+	admin.pressed.connect(func() -> void: zum_admin.emit())
+	_inhalt.add_child(admin)
 	var ende := Stil.knopf("Speichern und zum Hauptmenü", 26, Stil.FILZ_HELL)
 	ende.pressed.connect(func() -> void: zum_menue.emit())
 	_inhalt.add_child(ende)

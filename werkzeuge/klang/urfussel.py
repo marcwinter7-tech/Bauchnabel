@@ -216,6 +216,12 @@ def anmelden(klang):
     @klang("bruno_danke", 1, -9, 0.0, bus="Nieser", duckt=0.1)
     def _(i): return raum2(mische((0, bruno_sagt("daNkə-iia-da-dRIIn", [(0, 98), (0.12, 117), (0.3, 92), (0.42, 110), (0.6, 104), (0.75, 123), (1, 73)], 0.60, {1: 1.4, 6: .8, 7: .8, 14: .9, 15: .9, 16: 1.5}, 0.2), 1.0)), 1.8, 0.18, 3800)
 
+    @klang("bruno_ring", 1, -12, 0.0, bus="Nieser", duckt=0.0)
+    def _(i): # nach dem vierten Nieser, halb im Schlaf: zwei Worte, dann tappt eine riesige Hand über den Nachttisch, ein Glas klirrt, sie findet nichts
+        hand = lambda f, g: mische((0, ton(f * (1 + .8 * np.exp(-np.arange(int(.3 * SR)) / SR / .02))) * huelle(int(.3 * SR), .003, .07), 1.0), (0, moden(.4, [(f * 3.2, 1, .05), (f * 5.1, .5, .03)], .001), .35), (0, weit(lambda: band(rausch(.14), 300, 1800) * huelle(int(.14 * SR), .004, .03)), .5 * g))
+        wort = bruno_sagt("mm-dea-RIIIN", [(0, 82), (.2, 92), (.45, 87), (.7, 110), (1, 65)], .40, {0: 1.6, 7: 1.3}, .28)
+        return raum2(mische((0, tief(wort, 2600), 1.0), (3.1, hand(98, 1), .55), (3.75, hand(87, 1), .6), (4.3, hand(110, 1), .5), (4.36, moden(1.2, [(1568, 1, .28), (1573, .6, .25), (4100, .3, .08)], .0006), .10), (5.2, hand(82, 1.4), .6), (6.1, bruno_sagt("hhaa", [(0, 98), (.3, 92), (1, 62)], .40, None, .6), .55)), 1.8, .18, 3400)
+
     @klang("hemd_faellt", 1, -12, 0.0)
     def _(i):
         s = 2.2; n = int(s * SR); schlaege = [(0.28 * k + zf(0, 0.05), seite(tief(hoch(rausch(0.3), 180), 2200) * huelle(int(0.3 * SR), 0.01, 0.05), 0.7 * (-1) ** k), 0.9 - 0.08 * k) for k in range(7)]

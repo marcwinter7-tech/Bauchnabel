@@ -87,6 +87,7 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, adern_
 					eng = true
 			for q in (3 if t.nr == 2 else 0): # die Fadenenden bleiben erreichbar
 				eng = eng or Vector2(b.x - sin(Knoten.ENDEN[q]) * Knoten.ENDE_R, b.z - cos(Knoten.ENDEN[q]) * Knoten.ENDE_R).length() < 4.2
+			eng = eng or frei_halten(b.x, b.z)
 			if not eng and (t.nr != 2 or absf(atan2(b.x, b.z)) > 0.3): # die Rutsche bleibt frei
 				break
 		b.radius = z.randf_range(1.85, 2.45) if not t.stein else z.randf_range(1.35, 2.05)
@@ -106,6 +107,10 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, adern_
 		_stellen(b)
 	if t.nr == 3:
 		_adern_legen(adern_gesichert)
+
+## Hier darf nichts stehen, weil dort etwas anderes hingehört.
+func frei_halten(_x: float, _z: float) -> bool:
+	return false
 
 ## Schlamminseln: einige ragen von Anfang an heraus, die anderen stecken im See und tauchen mit sinkendem Spiegel auf.
 func _inseln_legen(z: RandomNumberGenerator, anzahl: int, gesichert: Array) -> void:

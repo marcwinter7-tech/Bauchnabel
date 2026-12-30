@@ -14,6 +14,7 @@ var blaest := false                   # hält die Rückspülung
 var blase := false
 var stuermt := false                  # Magnetsturm: der Schwarm kreist um ihn
 var rodelt := false                   # sitzt auf dem Ringschlitten
+var segelt := false                   # Kristallsegel ist offen
 var raketet := false                  # Deo-Rakete schiebt
 var _dose: Node3D
 var _dose_ap: AnimationPlayer
@@ -21,7 +22,10 @@ var _duft := 0.0
 var _modell: Node3D
 var _ap: AnimationPlayer
 var _tempo := 0.0
+var _frisur := -1
+var _haare: BoneAttachment3D
 var _flocken := 0.0
+var werkzeug: Handwerkzeug
 
 func _ready() -> void:
 	_modell = Modelle.laden("mitspieler")
@@ -33,6 +37,9 @@ func _ready() -> void:
 	_ap.play("winken")
 	_ap.queue("ruhe")
 	ziel_ort = spieler.ort
+	werkzeug = Handwerkzeug.new()
+	werkzeug.figur = self
+	_modell.find_children("*", "Skeleton3D", true, false)[0].add_child(werkzeug)
 
 func empfangen(ort: Vector3, gier: float, nick: float, an: bool) -> void:
 	ziel_ort = ort
@@ -56,7 +63,7 @@ func _process(dt: float) -> void:
 		a = "ruhe"
 	elif _tempo > 0.6:
 		a = "laufen"
-	elif arbeitet:
+	elif arbeitet and spieler.werkzeug == "sauger":
 		a = "saugen"
 	elif _ap.current_animation == "winken":
 		a = "winken"
@@ -67,6 +74,7 @@ func _process(dt: float) -> void:
 		_flocken -= spieler.welt.beifussel.im_sog(spieler.auge(), spieler.blick(), 4.0, 0.7, spieler.id, int(_flocken))
 	_dose_zeigen(dt)
 	spieler.schlitten.fremd(rodelt, weg / maxf(dt, 0.001), dt)
+	_frisur_zeigen()
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
 
 ## Die Deodose hängt auf dem Rücken, sobald sie gekauft ist.
@@ -88,14 +96,35 @@ func _dose_zeigen(dt: float) -> void:
 	elif _dose_ap.current_animation == "schub":
 		_dose_ap.play("leer")
 
+## Aus dem Friseursalon, sitzt mitten auf dem Helm
+func _frisur_zeigen() -> void:
+	var nr := Friseursalon.frisur_von(Spiel.profil_von(spieler.id))
+	if nr == _frisur:
+		return
+	_frisur = nr
+	if _haare:
+		_haare.queue_free()
+		_haare = null
+	if nr >= 0:
+		var helm := _modell.find_child("Helm", true, false) as MeshInstance3D
+		var kasten := helm.get_aabb()
+		var h := RockoPlatzhalter.frisur(nr)
+		var gross := kasten.size.x * 0.5 / 0.31
+		_haare = _am_knochen("Kopf", h, Transform3D(Basis().scaled(Vector3.ONE * gross), kasten.get_center()))
+
 ## Hängt etwas an einen Knochen der Figur. lage gilt im Modell, wenn sie gerade steht.
-func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> void:
+func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> BoneAttachment3D:
 	var sk := _modell.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var h := BoneAttachment3D.new()
 	sk.add_child(h)
 	h.bone_name = knochen
 	h.add_child(was)
 	was.transform = sk.get_bone_global_rest(sk.find_bone(knochen)).affine_inverse() * lage
+	return h
 
+## In Ruhehöhe: Atmen und Knurren des Bodens stecken in der Figur, nicht in der Rechnung.
 func muendung_ruhe() -> Vector3:
+	var o := werkzeug.muendung()
+	if o.is_finite():
+		return o - Vector3.UP * spieler.welt.gelaende.versatz(spieler.ort.x, spieler.ort.z)
 	return spieler.auge() + spieler.blick() * 0.9 - Vector3.UP * 0.35

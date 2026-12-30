@@ -309,7 +309,7 @@ func _frei(p: Vector3, luft := 0.4) -> bool:
 	for t in welt.schichtwelt.trichter.liste:
 		if Vector2(p.x - t.x, p.z - t.z).length() < 5.1 + luft:
 			return false
-	return true
+	return super(p, luft)
 
 func _eingestiegen(platz: int) -> void:
 	super(platz)

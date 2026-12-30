@@ -15,6 +15,8 @@ var tiefste := 1                    # tiefste je betretene Schicht, davon hängt
 var geschafft := 0                  # tiefste je durchbrochene Schicht
 var nieser := 0                     # Zahl der Großen Nieser
 var runde_ab := 0.0                 # "verdient" beim Beginn dieser Runde
+var umschlag := 0.0                 # Umzugsgeld, das noch im Kuvert auf dem Lagertisch steckt. 0 = genommen, zählt nie als verdient
+var rocko: Dictionary = {}         # was bei Rocko für immer bleibt: takt_erklaert, grau_weg, autogramme (Anzahl), frisuren (Profil -> Nummer), angekommen
 var hatschi_gesamt := 0             # alle je gefangenen Hatschis, davon hängt der Geldbonus ab
 var hatschi_frei := 0               # noch nicht in den Nieswurz gesteckt
 var nieswurz: Array[String] = []    # blühende Knoten
@@ -40,6 +42,7 @@ var andenken: Array[String] = []    # von jedem Riesen eines, siehe andenken.gd
 var meister: Dictionary = {}         # Profil -> goldene Werkzeuge
 var haus_licht: Array[int] = []      # Häuser der Milbenstadt, die je befreit wurden. Jedes gibt für immer Platz
 var kitzel: Dictionary = {}         # Anzeige und Pause des Kitzelrauschs, siehe kitzel.gd
+var salz: Dictionary = {}           # Schicht 9: Lied der Spieluhr, eingesaugte Kristalle dieser Runde
 var glattrasur: Dictionary = {}     # glatte Felder, beste Einnahmen je Sekunde, Geld dieser Runde, siehe glattrasur.gd
 var lagen: Dictionary = {}          # Schicht ab 2 -> Zustand, siehe lage_beginnen()
 var fussel_gesamt := 0              # Zähler für die Statistik
@@ -79,6 +82,20 @@ func schicht_beginnen(bal: Balancing, anzahl_spieler: int) -> void:
 	zeit_seit_sauger = -1.0
 	zeit_oben = 0.0
 	durchbruch = false
+
+## Bei den Riesen nach Bruno wächst oben nichts, der Nabel steht gleich offen.
+func oben_leer() -> void:
+	pflanzplan = {}
+	geraeumt = 0.0
+	gesamt = 0.0
+	lose = 0
+	haare_duenn = PackedFloat32Array()
+	haare_dick = PackedFloat32Array()
+	nester = PackedFloat32Array()
+	ereignisse = {}
+	zeit_seit_sauger = -1.0
+	zeit_oben = 0.0
+	durchbruch = true
 
 func _voll(bal: Balancing, name: String, feld: String, f: float) -> PackedFloat32Array:
 	var a := PackedFloat32Array()
@@ -156,9 +173,9 @@ func als_daten() -> Dictionary:
 		"version": VERSION, "geld": geld, "verdient": verdient, "spielzeit": spielzeit,
 		"stufen": stufen.duplicate(), "spieler": spieler.duplicate(true),
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
-		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
+		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "umschlag": umschlag, "rocko": rocko.duplicate(true), "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
 		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
-		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "post": post.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "andenken": Array(andenken), "meister": meister.duplicate(true), "lagen": _lagen_text(),
+		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "salz": salz.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "post": post.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "andenken": Array(andenken), "meister": meister.duplicate(true), "lagen": _lagen_text(),
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
 			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
@@ -193,6 +210,8 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.tiefste = int(d.get("tiefste", s.schicht_nr))
 	s.geschafft = int(d.get("geschafft", s.schicht_nr - 1))
 	s.runde_ab = float(d.get("runde_ab", 0.0))
+	s.umschlag = float(d.get("umschlag", 0.0))
+	s.rocko = (d.get("rocko", {}) as Dictionary).duplicate(true)
 	s.hatschi_gesamt = int(d.get("hatschi_gesamt", 0))
 	s.hatschi_frei = int(d.get("hatschi_frei", 0))
 	s.nieswurz.assign(d.get("nieswurz", []))
@@ -223,6 +242,7 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 		s.haus_licht.append(int(nr))
 	s.kitzel = (d.get("kitzel", {}) as Dictionary).duplicate()
 	s.glattrasur = (d.get("glattrasur", {}) as Dictionary).duplicate(true)
+	s.salz = (d.get("salz", {}) as Dictionary).duplicate(true)
 	for id: String in d.get("funde", {}):
 		s.funde[id] = int(d["funde"][id])
 	for nr: String in d.get("lagen", {}):

@@ -46,6 +46,9 @@ DEN GROSSEN NIESER GLEICH ANSEHEN
 Grosser-Nieser-ausprobieren.bat doppelklicken. Das Spiel startet kurz davor, dein eigener Spielstand bleibt unberührt.
 Die Pfefferkanone steht am Nabelrand: E laden, E zielen, linke Maustaste auf Brunos Nase. Dann E festhalten!
 
+Alles ausprobieren: Esc, dann Admin-Modus. Dort kannst du fliegen, in jede Schicht springen und den Skilltree freischalten.
+F1 Admin-Menü, F2 fliegen, F4 Anzeige weg. Dein echter Spielstand bleibt dabei unberührt.
+
 F3 zeigt, wie flüssig es läuft: Bilder je Sekunde, Ruckler, Grafikkarte und Prozessor
 
 ZU ZWEIT BIS VIERT

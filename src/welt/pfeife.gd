@@ -2,6 +2,7 @@ class_name Pfeife
 extends RefCounted
 ## Mit der Milbenarmee schwenkt die rechte Taste die Fahne: Tausende stürmen dorthin, wohin man zeigt.
 ## Milbenpfeife. Links tippen: Alle laufen, wohin man zeigt. Links halten: Mir nach! Rechts: Triller, alle werfen die Hüte hoch.
+## Mit den Roadies ruft die rechte Taste im Nabel stattdessen den Fangtrichter dorthin, wohin man zeigt.
 
 const LANG_AB := 0.3
 const SCHWENK_S := 0.7                # so lange schwenken, bis sie losrennen
@@ -64,7 +65,10 @@ func schritt(dt: float) -> void:
 	if sp.steuerung.schiessen and _pause <= 0.0 and not an:
 		_pause = 1.1
 		sp.ansicht.anim("triller")
-		_melden(2)
+		if sp.welt.schichtwelt and sp.welt.schichtwelt.roadies.rufen(ziel):
+			Klang.spiele_flach("pfiff_triller")
+		else:
+			_melden(2)
 
 func _lang_ende() -> void:
 	an = false

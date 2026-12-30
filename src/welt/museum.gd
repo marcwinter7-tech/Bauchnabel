@@ -4,8 +4,8 @@ extends Node3D
 ## der Münzweg und die drei Großfunde. Wird vom Lagerausbau gefüttert.
 
 const WEG: Array[Vector2] = [Vector2(3.0, 36.0), Vector2(2.2, 38.0), Vector2(1.0, 39.8), Vector2(-0.6, 41.2)]
-const IM_FACH := 0.4                  # Funde sind 1,2 m groß, das Fach 0,57
 const FAECHER := 40
+const IM_FACH := 0.4                  # Funde sind 1,2 m groß, das Fach 0,57
 const RITT_S := 7.0
 const GRUESST_AB := 6.0
 
@@ -89,11 +89,14 @@ func _buero(n: Node3D) -> void:
 		_zettel.append(l)
 
 ## Welches Fach gehört diesem Fund? Reihenfolge wie in den Schichten, damit Lücken zeigen, was noch fehlt.
-static func fach(id: String) -> int:
+## Jeder Riese hat sein eigenes Regal, -1 = gehört nicht in dieses.
+static func fach(id: String, riese := Riese.BRUNO) -> int:
 	var k := 0
 	var nummern := Fundstuecke.ARTEN.keys()
 	nummern.sort()
 	for nr: int in nummern:
+		if Riese.von_schicht(Spiel.bal, nr) != riese:
+			continue
 		for a: Array in Fundstuecke.ARTEN[nr]:
 			if a[0] == id:
 				return k
@@ -101,8 +104,9 @@ static func fach(id: String) -> int:
 	return -1
 
 func regal_fuellen() -> void:
+	var riese := Riese.von_schicht(Spiel.bal, Spiel.stand.schicht_nr) # jeder Riese hat seine eigenen Funde im Regal
 	for id: String in Spiel.stand.funde:
-		var k := fach(id)
+		var k := fach(id, riese)
 		var regal := _regal if k < FAECHER else _regal_2
 		if k < 0 or k >= FAECHER * 2 or regal == null or _im_regal.has(id):
 			continue

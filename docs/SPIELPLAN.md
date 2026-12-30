@@ -61,22 +61,22 @@ Geld reicht von 1 € bis in die Sextilliarden (eine 1 mit 39 Nullen). Anzeige: 
 | 5 | Kaugummihöhle | 1:53 | 35 min | Frost, Umbauten | 7,93 Mrd. € |
 | 6 | Fundgrube | 2:38 | 36 min | Magnet, Röntgenbrille | 422 Mrd. € |
 | 7 | Milbenstadt | 3:14 | 43 min | Milben | 3,2 Bio. € |
-| 8 | Pupsschlote | 4:07 | 40 min | Gas, Laufsauger | 1,63 Brd. € |
-| 9 | Salzkristalle | 4:48 | 41 min | Laser und Spiegel | 34,7 Brd. € |
-| 10 | Nest des Urfussels | 5:41 | 49 min | Wirbelsturm, Finale | 3,33 Trio. € |
-| 11 | Haarspraywald | 6:31 | 31 min | Haarspray-Fackel | 133 Trio. € |
-| 12 | Glitzermoor | 7:02 | 35 min | Discokugel | 5,05 Trd. € |
-| 13 | Piercingring | 7:45 | 40 min | Stimmgabel | 445 Trd. € |
-| 14 | Boxengraben | 8:25 | 42 min | Basskanone, Taktmühle | 7,27 Quadrio. € |
-| 15 | Milben-Festival | 9:15 | 44 min | Mottenlampe, Fanclub | 1,56 Quadrd. € |
-| 16 | Höhle des Ohrwurms | 9:59 | 46 min | Gegenmelodie, Finale | 88,7 Quadrd. € |
-| 17 | Brunos Schlafzimmer | 10:47 | 38 min | Schwarzes Loch | 94,1 Quintio. € |
-| 18 | Kleinstadt | 11:24 | 43 min | Riesenhand, Fusselstern | 2,27 Quintrd. € |
-| 19 | Wolkenwolle | 12:15 | 42 min | Blitze, Fliegen | 1,51 Sextio. € |
-| 20 | Sternstaub | 12:58 | 46 min | Schwerkraftlasso | 102 Sextio. € |
-| 21 | Der Ur-Knoten | 13:52 | 47 min | Goldene Nagelschere, Ende | 287 Sextrd. € |
+| 8 | Pupsschlote | 4:07 | 36 min | Gas, Laufsauger | 1,75 Brd. € |
+| 9 | Salzkristalle | 4:43 | 39 min | Laser und Spiegel | 26 Brd. € |
+| 10 | Nest des Urfussels | 5:35 | 50 min | Wirbelsturm, Finale | 3,19 Trio. € |
+| 11 | Haarspraywald | 6:26 | 29 min | Haarspray-Fackel | 30,5 Trio. € |
+| 12 | Glitzermoor | 6:54 | 25 min | Discokugel | 1,89 Trd. € |
+| 13 | Piercingring | 7:26 | 45 min | Stimmgabel | 322 Trd. € |
+| 14 | Boxengraben | 8:11 | 48 min | Basskanone, Taktmühle | 4,97 Quadrio. € |
+| 15 | Milben-Festival | 9:08 | 45 min | Mottenlampe, Fanclub | 1,51 Quadrd. € |
+| 16 | Höhle des Ohrwurms | 9:53 | 47 min | Gegenmelodie, Finale | 85,8 Quadrd. € |
+| 17 | Brunos Schlafzimmer | 10:40 | 38 min | Schwarzes Loch | 93,7 Quintio. € |
+| 18 | Kleinstadt | 11:18 | 43 min | Riesenhand, Fusselstern | 2,26 Quintrd. € |
+| 19 | Wolkenwolle | 12:09 | 42 min | Blitze, Fliegen | 1,51 Sextio. € |
+| 20 | Sternstaub | 12:52 | 46 min | Schwerkraftlasso | 102 Sextio. € |
+| 21 | Der Ur-Knoten | 13:46 | 47 min | Goldene Nagelschere, Ende | 287 Sextrd. € |
 
-Große Nieser bei 1:08, 2:29, 3:58, 5:30, 6:31, 7:39, 9:08, 10:47, 12:08, 13:45. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 14:40. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
+Große Nieser bei 1:08, 2:29, 3:58, 5:24, 6:26, 7:21, 9:00, 10:40, 12:02, 13:39. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 14:34. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
 
 ### Riese 1: Bruno, der Bräutigam (6,7 Stunden)
 Rote Haare, Bart, schläft im Bett. Seine Hochzeit ist heute. Gemütlich und warm.
@@ -339,7 +339,7 @@ Hingehen lohnt sich, ist aber nie Pflicht: Am Feuer zu sitzen zeigt das nächste
 | Zu zweit / dritt / viert | 14,2 / 14,2 / 14,2 h | 6,3 + 4,1 + 3,8 | 1:03 bis 1:05 |
 | Kauft immer zuerst nur einen Zweig | 13,9 bis 15,6 h | je nach Zweig | 1:15 bis 1:25 |
 
-- Neuer Knopf im Schnitt alle 3,7 Minuten. Die längste Pause ohne neuen Knopf dauert 8,9 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 11 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 18 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
+- Neuer Knopf im Schnitt alle 3,6 Minuten. Die längste Pause ohne neuen Knopf dauert 8,9 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 11 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 18 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
 - **Kein Zweig ist eine Falle:** Wer einen Zweig immer zuerst kauft, braucht 14 bis 16 Stunden. Einen Zweig ganz wegzulassen lohnt sich nie.
 - **Niesen lohnt sich:** Wer den ersten Nieser auslässt, braucht gut 3 Stunden länger. Öfter als vorgesehen geht nicht, denn sonst wäre das Spiel in 9 Stunden vorbei.
 - **Neue Knöpfe erst bei der Ankunft:** Die Knöpfe einer Schicht (auch ihre neue Stufengrenze) gibt es erst, wenn jemand die Schicht zum ersten Mal betreten hat, nicht schon beim Durchbruch darüber. So bleibt das neue Werkzeug ein Moment der Ankunft.
