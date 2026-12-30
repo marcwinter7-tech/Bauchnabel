@@ -28,6 +28,7 @@ const ARTEN := {
 	"gaswoelkchen": {"n": 5, "zeit": 1.8, "tempo": 0.9, "streu": 70.0, "schwere": -0.5, "gross": 0.7, "farbe": Color(0.55, 0.86, 0.42, 0.28), "vorrat": 10, "form": "wolke"},
 	"glutregen": {"n": 34, "zeit": 1.7, "tempo": 9.0, "streu": 70.0, "schwere": 9.0, "gross": 0.09, "farbe": Color("ffa23e"), "vorrat": 12, "form": "funke"},
 	"qualm": {"n": 4, "zeit": 1.4, "tempo": 0.8, "streu": 25.0, "schwere": -1.2, "gross": 0.26, "farbe": Color(0.42, 0.40, 0.42, 0.3), "vorrat": 8, "form": "wolke"},
+	"glitzer": {"n": 26, "zeit": 1.6, "tempo": 5.5, "streu": 85.0, "schwere": 4.5, "gross": 0.11, "farbe": Color("ffffff"), "vorrat": 14, "form": "span", "bunt": true},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
@@ -116,7 +117,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			netz = k
 			mat.emission_enabled = true
 			mat.emission = a["farbe"]
-			mat.emission_energy_multiplier = 3.0
+			mat.emission_energy_multiplier = 1.4 if Riese.bei_rocko() else 3.0 # vor dunklem Lack würden sie sonst reinweiß
 		_:
 			var s := BoxMesh.new()
 			s.size = Vector3(g * 0.14, g, g * 0.14)
@@ -161,7 +162,11 @@ func zeigen(art: String, ort: Vector3, farbe := Color.TRANSPARENT) -> void:
 	_dran[art] = (int(_dran[art]) + 1) % liste.size()
 	p.position = ort + Vector3.UP * gelaende.versatz(ort.x, ort.z)
 	if farbe.a > 0.0:
-		(p.material_override as StandardMaterial3D).albedo_color = farbe
+		var m := (p.material_override if p.material_override else (p.draw_pass_1 as PrimitiveMesh).material) as StandardMaterial3D
+		if m:
+			m.albedo_color = farbe
+			m.emission = farbe
+			m.emission_energy_multiplier = 1.3 # sonst überstrahlt es, und jede Farbe wird weiß
 	p.restart()
 
 ## Eine Säule aus Luft oder Wasser, die senkrecht aus dem Boden schießt. Läuft, bis man sie wegnimmt.

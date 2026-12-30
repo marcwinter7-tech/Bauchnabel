@@ -15,7 +15,8 @@ const UNTERWEGS := [
 	"pegellatte", "pfefferkanone", "rasierhobel", "rasierhobel_fern", "riesenmurmel", "roentgenbrille", "roentgenbrille_fern", "rucksackblase", "sauger_verstopft",
 	"saugmobil_fern", "splitterschlag", "splitterschlag_fern", "stoepsel", "stoppuhr", "taschentuch", "trampolin", "ueberraschungskugel", "umbaubank", "umbaubank_dach",
 	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt",
-	"alter_spiegel", "funde_9", "kristallsegel", "kristallspieluhr", "kristalltank", "laserpointer", "laserpointer_fern", "laserpointer_welt", "lichtmuehle", "lichtsense", "lichtsense_fern", "milbenspiegel", "nasenhaarpeitsche", "nasenhaarpeitsche_fern", "niesklappe", "schlund", "schlund_fern", "sternwarte", "taschenspiegel", "taschenspiegel_fern", "taschenspiegel_welt", "urfussel_augen"]
+	"alter_spiegel", "funde_9", "kristallsegel", "kristallspieluhr", "kristalltank", "laserpointer", "laserpointer_fern", "laserpointer_welt", "lichtmuehle", "lichtsense", "lichtsense_fern", "milbenspiegel", "nasenhaarpeitsche", "nasenhaarpeitsche_fern", "niesklappe", "schlund", "schlund_fern", "sternwarte", "taschenspiegel", "taschenspiegel_fern", "taschenspiegel_welt", "urfussel_augen",
+	"haarsprayfackel", "haarsprayfackel_fern", "lackscherbe", "rocko_hand", "stachelschlucker", "stachelschlucker_fern", "stielkamm", "stielkamm_fern", "tolle", "umschlag", "verstaerkerbox"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 
@@ -47,6 +48,8 @@ static func liste() -> Array[Material]:
 	stoffe.append(Fusselfeld.kugel_stoff())
 	stoffe.append(Schaumstrahl.stoff())
 	stoffe.append(Froststrahl.stoff())
+	stoffe.append(Discokugeln.fleckstoff())
+	stoffe.append(RockoPlatzhalter.moorschlamm())
 	if ResourceLoader.exists(VORAB): # im fertigen Programm: alles, was sonst noch irgendwo in der Welt steckt
 		for n in load(VORAB).instantiate().get_children():
 			if n is MeshInstance3D:

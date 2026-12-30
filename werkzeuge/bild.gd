@@ -820,8 +820,8 @@ func szene_gesicht() -> void:
 		await knips("gesicht_" + p)
 
 func _niesreif() -> void:
-	Spiel.stand.geschafft = 3
-	Spiel.stand.tiefste = 3
+	Spiel.stand.geschafft = maxi(3, Spiel.stand.schicht_nr)
+	Spiel.stand.tiefste = Spiel.stand.geschafft
 	Spiel.stand.verdient = 26.0e6
 	Spiel.stand.stufen["pfefferkanone"] = 1
 	Spiel._werte_puffer.clear()
@@ -1948,6 +1948,208 @@ func szene_salz() -> void:
 			await warte(float(_arg.get("danach", "2")))
 	await knips(str(_arg.get("name", "salz_" + was)))
 
+## Schicht 11 bei Rocko: was=wald|kamm|fackel|tolle|lager|... (mehrere mit Komma)
+## Sucht ab Haar k eines, vor dem man im Abstand weit frei steht und es unverdeckt sieht.
+func _vor_haar(k: int, weit: float, hoch: float) -> void:
+	var w := welt.schichtwelt.brocken as Stachelwald
+	for versuch in w.liste.size():
+		var q := (k + versuch) % w.liste.size()
+		for r in 12:
+			var a := TAU * r / 12.0
+			var p := Vector3(w.liste[q].x + cos(a) * weit, -21.0, w.liste[q].z + sin(a) * weit)
+			if Vector2(p.x, p.z).length() > 14.5 or welt.hindernisse_weg(p, 1.6) != p or p.distance_to(Vector3(1.6, -21, 11.4)) < 5.0 or Geometry2D.get_closest_point_to_segment(Vector2.ZERO, Vector2(p.x, p.z), Vector2(w.liste[q].x, w.liste[q].z)).length() < 5.0:
+				continue
+			if w.steht(q) and w.im_blick(p + Vector3.UP * 1.6, w.ort(q) - p - Vector3.UP * 1.6, weit + 1.0) == q:
+				stelle(p.x, p.z, w.ort(q) + Vector3.UP * (hoch - 1.7))
+				return
+
+func szene_rocko() -> void:
+	if Spiel.stand.umschlag > 0.0 and not str(_arg.get("was", "")).contains("brief"):
+		Spiel.umschlag_oeffnen()
+	kaufen(["scheitelschlag", "haarspray_fackel"])
+	if _arg.has("kasse"): # alles zurückgekauft, wie im echten Spiel nach dem Umschlag
+		Spiel.alles_zurueckkaufen()
+		await warte(6.0) # bis die Einblendungen weg sind
+	await warte(1.0)
+	for f: Node3D in [welt.schichtwelt.boot, welt.schichtwelt.mobil, welt.schichtwelt.schlitten]:
+		f.set_process(false) # stehen sonst vor der Kamera
+		f.set("da", false)
+		f.visible = false
+	var unten := -21.0
+	for was: String in str(_arg.get("was", "wald,kamm,fackel")).split(","):
+		var ich := welt.ich
+		var w := welt.schichtwelt.brocken as Stachelwald
+		match was:
+			"wald":
+				_vor_haar(0, 7.5, 5.0)
+				await warte(float(_arg.get("takt", "1.6")))
+			"kamm":
+				_vor_haar(12, 3.4, 1.7)
+				ich.werkzeug_waehlen(2)
+				await warte(1.0)
+				ich.steuerung.saugen = true
+				await warte(1.9)
+			"schlag":
+				ich.steuerung.saugen = false
+				await warte(0.13)
+			"reihe":
+				ich.steuerung.saugen = false
+				var k := w.im_blick(ich.auge(), ich.blick(), 9.0)
+				for q in w.reihe_von(maxi(k, 0)):
+					w.anbrechen(PackedInt32Array([q]), 0.5)
+				await warte(0.75)
+			"fackel":
+				_vor_haar(40, 7.0, 3.4)
+				ich.werkzeug_waehlen(1)
+				await warte(0.4)
+				ich.werkzeug_waehlen(2)
+				await warte(0.5)
+				ich.werkzeug_waehlen(2)
+				await warte(0.7)
+				ich.steuerung.saugen = true
+				await warte(1.2)
+			"tolle":
+				ich.steuerung.saugen = false
+				welt.schichtwelt.haarspray.finger_vorbei = true
+				for k in w.liste.size(): # am Ende steht dort fast nichts mehr
+					if k % 6 != 0 and w.steht(k):
+						w.liste[k].frei = false
+						w._zeigt[k] = 0.0
+				stelle(9.5, 6.0, Vector3(0, unten + 6.5, 0))
+				await warte(0.5)
+				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+				welt.schichtwelt.haarspray.tolle.beginnen()
+				await warte(2.5)
+			"faellt":
+				welt.schichtwelt.haarspray.tolle._riss(4)
+				await warte(2.5 + 2.9)
+			"bricht":
+				await warte(1.9)
+			"fahrt":
+				await warte(float(_arg.get("fahrt", "5.5")))
+			"rand":
+				stelle(0.5, 21.0, Vector3(-2.0, -9.0, 0))
+				await warte(1.0)
+			"lager":
+				stelle(1.0, 38.0, Vector3(4.0, 1.0, 0))
+				await warte(1.0)
+			"bauch":
+				stelle(-3.0, 36.0, Vector3(0.0, 12.0, -60.0))
+				await warte(1.0)
+			"friseur":
+				welt.lager.zuwachs._stellen("friseursalon")
+				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
+				stelle(13.6, 27.4, Vector3(17.2, 2.0, 25.6))
+				await warte(1.2)
+			"hand":
+				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
+				welt.schichtwelt.haarspray._nachspruehen()
+				await warte(4.2)
+			"box":
+				kaufen(["verstaerker", "lockenwickler"])
+				Spiel.muehlenwerk.schwung = 1.0
+				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
+				welt.box._hinstellen()
+				stelle(-3.0, 31.6, Vector3(-3.4, welt.gelaende.hoehe(-3.7, 28.3) + 1.0, 28.3))
+				await warte(1.0)
+			"foen":
+				kaufen(["foenwind", "stachelschlucker"])
+				_vor_haar(70, 8.0, 2.0)
+				ich.werkzeug_waehlen(1)
+				welt.foen._an()
+				await warte(2.4)
+			"autogramm":
+				kaufen(["autogrammjaeger"])
+				var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * 3.4
+				welt.schichtwelt.fund_legen("autogramm_%s" % _arg.get("nr", "8"), vor.x, vor.z)
+				ich.blicke_zu(vor + Vector3.UP * 0.9)
+				await warte(0.6)
+			"signiert":
+				welt.schichtwelt.fund_nehmen()
+				await warte(0.8)
+			"dive":
+				kaufen(["stagedive"])
+				_vor_haar(100, 8.0, 3.0)
+				ich.ort.y += 9.0
+				ich.am_boden = false
+				await warte(1.7)
+				ich.nick = -0.5
+				await warte(0.3)
+			"haut":
+				stelle(-3.0, 23.0, Vector3(-3.0, 11.0, -60.0))
+				await warte(1.0)
+			"brief":
+				stelle(-2.1, 35.3, Vector3(-1.2, welt.gelaende.hoehe(-1.3, 33.4) + 0.9, 33.3))
+				await warte(1.0)
+			"dunkel", "reisst", "danach":
+				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))
+				if not welt.get_parent().has_node("Rockoankunft"):
+					welt.get_parent()._ankommen()
+				welt.get_parent().get_node("Rockoankunft").t = {"dunkel": 11.6, "reisst": 20.2, "danach": 28.3}[was]
+				await warte(1.4)
+		await knips("rocko_" + was)
+
+## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
+func szene_moor() -> void:
+	var sw := welt.schichtwelt
+	var m := sw.moor
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(["glitzerfilter"] if was == "ankunft" else ["glitzerfilter", "discokugel", "spiegelstiefel", "roadies", "glitzerbombe", "glitzerpresse", "schatzglanz", "schunkelkitzel"])
+	m.ereignisse.hand = Moorereignisse.H.BEFREIT
+	var nass := 1.0 - float(_arg.get("trocken", "0"))
+	if nass < 1.0:
+		for k in 1600:
+			var r := 18.0 * sqrt(randf()) * (1.0 - nass)
+			var a := randf() * TAU
+			m.karte.trocknen(sin(a) * r, cos(a) * r, 1.6, 0.6)
+	var von: PackedStringArray = str(_arg.get("von", "7,12")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-2,-3")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "2.5")), float(zu[1])))
+	freiraeumen(Vector3(float(von[0]), 0, float(von[1])), float(_arg.get("frei", "3")))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(0.6)
+	var ort := Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + 7.0, float(zu[1]))
+	if was in ["kugel", "tanz", "bombe", "regen", "gleiten"]:
+		welt.ich.werkzeug_waehlen(2)
+		m.kugeln.haengen(welt.ich.id, ort, m.kugeln.platz(ort), true)
+	match was:
+		"laser":
+			Spiel.stand.umbauten.append("discolaser")
+			welt.ich.werkzeug = "discolaser"
+			welt.ich.ansicht.wechseln("discolaser")
+		"bombe":
+			m.kugeln.bombe(ort + Vector3.DOWN * 3.0, Vector3.ZERO)
+		"regen":
+			m.ereignisse._starten(Moorereignisse.E.REGEN, 0, PackedInt32Array())
+		"fund":
+			sw.funde.legen("rollschuh", float(zu[0]), float(zu[1]))
+		"roadies":
+			sw.trichter.setzen(0, float(zu[0]) - 4.0, float(zu[1]))
+			sw.roadies._tragen(0, Vector2(float(zu[0]) - 4.0, float(zu[1])), Vector2(float(zu[0]) + 4.0, float(zu[1])))
+		"nebel":
+			kaufen(["buehnennebel"])
+			Spiel.stand.nieser = 6
+			Spiel.stand.spielzeit = 240.0 * 110 - 29.0
+		"finale":
+			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+			await warte(1.0)
+			if m.ball.phase == Buehnenkugel.P.WARTET:
+				m.ball._beginnt()
+			for z in int(_arg.get("zuege", "0")):
+				m.ball._zug(z + 1)
+				await warte(0.8)
+			if _arg.has("trocknet"):
+				m.ball._trocknet()
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			if was in ["kugel", "tanz", "bombe", "regen"]:
+				m.kugeln.anleuchten(welt.ich.id, 1.0)
+		if _arg.has("zaehl"):
+			print("Bild Lichtpunkte ", m.kugeln._nr, " hell ", m.kugeln.liste[welt.ich.id].hell if m.kugeln.liste.has(welt.ich.id) else -1.0, " ", m.kugeln._flecken.slice(0, 3).map(func(d: Decal) -> Array: return [d.visible, d.global_transform, d.modulate, d.emission_energy]))
+		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")

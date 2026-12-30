@@ -1,7 +1,7 @@
 # Schicht 11: Der Haarspraywald, Ankunft bei Rocko
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 11, Upgrades mit `"schicht": 11`, Blöcke `haarspraywald`, `takt`, `nieswurz.umzugsgeld` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **31 Minuten**, Beginn bei etwa **6:31 Stunden**, direkt nach dem fünften Großen Nieser und Brunos Hochzeit.
+Gerechnete Dauer: **29 Minuten**, Beginn bei etwa **6:31 Stunden**, direkt nach dem fünften Großen Nieser und Brunos Hochzeit.
 
 **Was der Spieler sagen soll:** "Eins, zwei, drei, JETZT. Und dann ist die ganze Reihe zersprungen, im Takt!"
 
@@ -46,7 +46,7 @@ Drei Regeln, die das tragen:
 | Splitterhaufen | 150 | 12 Teile | Lose, rutschen klirrend zusammen |
 | Stachelhaar | 155 | 110 Teile | Fest, steht in Reihen zu fünf |
 
-Ein Teil zählt hier 32 Mrd. Fusseln. Nötig sind 350 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 16 Mrd. Fusseln. Nötig sind 175 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **So zerspringt eine Reihe:** in vier Schüben, von den Spitzen nach unten. Ein Schub sind alle fünf Haare zugleich, als Welle im halben Schlag Abstand: klirr, klirr, klirr, klirr, KLIRR, jeder Ton höher als der davor. Die Stücke bleiben einen Moment stehen, dann rutschen sie auseinander und fallen glitzernd.
 
@@ -126,14 +126,14 @@ Ein Teil zählt hier 32 Mrd. Fusseln. Nötig sind 350 Bio. Fusseln (55 %), rund 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Scheitelschlag | Werkzeuge | Neues Können | 1,8 Trio. € | 1 | Trefft die Stachelhaare im richtigen Moment, und die ganze Reihe zerspringt wie Glas. |
-| Haarspray-Fackel | Werkzeuge | Neues Können | 47 Trio. € | 1 | Haarspray plus Zünder. Selbst schuld. |
-| Lockenwickler | Mühle und Fusion | Neues Können | 50 Trio. € | 1 | Dreht Stachelhaare zu Spulen auf. Eine Spule schießt wie ein Kreisel in die Mühle und bleibt dort 10 Sekunden im Schwung. |
-| Stachelschlucker | Sauger | Andere Spielweise | 87 Trio. € | 1 | Splitter fliegen im Bogen direkt in den Sauger. |
-| Fönwind | Der Riese | Neues Können | 190 Trio. € | 1 | Rockos Fön springt im Traum an. Der Sturm bläst Splitter vor euch her, in die Richtung, in die ihr zeigt. |
-| Verstärker | Mühle und Fusion | Neues Können | 300 Trio. € | 1 | Hängt eine Box an die Mühle. Lautes Spielen bringt mehr Geld. |
-| Stylisten-Milben | Helfer und Milben | Neues Können | 440 Trio. € | 1 | Milben mit Kämmen richten die Stachelhaare zu langen Reihen auf, damit ein Schlag mehr trifft. |
-| Stagedive | Bewegung | Neues Können | 470 Trio. € | 1 | Springt mit Anlauf in die Tiefe, Milben fangen euch auf. |
-| Autogrammjäger | Glück und Funde | Neues Können | 500 Trio. € | 1 | Signierte Funde aus Rockos Karriere, jeder mit eigener Geschichte. |
+| Haarspray-Fackel | Werkzeuge | Neues Können | 4 Trio. € | 1 | Haarspray plus Zünder. Selbst schuld. |
+| Lockenwickler | Mühle und Fusion | Neues Können | 6 Trio. € | 1 | Dreht Stachelhaare zu Spulen auf. Eine Spule schießt wie ein Kreisel in die Mühle und bleibt dort 10 Sekunden im Schwung. |
+| Stachelschlucker | Sauger | Andere Spielweise | 13 Trio. € | 1 | Splitter fliegen im Bogen direkt in den Sauger. |
+| Fönwind | Der Riese | Neues Können | 28 Trio. € | 1 | Rockos Fön springt im Traum an. Der Sturm bläst Splitter vor euch her, in die Richtung, in die ihr zeigt. |
+| Verstärker | Mühle und Fusion | Neues Können | 45 Trio. € | 1 | Hängt eine Box an die Mühle. Lautes Spielen bringt mehr Geld. |
+| Stylisten-Milben | Helfer und Milben | Neues Können | 66 Trio. € | 1 | Milben mit Kämmen richten die Stachelhaare zu langen Reihen auf, damit ein Schlag mehr trifft. |
+| Stagedive | Bewegung | Neues Können | 70 Trio. € | 1 | Springt mit Anlauf in die Tiefe, Milben fangen euch auf. |
+| Autogrammjäger | Glück und Funde | Neues Können | 75 Trio. € | 1 | Signierte Funde aus Rockos Karriere, jeder mit eigener Geschichte. |
 
 Zu Beginn liegen außerdem die zwei Knöpfe des fünften Niesers bereit (Brunos Dank etwa bei 1:40, Umzugskiste etwa bei 7:40).
 
@@ -163,7 +163,7 @@ Dazu 139 Stufenkäufe, 120 davon in der ersten Minute aus dem Umschlag. Außerde
 | Ganze Reihen, die man selbst sprengt | 6 bis 10 |
 | Treffer im Takt | automatischer Spieler: auf 50 % einstellen |
 | Helfer | rund die Hälfte der Menge, 25 bis 30 % des Geldes |
-| Geld je Minute | etwa 22 Trio. nach 2 min, 83 Trio. nach 15 min, 130 Trio. am Ende |
+| Geld je Minute | etwa 0,8 Trio. nach 3 min, 3 Trio. nach 15 min, 14 Trio. am Ende (gemessen am 30.12.) |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
 

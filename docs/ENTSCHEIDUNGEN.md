@@ -43,3 +43,7 @@
 - 30.12.2026 Schicht 9: Die Kraft eines Lasers bleibt immer gleich, aber 40 % gehen an den Kristall, auf den man zielt, und angeschnittene Kristalle ziehen mehr Licht an. Gleichmäßig verteilt fiel elf Minuten lang kein Stück.
 - 30.12.2026 Schicht 9: Kristalle fallen in vier Stücken von oben nach unten, jedes kippt als Ganzes und zerspringt erst am Boden. Gerechnet wird nur beim Gastgeber, die Strahlen zeichnet jeder Rechner für sich aus Ort und Richtung der Pointer.
 - 30.12.2026 Sternwarte: Der Wecker zeigt 6 Uhr plus die gespielte Zeit. Durchs Fernrohr schaut jeder für sich, übers Netz geht nichts.
+- 30.12.2026 Welcher Riese dran ist, rechnet `riese.gd` aus der Zahl der Nieser und dem Feld "riese" je Schicht, nichts davon wird extra gespeichert. Texte sagen immer "Bruno", `Riese.beim_namen` tauscht den Namen beim Anzeigen.
+- 30.12.2026 Rockos Schlag im Takt: Der Rechner dessen, der schlägt, entscheidet, ob er getroffen hat. Eine schlechte Leitung macht so nie einen guten Schlag kaputt. Der Gastgeber deckelt nur, wie viel Arbeit eine Meldung wert sein darf.
+- 30.12.2026 Jeder Riese hat im Museum ein eigenes Regal, weil eines nur 40 Fächer hat.
+- 30.12.2026 Der Stachelschlucker ersetzt als Düse das Walfischmaul, beide zugleich passten nicht vorn an den Sauger.

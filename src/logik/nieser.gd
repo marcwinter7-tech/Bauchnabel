@@ -122,7 +122,8 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 		stufen_schenken(bal, stand, gratis)
 	for p: String in stand.spieler:
 		stand.spieler[p]["tank"] = []
-	stand.schicht_nr = 1
+	var riese := Riese.nummer(bal, stand)
+	stand.schicht_nr = Riese.erste_schicht(bal, riese)
 	stand.lagen.clear()
 	stand.feder = 0.0
 	stand.feder_zeit = 0.0
@@ -130,10 +131,15 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	stand.salz.erase("kristalle") # der Kristalltank beginnt von vorn, das Lied der Spieluhr bleibt
 	stand.post.clear()
 	stand.auktionen.clear()
-	stand.schicht_beginnen(bal, stand.spielerzahl_preis)
+	if stand.schicht_nr == 1:
+		stand.schicht_beginnen(bal, stand.spielerzahl_preis)
+	else:
+		stand.oben_leer()
+		stand.lage_beginnen(bal, stand.schicht_nr)
 	stand.flaum = ""
 	stand.letzter_knopf = stand.spielzeit
-	stand.geld = startgeld(bal, stand)
+	stand.umschlag = Riese.umzugsgeld(bal, riese) * bal.koop_preis(stand.spielerzahl_preis)
+	stand.geld = startgeld(bal, stand) if stand.umschlag <= 0.0 else 0.0
 	if hat(stand, "nachwirkung"):
 		var z := RandomNumberGenerator.new()
 		z.randomize()

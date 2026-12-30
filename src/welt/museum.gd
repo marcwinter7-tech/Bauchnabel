@@ -86,11 +86,14 @@ func _buero(n: Node3D) -> void:
 		_zettel.append(l)
 
 ## Welches Fach gehört diesem Fund? Reihenfolge wie in den Schichten, damit Lücken zeigen, was noch fehlt.
-static func fach(id: String) -> int:
+## Jeder Riese hat sein eigenes Regal, -1 = gehört nicht in dieses.
+static func fach(id: String, riese := Riese.BRUNO) -> int:
 	var k := 0
 	var nummern := Fundstuecke.ARTEN.keys()
 	nummern.sort()
 	for nr: int in nummern:
+		if Riese.von_schicht(Spiel.bal, nr) != riese:
+			continue
 		for a: Array in Fundstuecke.ARTEN[nr]:
 			if a[0] == id:
 				return k
@@ -100,8 +103,9 @@ static func fach(id: String) -> int:
 func regal_fuellen() -> void:
 	if _regal == null:
 		return
+	var riese := Riese.von_schicht(Spiel.bal, Spiel.stand.schicht_nr) # jeder Riese hat sein eigenes Regal
 	for id: String in Spiel.stand.funde:
-		var k := fach(id)
+		var k := fach(id, riese)
 		if k < 0 or k >= 2 * FAECHER or _im_regal.has(id):
 			continue
 		var n := Fundstuecke.modell(id)
@@ -109,8 +113,8 @@ func regal_fuellen() -> void:
 		(_regal.find_child("Fach_%02d" % (k % FAECHER), true, false) as Node3D).add_child(n)
 		_im_regal[id] = n
 	for id: String in _im_regal: # wer allein im Fach steht, darf groß sein
-		var k := fach(id)
-		var zweit := _im_regal.keys().any(func(a: String) -> bool: return a != id and fach(a) % FAECHER == k % FAECHER)
+		var k := fach(id, riese)
+		var zweit := _im_regal.keys().any(func(a: String) -> bool: return a != id and fach(a, riese) % FAECHER == k % FAECHER)
 		var n: Node3D = _im_regal[id]
 		n.scale = Vector3.ONE * (ZU_ZWEIT if zweit else IM_FACH)
 		n.position = Vector3(0.12, 0, 0.07) * (1.0 if k >= FAECHER else -1.0) if zweit else Vector3.ZERO

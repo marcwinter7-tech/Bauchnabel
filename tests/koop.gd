@@ -8,6 +8,7 @@ var welt: Welt
 var rolle := "gastgeber"
 var dauer := 45.0
 var _t := 0.0
+var _t0 := -1.0
 var _naechst := 10.0
 var _ruhe := false
 var _schicht := 1
@@ -39,6 +40,7 @@ func _ready() -> void:
 		Spiel.neues_spiel(97 if _weg == "" else Speicher.PROBE_PLATZ)
 		if _schicht > 1:
 			Ausgangsstand.setzen(_schicht)
+			Spiel.stand.spielzeit = 0.0
 		assert(rolle == "allein" or Netz.gastgeber_werden() == OK)
 		_los()
 	else:
@@ -65,7 +67,9 @@ func _process(dt: float) -> void:
 		_nies_schritt(dt)
 		return
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
-	_t = Spiel.stand.spielzeit
+	if _t0 < 0.0:
+		_t0 = 0.0 if Spiel.stand.spielzeit < 600.0 else roundf(Spiel.stand.spielzeit) # ein Ausgangsstand hat schon Stunden hinter sich
+	_t = Spiel.stand.spielzeit - _t0
 	if _kram and _t < dauer:
 		if KRAM.has(_schicht): _kramspiel_schritt(dt)
 		elif _schicht == 6: _kram6_schritt(dt)
@@ -386,7 +390,7 @@ const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterk
 var _k5: Array[int] = []
 
 var _kram6: KoopKram6
-var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9}
+var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9, 11: KoopKram11, 12: KoopKram12}
 var _kramspiel: RefCounted
 
 func _kramspiel_schritt(dt: float) -> void:

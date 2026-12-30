@@ -28,6 +28,8 @@ var kaugummi := false              # klebt und friert: Klumpen hängen auch an W
 var milben := false                # die Stadt: Häuser bleiben stehen, nur die Kruste geht, siehe stadt.gd und kruste.gd
 var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote.gd und platten.gd
 var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
+var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
+var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -44,6 +46,8 @@ const KRAM := [0, 1, 2, 4, 5]          # Formen des Kleinkrams: Münze, Schraube
 const METALL := [0, 1, 3]              # Plätze in KRAM, die der Magnet mitnimmt
 const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Silber, Kupfer, wie im Glas zu sehen
 
+const LACK := [Color("ff4fa0"), Color("1fb5bd"), Color("ffc93c"), Color("4a3a66"), Color("4a3a66")] # Spitzen in Pink, Petrol und Gelb, dazwischen Schwarz
+const GLITZER := [Color("b04fe0"), Color("ff5fc0"), Color("6f7bff"), Color("e8c1ff"), Color("ffd76a")] # Pailletten im Moor
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
 
 static var _netze: Dictionary = {}
@@ -187,6 +191,45 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -125.0
 			t.trichter = Vector2(3.0, 2.4)
+		11:
+			t.titel = "Schicht 11: Der Haarspraywald"
+			t.unter = "Eins, zwei, drei, JETZT."
+			t.stein = true
+			t.lack = true
+			for k in 5:
+				t.sorten.append(_sorte("gestein_lacksplitter", ["LacksplitterNah%d" % k, "LacksplitterMittel%d" % k, "LacksplitterFern%d" % k], "lacksplitter", "lacksplitter", 1.25))
+				t.sorten[-1].dicke = 0.4
+			t.stoff_boden = "lack_boden"
+			t.je_m2 = 1.35
+			t.groesse = Vector2(0.35, 0.7)
+			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.klang_weg = "lacksplitter"
+			t.klang_rutsch = "splitter_rollen"
+			t.klang_bruch = "stachel_riss"
+			t.tiefe = 22.0
+			t.rand = 17.0
+			t.frisch = -20.9
+			t.trichter = Vector2(1.6, 11.4)
+		12:
+			t.titel = "Schicht 12: Das Glitzermoor"
+			t.unter = "Zwei Jahre Konfetti, und irgendwo darunter spielt Musik."
+			t.stein = true
+			t.moor = true
+			for k: int in [0, 5, 0, 5, 0]: # Platzhalter, bis es gestein_paillette gibt: flache Scheiben, dazwischen Splitter
+				t.sorten.append(_stein("kleinkram", 0) if k == 0 else _stein("kristall", 1))
+			for k in 4: # Platzhalter, bis es gestein_glitzerklumpen gibt
+				t.grosse.append(_stein("klumpen", k))
+			t.stoff_boden = "moor_boden"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.4, 0.75)
+			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.klang_weg = "splitter_rollen"
+			t.klang_rutsch = "splitter_rollen"
+			t.klang_bruch = "klumpen_fump"
+			t.tiefe = 42.0
+			t.rand = 17.0
+			t.frisch = -38.0
+			t.trichter = Vector2(4.6, 11.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -249,11 +292,15 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Color(Look.SALZ_TOENE[mini(6, int(z.randf() * 7.0))])
 	if schlote:
 		return Color("4a403c").lerp(Color("2c2624"), z.randf())
+	if lack:
+		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
+	if moor:
+		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -271,6 +318,10 @@ func oberflaeche(x: float, z: float) -> float:
 		return _duenen(x, z)
 	if nr == 5:
 		return _hoehle(x, z)
+	if lack:
+		return _gekaemmt(x, z)
+	if moor:
+		return _wackelpudding(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -346,3 +397,14 @@ func _becken(x: float, z: float) -> float:
 		h = lerpf(h, hang, smoothstep(2.6, 1.5, absf(angle_difference(atan2(x, z), a)) * r) * smoothstep(2.6, 4.0, r))
 	h = lerpf(h, -46.6, smoothstep(6.2, 4.4, Vector2((x - ENTE.x) * 0.8, z - ENTE.y).length()))
 	return h + 0.22 * sin(x * 0.9) * sin(z * 0.8) * smoothstep(2.6, 4.0, r)
+
+## Haarspraywald: ein flacher Lackfilm. Zwischen den Reihen liegen die Splitter in Wällen, wie vom Kamm geschoben.
+func _gekaemmt(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	var wall := 0.5 + 0.5 * cos((r - 5.7) * TAU / 2.55)
+	return frisch - 0.45 + 0.75 * wall + 0.25 * sin(atan2(x, z) * 9.0 + r * 0.7) + 0.5 * smoothstep(12.0, 17.0, r)
+
+## Glitzermoor: weite, weiche Wellen wie Wackelpudding, am Rand etwas höher
+func _wackelpudding(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	return frisch - 0.3 + 0.35 * sin(x * 0.42 + 0.7) * cos(z * 0.38) + 0.2 * sin(x * 0.9 - z * 0.7) + 0.7 * smoothstep(12.0, 17.0, r)
