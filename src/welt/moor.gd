@@ -5,8 +5,8 @@ extends Node3D
 
 const SINKT_M := 0.9                  # so tief steht man in nassem Moor
 const NASS_MAL := 0.85                # und so schnell läuft man darin
-const BOGEN_MITTE := -48.0            # Mitte des rostigen Rings, sein Scheitel liegt bei -36
-const BOGEN_R := 10.0
+const BOGEN_MITTE := -50.0            # Mitte des rostigen Rings, sein Scheitel liegt bei -36. Wie piercingring.ring in den Zahlen (geprüft in tests/alle)
+const BOGEN_R := 12.0
 const BOGEN_DICK := 2.0
 const BUEHNE := Vector2(0.0, -6.8)    # darunter liegt die Bühnenkugel, darauf wird vorgetanzt
 const BUEHNE_FREI := 4.4

@@ -450,10 +450,12 @@ func test_versteigerung() -> void:
 func test_museum() -> void:
 	var belegt := {}
 	for nr: int in Fundstuecke.ARTEN:
+		var riese := Riese.von_schicht(Spiel.bal, nr)
 		for a: Array in Fundstuecke.ARTEN[nr]:
-			var k := Museum.fach(a[0])
-			wahr(k >= 0 and k < 40 and not belegt.has(k), "eigenes Fach für %s" % a[0])
-			belegt[k] = true
+			var k := Museum.fach(a[0], riese)
+			wahr(k >= 0 and k < 40 and not belegt.has([riese, k]), "eigenes Fach für %s" % a[0])
+			belegt[[riese, k]] = true
+	gleich(Museum.fach("buehnenpass"), -1, "Rockos Funde stehen nicht in Brunos Regal")
 	gleich(Museum.fach("grossfund_uhr"), -1, "Großfunde passen nicht ins Regal")
 
 func test_hauruck() -> void:
@@ -1257,3 +1259,24 @@ func test_ring_laeuten() -> void:
 	for k in 5:
 		wahr(Piercing.pendel(0.0, k + 1) > Piercing.pendel(0.0, k), "jeder Stoß trägt weiter")
 	wahr(not Piercing.hilfe(Spiel.bal, 89.0) and Piercing.hilfe(Spiel.bal, 90.0), "nach 90 s helfen Roadies")
+
+func test_moor_ring_passt_zu_schicht_13() -> void:
+	var r: Dictionary = Spiel.bal.roh["piercingring"]["ring"]
+	gleich(Moor.BOGEN_MITTE, float(r["mitte_y_m"]), "der Scheitel gehört zum selben Ring")
+	gleich(Moor.BOGEN_R, float(r["radius_m"]), "gleich groß")
+	gleich(Moor.BOGEN_DICK, float(r["rohr_radius_m"]), "gleich dick")
+	gleich(Moor.bogen_hoehe(0.0, 0.0), -36.0, "der Scheitel ragt zwei Meter aus dem Moor")
+	gleich(Moor.bogen_hoehe(0.0, 3.0), -INF, "daneben ist kein Ring")
+
+func test_bassdrop_endet_mit_der_schicht() -> void:
+	var t := Taktgefuehl.new()
+	t.an = true
+	t._drop = 2490
+	t._tempo_bis = 2500.0
+	var lief := Klang.takt.laeuft()
+	t.beginnen(12)
+	wahr(not t.droppt(), "in der neuen Schicht hängt kein alter Bassdrop")
+	gleich(t._tempo_bis, -1.0, "und niemand läuft noch schneller")
+	if not lief:
+		Klang.takt.stopp()
+	t.free()

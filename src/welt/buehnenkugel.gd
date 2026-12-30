@@ -18,6 +18,7 @@ const PLING_S := 2.4
 const FALL_S := 1.5
 const OFFEN_S := 4.2
 const FLECKEN := 96
+const FLECK_BREIT := 2.4
 const TIEF := 30.0
 const SCHERBEN_M := 2.0
 
@@ -38,7 +39,7 @@ var _wartet := 0.0
 var _letzter := -9
 var _licht: OmniLight3D
 var _winkel := 0.0
-var _mm := MultiMesh.new()
+var _flecken: Array[Decal] = []
 var _scherben: Array = []             # [Bild, Ort, Tempo, Drehung, wartet noch]
 var _gezielt := 0.0
 var _sonne := 1.0
@@ -132,19 +133,10 @@ func _beginnt() -> void:
 		m.scale = Vector3.ONE * 1.4
 		_helfer.append(m)
 		add_child(m)
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 3.0
-	_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.use_colors = true
-	_mm.mesh = q
-	_mm.instance_count = FLECKEN
-	_mm.visible_instance_count = 0
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = _mm
-	mi.material_override = Discokugeln.fleckstoff()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-22, -60, -22), Vector3(44, 60, 44))
-	add_child(mi)
+	for k in FLECKEN:
+		var f := Discokugeln.fleck(FLECK_BREIT)
+		_flecken.append(f)
+		add_child(f)
 	Klang.spiele_flach("bereit")
 	welt.hinweis.emit("Unter dem Moor antwortet ein Licht. Da liegt etwas Großes! Vier Seile hängen bereit.")
 
@@ -290,19 +282,18 @@ func _leuchten(dt: float, weit: float) -> void:
 		var t := kug._treffer(_ort(), d, weit, PackedInt32Array())
 		if t.is_empty():
 			continue
-		var norm: Vector3 = t[1]
-		var o: Vector3 = t[0]
-		var seite := norm.cross(d).normalized() if absf(norm.dot(d)) < 0.99 else Vector3.RIGHT
-		_mm.set_instance_transform(n, Transform3D(Basis(seite, norm.cross(seite), norm), o + norm * 0.08))
-		var c: Color = Discokugeln.BUNT[i % Discokugeln.BUNT.size()]
-		_mm.set_instance_color(n, Color(c.r, c.g, c.b, 0.7))
+		Discokugeln.fleck_legen(_flecken[n], t[0], t[1], d, FLECK_BREIT, i, Discokugeln.HELL * 1.2)
 		n += 1
-	_mm.visible_instance_count = n
+	_flecken_zeigen(n)
+
+func _flecken_zeigen(n: int) -> void:
+	for k in _flecken.size():
+		_flecken[k].visible = k < n
 
 # ---------- Fallen ----------
 
 func _fallen(_dt: float) -> void:
-	_mm.visible_instance_count = 0
+	_flecken_zeigen(0)
 	var t := uhr / FALL_S
 	_bild.position.y = HOEHEN[-1] - 16.0 * t * t
 	if uhr >= FALL_S:

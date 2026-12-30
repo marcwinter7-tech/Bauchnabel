@@ -52,7 +52,8 @@ class Spiel:
         zus=1+s.R["koop_nutzen"]*(s.n-1)
         r=1+G["rausch_bonus"]*G["rausch_x"]
         schw=1+G["schwung_bonus_max"]*m*G["schwung_x"]
-        return u*zus*r**.4,min(h*s.n**.9,3*u*zus),wert*r**.6,schw
+        p=l.get("modell_leistung",1);wert*=l.get("modell_geld",1) # im Spiel gemessen: so viel weniger raeumt und verdient man dort als gerechnet
+        return p*u*zus*r**.4,p*min(h*s.n**.9,3*u*zus),wert*r**.6,schw
     def stufe(s,G): return int(min(G["fusionsstufe"],max(0,math.log10(G["tank"]*G["groesse"])/2)))
     def ein(s,l,G=None):
         u,h,w,sch=s.rate(l,G);return (u*sch+h)*w

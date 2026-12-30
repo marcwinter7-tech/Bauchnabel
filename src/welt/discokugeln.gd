@@ -11,7 +11,8 @@ const LICHT_HAELT_S := 0.4            # so lange gilt eine Meldung "ich leuchte 
 const DREHT_JE_S := 0.55
 const UMHAENGEN_S := 60.0             # so lange ohne Klumpen im Licht, dann rückt sie weiter
 const FLUG_S := 0.55
-const HELL := 2.2                     # Leuchtkraft eines Lichtpunkts
+const HELL := 1.3                     # Leuchtkraft eines Lichtpunkts
+const FLECK_BREIT := 1.5
 const FLECKEN := 72                   # höchstens so viele werden gezeichnet
 const BUNT := [Color(1.0, 0.45, 0.8), Color(0.5, 0.85, 1.0), Color(1.0, 0.85, 0.45), Color(0.75, 0.6, 1.0), Color(0.6, 1.0, 0.8)]
 const LASER_HOCH := 3.1               # so weit schwebt der Discolaser über den Füßen
@@ -58,15 +59,29 @@ func aufbauen(w: Welt, t: Trockenkarte) -> void:
 	karte = t
 	name = "Discokugeln"
 	for k in FLECKEN:
-		var d := Decal.new()
-		d.texture_emission = fleckbild()
-		d.albedo_mix = 0.0
-		d.size = Vector3(2.6, 3.0, 2.6)
-		d.upper_fade = 0.2
-		d.lower_fade = 0.2
-		d.visible = false
+		var d := fleck(FLECK_BREIT)
 		add_child(d)
 		_flecken.append(d)
+
+## Ein Lichtpunkt: ein Aufkleber aus Licht, der sich an Boden, Klumpen und Wand schmiegt
+static func fleck(breit: float) -> Decal:
+	var d := Decal.new()
+	d.texture_emission = fleckbild()
+	d.albedo_mix = 0.0
+	d.size = Vector3(breit, 3.0, breit)
+	d.upper_fade = 0.2
+	d.lower_fade = 0.2
+	d.visible = false
+	return d
+
+static func fleck_legen(f: Decal, o: Vector3, n: Vector3, d: Vector3, breit: float, nr: int, hell: float) -> void:
+	var seite := n.cross(d).normalized() if absf(n.dot(d)) < 0.99 else Vector3.RIGHT
+	f.transform = Transform3D(Basis(seite, n, seite.cross(n)), o)
+	f.size.x = breit
+	f.size.z = breit * clampf(1.0 / maxf(0.35, absf(n.dot(d))), 1.0, 2.2)
+	f.modulate = BUNT[nr % BUNT.size()]
+	f.emission_energy = hell
+	f.visible = true
 
 static var _fleckbild: GradientTexture2D
 
@@ -343,7 +358,7 @@ func _bewegen(k: Kugel, dt: float) -> void:
 		k.bild.scale = Vector3.ONE * (0.42 if k.laser else lerpf(0.5, 1.0, smoothstep(0.0, 0.4, k.alter - FLUG_S)))
 	k.bild.position = o + Vector3.UP * welt.gelaende.luft
 	k.bild.rotation = Vector3(0, k.winkel, 0)
-	k.lampe.light_energy = 2.6 * k.hell
+	k.lampe.light_energy = (1.0 if k.laser else 2.6) * k.hell # der Laser schwebt gleich über den Handschuhen
 	for q in k.seile.size():
 		if k.seile[q].visible:
 			k.seile[q].spannen(k.haken[q], o + Vector3.UP * 1.2, 0.45, dt)
@@ -353,13 +368,13 @@ func _bewegen(k: Kugel, dt: float) -> void:
 ## Die Lichtpunkte wandern über Boden, Klumpen und Wand. Wo sie den Boden treffen, trocknet er.
 func _leuchten(k: Kugel, dt: float) -> void:
 	var anzahl := int(Glitzermoor.zahlen(Spiel.bal)["umbau"]["strahlen"] if k.laser else zahlen()["strahlen"])
-	var malen := mini(anzahl, FLECKEN / maxi(1, liste.size()))
+	var malen := mini(anzahl * 2, FLECKEN / maxi(1, liste.size())) # doppelt so viele Lichtpunkte wie Strahlen, sonst sieht man zu wenige
 	k.trocknet += dt
 	var jetzt := k.trocknet >= TROCKNET_S
 	var weit := reichweite(k)
 	var klumpen := (welt.schichtwelt.brocken as Moorklumpen).im_kreis(k.ort, weit) if malen > 0 else PackedInt32Array()
 	for i in malen:
-		var d := Glitzermoor.strahl(i, anzahl, k.winkel)
+		var d := Glitzermoor.strahl(i, malen, k.winkel)
 		var t := _treffer(k.ort, d, weit, klumpen)
 		if t.is_empty():
 			continue
@@ -367,15 +382,7 @@ func _leuchten(k: Kugel, dt: float) -> void:
 		if jetzt and t[2]:
 			karte.trocknen(o.x, o.z, FLECK_M, FLECK_MENGE * minf(1.0, k.hell) * k.trocknet / TROCKNET_S * 24.0 / malen)
 		if _nr < FLECKEN:
-			var n: Vector3 = t[1]
-			var seite := n.cross(d).normalized() if absf(n.dot(d)) < 0.99 else Vector3.RIGHT
-			var schraeg := clampf(1.0 / maxf(0.35, absf(n.dot(d))), 1.0, 2.2)
-			var f := _flecken[_nr]
-			f.transform = Transform3D(Basis(seite, n, seite.cross(n)), o + Vector3.UP * welt.gelaende.versatz(o.x, o.z))
-			f.size.z = 2.6 * schraeg
-			f.modulate = BUNT[i % BUNT.size()]
-			f.emission_energy = HELL * minf(1.2, k.hell)
-			f.visible = true
+			fleck_legen(_flecken[_nr], o + Vector3.UP * welt.gelaende.versatz(o.x, o.z), t[1], d, clampf(o.distance_to(k.ort) * 0.17, 0.4, FLECK_BREIT), i, HELL * minf(1.2, k.hell))
 			_nr += 1
 	if jetzt:
 		k.trocknet = 0.0
