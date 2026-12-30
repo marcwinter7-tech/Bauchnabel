@@ -328,7 +328,7 @@ func _schnipsen(vor: float) -> void:
 ## Eine Druckwelle: Alles Angetrocknete teilt sich Arbeit wie von ein paar Sekunden eigener Kraft.
 func _schnipp(nr: int) -> void:
 	var o := Vector3(0, -welt.schichtwelt.thema.tiefe + 9.0, -6.0)
-	Klang.spiele_flach("schnipsen_%d" % (nr % 2))
+	Klang.spiele_flach("schnipsen")
 	welt.effekte.zeigen("funken", _finger.daumenspitze())
 	welt.ich.wackeln(0.55)
 	welt.fusselfeld.stossen(Vector3(0, welt.gelaende.hoehe(0, -6), -6), 16.0, Vector3.UP * 5.0)

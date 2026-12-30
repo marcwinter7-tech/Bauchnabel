@@ -23,6 +23,7 @@ var _lichter: Array[OmniLight3D] = []
 var _licht_uhr := 0.0
 var _ruf_uhr := 0.0
 var _ton := 0
+var _schnarch_uhr := 5.0
 var aus := 0.0                        # Durchbruch: alle Laternen gehen aus
 
 static var _hofstoff: StandardMaterial3D
@@ -198,6 +199,14 @@ func _process(dt: float) -> void:
 		_faden_legen(k)
 	_laternen_zeigen(dt)
 	_ruf_uhr -= dt
+	_schnarch_uhr -= dt
+	if _schnarch_uhr <= 0.0: # in einem Nest in der Nähe schläft immer noch eine
+		_schnarch_uhr = randf_range(6.0, 11.0)
+		for k in liste.size():
+			var b := liste[(k + int(_schnarch_uhr * 7.0)) % liste.size()]
+			if b.frei and Vector3(b.x, b.y, b.z).distance_to(welt.ich.ort) < 13.0:
+				Klang.spiele("motte_schnarcht", Vector3(b.x, b.y, b.z))
+				break
 	_melde_uhr -= dt
 	if _melde_uhr > 0.0 or _neu.is_empty():
 		return

@@ -1150,6 +1150,47 @@ func test_klanggruppen() -> void:
 	wahr(rest < Klang._tabelle.size() / 3, "die meisten Klänge haben einen eigenen Regler")
 	gleich(Einstellungen.gruppe_db("schere", "Hand"), 0.0, "Voreinstellung ändert keine Lautstärke")
 
+func _quelltexte(ordner: String, aus: PackedStringArray) -> void:
+	for d in DirAccess.get_directories_at(ordner):
+		_quelltexte(ordner + "/" + d, aus)
+	for f in DirAccess.get_files_at(ordner):
+		if f.ends_with(".gd"):
+			aus.append(ordner + "/" + f)
+
+## Ein falsch geschriebener Klang bleibt einfach stumm, das merkt sonst niemand.
+func test_klangnamen() -> void:
+	var texte := PackedStringArray()
+	_quelltexte("res://src", texte)
+	var ruf := RegEx.create_from_string("Klang\\.(?:spiele|spiele_flach|schleife|stelle)\\(([^,]*)")
+	var wort := RegEx.create_from_string("(== |\\[)?\"([a-z][a-z_0-9]*(?:%d)?[a-z_0-9]*)\"")
+	var gerufen := 0
+	for f in texte:
+		for zeile in FileAccess.get_file_as_string(f).split("\n"):
+			if zeile.strip_edges().begins_with("#"):
+				continue
+			for m in ruf.search_all(zeile):
+				for w in wort.search_all(m.get_string(1)):
+					var n := w.get_string(2)
+					if w.get_string(1) != "" or n.ends_with("_"):
+						continue
+					gerufen += 1
+					if n.contains("%d"):
+						var muster := RegEx.create_from_string("^" + n.replace("%d", "[0-9]+") + "$")
+						if not Klang._tabelle.keys().any(func(k: String) -> bool: return muster.search(k) != null):
+							gleich(n, "ein Name aus klaenge.json", "%s ruft einen Klang, den es nicht gibt" % f.get_file())
+					elif not Klang.kennt(n) and not zeile.contains("\"%s\":" % n):
+						gleich(n, "ein Name aus klaenge.json", "%s ruft einen Klang, den es nicht gibt" % f.get_file())
+	wahr(gerufen > 500, "%d Stellen rufen einen Klang" % gerufen)
+
+## Ein Dauergeräusch, das nur einmal gerufen wird, darf nicht für immer weiterlaufen.
+func test_dauerklang_klingt_aus() -> void:
+	Klang.spiele_flach("glas_klappert")
+	var i := Klang._wer_flach.find("glas_klappert")
+	var p: AudioStreamPlayer = Klang._flach[i]
+	wahr((p.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED, "einmal gerufen läuft es ohne Schleife")
+	wahr((Klang._laden("glas_klappert", Klang._tabelle["glas_klappert"]["dateien"][0]) as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD, "als Dauergeräusch läuft es weiter in der Schleife")
+	p.stop()
+
 func test_klangregler_wirken() -> void:
 	var vorher := Einstellungen.werte.duplicate(true)
 	Einstellungen.werte = Einstellungen.STANDARD.duplicate(true)

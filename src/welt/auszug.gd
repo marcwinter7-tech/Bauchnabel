@@ -196,7 +196,7 @@ func _zuklappen() -> void:
 	_haus().raum.visible = false
 	var o := Vector3(0, _boden() + 1.2, 0)
 	welt.effekte.zeigen("staub", o)
-	Klang.spiele("loch_schluckt_0", o, 0.8, 0.8) # vorsichtig. Er rülpst nicht.
+	Klang.spiele("loch_schluckt", o, 0.8, 0.8) # vorsichtig. Er rülpst nicht.
 	if not _schnell:
 		welt.hinweis.emit("Der Beutel nimmt das Haus ganz vorsichtig. Er rülpst nicht.")
 
@@ -288,7 +288,7 @@ func _durch() -> void:
 
 func _hinaus() -> void:
 	if welt.ich.im_nabel() and welt.ich.ort.y < _boden():
-		Klang.spiele_flach("riese3_grunzt_0")
+		Klang.spiele_flach("riese3_grunzt")
 		welt.hinweis.emit("Der Riese atmet tief aus. Alle fliegen wieder nach oben.")
 		welt.ich.ort = Vector3(Gelaende.START.x, 0, Gelaende.START.y)
 		welt.ich.ort.y = welt.gelaende.hoehe(welt.ich.ort.x, welt.ich.ort.z) + 7.0

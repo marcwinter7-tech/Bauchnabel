@@ -140,7 +140,7 @@ func _starten(was: E, wohin: Vector3) -> void:
 		E.UMDREHEN:
 			seite = wohin
 			dreht_in = float(_block("umdrehen")["pause_s"])
-			Klang.spiele_flach("riese3_grunzt_%d" % (randi() % 3))
+			Klang.spiele_flach("riese3_grunzt")
 			Klang.spiele_flach("riese3_dreht", 1.0, 0.9)
 			welt.einblendung.emit("Umdrehen!", "Er grunzt und dreht sich ein Stück. Alles rutscht mit.")
 
@@ -363,7 +363,7 @@ func _rasseln() -> void:
 		var b := l[randi() % l.size()]
 		if b.frei:
 			welt.effekte.zeigen("staub", Vector3(b.x, b.y + 0.2, b.z))
-			Klang.spiele("moebel_knarrt_%d" % (randi() % 4), Vector3(b.x, b.y, b.z), 1.2, 0.5)
+			Klang.spiele("moebel_knarrt", Vector3(b.x, b.y, b.z), 1.2, 0.5)
 	if Spiel.bin_gastgeber():
 		(welt.schichtwelt.brocken as Moebel).anreissen(WECKER_BRUCH * clampf(uhr / lang, 0.0, 1.0))
 	if uhr >= lang:
