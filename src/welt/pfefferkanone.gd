@@ -9,6 +9,7 @@ enum Z { LEER, LAEDT, GELADEN, FLIEGT }
 
 const ORT := Vector2(-9.0, 28.0)
 const RADIUS := 1.75
+const PLATZ_R := 3.0                   # so weit wächst ringsum kein Fell
 const NAH := 3.1
 const LADEN_S := 1.8
 const KNALL_AB := 0.24                 # so weit in der Animation geht der Schuss los
@@ -85,6 +86,8 @@ func _erscheinen() -> void:
 	if Spiel.frei("nieser") and not _da:
 		_da = true
 		visible = true
+		welt.flaum.maehen(_boden(), PLATZ_R)
+		welt.hindernis_dazu(hindernis())
 		_wuchs.x = Vector3.ONE * -1.0
 		Klang.spiele("kanone_laden", global_position, 0.8)
 		welt.effekte.zeigen("staub", _boden())

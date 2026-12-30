@@ -424,7 +424,7 @@ static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int
 	for art in teile:
 		var fu: bool = art.begins_with("fussel"); var na: String = art.left(-1); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("fussel", "FusselMittel" + art.right(1)) if fu else netz("gestein_" + na, na.capitalize() + "Mittel" + art.right(1)); mm.instance_count = teile[art].size()
 		for i in teile[art].size(): mm.set_instance_transform(i, teile[art][i][0]); mm.set_instance_color(i, teile[art][i][1]); mm.set_instance_custom_data(i, teile[art][i][2])
-		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = material("fussel" if fu else na + "_fern"); w.add_child(x)
+		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = material("fussel" if fu else na + "_fern"); x.set_meta("teile", teile[art]); x.set_meta("art", na); w.add_child(x) # die Angaben braucht Wandkram: alles davon ist einsaugbar
 	if schicht >= 6: wandketten(w, d, y_oben, y_unten, z); return w
 	for i in 26:
 		var f := MeshInstance3D.new(); f.mesh = netz("wand", "Faden%d" % (i % 3)); var a := z.randf() * TAU; f.position = Vector3(cos(a) * 18.4, z.randf_range(y_unten + 5.0, y_oben - 1.0), sin(a) * 18.4); f.rotation.y = -a - PI / 2 + z.randf_range(-0.3, 0.3); f.material_override = stoff(["StoffRot", "StoffCreme", "StoffPetrol"][z.randi_range(0, 2)]); w.add_child(f)

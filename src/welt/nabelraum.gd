@@ -10,6 +10,7 @@ const WAND_OBEN := -2.0                  # hinter der Hautlippe fangen die Falte
 const KRAGEN := 19.5                     # wie die Rückwand in Look.wand_bauen
 
 var welt: Welt
+var kram: Wandkram
 var _nr := 2
 var _unten := 0.0
 var _licht: Dictionary
@@ -26,6 +27,9 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	w.gelaende.stadt = t.milben
 	w.kulisse.nabel_oeffnen(t.nr >= 3)
 	if t.nr >= 3:
+		kram = Wandkram.new()
+		kram.aufbauen(w, t)
+		add_child(kram)
 		_unten = WAND_OBEN
 		tiefer(-t.tiefe)
 		kragen(w.gelaende)
@@ -80,7 +84,9 @@ func kragen(g: Gelaende) -> void:
 ## Baut die Wand nach unten weiter, bis sie den Boden erreicht.
 func tiefer(bis: float) -> void:
 	while _unten > bis:
-		Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten))
+		var wand := Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten))
+		if kram: # die Randprüfung baut nur die nackte Wand
+			kram.dazu(wand)
 		_unten -= 14.0
 	if bis < -60.0 and _nr == 3:
 		var see := MeshInstance3D.new()

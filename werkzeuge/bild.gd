@@ -1884,6 +1884,8 @@ func szene_ring() -> void:
 			if was == "bauch":
 				ich.steuerung.saugen = true
 		await knips("ring_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
+
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
@@ -1955,3 +1957,23 @@ func szene_wand() -> void:
 				print("Bild Loch: %d Grad, Höhe %.1f: %d grüne Punkte" % [i * 72, y, zahl])
 			y -= 13.0
 	print("Bild Lochsuche %s: %d Ansichten mit Löchern, Boden bei %.1f" % [name, loecher, unten])
+
+
+## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
+func szene_fall() -> void:
+	var f := welt.fusselfeld
+	var nr := Spiel.stand.schicht_nr
+	for k in 150:
+		var w := k * 2.4
+		var p := Vector3(sin(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)), 0, cos(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)))
+		p.y = welt.gelaende.hoehe(p.x, p.z) + 1.0
+		f.anlegen(p, Vector3.ZERO, Spiel.bal.flocke(nr), 1.0, Color.TRANSPARENT, Tank.art_fuer(0, nr))
+	await warte(3.0)
+	Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+	welt.durchbruch()
+	for t: String in str(_arg.get("t", "2,14")).split(","):
+		await warte(float(t))
+		Engine.time_scale = 1.0
+		var o := Vector2(3.0, 7.0)
+		stelle(o.x, o.y, Vector3(-6.0, welt.gelaende.hoehe(o.x, o.y) + 9.0, -14.0))
+		await knips("fall_%s_%s" % [nr, t])
