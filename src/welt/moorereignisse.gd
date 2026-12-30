@@ -11,6 +11,7 @@ const SCHRITT_SCHLAEGE := 2           # so lange zeigt die Milbe jede Platte
 const NACHTANZEN_S := 40.0
 const HAND_ORT := Vector2(-6.4, 7.6)
 const HAND_ZIEHT_S := 1.2
+const AM_PULT := Vector3(1.2, 0, 0)    # oben auf dem Mischpult
 const HANDSCHUH_M := 1.7              # so viel größer als eine Milbenhand
 const HANDSCHUH_S := 9.0
 const FINGER_AB_S := 3.0
@@ -50,7 +51,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	_milbe = tanzmilbe(true)
 	_milbe.scale = Vector3.ONE * 1.5
 	add_child(_milbe)
-	_milbe_ort = Vector3(1.2, 0, 0)
+	_milbe_ort = AM_PULT
 	if hand == H.STECKT:
 		_hand_stellen()
 
@@ -235,7 +236,7 @@ func _nachgetanzt(daneben: int) -> void:
 ## Die Milbe mit dem Stirnband steht auf dem Bogen und tanzt. Beim Wettbewerb hüpft sie von Platte zu Platte.
 func _milbe_zeigen(dt: float) -> void:
 	var m := welt.schichtwelt.moor
-	var hin := Vector3(1.2, 0, 0)
+	var hin := AM_PULT
 	if art == E.TANZ and _vorgetanzt() >= 0:
 		var p := m.flaeche.plaetze[_folge[_vorgetanzt()]]
 		hin = Vector3(p.x, 0, p.y)

@@ -195,6 +195,25 @@ func haken(anim: String) -> void:
 	_arm_ap.stop()
 	_arm_ap.play(anim)
 
+var _wurf: Node3D                  # die linke Hand mit der Glitzerbombe
+var _wurf_ap: AnimationPlayer
+
+## Die linke Hand wirft, die rechte behält ihr Werkzeug. Nach WURF_LOS_S ist das Glas aus der Hand.
+const WURF_LOS_S := 0.18
+func bombe() -> void:
+	if _wurf == null:
+		_wurf = Look.werkzeug_laden("glitzerbombe_hand")
+		_halter.add_child(_wurf)
+		_wurf_ap = _wurf.find_child("AnimationPlayer", true, false)
+	_wurf_ap.stop()
+	_wurf_ap.play("werfen")
+
+func _wurf_zeigen() -> void:
+	if _wurf == null:
+		return
+	_wurf.visible = _wurf_ap.is_playing()
+	(_wurf.find_child("Glas", true, false) as Node3D).visible = _wurf_ap.is_playing() and _wurf_ap.current_animation_position < WURF_LOS_S
+
 func haken_welt() -> Vector3:
 	var kam := spieler.kamera
 	if _arm == null:
@@ -203,14 +222,23 @@ func haken_welt() -> Vector3:
 
 func _arm_zeigen(dt: float) -> void:
 	if _arm == null:
+		_linke_hand(true)
 		return
 	_arm_zeit -= dt
 	_arm.visible = _arm_zeit > 0.0
 	if _arm_ap.current_animation == "schuss" and _arm_ap.current_animation_position > 0.1:
 		(_arm.find_child("Haken", true, false) as Node3D).visible = false
-	if _modelle.has(aktuell):
-		for n: Node3D in (_modelle[aktuell] as Node3D).find_children("*HandL", "Node3D", true, false):
-			n.visible = not _arm.visible
+	_linke_hand(not _arm.visible)
+
+var _links_da := true
+func _linke_hand(da: bool) -> void:
+	da = da and not (_wurf and _wurf_ap.is_playing())
+	if da and _links_da:
+		return
+	_links_da = da
+	for m: Node3D in _modelle.values():
+		for n: Node3D in m.find_children("*HandL", "Node3D", true, false):
+			n.visible = da
 
 ## Ein ganzer Haufen verschwindet im Walfischmaul: Die Wölbung läuft den Schlauch entlang.
 func maul_schluckt() -> void:
@@ -284,6 +312,7 @@ func _process(dt: float) -> void:
 
 func _animieren(dt: float) -> void:
 	_arm_zeigen(dt)
+	_wurf_zeigen()
 	_brille_zeigen(dt)
 	if aktuell == "sauger" and _sauger:
 		_sauger.schritt(dt)

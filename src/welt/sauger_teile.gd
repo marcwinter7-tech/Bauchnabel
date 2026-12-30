@@ -49,6 +49,8 @@ func schritt(dt: float) -> void:
 		var w := _feder.schritt(dt).y * 0.05
 		tank.scale = Vector3(1.0 - w * 0.5, _hoehe * (1.0 + w), 1.0 - w * 0.5)
 		_kugel_zeigen(tank)
+		_filter_zeigen(dt, tank)
+	_socke_zeigen(dt)
 	_ofen_zeigen()
 	var voll := ceili(_s.saugen.fuellung() * _fuellung.size() - 0.01)
 	var sorte := Tank.schicht_von(_s.tank.inhalt[-1]["art"]) if voll > 0 and not _s.tank.inhalt.is_empty() else 1
@@ -104,6 +106,77 @@ func _kugel_zeigen(tank: Node3D) -> void:
 		_stadt = n
 		for i in 12:
 			(_kugel.find_child("Kristalle_%02d" % i, true, false) as Node3D).visible = i < n
+
+## Glitzerfilter: ein Kaffeefilter auf dem Tank. Solange er saugt, klebt lila Matsch darin, hinten rieselt trockener Staub heraus.
+## Auf der Glaskugel des Kristalltanks sitzt er höher, und der Inhalt gehört dort weiter der Kristallstadt.
+const FILTER_HOCH := 0.088
+var _filter: Node3D
+var _filter_form: Array[MeshInstance3D] = []
+var _staub: CPUParticles3D
+var _matsch := 0.0
+
+func _filter_zeigen(dt: float, tank: Node3D) -> void:
+	if not Spiel.frei("glitzerfilter"):
+		return
+	if _filter == null:
+		var alles := Modelle.laden("glitzerfilter", true)
+		_filter = Node3D.new()
+		tank.get_parent().add_child(_filter)
+		_filter.add_child(alles)
+		for t: String in ["Glitzer", "Brei", "Schlick"]:
+			_filter_form.append(alles.find_child(t, true, false))
+		_staub = CPUParticles3D.new()
+		_staub.amount = 26
+		_staub.lifetime = 0.7
+		_staub.local_coords = true
+		_staub.direction = Vector3.DOWN
+		_staub.spread = 14.0
+		_staub.initial_velocity_min = 0.12
+		_staub.initial_velocity_max = 0.3
+		_staub.gravity = Vector3(0, -0.7, 0)
+		_staub.scale_amount_min = 0.5
+		_staub.scale_amount_max = 1.2
+		var korn := SphereMesh.new()
+		korn.radius = 0.0042
+		korn.height = 0.0084
+		korn.radial_segments = 6
+		korn.rings = 3
+		_staub.mesh = korn
+		_staub.material_override = Look.stoff("Creme", true)
+		_staub.layers = _filter_form[0].layers
+		_staub.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_staub.emitting = false
+		alles.find_child("Auslass", true, false).add_child(_staub)
+	_filter.transform = Transform3D(tank.basis.orthonormalized(), tank.position)
+	if _kugel:
+		_filter.position += _filter.basis.y * FILTER_HOCH * lerpf(1.0, _hoehe, 0.5)
+	else:
+		_filter.basis = _filter.basis * Basis.from_scale(Vector3(1, _hoehe, 1))
+	var saugt := _s.saugen.an and _s.im_nabel()
+	_matsch = move_toward(_matsch, 1.0 if saugt else 0.0, dt / (0.8 if saugt else 2.5))
+	_filter_form[0].visible = _kugel == null and _matsch < 0.98
+	_filter_form[1].visible = _kugel == null and _matsch > 0.02
+	_filter_form[2].visible = _matsch > 0.02
+	for m in _filter_form:
+		m.set_blend_shape_value(0, _matsch)
+	_staub.emitting = saugt and _matsch > 0.5
+
+## Schalldämpfer: eine Ringelsocke über dem Auspuff. Sie flattert, solange er läuft, und steht waagerecht, wenn er brüllt.
+var _socke: AnimationPlayer
+
+func _socke_zeigen(dt: float) -> void:
+	if not Spiel.frei("schalldaempfer"):
+		return
+	if _socke == null:
+		var n := Modelle.laden("schalldaempfer", true)
+		(_wurzel.find_child("Koerper", true, false) as Node3D).add_child(n)
+		_socke = n.find_child("AnimationPlayer", true, false)
+		_socke.get_animation("flattern").loop_mode = Animation.LOOP_LINEAR
+		_socke.play("flattern")
+		_socke.speed_scale = 0.0
+	var laut := _s.saugen.fuellung() >= float(Glitzermoor.zahlen(Spiel.bal)["schalldaempfer"]["laut_ab"])
+	_socke.speed_scale = move_toward(_socke.speed_scale, (2.6 if laut else 1.0) if _s.saugen.an else 0.0, dt * 3.0)
+
 ## Stachelschlucker: ein aufgebogener Lockenwickler als Düse, auch anstelle des Walfischmauls. Unter Sog klappt er auf und seine Bürste dreht sich.
 var _locken: AnimationPlayer
 

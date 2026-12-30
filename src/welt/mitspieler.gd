@@ -3,6 +3,8 @@ extends Node3D
 ## Sichtbare Figur eines anderen Spielers. Ort und Blick kommen übers Netz und werden geglättet.
 
 const HELME := ["Creme", "Gelb", "Petrol", "Koralle"]   # je Spieler eine Farbe
+const TANZ_NACH_S := 1.5
+const STIEFEL_HOCH := 0.078
 const SPRUNG_AB := 3.5                                  # m/s nach oben
 
 var spieler: Spieler
@@ -25,6 +27,9 @@ var _tempo := 0.0
 var _frisur := -1
 var _haare: BoneAttachment3D
 var _flocken := 0.0
+var _stiefel: Array[BoneAttachment3D] = []
+var _rollen := false
+var _steht_s := 0.0                   # so lange steht er schon untätig
 var werkzeug: Handwerkzeug
 var schubst := 0.0                    # so lange schiebt er noch die große Kugel an
 var _schuhe: Array[BoneAttachment3D] = []
@@ -98,6 +103,7 @@ func _process(dt: float) -> void:
 		a = "saugen"
 	elif _ap.current_animation == "winken":
 		a = "winken"
+	a = _tanz(a, dt)
 	if _ap.current_animation != a:
 		_ap.play(a, 0.18)
 	if arbeitet and spieler.werkzeug == "sauger":
@@ -106,6 +112,7 @@ func _process(dt: float) -> void:
 	_dose_zeigen(dt)
 	_frisur_zeigen()
 	_schuhe_zeigen()
+	_stiefel_zeigen()
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
 
 ## Beim Fliegen legt sich die Figur in die Fahrt, im Stehen schwebt sie aufrecht.
@@ -146,6 +153,44 @@ func _schuhe_zeigen() -> void:
 		fuss.remove_child(schuh)
 		schuh.owner = null
 		_schuhe.append(_am_knochen("Fuss" + seite, schuh, fuss.transform))
+	paar.free()
+
+## Auf der Tanzfläche im Glitzermoor: Sprünge werden Drehsprünge, und wer kurz nichts tut, tanzt im Takt.
+func _tanz(a: String, dt: float) -> String:
+	_steht_s = _steht_s + dt if a == "ruhe" else 0.0
+	var moor: Moor = spieler.welt.schichtwelt.moor if spieler.welt.schichtwelt else null
+	if moor == null or not spieler.im_nabel() or not moor.karte.traegt(spieler.ort.x, spieler.ort.z):
+		return a
+	if spieler.gleitet and a == "laufen":
+		return "ruhe"
+	if a == "springen":
+		return "drehsprung"
+	if _steht_s > TANZ_NACH_S and Klang.takt.laeuft():
+		return "tanzen_a" if spieler.id % 2 else "tanzen_b"
+	return a
+
+## Spiegelstiefel sind Rollschuhe: Die Figur steht auf ihren Rollen etwas höher.
+func _stiefel_zeigen() -> void:
+	if not Spiel.frei("spiegelstiefel"):
+		return
+	var an := _schuhe.is_empty() or spieler.welt.schichtwelt != null and spieler.welt.schichtwelt.moor != null # sonst trägt er schon Magnetschuhe
+	if an != _rollen:
+		_rollen = an
+		_modell.position.y = STIEFEL_HOCH if an else 0.0
+		for s in _stiefel + _schuhe:
+			s.visible = (s in _stiefel) == an
+	if not _stiefel.is_empty():
+		return
+	var paar := Modelle.laden("spiegelstiefel")
+	for n: String in ["FussL", "FussR"]:
+		var f := paar.find_child(n, true, false) as Node3D
+		f.owner = null
+		for k in f.find_children("*", "", true, false):
+			k.owner = null
+		var lage := Transform3D(Basis(), f.position)
+		f.get_parent().remove_child(f)
+		_stiefel.append(_am_knochen(n, f, lage))
+		_stiefel[-1].visible = an
 	paar.free()
 
 ## Aus dem Friseursalon, sitzt mitten auf dem Helm

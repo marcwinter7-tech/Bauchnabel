@@ -12,6 +12,7 @@ const REICHT := 0.425                 # so weit kommt eine Hand von der Schulter
 
 ## Fassungen für die Ferne haben keine Handschuhe. Hier säßen sie: Knoten und Ort rechts, dann links.
 const GRIFFE := {
+	"discokugel": ["Griff", Vector3.ZERO, "Rolle", Vector3.ZERO],
 	"milbenpfeife": ["Koerper", Vector3(0, -0.063, -0.056)], "magnet": ["Halter", Vector3(0.063, -0.049, 0.244), "Koerper", Vector3(-0.171, -0.063, -0.131)],
 	"rasierhobel": ["Halter", Vector3(0.017, 0.061, 0.206), "Halter", Vector3(-0.026, -0.094, -0.315)],
 	"laserpointer": ["Koerper", Vector3(0, 0, 0.241), "Koerper", Vector3(0, -0.003, -0.026)], "taschenspiegel": ["Fuss", Vector3(0, -0.053, 0)],

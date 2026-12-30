@@ -15,6 +15,7 @@ const TEILE := {
 	"sternwarte": [Vector2(20.6, 38.9), 4.6, 9, 0.0],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"friseursalon": [Vector2(9.8, 23.8), 4.2, 11, 2.0],
+	"discozelt": [Vector2(-6.0, 51.5), 5.0, 12, 0.0],
 	"glockenturm": [Vector2(-4.7, 28.6), 3.4, 13, 1.35],
 	"wolkenanleger": [Vector2(-20.0, 21.5), 4.4, 19, 0.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
@@ -24,6 +25,8 @@ const TEILE := {
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
 const STERNWAND: Array[Vector3] = [Vector3(-1.75, 0.7, 1.1), Vector3(-2.0, 0.7, 0.0), Vector3(-1.6, 0.7, -1.2), Vector3(-0.6, 0.7, -1.95), Vector3(0.6, 0.7, -1.95), Vector3(1.6, 0.7, -1.2), Vector3(2.0, 0.7, 0.0), Vector3(1.75, 0.7, 1.1), Vector3(0, 0.45, -0.4)] # ringsum Wand, vorn die Tür, in der Mitte das Stativ
+## Rundum die Zeltwand, vorn (+z) bleibt der Eingang offen
+const ZELTWAND: Array[Vector3] = [Vector3(1.9, 0.75, 1.55), Vector3(2.45, 0.75, 0.35), Vector3(2.3, 0.75, -0.95), Vector3(1.55, 0.75, -1.95), Vector3(0.3, 0.75, -2.5), Vector3(-1.0, 0.75, -2.3), Vector3(-1.95, 0.75, -1.55), Vector3(-2.45, 0.75, -0.35), Vector3(-2.3, 0.75, 0.9), Vector3(-1.75, 0.75, 1.75)]
 const TUCH_HOCH := 0.92                # Sprungtuch des Trampolins
 const TUCH_R := 1.65
 const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens und höchstens hoch
@@ -70,7 +73,7 @@ func hindernisse() -> Array[Vector3]:
 	for name: String in _da:
 		if float(TEILE[name][3]) > 0.0:
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
-	for d: Array in [["milbenviertel", VIERTEL], ["sternwarte", STERNWAND]]: # zwischen Zelten, Feuer und Bühne kann man herumlaufen
+	for d: Array in [["milbenviertel", VIERTEL], ["sternwarte", STERNWAND], ["discozelt", ZELTWAND]]: # zwischen Zelten, Feuer und Bühne kann man herumlaufen
 		if _da.has(d[0]):
 			for h: Vector3 in d[1]:
 				var p := (_da[d[0]][3] as Basis) * Vector3(h.x, 0, h.z)
@@ -140,6 +143,11 @@ func _stellen(name: String) -> void:
 		friseur.welt = welt
 		friseur.aufbauen()
 		n = friseur
+	elif name == "discozelt":
+		var zelt := Discozelt.new()
+		zelt.welt = welt
+		zelt.aufbauen()
+		n = zelt
 	elif name == "glockenturm":
 		turm = Glockenturm.new()
 		turm.welt = welt
