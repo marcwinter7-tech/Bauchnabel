@@ -9,6 +9,7 @@ const STRAHL_KRAFT := 0.35               # oben scheint die Sonne noch mit herei
 const WAND_OBEN := -2.0                  # hinter der Hautlippe fangen die Falten an
 
 var welt: Welt
+var kram: Wandkram
 var _nr := 2
 var _unten := 0.0
 var _licht: Dictionary
@@ -25,6 +26,9 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	w.gelaende.stadt = t.milben
 	w.kulisse.nabel_oeffnen(t.nr >= 3)
 	if t.nr >= 3:
+		kram = Wandkram.new()
+		kram.aufbauen(w, t)
+		add_child(kram)
 		_unten = WAND_OBEN
 		tiefer(-t.tiefe)
 	_licht = Look.nabel_licht(self, t.nr)
@@ -49,7 +53,7 @@ func _process(_dt: float) -> void:
 ## Baut die Wand nach unten weiter, bis sie den Boden erreicht.
 func tiefer(bis: float) -> void:
 	while _unten > bis:
-		Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten))
+		kram.dazu(Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten)))
 		_unten -= 14.0
 	if bis < -60.0 and _nr == 3:
 		var see := MeshInstance3D.new()
