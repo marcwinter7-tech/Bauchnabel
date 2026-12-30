@@ -40,6 +40,7 @@ func _ready() -> void:
 	add_child(milbenkarte)
 	basarkarte = Basarkarte.new()
 	add_child(basarkarte)
+	basarkarte.visibility_changed.connect(func() -> void: anzeige.fundkarte_verdecken(basarkarte.visible))
 	pause = Pausenmenue.new()
 	add_child(pause)
 	ende = Endtafel.new()
@@ -144,7 +145,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			welt.leine.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and not welt.ich.sitzt and welt.bank.nah(welt.ich.ort) and not welt.anfall.laeuft:
 			umbau.oeffnen()
-		elif not pause.visible and not welt.ich.gebunden and not welt.ich.sitzt and welt.volk.basar.nah(welt.ich.ort):
+		elif not pause.visible and welt.blickwahl.ist("basar"):
 			basarkarte.oeffnen()
 		elif not pause.visible and welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 			tafel.oeffnen()

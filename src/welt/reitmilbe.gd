@@ -259,7 +259,7 @@ func _drehen(t: Tier, hin: Vector3, dt: float) -> void:
 	v = v.normalized()
 	w = w.normalized()
 	var a := v.signed_angle_to(w, t.hoch)
-	t.vorn = v.rotated(t.hoch, a * (1.0 - exp(-dt * 9.0)))
+	t.vorn = v.rotated(t.hoch.normalized(), a * (1.0 - exp(-dt * 9.0)))
 
 func _aufkommen(t: Tier, wucht: float) -> void:
 	_in_luft = false

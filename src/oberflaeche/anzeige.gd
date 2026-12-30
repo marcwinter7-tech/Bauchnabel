@@ -168,6 +168,10 @@ func _umbrochen(l: Label, text: String, breit := BREIT) -> String:
 			if text.count("\n") >= k: break
 	return text
 
+## Solange der Basar offen ist, liegt sein Schild über allem.
+func fundkarte_verdecken(weg: bool) -> void:
+	_fundkarte.visible = not weg
+
 func hinweis(text: String) -> void:
 	_hinweis.text = _umbrochen(_hinweis, text)
 	_hinweis_uhr = 4.5
@@ -415,17 +419,17 @@ func _aufforderung_zeigen() -> void:
 			t = "Knacken …  %d %%" % int(sw.brocken.liste[welt.ich.hammer.ziel].arbeit * 100.0)
 		elif welt.ich.sitzt or sw.schlitten.mein_platz() >= 0:
 			t = ""
-		elif sw.glueck.nah(welt.ich.ort):
+		elif welt.blickwahl.ist("keks"):
 			t = "E: Glückskeks knacken"
-		elif sw.fahrzeug_nah(welt.ich.ort):
+		elif welt.blickwahl.ist("fahrzeug"):
 			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
-		elif sw.schlitten.nah(welt.ich.ort) and not sw.e_vergeben(welt.ich.ort):
+		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
-		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:
+		elif welt.blickwahl.ist("halm"):
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
-	if t == "" and not welt.ich.sitzt and welt.volk.basar.nah(welt.ich.ort):
+	if t == "" and welt.blickwahl.ist("basar"):
 		t = "E: Basar ansehen"
 	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
 	if zeigt_reitmilbe:

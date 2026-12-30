@@ -37,6 +37,33 @@ func _wahr(b: bool, was: String) -> void:
 	_teil += 1
 	_seit = 0.0
 
+## E meint, was man ansieht: Basar vor einem, Halm im Rücken und umgekehrt
+func _blick_pruefen() -> void:
+	var w := Blickwahl.new(welt)
+	var gier := welt.ich.gier
+	welt.autospieler = null
+	var stand := welt.volk.basar.stand(welt.ich.ort)
+	var hin := Vector2(stand.x - welt.ich.ort.x, stand.z - welt.ich.ort.z)
+	var hinten := welt.ich.ort - Vector3(hin.x, 0, hin.y).normalized() * 2.4
+	welt.schichtwelt.schlitten.da = true
+	welt.schichtwelt.schlitten.ort = hinten
+	welt.ich.gier = atan2(-hin.x, -hin.y)
+	var vorn := w._suchen()
+	welt.ich.gier += PI
+	var um := w._suchen()
+	welt.ich.gier += PI / 2
+	var quer := w._suchen()
+	welt.ich.gier = gier
+	welt.schichtwelt.schlitten.da = false
+	welt.autospieler = self
+	_wahr(vorn == "basar" and um == "schlitten" and quer == "", "E meint, was man ansieht (vorn %s, umgedreht %s, seitlich %s)" % [vorn, um, quer])
+	_teil -= 1
+	var an := (welt.get_parent() as Node).get("anzeige") as Anzeige
+	an.hinweis("Berta trägt dich: WASD reiten, Leertaste springen. Gegen die Wand reiten, dann klettert ihr hoch. N steigt ab.")
+	var geld := an._geld_kasten.get_global_rect()
+	_wahr(not geld.intersects(an._hinweis_kasten.get_global_rect()), "ein langer Hinweis lässt das Geldfeld frei (%s, %s)" % [geld, an._hinweis_kasten.get_global_rect()])
+	_teil -= 1
+
 func _process(dt: float) -> void:
 	_seit += dt
 	var ich := welt.ich
@@ -142,6 +169,7 @@ func _process(dt: float) -> void:
 				karte._tauschen.pressed.emit()
 				karte._kaufen.pressed.emit()
 				var nah := welt.volk.basar.nah(ich.ort)
+				_blick_pruefen()
 				karte.schliessen()
 				var tr := welt.schichtwelt.trommel
 				if tr._bild:
