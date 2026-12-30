@@ -48,6 +48,7 @@ static func liste() -> Array[Material]:
 	stoffe.append(Froststrahl.stoff())
 	stoffe.append(Discokugeln.fleckstoff())
 	stoffe.append(RockoPlatzhalter.moorschlamm())
+	stoffe.append_array([RingPlatzhalter.rost(), RingPlatzhalter.ringstoff(), RingPlatzhalter.musterstoff(), Ringereignisse._rosthauch()])
 	if ResourceLoader.exists(VORAB): # im fertigen Programm: alles, was sonst noch irgendwo in der Welt steckt
 		for n in load(VORAB).instantiate().get_children():
 			if n is MeshInstance3D:

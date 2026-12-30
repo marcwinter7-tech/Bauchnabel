@@ -556,6 +556,9 @@ func rocko_merken(was: String, wert: Variant) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rocko_merken(was: String, wert: Variant) -> void:
 	stand.rocko[was] = wert
+	if was == "gravur": # jeder freie Buchstabe bringt Geld
+		_werte_puffer.clear()
+		werte_geaendert.emit()
 
 ## Friseursalon: Frisur auf dem eigenen Helm, -1 = keine
 func frisur_setzen(nr: int) -> void:

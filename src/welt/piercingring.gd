@@ -1,0 +1,572 @@
+class_name Piercingring
+extends Node3D
+## Schicht 13: der Ring, an dem man kopfüber läuft. Hält Rostplatten, Schwingungsbäuche, Gravur, Rostregen, Ereignisse und das Läuten
+## zusammen. Alle Netzaufrufe dieser Schicht stehen hier und in den beiden Teilen darunter. Der Gastgeber verteilt die Arbeit.
+
+const HAELT_S := 0.5                  # so lange gilt eine Gabel nach ihrer letzten Meldung
+const FEGEN_S := 0.2
+const REGEN_S := 0.5                  # so oft bekommt der übrige Ring seinen Teil
+const REGEN_AB_S := 20.0              # so lange muss der Ring am Stück klingen
+const NACHBARN_M := 5.0               # so nah teilen sich Felsen die Arbeit
+const KETTE := 9                      # Milben in der Seilschaft
+
+class Gabel:
+	var bis := 0.0                    # klingt bis zu dieser Uhrzeit
+	var seit := 0.0                   # und das schon so lange am Stück
+	var k := -1
+	var bauch := -1
+	var gier := 0.0
+	var tief := false
+	var kraft := 0.0                  # Arbeit je Sekunde, geglättet
+
+var welt: Welt
+var rost: Rostplatten
+var ereignisse := Ringereignisse.new()
+var laeuten := Laeuten.new()
+var baeuche := PackedInt32Array()     # Platten, auf denen die Bäuche gerade sitzen
+var gabeln: Dictionary = {}           # Spieler -> Gabel
+var nachregen := 0.0                  # so lange rieselt es noch von selbst
+var _uhr := 0.0
+var _wandern := 0.0
+var _regen_uhr := 0.0
+var _regen := 0.0                     # Arbeit, die noch über den Ring verteilt wird
+var _regen_kraft := 0.0
+var _fegen := 0.0
+var _saat := 0
+var _bild: Node3D                     # dreht sich mit dem Riesenrad
+var _metall: MeshInstance3D
+var _gehoert := PackedInt32Array()    # Eckpunkt -> Platte darüber
+var _netz: Array = []
+var _muster: Array[MeshInstance3D] = []
+var _blass := 0.0
+var _buchstaben: Array[Label3D] = []
+var _schein: Array[OmniLight3D] = []
+var _welle := -1.0
+var _welle_ab := 0.0
+var _kette: Array[Node3D] = []
+var _hepp := 0.0
+var _schweif: GPUParticles3D
+var _gesichert: Dictionary = {}       # Profil -> Lage am Ring aus dem Spielstand
+
+func aufbauen(w: Welt, d: Dictionary) -> void:
+	welt = w
+	name = "Piercingring"
+	rost = w.schichtwelt.brocken as Rostplatten
+	_gesichert = d.get("spieler", {})
+	add_child(ereignisse)
+	ereignisse.aufbauen(w, self, d.get("ereignisse", {}))
+	rost.stellen()
+	_bauen()
+	add_child(laeuten)
+	laeuten.aufbauen(w, self, d.get("laeuten", {}))
+
+func packen() -> Dictionary:
+	var wer := {}
+	for s: Spieler in welt.spieler.values():
+		if s.ring.an:
+			var o := ringort(s)
+			wer[Spiel.profil_von(s.id)] = [snappedf(o.x, 0.001), snappedf(o.y, 0.001), snappedf(s.gier, 0.01), snappedf(s.nick, 0.01)]
+	return {"ereignisse": ereignisse.packen(), "laeuten": laeuten.packen(), "spieler": wer, "nachregen": snappedf(nachregen, 1.0)}
+
+## Für einen Mitspieler, der gerade dazukommt
+func welt_packen() -> Dictionary:
+	return {"baeuche": baeuche, "saat": _saat, "ereignisse": ereignisse.packen(), "laeuten": laeuten.packen()}
+
+func welt_auspacken(d: Dictionary) -> void:
+	_baeuche_setzen(d["baeuche"], int(d["saat"]))
+
+func laeuft() -> bool:
+	return ereignisse.laeuft() or laeuten.laeuft()
+
+# ---------- Der Ring ----------
+
+## Eine Karte aus Eckpunkten: Unter jeder Platte ist er braun, fällt sie ab, wird er silbern.
+func _bauen() -> void:
+	_bild = Node3D.new()
+	add_child(_bild)
+	var r := RingPlatzhalter.RUND
+	var u := RingPlatzhalter.UMS_ROHR
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var ix := PackedInt32Array()
+	var platten := Piercing.platten()
+	var m := Piercing.mitte(Spiel.bal)
+	for i in r + 1:
+		var w := i * TAU / r
+		for j in u + 1:
+			var a := j * TAU / u
+			v.append(Piercing.punkt(Spiel.bal, w, a) - m)
+			n.append(Piercing.normale(w, a))
+			var best := INF
+			var wer := 0
+			for k in platten.size():
+				var p: Vector2 = platten[k]
+				var dw := angle_difference(p.x, w) * (Piercing.gross(Spiel.bal) + Piercing.rohr(Spiel.bal) * cos(a))
+				var da := angle_difference(p.y, a) * Piercing.rohr(Spiel.bal)
+				if dw * dw + da * da < best:
+					best = dw * dw + da * da
+					wer = k
+			_gehoert.append(wer)
+	for i in r:
+		for j in u:
+			var a := i * (u + 1) + j
+			for e: int in [a, a + 1, a + u + 1, a + 1, a + u + 2, a + u + 1]:
+				ix.append(e)
+	_netz.resize(Mesh.ARRAY_MAX)
+	_netz[Mesh.ARRAY_VERTEX] = v
+	_netz[Mesh.ARRAY_NORMAL] = n
+	_netz[Mesh.ARRAY_INDEX] = ix
+	_metall = MeshInstance3D.new()
+	_metall.material_override = RingPlatzhalter.ringstoff()
+	_bild.add_child(_metall)
+	_faerben()
+	var b := Piercing.buchstabenplatten(Spiel.bal)
+	for q in b.size():
+		var l := Label3D.new()
+		l.text = Piercing.buchstabe(Spiel.bal, q)
+		l.font_size = 220
+		l.pixel_size = 0.0085
+		l.modulate = Color("2c2a2e")
+		l.outline_size = 0
+		l.shaded = false
+		l.double_sided = false
+		var p := rost.ring[b[q]]
+		var norm := Piercing.normale(p.x, p.y)
+		l.position = Piercing.punkt(Spiel.bal, p.x, p.y, 0.06) - m
+		l.basis = Basis(norm.cross(Vector3.BACK).normalized() * -1.0, Vector3.FORWARD, norm).orthonormalized() # von innen zu lesen
+		l.visible = not rost.sitzt(b[q])
+		_bild.add_child(l)
+		_buchstaben.append(l)
+	var flicken := RingPlatzhalter.auflage(1.9)
+	for k in 8:
+		var mi := MeshInstance3D.new()
+		mi.mesh = flicken
+		var s := RingPlatzhalter.musterstoff().duplicate() as StandardMaterial3D
+		mi.material_override = s
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		_bild.add_child(mi)
+		_muster.append(mi)
+	for k in 3: # der Ring wird nach und nach die Lampe der Schicht
+		var l := OmniLight3D.new()
+		l.light_color = Color("e8f0ff")
+		l.omni_range = 20.0
+		l.light_energy = 0.0
+		var w := k * TAU / 3.0
+		l.position = Piercing.aussen(w) * 6.5 + Vector3.BACK * (3.0 if k % 2 else -3.0)
+		_bild.add_child(l)
+		_schein.append(l)
+	_drehen_zeigen()
+
+func _faerben() -> void:
+	var f := PackedColorArray()
+	var z := 0
+	for i in _gehoert.size():
+		z = (z * 1103515245 + 12345) & 0x7fffffff
+		var hell := 0.85 + 0.3 * float(z % 1000) / 1000.0
+		f.append((Color("5a2a16") * hell).lerp(Color("8a4a22"), 0.3 * hell) if rost.sitzt(_gehoert[i]) else Color("d5dbe4") * (0.92 + 0.08 * hell))
+	_netz[Mesh.ARRAY_COLOR] = f
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _netz)
+	_metall.mesh = m
+
+func _drehen_zeigen() -> void:
+	_bild.position = Piercing.mitte(Spiel.bal) + Vector3.UP * welt.gelaende.luft
+	_bild.basis = Basis(Vector3.FORWARD, rost.dreh)
+
+func blank(w: float, v: float) -> bool:
+	return rost.rost_hoehe(w, v) < 0.03
+
+## Hier halten keine Schuhe mehr, etwa wenn der Boden als Bühne hinabfährt.
+func ohne_halt() -> bool:
+	return laeuten.sinkt()
+
+## Ein Schritt mit Magnetschuhen: ein Ton des Rings, je näher am Scheitel, desto höher
+func klack(o: Vector3, w: float, v: float, laut: float) -> void:
+	Klang.spiele("schuh_klack_%d" % clampi(roundi((cos(w) + 1.0) * 3.5), 0, 7), o, 1.0, laut)
+	if not blank(w, v):
+		Klang.spiele("rost_schritt", o, 1.0, laut * 0.5)
+
+## Ort eines Spielers am Ring, so als hätte er sich nie gedreht: w, v, Rost unter den Füßen
+func ringort(s: Spieler) -> Vector3:
+	var l := Piercing.lage(Spiel.bal, s.ort)
+	return Vector3(wrapf(l[0] - rost.dreh, -PI, PI), l[1], l[2])
+
+func ringlage(s: Spieler) -> Quaternion:
+	return Quaternion(Vector3.FORWARD, rost.dreh).inverse() * s.ring.lage.get_rotation_quaternion()
+
+# ---------- Stimmgabel ----------
+
+func bauch_bei(k: int) -> int:
+	if not rost.am_ring(k) or baeuche.is_empty():
+		return -1
+	return Piercing.in_bauch(rost.ort(k), rost.orte(baeuche))
+
+func gabel_melden(k: int, arbeit: float, prisma: bool, gier: float, tief: bool) -> void:
+	_gabel.rpc(k, arbeit, prisma, gier, tief)
+
+@rpc("any_peer", "call_local", "reliable")
+func _gabel(k: int, arbeit: float, prisma: bool, gier: float, tief: bool) -> void:
+	if k < -1 or k >= rost.liste.size() or not is_finite(arbeit) or arbeit < 0.0 or not is_finite(gier) or not Spiel.frei("stimmgabel"):
+		return
+	var wer := welt._absender()
+	if not gabeln.has(wer):
+		gabeln[wer] = Gabel.new()
+	var g: Gabel = gabeln[wer]
+	if _uhr > g.bis:
+		g.seit = 0.0
+		if wer != welt.ich.id and k >= 0:
+			Klang.spiele("gabel_pling", rost.ort(k), 1.0, 0.7)
+	g.bis = _uhr + HAELT_S
+	g.k = k
+	g.gier = gier
+	g.tief = tief
+	var vorher := g.bauch
+	g.bauch = bauch_bei(k) if k >= 0 else -1
+	if g.bauch >= 0 and g.bauch != vorher:
+		Klang.spiele("ring_antwort_%d" % (g.bauch % 8), rost.ort(k), 1.0, 0.8)
+	if k < 0:
+		return
+	for q in _ziele(g):
+		rost.surren(q)
+	if Spiel.bin_gastgeber():
+		arbeit = minf(arbeit, Spiel.wert("loesekraft") * 6.0)
+		g.kraft = lerpf(g.kraft, arbeit / Stimmgabel.MELDEN_S, 0.2) if g.kraft > 0.0 else arbeit / Stimmgabel.MELDEN_S
+		var von: Vector3 = welt.spieler[wer].ort if welt.spieler.has(wer) else Vector3.ZERO
+		if prisma and Umbau.hat(Spiel.stand, "klangprisma"):
+			_springen(g, arbeit, von)
+		else:
+			_arbeiten(g, arbeit, von)
+
+## Klingt gerade noch eine andere Gabel in einem anderen Bauch?
+func akkord(g: Gabel) -> bool:
+	for q: Gabel in gabeln.values():
+		if q != g and _uhr <= q.bis and q.bauch >= 0 and g.bauch >= 0 and q.bauch != g.bauch:
+			return true
+	return false
+
+## Platten oder Felsen, die sich die Arbeit dieser Gabel teilen
+func _ziele(g: Gabel) -> PackedInt32Array:
+	if not rost.am_ring(g.k): # Felsen haben keine Bäuche, da hilft der Nachbar
+		var aus := PackedInt32Array([g.k])
+		for q in rost.felsen():
+			if q != g.k and aus.size() < 3 and rost.ort(q).distance_to(rost.ort(g.k)) < NACHBARN_M:
+				aus.append(q)
+		return aus
+	var n := Piercing.reicht(Spiel.bal, g.bauch, akkord(g))
+	if n == 1:
+		return PackedInt32Array([g.k])
+	var da := rost.erreichbare()
+	var aus := PackedInt32Array()
+	for i in Piercing.naechste(rost.ort(baeuche[g.bauch]), rost.orte(da), n):
+		aus.append(da[i])
+	return aus
+
+func _arbeiten(g: Gabel, arbeit: float, von: Vector3) -> void:
+	var t := Piercing.regen_teilen(Spiel.bal, arbeit, Spiel.frei("rostregen") and not rost.erreichbare().is_empty())
+	rost.verteilen(_ziele(g), t.x, von)
+	_regen += t.y
+
+## Klangprisma: Der Ton trifft viermal, jedes Mal eine Fläche weiter und einen Ton höher.
+func _springen(g: Gabel, arbeit: float, von: Vector3) -> void:
+	var je := Piercing.prisma_teil(Spiel.bal, arbeit)
+	_arbeiten(g, je, von)
+	var da := rost.erreichbare()
+	da.append_array(rost.felsen())
+	var weg := PackedInt32Array([g.k])
+	var o := rost.ort(g.k)
+	for hops in int(Piercing.zahlen(Spiel.bal)["umbau"]["treffer"]) - 1:
+		var best := INF
+		var naechste := g.k
+		for k in da:
+			var d := rost.ort(k).distance_to(o)
+			if d > 2.5 and d < best and k not in weg:
+				best = d
+				naechste = k
+		weg.append(naechste)
+		o = rost.ort(naechste)
+		rost.verteilen(PackedInt32Array([naechste]), je, von)
+	_prisma_zeigen.rpc(weg)
+
+var _prisma_uhr := 0.0
+
+@rpc("authority", "call_local", "unreliable")
+func _prisma_zeigen(weg: PackedInt32Array) -> void:
+	if _uhr < _prisma_uhr:
+		return
+	_prisma_uhr = _uhr + 1.0
+	for i in weg.size():
+		if weg[i] >= 0 and weg[i] < rost.liste.size():
+			var o := rost.ort(weg[i])
+			get_tree().create_timer(0.14 * i, false).timeout.connect(func() -> void:
+				Klang.spiele("klang_prisma_%d" % mini(i, 3), o, 1.0, 0.7)
+				welt.effekte.zeigen("glitzer", o))
+			rost.surren(weg[i])
+
+@rpc("authority", "call_remote", "reliable")
+func rost_stand(ks: PackedInt32Array, werte: PackedFloat32Array) -> void:
+	rost.stand_setzen(ks, werte)
+
+# ---------- Bäuche ----------
+
+func _baeuche_waehlen() -> void:
+	_wandern = float(Piercing.zahlen(Spiel.bal)["gabel"]["wandert_nach_s"])
+	var da := rost.erreichbare()
+	var aus := PackedInt32Array()
+	var saat := randi() & 0xffff
+	for i in Piercing.baeuche(Spiel.bal, rost.orte(da), saat):
+		aus.append(da[i])
+	_baeuche_setzen.rpc(aus, saat)
+
+@rpc("authority", "call_local", "reliable")
+func _baeuche_setzen(ks: PackedInt32Array, saat: int) -> void:
+	baeuche = PackedInt32Array()
+	for k in ks:
+		if rost.am_ring(k):
+			baeuche.append(k)
+	_saat = saat
+	_blass = 0.0
+	for g: Gabel in gabeln.values():
+		g.bauch = -1
+	for q in _muster.size():
+		_muster[q].visible = q < baeuche.size()
+		if q < baeuche.size():
+			var p := rost.ring[baeuche[q]]
+			var n := Piercing.normale(p.x, p.y)
+			var lang := Piercing.entlang(p.x)
+			_muster[q].transform = Transform3D(Basis(lang, n, lang.cross(n)), Piercing.punkt(Spiel.bal, p.x, p.y, 0.42) - Piercing.mitte(Spiel.bal))
+			(_muster[q].material_override as StandardMaterial3D).albedo_texture = RingPlatzhalter.muster(q + saat)
+
+func _muster_zeigen(dt: float) -> void:
+	_blass = minf(1.0, _blass + dt / 0.8)
+	var klingt := {}
+	for g: Gabel in gabeln.values():
+		if _uhr <= g.bis and g.bauch >= 0:
+			klingt[g.bauch] = true
+	var schlag := exp(-Klang.takt.phase() * 2.5)
+	for q in mini(baeuche.size(), _muster.size()):
+		var hell := (0.85 + 0.6 * schlag if klingt.has(q) else 0.30 + 0.22 * schlag) * _blass
+		(_muster[q].material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.72, 0.42) * hell
+
+# ---------- Jedes Bild ----------
+
+func klingt(g: Gabel) -> bool:
+	return _uhr <= g.bis
+
+## Nach dem Riesenrad sitzen andere Platten oben: Die Bäuche ziehen um.
+func neu_verteilen() -> void:
+	_wandern = 0.0
+	rost.geaendert = true
+
+func _process(dt: float) -> void:
+	_uhr += dt
+	if rost.geaendert:
+		rost.geaendert = false
+		_faerben()
+		_gravur_pruefen()
+	_drehen_zeigen()
+	_muster_zeigen(dt)
+	_toenen(dt)
+	_wellen(dt)
+	_fegen -= dt
+	if _fegen <= 0.0:
+		_fegen = FEGEN_S
+		_boden_wandert()
+	_seilschaft(dt)
+	_wieder_da()
+	if not Spiel.bin_gastgeber() or Spiel.stand.unten_offen() or laeuten.laeuft():
+		return
+	_wandern -= dt
+	if _wandern <= 0.0 and not ereignisse.dreht() or not baeuche.is_empty() and not rost.erreichbare().is_empty() and Array(baeuche).all(func(k: int) -> bool: return not rost.liste[k].frei):
+		_baeuche_waehlen()
+	_regnen(dt)
+
+## Der Ring brummt, erst scheppernd, mit jeder freien Platte reiner. Jeder Buchstabe gibt der Musik einen Ton dazu.
+func _toenen(dt: float) -> void:
+	var s := rost.sauber()
+	Klang.takt.ring(s)
+	Klang.takt.buchstaben = buchstaben_frei().size()
+	var nah := clampf(1.0 - absf(float(Piercing.lage(Spiel.bal, welt.ich.auge())[2])) / 12.0, 0.0, 1.0) if welt.ich.im_nabel() else 0.0
+	Klang.schleife("rost_rieselt", 0.6 * nah if nachregen > 0.0 or _regen > 0.0 else 0.0)
+	Klang.schleife("fresser_brummt", 0.5 * welt.ich.saugen.anlauf * (0.3 + 0.7 * welt.ich.saugen.fuellung()) if Spiel.frei("rostfresser") else 0.0, 1.25 - 0.55 * welt.ich.saugen.fuellung())
+	for l in _schein:
+		l.light_energy = lerpf(l.light_energy, 2.6 * s, minf(1.0, dt))
+
+## Rostregen: Der verteilte Teil kommt am übrigen Ring an, auch noch eine Minute, nachdem ihr aufgehört habt.
+func _regnen(dt: float) -> void:
+	var haelt := Spiel.frei("rostregen")
+	var klingt := false
+	for g: Gabel in gabeln.values():
+		if _uhr <= g.bis:
+			g.seit += dt
+			klingt = true
+			if g.seit >= REGEN_AB_S and haelt:
+				nachregen = float(Piercing.zahlen(Spiel.bal)["rostregen"]["haelt_s"])
+				_regen_kraft = Piercing.regen_teilen(Spiel.bal, g.kraft, true).y
+	if not klingt and nachregen > 0.0:
+		nachregen -= dt
+		_regen += _regen_kraft * dt
+	_regen_uhr -= dt
+	if _regen_uhr > 0.0 or _regen <= 0.0:
+		return
+	_regen_uhr = REGEN_S
+	var da := rost.erreichbare()
+	if da.is_empty():
+		da = rost.felsen()
+	rost.verteilen(da, _regen, Vector3.ZERO)
+	_regen = 0.0
+
+## Tiefer Ton: Alles Lose rutscht dorthin, wohin man schaut. Ziehen zwei, gilt die Mitte.
+func _boden_wandert() -> void:
+	var z: Dictionary = Piercing.zahlen(Spiel.bal)["tiefer_ton"]
+	var hin := Vector3.ZERO
+	var orte: Array[Vector3] = []
+	for wer: int in gabeln:
+		var g: Gabel = gabeln[wer]
+		if g.tief and _uhr <= g.bis and welt.spieler.has(wer):
+			hin += Vector3(sin(g.gier), 0, cos(g.gier))
+			orte.append(welt.spieler[wer].ort)
+	if orte.is_empty() or hin.length_squared() < 0.01:
+		return
+	hin = hin.normalized()
+	var weit := float(z["radius_m"])
+	var tempo := float(z["zug_m_s"])
+	var feld := welt.fusselfeld
+	var m := welt.schichtwelt.masse
+	for o in orte:
+		o.y = welt.gelaende.hoehe(o.x, o.z)
+		for i in feld.im_kegel(o, Vector3.UP, weit, -1.0):
+			feld.zupfen(i, hin * maxf(0.0, tempo * 1.3 - feld.tempo_von(i).dot(hin)) + Vector3.UP * randf() * 0.5)
+		for k in 7:
+			var a := randf() * TAU
+			var r := weit * sqrt(randf())
+			var p := o + Vector3(sin(a) * r, 0, cos(a) * r)
+			var q := p + hin * 1.5
+			if Masse.liegt_drin(p.x, p.z) and Masse.liegt_drin(q.x * 1.05, q.z * 1.05):
+				m.schuetten(q.x, q.z, m.nehmen(p.x, p.z, 2.5, 1.3), 1.3)
+
+# ---------- Gravur ----------
+
+## Nummern der Buchstaben, die für immer frei sind
+static func buchstaben_frei() -> Array:
+	return Piercing.freie(int(Spiel.stand.rocko.get("gravur", 0)))
+
+func _gravur_pruefen() -> void:
+	var b := Piercing.buchstabenplatten(Spiel.bal)
+	var maske := int(Spiel.stand.rocko.get("gravur", 0))
+	var neu := maske
+	for q in b.size():
+		if not rost.sitzt(b[q]):
+			neu |= 1 << q
+			if not _buchstaben.is_empty() and not _buchstaben[q].visible:
+				_buchstaben[q].visible = true
+				if _uhr > 1.0:
+					Klang.spiele("buchstabe_%d" % q, rost.ort(b[q]))
+					if Spiel.frei("gravur"):
+						welt.hinweis.emit("Ein Buchstabe ist frei:  %s" % Piercing.spruch(Spiel.bal, Piercing.freie(neu)))
+	if neu != maske and Spiel.bin_gastgeber():
+		Spiel.rocko_merken("gravur", neu)
+
+# ---------- Zu sehen ----------
+
+## Ein Schlag läuft als heller Reif durch das Metall.
+func anschlagen(o: Vector3, _staerke: float) -> void:
+	_welle = 0.0
+	_welle_ab = float(Piercing.lage(Spiel.bal, o)[0])
+	for k in rost.ring.size():
+		if rost.sitzt(k):
+			rost.surren(k, 0.8)
+	if Spiel.bin_gastgeber() and rost.schoen: # nach dem Läuten genügt ein Schlag, dann ist er wieder blank
+		for k in rost.erreichbare():
+			rost.arbeiten(k, rost.noetig(k), 0.0, o)
+
+func _wellen(dt: float) -> void:
+	if _welle < 0.0:
+		return
+	var vor := _welle
+	_welle += dt
+	for s: float in [-1.0, 1.0]:
+		var w := _welle_ab + s * _welle * 2.4
+		if int(vor * 14.0) != int(_welle * 14.0):
+			welt.effekte.zeigen("glitzer", Piercing.punkt(Spiel.bal, w, randf() * TAU, 0.3))
+	if _welle > 1.4:
+		_welle = -1.0
+
+## Kletterseilschaft: eine Kette aus Milben vom Ring zum ersten Trichter
+func _seilschaft(dt: float) -> void:
+	if not Spiel.frei("seilschaft") or laeuten.laeuft() or welt.schichtwelt.trichter.liste.is_empty():
+		for m in _kette:
+			m.visible = false
+		return
+	if _kette.is_empty():
+		for k in KETTE:
+			var m := Modelle.laden("milbe")
+			for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge"]:
+				for h: Node3D in m.find_children(n, "Node3D", true, false):
+					h.visible = false
+			RockoPlatzhalter.teil(m, RockoPlatzhalter.reif(0.30, 0.04), "Koralle", Vector3(0, 0.42, 0))
+			add_child(m)
+			_kette.append(m)
+		_seil = Seil.new()
+		_seil.dicke = 0.05
+		add_child(_seil)
+	var t := welt.schichtwelt.trichter.liste[0]
+	var unten := Vector3(t.x, welt.gelaende.hoehe(t.x, t.z) + 3.4, t.z)
+	var w := 0.75 if t.x > 0.0 else -0.75
+	var oben_ := Piercing.punkt(Spiel.bal, w, PI * 0.5 if t.z > 0.0 else -PI * 0.5, 0.1)
+	_seil.visible = true
+	_seil.spannen(oben_, unten, 0.6, dt)
+	var schlag := Klang.takt.schlag()
+	for k in _kette.size():
+		var f := (k + 0.6) / _kette.size()
+		var p := oben_.lerp(unten, f) + Vector3.DOWN * sin(f * PI) * 1.3
+		var hieb := exp(-fposmod(schlag - k * 0.15, 1.0) * 5.0)
+		_kette[k].visible = true
+		_kette[k].position = p + Vector3.UP * (welt.gelaende.luft - 0.55 + 0.12 * hieb)
+		_kette[k].rotation = Vector3(0, atan2(-t.x, -t.z) + (0.7 if k % 2 else -0.7) * hieb, 0.25 * hieb)
+	_hepp -= dt
+	if _hepp <= 0.0:
+		_hepp = 3.0
+		Klang.spiele("seilschaft_hepp", _kette[KETTE / 2].position, 1.0, 0.45)
+
+var _seil: Seil
+
+## Wer kopfüber gespeichert hat, hängt nach dem Laden wieder dort.
+func _wieder_da() -> void:
+	if _gesichert.is_empty() or welt.ich == null or not Spiel.laeuft:
+		return
+	var a: Array = _gesichert.get(Spiel.profil, [])
+	_gesichert.clear()
+	if a.size() == 4 and Spiel.frei("magnetschuhe") and not Spiel.stand.unten_offen():
+		var s := welt.ich
+		s.gier = 0.0
+		s.nick = 0.0
+		s.ring.haften(float(a[0]) + rost.dreh, float(a[1]), false)
+		s.gier = float(a[2])
+		s.nick = float(a[3])
+
+# ---------- Tasten und Hinweise ----------
+
+func benutzen(st: Steuerung) -> bool:
+	return laeuten.benutzen(st) or ereignisse.benutzen(st)
+
+## Was gerade am Bildrand steht, "" = nichts
+func aufforderung(s: Spieler) -> String:
+	var t := laeuten.aufforderung()
+	if t == "":
+		t = ereignisse.aufforderung()
+	if t != "" or not s.im_nabel():
+		return t
+	if s.werkzeug in ["stimmgabel", "klangprisma"]:
+		var g := s.gabel
+		if g.an and g.ziel >= 0:
+			return "%s  %d %%" % ["Der ganze Ring schwingt mit!" if g.bauch >= 0 else "Es surrt …", roundi(rost.liste[g.ziel].arbeit * 100.0)]
+		if g.ziel >= 0 and Spiel.stand.anteil(Spiel.bal) < 0.15:
+			return "Linke Maustaste halten: Stimmgabel ansetzen"
+	return ""
+
+func _exit_tree() -> void:
+	Klang.takt.ring(0.0)
+	Klang.takt.buchstaben = 0
+	for n: String in ["rost_rieselt", "rost_surrt", "gabel_ton", "gabel_tief", "gabel_hoch", "fresser_brummt"]:
+		Klang.schleife(n, 0.0)

@@ -45,6 +45,7 @@ var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
 var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
+var piercing: Piercingring        # Schicht 13
 var brett: Brett                  # Wünsche der Milben
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
@@ -81,6 +82,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Stachelwald.new()
 	elif thema.moor:
 		brocken = Moorklumpen.new()
+	elif thema.rost:
+		brocken = Rostplatten.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -201,6 +204,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		moor = Moor.new()
 		add_child(moor)
 		moor.aufbauen(w, d.get("moor", {}))
+	if thema.rost:
+		piercing = Piercingring.new()
+		add_child(piercing)
+		piercing.aufbauen(w, d.get("piercing", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -258,6 +265,8 @@ func packen() -> Dictionary:
 		d["haarspray"] = haarspray.packen()
 	if moor:
 		d["moor"] = moor.packen()
+	if piercing:
+		d["piercing"] = piercing.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -292,6 +301,8 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
 	if haarspray:
 		p = haarspray.tolle.hindernis_weg(p, r)
+	if piercing:
+		p = Ringlauf.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -343,7 +354,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or welt.takt.droppt())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or welt.takt.droppt())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -849,7 +860,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "moor": moor.welt_packen() if moor else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -859,5 +870,7 @@ func welt_auspacken(d: Dictionary) -> void:
 		see.ente.leer_zeigen(bool(d["see"].get("ente", false)))
 	if moor:
 		moor.welt_auspacken(d["moor"])
+	if piercing:
+		piercing.welt_auspacken(d["piercing"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

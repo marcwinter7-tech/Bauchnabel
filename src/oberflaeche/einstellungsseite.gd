@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Regler und Schalter für alle Einstellungen.
 
 const REGLER := [["laut_gesamt", "Lautstärke", 0.0, 1.0, 0.05], ["laut_effekte", "Geräusche", 0.0, 1.0, 0.05], ["laut_musik", "Musik", 0.0, 1.0, 0.05], ["maus", "Mausgeschwindigkeit", 0.2, 3.0, 0.05], ["sichtfeld", "Blickwinkel", 65.0, 105.0, 1.0]]
-const SCHALTER := [["vollbild", "Vollbild"], ["wackeln", "Kamera wackelt mit"], ["atmen", "Bauch atmet"], ["maus_umkehren", "Maus hoch und runter umkehren"]]
+const SCHALTER := [["vollbild", "Vollbild"], ["wackeln", "Kamera wackelt mit"], ["ruhiger_horizont", "Ruhiger Horizont (kopfüber)"], ["atmen", "Bauch atmet"], ["maus_umkehren", "Maus hoch und runter umkehren"]]
 
 const ROCKO := [["taktring", "Rocko: Ring am Boden auf jeden Schlag"], ["taktkreis", "Rocko: Kreis am Fadenkreuz"]]
 const TIPPER := 8
