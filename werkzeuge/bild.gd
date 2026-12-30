@@ -21,6 +21,10 @@ func _ready() -> void:
 		RenderingServer.directional_shadow_atlas_set_size(1024, true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, 0.5, 2, 50, 300)
+	else:
+		Einstellungen.werte["qualitaet"] = int(_arg.get("grafik", "2"))
+		Grafik.anwenden(get_tree().root)
+	Einstellungen.werte["grafik_gemessen"] = 1
 	var t0 := Time.get_ticks_msec()
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
@@ -192,6 +196,7 @@ func szene_mahd() -> void:
 
 func szene_menue() -> void:
 	get_child(0).free()
+	Spiel.laeuft = false
 	add_child(load("res://src/oberflaeche/start.tscn").instantiate())
 	await warte(2.5)
 	await knips()

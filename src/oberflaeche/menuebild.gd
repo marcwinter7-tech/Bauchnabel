@@ -22,6 +22,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	fertig.emit()
+	if Grafikwahl.noetig():
+		add_child(Grafikwahl.new())
 
 func _process(dt: float) -> void:
 	if welt:

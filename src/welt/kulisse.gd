@@ -8,33 +8,43 @@ var welt: Welt
 var _wind_zeit := 0.0
 var _wind := 1.0
 var _landschaft: Node3D
+var _licht: Dictionary
+var _wald: Array[MultiMeshInstance3D] = []
 
 func aufbauen() -> void:
-	Look.licht_aufbauen(self)
+	_licht = Look.licht_aufbauen(self)
 	_landschaft = Look.landschaft_bauen(self, true)
 	tal_zeigen(Spiel.stand.durchbruch)
 	_haarwald_sparen()
 
 ## Der Haarwald ist mit Abstand das Teuerste im Bild. Nahe Haare werfen ihren Schatten über ein einfaches
-## Ersatznetz, und je nach Qualität gibt es weniger Haare und die feinen Netze nur dichter am Spieler.
+## Ersatznetz, und je nach Grafikstufe gibt es weniger Haare und die feinen Netze nur dichter am Spieler.
 func _haarwald_sparen() -> void:
-	var q := clampi(int(Einstellungen.hole("qualitaet")), 0, 2)
-	var dichte: float = [0.4, 0.7, 1.0][q]
-	var nah: float = [12.0, 18.0, 24.0][q]
 	for m: MultiMeshInstance3D in _landschaft.find_children("*", "MultiMeshInstance3D", true, false):
 		if not (m.material_override in [Look.material("haar"), Look.material("flaum")]):
 			continue
-		m.multimesh.visible_instance_count = int(m.multimesh.instance_count * dichte)
+		_wald.append(m)
 		if m.visibility_range_begin > 0.0:
-			m.visibility_range_begin = nah
 			var schatten := m.duplicate() as MultiMeshInstance3D
 			schatten.visibility_range_begin = 0.0
-			schatten.visibility_range_end = nah
+			schatten.visibility_range_end = m.visibility_range_begin
 			schatten.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			m.get_parent().add_child(schatten)
+			_wald.append(schatten)
 		elif m.visibility_range_end > 0.0:
-			m.visibility_range_end = nah
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_grafik()
+	Einstellungen.geaendert.connect(_grafik)
+
+func _grafik() -> void:
+	Grafik.umgebung_anpassen(_licht["umgebung"])
+	var nah: float = Grafik.wert("haar_nah")
+	for m in _wald:
+		m.multimesh.visible_instance_count = int(m.multimesh.instance_count * float(Grafik.wert("haarwald")))
+		if m.visibility_range_begin > 0.0:
+			m.visibility_range_begin = nah
+		if m.visibility_range_end > 0.0:
+			m.visibility_range_end = nah
 
 ## Was unter dem Haarpfropf liegt, wird erst nach dem Durchbruch gebraucht und kostet vorher nichts.
 func tal_zeigen(ja: bool) -> void:

@@ -12,6 +12,7 @@ var _karte: Image
 var _textur: ImageTexture
 var _mat: ShaderMaterial
 var _geaendert := false
+var _felder: Array[MultiMesh] = []
 
 func aufbauen(anzahl: int, freie_orte: Array[Vector3]) -> void:
 	_karte = Image.create(KARTE_N, KARTE_N, false, Image.FORMAT_L8)
@@ -79,6 +80,13 @@ func aufbauen(anzahl: int, freie_orte: Array[Vector3]) -> void:
 		var y := gelaende.hoehe((c.x + 0.5) * FELD, (c.y + 0.5) * FELD)
 		mi.custom_aabb = AABB(Vector3(c.x * FELD - 1, y - 4, c.y * FELD - 1), Vector3(FELD + 2, 9, FELD + 2))
 		add_child(mi)
+		_felder.append(m)
+	_grafik()
+	Einstellungen.geaendert.connect(_grafik)
+
+func _grafik() -> void:
+	for m in _felder:
+		m.visible_instance_count = int(m.instance_count * float(Grafik.wert("flaum")))
 
 ## Mäht einen Kreis. Gibt zurück, wie viel dabei gefallen ist (0 bis 1), für Schnipsel und Klang.
 func maehen(ort: Vector3, radius: float) -> float:

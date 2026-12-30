@@ -7,7 +7,7 @@ const PFAD := "user://einstellungen.cfg"
 const STANDARD := {
 	"maus": 1.0, "maus_umkehren": false, "sichtfeld": 80.0,
 	"laut_gesamt": 0.8, "laut_effekte": 1.0, "laut_musik": 0.7,
-	"wackeln": true, "atmen": true, "vollbild": true, "qualitaet": 2, "vsync": true, "name": "",
+	"wackeln": true, "atmen": true, "vollbild": true, "qualitaet": 2, "grafik_gemessen": 0, "vsync": true, "name": "",
 }
 
 var werte: Dictionary = STANDARD.duplicate()
@@ -38,6 +38,7 @@ func anwenden() -> void:
 		var bus := AudioServer.get_bus_index(paar[0])
 		if bus >= 0:
 			AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.0001, werte[paar[1]])))
+	Grafik.anwenden(get_tree().root)
 	if DisplayServer.get_name() == "headless" or OS.has_feature("editor") or "--fenster" in OS.get_cmdline_user_args():
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if werte["vollbild"] else DisplayServer.WINDOW_MODE_WINDOWED)

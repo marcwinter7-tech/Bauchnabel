@@ -1,3 +1,4 @@
 .godot/
 bau/
 *.import.tmp
+__pycache__/

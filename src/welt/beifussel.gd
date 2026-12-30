@@ -3,7 +3,6 @@ extends Node3D
 ## Kleine Flocken rund um jede liegende Fussel. Sie zählen nicht einzeln, sondern gehören zu ihrer Fussel:
 ## Wird die eingesaugt, reißt sie ihre Flocken als dichten Strom mit in die Düse.
 
-const JE_FUSSEL := 6
 const FELD := 9.0
 const NAH := 15.0
 const FLUG_MAX := 500
@@ -50,7 +49,7 @@ func streuen(liste: Array) -> void:
 	for f: Array in liste:
 		var mitte: Vector3 = f[1]
 		_liegend[f[0]] = []
-		for k in JE_FUSSEL:
+		for k in int(Grafik.wert("flocken")):
 			var w := _zufall.randf() * TAU
 			var r := absf(_zufall.randfn(0.35, 0.35)) + 0.12
 			var g := _zufall.randf_range(0.2, 0.42)

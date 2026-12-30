@@ -174,8 +174,7 @@ func _bepflanzen() -> void:
 	frei.append(Vector3(Gelaende.LAGER.x, 6.4, Gelaende.LAGER.y))
 	frei.append(Vector3(Gelaende.START.x, 2.2, Gelaende.START.y))
 	frei.append(Vector3(1.0, 4.4, 23.0))
-	var menge: int = [12000, 28000, 45000][clampi(int(Einstellungen.hole("qualitaet")), 0, 2)]
-	flaum.aufbauen(menge, frei)
+	flaum.aufbauen(45000, frei)
 	flaum.aus_text(st.flaum)
 	_fusseln_verteilen(z)
 
