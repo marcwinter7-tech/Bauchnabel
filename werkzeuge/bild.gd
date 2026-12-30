@@ -1296,5 +1296,7 @@ func szene_rasur() -> void:
 		Look.glatt_maske_setzen(null); await knips("rasur_suche_ohne_maske")
 		haut.visible = false; await knips("rasur_suche_ohne_haut")
 		ich.ansicht.visible = false; await knips("rasur_suche_ohne_hand")
+		ich.ansicht.visible = true; haut.visible = true
+		Look.glatt_maske_setzen(haut._textur)
 		return
 	await reihe("rasur_" + teil)

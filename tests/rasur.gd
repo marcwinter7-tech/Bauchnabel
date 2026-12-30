@@ -272,6 +272,21 @@ func _messen() -> void:
 			summe += t
 			laengste = maxi(laengste, t)
 		print("TEMPO %s: %.2f ms je Bild, längstes %.2f ms" % [art, summe / 200000.0, laengste / 1000.0])
+	# Mitten in der Rasur speichern und neu laden: alles muss genauso daliegen
+	_los_messen = false
+	set_process(false)
+	var vorher := [hash(h.regel.felder), hash(h._maske), h._teile.size(), h.regel.offen, h.regel.runde]
+	Spiel.stand.glattrasur.merge(JSON.parse_string(JSON.stringify(h.als_daten())), true)
+	var sz := welt.get_parent()
+	sz.free()
+	sz = load("res://src/oberflaeche/spielszene.tscn").instantiate()
+	welt = sz.get_node("Welt")
+	welt.autospieler = self
+	get_tree().root.add_child(sz)
+	await get_tree().process_frame
+	h = welt.glatthaut
+	var danach := [hash(h.regel.felder), hash(h._maske), h._teile.size(), h.regel.offen, h.regel.runde]
+	print("LADEN %s: %s, glatt %.1f %%, Schaumfelder %d" % ["gleich" if vorher == danach else "VERSCHIEDEN %s" % [vorher], danach, h.regel.anteil() * 100.0, h.regel.schaum])
 	get_tree().quit()
 
 func _springen() -> void:

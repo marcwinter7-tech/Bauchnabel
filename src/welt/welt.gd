@@ -1009,7 +1009,7 @@ func _gekauft(id: String, _stufe: int) -> void:
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Schaumkanone: Insel einschäumen und kurz warten. Der Schlamm läuft von selbst los.")
 	elif id == "rasierhobel":
-		hinweis.emit("Oben auf dem Bauch: einschäumen, dann glatt ziehen.")
+		hinweis.emit("Oben auf dem Bauch am Mausrad drehen: erst mit der Schaumkanone einschäumen, dann mit dem Rasierhobel glatt ziehen.")
 	elif id == "frostsprueher" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Frostsprüher: Klumpen einfrieren, bis er klirrt. Dann genügt ein Stoß.")

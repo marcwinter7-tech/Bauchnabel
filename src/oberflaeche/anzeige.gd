@@ -406,7 +406,7 @@ func _lehre_zeigen() -> void:
 		t = "Linke Maustaste halten: saugen.  Rechte: in die Mühle schießen"
 	elif Spiel.frei("handsauger") and not Spiel.frei("rasierer") and welt.haare_gefaellt == 0 and st.zeit_seit_sauger > 25.0:
 		t = "2 drücken: Schere nehmen" if not s.werkzeug in ["schere", "rasierer"] else "An ein großes Haar gehen, linke Maustaste: schneiden"
-	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0:
+	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0 and s.werkzeug not in ["hobel", "schaum"]:
 		t = "1 drücken: Sauger nehmen" if s.werkzeug != "sauger" else "Linke Maustaste halten: die gefallenen Haare einsaugen"
 	elif st.schicht_nr == 2 and float(st.lage()["zeit"]) > 4.0 and not Spiel.stand.unten_offen():
 		if not s.im_nabel() and float(st.lage()["geraeumt"]) <= 0.0:
