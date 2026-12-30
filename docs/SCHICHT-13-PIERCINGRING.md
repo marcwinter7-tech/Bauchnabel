@@ -40,7 +40,7 @@ Drei Regeln, die das tragen:
 | Rostschuppen | 150 | 12 Teile | Lose, dünn wie Laub, segeln beim Fallen |
 | Rostplatte | 155 | 110 Teile | Fest. 104 am Ring (34 davon zuerst im Boden vergraben), 51 als Felsen am Boden |
 
-Ein Teil zählt hier 4,55 Bio. Fusseln. Nötig sind 50 Brd. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 2,5 Bio. Fusseln. Nötig sind 27,5 Brd. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **So löst sich eine Platte:** Sie fängt an zu surren, an den Rändern rieselt es. In vier Schüben springen Schuppen ab, erst außen, dann die Mitte. Sie stehen einen Moment zitternd über dem Metall, ordnen sich zum Muster, dann fallen sie zum Boden der Schicht (nicht zu den Füßen). Darunter blitzt Silber.
 
@@ -92,16 +92,16 @@ Ein Teil zählt hier 4,55 Bio. Fusseln. Nötig sind 50 Brd. Fusseln (55 %), rund
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Stimmgabel | Werkzeuge | Neues Können | 23 Trd. € | 1 | Bringt den Piercingring zum Schwingen, bis der Rost abspringt. |
-| Magnetschuhe | Bewegung | Neues Können | 230 Trd. € | 1 | Lauft an der Unterseite des Rings, kopfüber. |
-| Rostregen | Werkzeuge | Andere Spielweise | 330 Trd. € | 1 | Schwingt der Ring lange genug, rieselt der Rost von selbst weiter, auch wenn ihr woanders seid. |
-| Tiefer Ton (Entweder-oder) | Werkzeuge | Andere Spielweise | 400 Trd. € | 1 | Lässt den Boden wandern: Alles rutscht in eine Richtung. |
-| Hoher Ton (Entweder-oder) | Werkzeuge | Andere Spielweise | 400 Trd. € | 1 | Lässt Hartes zerspringen, durch alle Wände hindurch. |
-| Kletterseilschaft | Helfer und Milben | Neues Können | 440 Trd. € | 1 | Milben hängen in langen Ketten am Ring und reichen Fusseln von Hand zu Hand nach unten. |
-| Rostfresser | Sauger | Andere Spielweise | 470 Trd. € | 1 | Rost wird Treibstoff: Je mehr Metall im Tank, desto stärker der Sog. |
-| Gravur | Glück und Funde | Neues Können | 870 Trd. € | 1 | Auf dem sauberen Ring steht ein Spruch. Jeder freigelegte Buchstabe schaltet einen kleinen Bonus frei. |
-| Glockenschlag | Mühle und Fusion | Neues Können | 1 Quadrio. € | 1 | Schießt gegen den sauberen Ring. Jeder Schlag verdoppelt kurz alle Einnahmen. |
-| Ohrläppchen-Echo | Der Riese | Andere Spielweise | 1,5 Quadrio. € | 1 | Der Rington kommt als Echo zurück und kitzelt Rocko jedes Mal ein bisschen. |
+| Stimmgabel | Werkzeuge | Neues Können | 5 Trd. € | 1 | Bringt den Piercingring zum Schwingen, bis der Rost abspringt. |
+| Magnetschuhe | Bewegung | Neues Können | 37 Trd. € | 1 | Lauft an der Unterseite des Rings, kopfüber. |
+| Rostregen | Werkzeuge | Andere Spielweise | 56 Trd. € | 1 | Schwingt der Ring lange genug, rieselt der Rost von selbst weiter, auch wenn ihr woanders seid. |
+| Tiefer Ton (Entweder-oder) | Werkzeuge | Andere Spielweise | 72 Trd. € | 1 | Lässt den Boden wandern: Alles rutscht in eine Richtung. |
+| Hoher Ton (Entweder-oder) | Werkzeuge | Andere Spielweise | 72 Trd. € | 1 | Lässt Hartes zerspringen, durch alle Wände hindurch. |
+| Kletterseilschaft | Helfer und Milben | Neues Können | 84 Trd. € | 1 | Milben hängen in langen Ketten am Ring und reichen Fusseln von Hand zu Hand nach unten. |
+| Rostfresser | Sauger | Andere Spielweise | 94 Trd. € | 1 | Rost wird Treibstoff: Je mehr Metall im Tank, desto stärker der Sog. |
+| Gravur | Glück und Funde | Neues Können | 150 Trd. € | 1 | Auf dem sauberen Ring steht ein Spruch. Jeder freigelegte Buchstabe schaltet einen kleinen Bonus frei. |
+| Glockenschlag | Mühle und Fusion | Neues Können | 180 Trd. € | 1 | Schießt gegen den sauberen Ring. Jeder Schlag verdoppelt kurz alle Einnahmen. |
+| Ohrläppchen-Echo | Der Riese | Andere Spielweise | 240 Trd. € | 1 | Der Rington kommt als Echo zurück und kitzelt Rocko jedes Mal ein bisschen. |
 
 Zu Beginn liegen außerdem die zwei Knöpfe des sechsten Niesers bereit (Schalldämpfer und Bühnennebel, siehe `SCHICHT-12-GLITZERMOOR.md`, Abschnitt 11).
 
@@ -131,7 +131,7 @@ Dazu 19 Stufenkäufe. Außerdem messen und melden:
 | Anteil der Zeit kopfüber oder senkrecht | mindestens ein Viertel, sonst liegt zu viel am Boden |
 | Glockenschläge je Minute nach dem Kauf | 2 bis 3 |
 | Helfer | rund die Hälfte der Menge, 20 bis 25 % des Geldes |
-| Geld je Minute | etwa 68 Trd. nach 4 min, 81 Trd. nach 20 min, 300 Trd. nach 30 min, 450 Trd. am Ende |
+| Geld je Minute | etwa 7 Trd. nach 4 min, 25 Trd. nach 20 min, 120 Trd. am Ende (nach der ersten Messung am 30.12. gesenkt) |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
 

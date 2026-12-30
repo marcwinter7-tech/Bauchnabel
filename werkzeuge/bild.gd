@@ -788,8 +788,8 @@ func szene_gesicht() -> void:
 		await knips("gesicht_" + p)
 
 func _niesreif() -> void:
-	Spiel.stand.geschafft = 3
-	Spiel.stand.tiefste = 3
+	Spiel.stand.geschafft = maxi(3, Spiel.stand.schicht_nr)
+	Spiel.stand.tiefste = Spiel.stand.geschafft
 	Spiel.stand.verdient = 26.0e6
 	Spiel.stand.stufen["pfefferkanone"] = 1
 	Spiel._werte_puffer.clear()

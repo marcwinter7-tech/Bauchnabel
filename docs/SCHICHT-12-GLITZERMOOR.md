@@ -86,16 +86,16 @@ Ein Teil zählt hier 270 Mrd. Fusseln. Nötig sind 3 Brd. Fusseln (55 %), rund 1
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Glitzerfilter | Sauger | Neues Können | 200 Trio. € | 1 | Trennt Glitzer vom Schlamm. Glitzer ist jetzt eure schönste Munition. |
-| Discokugel | Werkzeuge | Neues Können | 1,05 Trd. € | 1 | Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor. |
-| Spiegelstiefel | Bewegung | Neues Können | 1,75 Trd. € | 1 | Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet. |
-| Roadies | Helfer und Milben | Neues Können | 2,3 Trd. € | 1 | Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache. |
-| Glitzerbombe | Werkzeuge | Neues Können | 2,7 Trd. € | 1 | Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit. |
-| Glitzerpresse | Mühle und Fusion | Andere Spielweise | 3 Trd. € | 1 | Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige. |
-| Schatzglanz | Glück und Funde | Andere Spielweise | 3,3 Trd. € | 1 | Funde ziehen Glitzer an und verraten sich als funkelnde Hügel. |
-| Schunkelkitzel | Der Riese | Andere Spielweise | 3,7 Trd. € | 1 | Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter. |
-| Doppelgold | Glück und Funde | Mehr Kraft | 4,1 Trd. € | 1 | Goldene Fusseln tauchen doppelt so oft auf. |
-| Schalldämpfer (nach dem 6. Nieser) | Sauger | Andere Spielweise | 4 Trd. € | 1 | Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt. |
-| Bühnennebel (nach dem 6. Nieser) | Der Riese | Neues Können | 45 Trd. € | 1 | Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt. |
+| Discokugel | Werkzeuge | Neues Können | 1,1 Trd. € | 1 | Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor. |
+| Spiegelstiefel | Bewegung | Neues Können | 1,9 Trd. € | 1 | Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet. |
+| Roadies | Helfer und Milben | Neues Können | 2,8 Trd. € | 1 | Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache. |
+| Glitzerbombe | Werkzeuge | Neues Können | 4,2 Trd. € | 1 | Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit. |
+| Glitzerpresse | Mühle und Fusion | Andere Spielweise | 5,1 Trd. € | 1 | Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige. |
+| Schatzglanz | Glück und Funde | Andere Spielweise | 5,8 Trd. € | 1 | Funde ziehen Glitzer an und verraten sich als funkelnde Hügel. |
+| Schunkelkitzel | Der Riese | Andere Spielweise | 6,4 Trd. € | 1 | Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter. |
+| Doppelgold | Glück und Funde | Mehr Kraft | 7 Trd. € | 1 | Goldene Fusseln tauchen doppelt so oft auf. |
+| Schalldämpfer (nach dem 6. Nieser) | Sauger | Andere Spielweise | 3 Trd. € | 1 | Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt. |
+| Bühnennebel (nach dem 6. Nieser) | Der Riese | Neues Können | 20 Trd. € | 1 | Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt. |
 
 Schalldämpfer und Bühnennebel gibt es erst nach dem Nieser (Abschnitt 11).
 
