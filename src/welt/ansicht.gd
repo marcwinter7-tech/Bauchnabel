@@ -11,6 +11,8 @@ const GRIFF := Vector3(0.2, -0.25, -0.4)
 const SCHNITT_S := 0.4 # so lang ist die Animation der Schere
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
 
+var ruht := false                      # die Hände liegen im Schoß, wenn es nur etwas zu schauen gibt
+var _gesenkt := 0.0
 var spieler: Spieler
 var aktuell := ""
 
@@ -294,7 +296,8 @@ func _process(dt: float) -> void:
 		zittern += Vector3(sin(_uhr * 140.0), cos(_uhr * 151.0), sin(_uhr * 90.0) * 2.0) * 0.003 * spieler.hammer.tempo()
 	if _griff > 0.0:
 		_griff -= dt
-	position = _traeg.x + _rueck.x * 0.1 + wippen + atem + zittern + Vector3(0.05, -0.55, 0.12) * auf
+	_gesenkt = move_toward(_gesenkt, 1.0 if ruht else 0.0, dt / 0.9)
+	position = _traeg.x + _rueck.x * 0.1 + wippen + atem + zittern + Vector3(0.05, -0.55, 0.12) * auf + Vector3(0.1, -1.1, 0.1) * smoothstep(0.0, 1.0, _gesenkt)
 	rotation = Vector3(_dreh.x.x * 0.1 - auf * 0.7 - _traeg.x.y * 0.9, _dreh.x.y * 0.1 + _traeg.x.x * 1.1, _dreh.x.z * 0.1 - _traeg.x.x * 0.8)
 	_animieren(dt)
 

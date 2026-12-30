@@ -3,9 +3,9 @@ extends RefCounted
 ## Schicht 10: Die Werkzeuge der früheren Schichten wirken an den Krusten des Urfussels. Linke Taste halten, hinschauen.
 ## Harke, Hammer und Wirbel können das schon selbst, hier stehen die, die sonst etwas anderes brauchen (Haare, Schlamm, Kaugummi, Metall).
 
-const MIT := ["rasierer", "schaum", "frost", "magnet"]
-const WEITE := {"rasierer": 5.0, "schaum": 12.0, "frost": 9.0, "magnet": 10.0}
-const WIRKT := {"rasierer": "schnipsel", "schaum": "seife", "frost": "eisstaub", "magnet": "funken"}
+const MIT := ["rasierer", "schaum", "frost", "magnet", "laserpointer"]
+const WEITE := {"rasierer": 5.0, "schaum": 12.0, "frost": 9.0, "magnet": 10.0, "laserpointer": 16.0}
+const WIRKT := {"rasierer": "schnipsel", "schaum": "seife", "frost": "eisstaub", "magnet": "funken", "laserpointer": "funken"}
 
 var sp: Spieler
 var ziel := -1
@@ -30,6 +30,10 @@ func schritt(dt: float) -> void:
 			sp.frost.ziel = ziel
 			sp.frost.gemerkt = clampf(sw.brocken.liste[ziel].arbeit, 0.0, 1.0) if ziel >= 0 else 0.0
 		"magnet": sp.magnet.an = an
+		"laserpointer":
+			if an != sp.laser.an:
+				Klang.spiele_flach("laser_an" if an else "laser_aus")
+			sp.laser.an = an
 		"rasierer": sp.schneiden.last = maxf(sp.schneiden.last, 0.7) if an and ziel >= 0 else sp.schneiden.last
 	if not an or ziel < 0:
 		_puffer = 0.0

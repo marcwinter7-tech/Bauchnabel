@@ -26,7 +26,7 @@ func _process(dt: float) -> void:
 	_zeigt = lerpf(_zeigt, k.regel.anzeige / 100.0, 1.0 - exp(-dt * 8.0))
 	var soll := 1.0 if Spiel.frei("kitzelrausch") and not k.lacht() and (feder or _da > 0.0 or _zeigt > 0.985) else 0.0
 	modulate.a = move_toward(modulate.a, soll, dt * 4.0)
-	visible = modulate.a > 0.0
+	visible = modulate.a > 0.0 and not welt.finale.laeuft()
 	if visible:
 		queue_redraw()
 

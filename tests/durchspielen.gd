@@ -41,6 +41,8 @@ func _ready() -> void:
 		Spiel.stand.spielzeit = 0.0 # alle Zeiten zählen ab hier
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
+	if _arg.has("anteil"): # mitten in der Schicht beginnen, zum Beispiel anteil=0.25
+		Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"]) * float(_arg["anteil"])
 	for id: String in String(_arg.get("kauf", "")).split(",", false): # zum Beispiel kauf=bohnenkanone,laufsauger
 		Spiel.stand.stufen[id] = 1
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen

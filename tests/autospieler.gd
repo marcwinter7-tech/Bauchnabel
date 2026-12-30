@@ -1005,6 +1005,7 @@ func _stuermen(dt: float) -> void:
 				if b.liste[k].frei and Urnest.griff(Urnest.kruste(k)) not in ["", "gasballon"]:
 					_brocken = k
 	if _brocken < 0 or not b.liste[_brocken].frei or _uhr > 75.0 or (_glas >= 1 and sp.glas._wurf < 0.0):
+		if OS.get_cmdline_user_args().has("sturm=1") and _brocken >= 0: print("  Werkzeug %s, will %s, weit %.1f, Blick daneben %.2f, Tank %.2f, ich %s, dort %s" % [sp.werkzeug, Urnest.griff(Urnest.kruste(_brocken)) if Urnest.kruste(_brocken) >= 0 else "glas", b.ort(_brocken).distance_to(sp.auge()) - b.groesse(b.liste[_brocken]), sp.blick().angle_to(b.ort(_brocken) - sp.auge()), _voll(), sp.ort, b.ort(_brocken)])
 		if OS.get_cmdline_user_args().has("sturm=1"): print("STURM b %d arbeit %.2f uhr %.1f glas %d ort %s, Akt %d, %d %%" % [_brocken, b.liste[_brocken].arbeit if _brocken >= 0 else -1.0, _uhr, _glas, sp.ort.snappedf(0.1), welt.schichtwelt.nest.akt, roundi(welt.schichtwelt.nest.anteil() * 100)])
 		krusten_gut += 1 if _brocken >= 0 and Urnest.kruste(_brocken) >= 0 and not b.liste[_brocken].frei else 0
 		_runde += 1
@@ -1013,6 +1014,14 @@ func _stuermen(dt: float) -> void:
 	var o := b.ort(_brocken)
 	var kruste := Urnest.kruste(_brocken) if b.zeigt_krusten else -1
 	var ding := Urnest.griff(kruste) if kruste >= 0 else "wirbelglas"
+	if kruste >= 0: # Sie sitzt vielleicht auf seiner anderen Seite, dann geht man um ihn herum
+		var fig := welt.schichtwelt.nest.figur
+		var ich := Vector2(sp.ort.x - fig.ort.x, sp.ort.z - fig.ort.z)
+		var sie := Vector2(o.x - fig.ort.x, o.z - fig.ort.z)
+		if absf(ich.angle_to(sie)) > 0.6:
+			var p := ich.normalized().rotated(clampf(ich.angle_to(sie), -0.7, 0.7)) * (fig.radius() + 3.0)
+			_geradeaus(fig.ort + Vector3(p.x, 1.7, p.y), dt)
+			return
 	var weit := o.distance_to(sp.auge()) - b.groesse(b.liste[_brocken])
 	if weit > (12.0 if ding == "wirbelglas" else 7.0 if ding in ["schaum", "magnet", "laserpointer"] else 3.2):
 		_geradeaus(o, dt)

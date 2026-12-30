@@ -91,6 +91,7 @@ func schritt(dt: float) -> void:
 		welt.ich.schleudern(Vector3(0, 2.0, 1.5))
 		welt.einblendung.emit("Reis!", "Alles, was hereinfällt, gehört euch.")
 	welt.gelaende.luft = _hub.schritt(dt).y
+	welt.ich.ansicht.ruht = t < REIS
 	if t < REIS:
 		welt.ich.sitzt = true
 		welt.ich.ort = _sitz
@@ -208,6 +209,7 @@ func gesagt(wer: int, was: String, wert: Variant) -> void:
 		i.wer = wer
 
 func enden() -> void:
+	welt.ich.ansicht.ruht = false
 	welt.ich.sitzt = false
 	welt.gelaende.luft = 0.0
 	Klang.schleife("reis", 0.0)

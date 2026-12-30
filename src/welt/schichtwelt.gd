@@ -300,6 +300,9 @@ func aufbauen(w: Welt, nr: int) -> void:
 		nest.name = "Urfusselnest"
 		add_child(nest)
 		nest.aufbauen(w, brocken as Fell, d.get("nest", {}))
+		var strahl := Krustenstrahl.new()
+		add_child(strahl)
+		strahl.aufbauen(w)
 	if schlote:
 		gas = Gas.new()
 		add_child(gas)

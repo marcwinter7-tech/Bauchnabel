@@ -61,7 +61,8 @@ func beginnen() -> void:
 	var w := WEG[0] as Vector2
 	var p := w + Vector2(4.2, 1.6) + Vector2(1.2, 0.2) * mein_platz()
 	hinsetzen(_boden(p), _boden(w) + Vector3.UP * 3.0)
-	welt.haarfeld.raeumen(_boden(WEG[4]), 7.0)
+	welt.haarfeld.raeumen(_boden(WEG[4]), 14.0) # Ring und Finger sollen frei zu sehen sein
+	welt.haarfeld.raeumen(_boden(WEG[2]), 6.0)
 	Klang.spiele_flach("plopp_gross", 0.7)
 	Klang.spiele_flach("milben_hey")
 	for k in 6:

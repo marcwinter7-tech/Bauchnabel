@@ -198,6 +198,8 @@ func _b1(b: BildKlein) -> void:
 	var fig := welt.schichtwelt.nest.figur
 	if _seit < 0.2:
 		welt.ich.ort = Vector3(4.0, welt.gelaende.hoehe(4.0, 9.0), 9.0)
+		if not _fotos.is_empty(): # von vorn, damit man sein Gesicht sieht
+			welt.ich.ort = fig.ort + Vector3(sin(fig.gier), 0, cos(fig.gier)) * 5.0
 	if _seit > 1.0 and _seit < 10.0:
 		_ansehen(fig.ort)
 	if _seit > 10.0 and _geh(fig.ort, 2.6):

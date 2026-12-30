@@ -5,7 +5,9 @@ extends Node3D
 
 const SPALT := Vector3(-1.0, 8.0, 11.0)  # Mitte des Spalts, draußen ist -Z
 const AUSBLICK_M := 62.0
-const AUSBLICK_HOCH := {"hochzeit": 15.0}  # so hoch, dass Braut und Pfarrer über den Nabelrand schauen
+## Von wo man schaut (Augen, aber auf Höhe des Spalts), wie weit das Bild gedreht und gehoben ist. Von genau dort stehen die Leute
+## in der Mitte des Spalts, von anderswo verschieben sich die vorderen Ebenen.
+const AUSBLICK := {"hochzeit": [Vector3(-1.0, 3.2, 11.0), 0.0, 13.0], "rocko_band": [Vector3(-5.6, 3.2, 11.0), -0.33, 6.0]}
 const FALLHOEHE := 95.0
 const ZELT := Vector3(51.0, 56.0, 46.0)  # so weit wölbt sich der Stoff über Bauch und Lager
 
@@ -80,10 +82,17 @@ func dahinter(was: String) -> void:
 	for n in _ausblick.get_children():
 		n.queue_free()
 	var da := was if ResourceLoader.exists("res://assets/texturen/%s_hinten.webp" % was) else "hochzeit"
-	_ausblick.position = SPALT + Vector3.UP * float(AUSBLICK_HOCH.get(da, 0.0))
+	_ausblick.position = AUSBLICK[da][0]
+	_ausblick.rotation.y = AUSBLICK[da][1]
+	var hoch: float = AUSBLICK[da][2]
 	var breit := 88.0 if da == "hochzeit" else 110.0
-	Look.rundbild_bauen(_ausblick, da, AUSBLICK_M, breit)
-	_ausblick.add_child(_deckel(da, breit))
+	var rund := Look.rundbild_bauen(_ausblick, da, AUSBLICK_M, breit)
+	var st := SurfaceTool.new() # nur das Netz heben, sein Ursprung bleibt auf Augenhöhe
+	st.append_from(rund.mesh, 0, Transform3D(Basis(), Vector3.UP * hoch))
+	rund.mesh = st.commit()
+	var deckel := _deckel(da, breit)
+	deckel.position.y += hoch
+	_ausblick.add_child(deckel)
 
 ## Über dem Rundbild geht die Decke des Festsaals weiter, in der Farbe seiner obersten Zeile
 func _deckel(name_: String, breit: float) -> MeshInstance3D:

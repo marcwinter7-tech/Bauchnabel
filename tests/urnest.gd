@@ -161,7 +161,7 @@ func _process(dt: float) -> void:
 				st.saugen = true
 				if _seit > 1.6:
 					st.saugen = false
-					if ich.werkzeug != "gasballon" and ich.werkzeug != "laserpointer":
+					if ich.werkzeug != "gasballon":
 						_wahr(f.liste[k].arbeit > 0.2 or f.liste[k].rest < f.voll, "… wirkt (%.4f)" % f.liste[k].arbeit)
 					_merk += 1
 					_seit = 0.0

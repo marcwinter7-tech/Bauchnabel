@@ -271,10 +271,11 @@ func _finale_zeigen() -> void:
 	if an == _im_finale and not an:
 		return
 	_im_finale = an
-	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank]:
+	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank, _band]:
 		n.visible = not an
 	for n: Control in [_ziel, _lehre_kasten, _wunsch]:
 		n.visible = n.visible and not an
+	_kreuz.visible = not welt.ich.ansicht.ruht # wer nur schaut, braucht kein Fadenkreuz
 
 var _im_finale := false
 
@@ -298,7 +299,7 @@ func _ruhiges_zeigen() -> void:
 		_bestzeit.modulate = Color.WHITE if noch > 0.0 else Color(1, 1, 1, 0.55)
 	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
 	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0
-	_band.visible = st.anteil(Spiel.bal) >= 0.01
+	_band.visible = st.anteil(Spiel.bal) >= 0.01 and not welt.finale.laeuft()
 	_ziel_zeigen()
 	var kaufbar := false
 	for u in Spiel.bal.upgrades:
