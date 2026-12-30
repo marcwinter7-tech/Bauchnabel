@@ -119,7 +119,7 @@ const VOR_RING := {"motor": 18, "tank": 18, "klinge": 43, "mahlwerk": 32, "schwu
 static func ring(geld := -1.0) -> void:
 	var st := Spiel.stand
 	for u in Spiel.bal.upgrades:
-		if int(u["schicht"]) == 12 and Kaeufe.ist_einmalig(u) and not u.has("nach_nieser"):
+		if int(u["schicht"]) == 12 and Kaeufe.ist_einmalig(u): # auch die beiden Knöpfe nach dem sechsten Nieser
 			st.stufen[u["id"]] = 1
 	st.stufen.merge(VOR_RING, true)
 	st.umbauten.append("discolaser")

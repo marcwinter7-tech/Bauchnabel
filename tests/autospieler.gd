@@ -150,6 +150,8 @@ func _einkaufen(dt: float) -> bool:
 			continue
 		if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
 			var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
+			if Spiel.stand.schicht_nr >= 13 and u.get("noetig") and Kaeufe.ist_einmalig(u): # das Werkzeug der Schicht kauft jeder zuerst
+				p *= 0.01
 			if p < bp:
 				bp = p; beste = u["id"]
 	if beste == "":
@@ -335,7 +337,7 @@ func _denken_im_nabel() -> void:
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
-	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < 160):
+	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < (50 if welt.schichtwelt.thema.rost else 160)):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -402,7 +404,7 @@ func _ring_ziel() -> int:
 		var o := p.rost.ort(k)
 		if p.rost.am_ring(k) and not schuhe and o.y > welt.gelaende.hoehe(o.x, o.z) + 4.5 and not hoch:
 			continue
-		var note := o.distance_to(sp.ort) + (0.0 if p.bauch_bei(k) >= 0 else 9.0) + (0.0 if p.rost.am_ring(k) else 5.0)
+		var note := o.distance_to(sp.ort) + (0.0 if p.bauch_bei(k) >= 0 else 14.0) + (0.0 if p.rost.am_ring(k) else 4.0)
 		if note < best:
 			best = note
 			aus = k
@@ -414,7 +416,7 @@ func _klingen(dt: float) -> void:
 	if sp.werkzeug != "stimmgabel":
 		sp.steuerung.werkzeug = 2
 		return
-	if _uhr > 75.0 or _uhr > 20.0 and welt.fusselfeld.lose > 120:
+	if _uhr > 75.0 or _uhr > 6.0 and welt.fusselfeld.lose > 70:
 		_runde += 1
 		_wechsel(M.DENKEN)
 		return

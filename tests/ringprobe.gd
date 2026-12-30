@@ -199,6 +199,7 @@ func _anstimmen() -> void:
 			s += p.rost.liste[i].arbeit
 		return s
 	var arbeit0: float = summe.call()
+	var vorher := p.rost.liste.map(func(b: Brocken.Berg) -> float: return b.arbeit)
 	var im_bauch := 0
 	for i in 300:
 		_steht(st)
@@ -209,7 +210,7 @@ func _anstimmen() -> void:
 		if i == 200:
 			var n := 0
 			for z in p.rost.liste.size():
-				n += int(p.rost.liste[z].arbeit > 0.0)
+				n += int(p.rost.liste[z].arbeit > vorher[z])
 			wahr(n >= 5, "im Bauch angesetzt schwingen fünf Platten mit: %d" % n)
 	var neu: float = summe.call() - arbeit0
 	var soll := 5.0 * Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"]) / p.rost.noetig(0)

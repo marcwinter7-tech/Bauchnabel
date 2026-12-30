@@ -1824,3 +1824,61 @@ func szene_moor() -> void:
 			if was in ["kugel", "tanz", "bombe", "regen"]:
 				m.kugeln.anleuchten(welt.ich.id, 1.0)
 		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
+## Piercingring. was=ankunft|bauch|kopfueber|rad|sturm|schloss|blank|laeuten|flug|schlag|stern|glocke, sauber=0..1, am=w,v (Grad, haftet dort), zu=w,v (Grad, schaut dorthin)
+## oder von=x,z zu3=x,y,z. zeiten=...
+func szene_ring() -> void:
+	var sw := welt.schichtwelt
+	var p := sw.piercing
+	var ich := welt.ich
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(["stimmgabel"] if was == "ankunft" else ["stimmgabel", "magnetschuhe", "rostregen", str(_arg.get("ton", "tiefer_ton")), "kletterseilschaft", "rostfresser", "gravur", "glockenschlag", "ohrlaeppchen_echo"])
+	if was != "schloss":
+		p.ereignisse.schloss = Ringereignisse.S.POLIERT
+		p.ereignisse._schloss_bauen()
+	var weg := float(_arg.get("sauber", "0"))
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	for k in p.rost.ring.size():
+		if z.randf() < weg:
+			p.rost.liste[k].rest = 0.0
+			p.rost.liste[k].arbeit = 1.0
+	p.rost.stellen()
+	var von: PackedStringArray = str(_arg.get("von", "3,13")).split(",")
+	ich.ort = Vector3(float(von[0]), 0, float(von[1]))
+	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z)
+	freiraeumen(ich.ort, 2.5)
+	if _arg.has("am"):
+		var a: PackedStringArray = str(_arg["am"]).split(",")
+		ich.ring.haften(deg_to_rad(float(a[0])), deg_to_rad(float(a[1])), false)
+	ich.werkzeug_waehlen(int(_arg.get("hand", "2")))
+	if _arg.has("zu"):
+		var a: PackedStringArray = str(_arg["zu"]).split(",")
+		ich.blicke_zu(Piercing.punkt(Spiel.bal, deg_to_rad(float(a[0])), deg_to_rad(float(a[1]))))
+	else:
+		var a: PackedStringArray = str(_arg.get("zu3", "0,-46,0")).split(",")
+		ich.blicke_zu(Vector3(float(a[0]), float(a[1]), float(a[2])))
+	await warte(1.0)
+	match was:
+		"rad": p.ereignisse._starten(Ringereignisse.E.RAD)
+		"sturm": p.ereignisse._starten(Ringereignisse.E.STURM)
+		"laeuten", "flug", "schlag", "stern":
+			p.ereignisse.rad_war = true
+			p.laeuten._beginnt()
+			p.laeuten._weiter(Laeuten.P.PENDELT)
+			p.laeuten.stoesse = 3 if was == "laeuten" else 4
+			if was != "laeuten":
+				p.laeuten._geschubst(5)
+			if was in ["schlag", "stern"]:
+				p.laeuten.uhr = Laeuten.FLUG_S
+			if was == "stern":
+				await warte(0.3)
+				p.laeuten.uhr = Laeuten.KLINGT_S - 2.0
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			if was == "bauch":
+				ich.steuerung.saugen = true
+		await knips("ring_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])

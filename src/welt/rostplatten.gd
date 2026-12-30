@@ -5,6 +5,7 @@ extends Brocken
 
 const MELDEN_S := 0.4
 const AUF_METALL := 0.02              # so hoch sitzt eine Platte über dem Metall
+const LOCKER := 0.24                  # knapp vor dem ersten Schub
 const DICKE := 0.2                    # so viel höher steht man auf Rost als auf blankem Silber
 const HALB := 1.45                    # Halbmesser der Platte im Netz
 const FREI_VOM_RING := 3.2            # Felsen lassen Platz, damit man an den Ring herankommt
@@ -44,6 +45,8 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 			b.rest = float(gesichert[k][0])
 			b.arbeit = float(gesichert[k][1])
 			b.schuebe = int(gesichert[k][2])
+		elif am_ring(k): # manche sitzen von Anfang an lockerer: So springt im Bauch laufend etwas ab, nicht erst nach einer Minute alles auf einmal
+			b.arbeit = fposmod(k * 0.618, 1.0) * LOCKER
 		if am_ring(k):
 			b.radius = HALB
 		else:
