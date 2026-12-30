@@ -209,6 +209,8 @@ const KRUEMELTON := {"keks": Color("e3b87c"), "zwieback": Color("dba862"), "chip
 ## Woraus das ist, was der Hammer gerade trifft
 func _gehaemmert() -> String:
 	var h := ich.hammer
+	if schichtwelt.thema.schlote:
+		return "kruste"
 	return "chips" if h.riss >= 0 else schichtwelt.brocken.liste[h.ziel].sorte.art if h.ziel >= 0 else "keks"
 
 # ---------- Bepflanzen ----------
@@ -755,9 +757,8 @@ func _benutzen_im_nabel() -> void:
 		pass # E lässt die Böe los
 	elif st.benutzen_neu and schichtwelt.orgel and not ich.sitzt and (schichtwelt.orgel.nah(ich.ort) or schichtwelt.orgel.traegt(ich.id) >= 0):
 		schichtwelt.orgel.benutzen()
-	elif st.benutzen_neu and schichtwelt.bohnen and not ich.sitzt and schichtwelt.bohnen.nah(ich.ort) and schichtwelt.fahrzeug_nah(ich.ort) == null:
-		if schichtwelt.bohnen.bereit():
-			schichtwelt.bohnen.benutzen()
+	elif st.benutzen_neu and blickwahl.ist("bohne"):
+		schichtwelt.bohnen.benutzen()
 	elif st.benutzen_neu and not ich.sitzt and schichtwelt.muehlen.nah(ich.ort):
 		schichtwelt.muehlen.benutzen()
 	elif st.benutzen_neu and schichtwelt.licht and not ich.sitzt and (schichtwelt.licht.staender_nah(ich.ort) or ich.werkzeug == "laserpointer" and blickwahl.ist("")) and schichtwelt.licht.benutzen():
@@ -1425,6 +1426,7 @@ func _mitspieler_weg(id: int) -> void:
 ## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
 @rpc("any_peer", "call_remote", "reliable")
 func welt_anfragen() -> void:
+	Netz.welt_steht(multiplayer.get_remote_sender_id())
 	if ich: # er soll gleich sehen, was man schon in der Hand hat
 		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
 	if Spiel.bin_gastgeber():

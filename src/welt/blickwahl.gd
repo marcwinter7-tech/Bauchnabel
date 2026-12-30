@@ -52,6 +52,8 @@ func _in_reichweite(p: Vector3) -> Dictionary:
 		l["keks"] = sw.glueck.ort
 	if sw.schlitten.nah(p):
 		l["schlitten"] = sw.schlitten.ort
+	if sw.bohnen and sw.bohnen.bereit() and sw.bohnen.nah(p):
+		l["bohne"] = sw.bohnen._platz
 	var f := sw.fahrzeug_nah(p)
 	if f:
 		l["fahrzeug"] = f.ort
