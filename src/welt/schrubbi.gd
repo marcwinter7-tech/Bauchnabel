@@ -399,6 +399,8 @@ func _gutschreiben(r: Robo) -> void:
 	Spiel.helfer_buchen(menge, menge * float(Spiel.bal.schicht(nr)["wert"]) * Helfer.wertfaktor(Spiel.bal, Spiel.werte()), nr)
 	if _im_nabel():
 		var rest := (menge - r.gefressen) / Spiel.bal.flocke(nr)
+		if welt.schichtwelt.piercing and rest > 0.0:
+			rest -= welt.schichtwelt.piercing.helfer_trug(rest)
 		var n := 1 if welt.schichtwelt.see else 6
 		for k in n if rest > 0.0 else 0:
 			var a := randf() * TAU

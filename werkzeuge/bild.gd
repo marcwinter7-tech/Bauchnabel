@@ -1899,7 +1899,7 @@ func szene_bauch() -> void:
 	await knips("bauch_" + str(_arg.get("name", "1")))
 
 ## Nabelwand rundum. Ohne Zusatz ein Bild je Richtung: grad=200,20 von=Abstand,Höhe hin=Höhe. Mit loch=1 steht draußen alles in
-## Rosa: Jeder rosa Punkt ist ein Loch, durch das man ins Freie sieht (acht Richtungen, vom Rand bis zum Boden).
+## Grün: Jeder grüne Punkt ist ein Loch, durch das man ins Freie sieht (fünf Richtungen, vom Rand bis zum Boden).
 func szene_wand() -> void:
 	var k := Camera3D.new()
 	welt.add_child(k)
@@ -1920,21 +1920,21 @@ func szene_wand() -> void:
 		return
 	var kugel := MeshInstance3D.new()
 	var netz := SphereMesh.new()
+	var unten := welt.gelaende.hoehe(0.0, 15.0)
 	netz.radius = 60.0
-	netz.height = 120.0
+	netz.height = 160.0 - 2.0 * unten # reicht auch unter den tiefsten Boden
 	netz.flip_faces = true
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.disable_fog = true
-	m.albedo_color = Color(1, 0, 1)
+	m.albedo_color = Color(0, 1, 0)
 	kugel.mesh = netz
 	kugel.material_override = m
 	welt.add_child(kugel)
 	k.fov = 50.0
-	var unten := welt.gelaende.hoehe(0.0, 15.0)
 	var loecher := 0
-	for i in 8:
-		var hin := Vector3(sin(TAU * i / 8), 0, cos(TAU * i / 8))
+	for i in 5:
+		var hin := Vector3(sin(TAU * i / 5), 0, cos(TAU * i / 5))
 		var y := -11.0
 		while y > unten - 4.0:
 			k.look_at_from_position(-hin * 2.0 + Vector3.UP * y, hin * 19.0 + Vector3.UP * y)
@@ -1944,12 +1944,12 @@ func szene_wand() -> void:
 			var b := get_viewport().get_texture().get_image()
 			get_viewport().disable_3d = true
 			var zahl := 0
-			for p in b.get_width() * b.get_height():
+			for p in range(b.get_width() * 6, b.get_width() * b.get_height()): # ganz oben schaut man schon über den Rand
 				var c := b.get_pixel(p % b.get_width(), p / b.get_width())
-				zahl += int(c.r > 0.5 and c.b > 0.5 and c.g < minf(c.r, c.b) * 0.5)
+				zahl += int(c.g > 0.6 and maxf(c.r, c.b) < c.g * 0.35)
 			if zahl > 0:
 				loecher += 1
-				b.save_png("%s/loch_%s_%03d_%02d.png" % [_arg["aus"], name, i * 45, -y])
-				print("Bild Loch: %d Grad, Höhe %.1f: %d rosa Punkte" % [i * 45, y, zahl])
+				b.save_png("%s/loch_%s_%03d_%02d.png" % [_arg["aus"], name, i * 72, -y])
+				print("Bild Loch: %d Grad, Höhe %.1f: %d grüne Punkte" % [i * 72, y, zahl])
 			y -= 13.0
 	print("Bild Lochsuche %s: %d Ansichten mit Löchern, Boden bei %.1f" % [name, loecher, unten])

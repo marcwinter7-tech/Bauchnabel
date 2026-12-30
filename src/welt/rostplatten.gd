@@ -206,6 +206,18 @@ func arbeiten(k: int, geleistet: float, _kraft_je_s: float, von: Vector3) -> voi
 	if b.rest - soll > 0.5 or (b.arbeit >= 1.0 and b.rest > 0.0):
 		welt.schichtwelt.schub_senden(k, b.rest - soll, b.arbeit >= 1.0, von)
 
+## Helfer tragen einen Schub ab, ohne dass etwas herunterfällt. Reichen die Flocken noch nicht, bleibt alles, wie es ist.
+func abknabbern(k: int, flocken: float) -> bool:
+	var b := liste[k]
+	var bis := minf(1.0, (floorf(b.arbeit * Piercing.SCHUEBE + 0.001) + 1.0) / Piercing.SCHUEBE)
+	var weg := b.rest - voll * (1.0 - Piercing.geloest(bis))
+	if flocken < weg:
+		return false
+	b.arbeit = bis
+	_neu[k] = true
+	welt.schichtwelt._schub.rpc(k, weg, bis >= 1.0, Vector3.ZERO, 0, 0)
+	return true
+
 ## Arbeit für ein ganzes Stück. Flugrost auf einem Ring, der schon geläutet hat, fällt fast von allein.
 func noetig(k: int) -> float:
 	return voll * Spiel.bal.flocke(thema.nr) * haerte * (0.05 if schoen and am_ring(k) else 1.0)

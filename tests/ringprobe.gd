@@ -54,6 +54,7 @@ func _alles() -> void:
 		await _rad()
 		await _laden()
 		await _laeuten()
+		await _turm()
 		_ende()
 		return
 	await _herantreten()
@@ -75,7 +76,25 @@ func _alles() -> void:
 	await _rad()
 	await _laden()
 	await _laeuten()
+	await _turm()
 	_ende()
+
+## Der Glockenturm im Lager: läutet beim neuen Knopf, und dreimal fallen die Milben darauf herein.
+func _turm() -> void:
+	Spiel.stand.geschafft = maxi(Spiel.stand.geschafft, 13)
+	welt.lager_wachsen()
+	await bild(30)
+	var t := welt.lager.zuwachs.turm
+	wahr(t != null and t.nah(t._seil.global_position), "der Glockenturm steht im Lager")
+	Spiel.gekauft.emit("stimmgabel", 1)
+	wahr(t._offen == 1, "ein neuer Knopf läutet ihn einmal")
+	var kamen := []
+	for k in 4:
+		await bild(60 * 9)
+		t.benutzen()
+		await bild(60 * 3)
+		kamen.append(t._guckt >= 0.0)
+	wahr(kamen == [true, true, true, false], "dreimal kommen Milben gucken, dann nicht mehr: %s" % [kamen])
 
 func _ende() -> void:
 	print("Ringprobe: %d Fehler" % _fehler)

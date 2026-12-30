@@ -3,6 +3,8 @@ extends Node3D
 ## Schicht 13: der Ring, an dem man kopfüber läuft. Hält Rostplatten, Schwingungsbäuche, Gravur, Rostregen, Ereignisse und das Läuten
 ## zusammen. Alle Netzaufrufe dieser Schicht stehen hier und in den beiden Teilen darunter. Der Gastgeber verteilt die Arbeit.
 
+const KNABBERN := 0.4                 # so viel von dem, was Helfer schaffen, holen sie vom Ring statt vom Boden
+const KNABBERN_SEIL := 0.7            # mit der Kletterseilschaft
 const HAELT_S := 0.5                  # so lange gilt eine Gabel nach ihrer letzten Meldung
 const FEGEN_S := 0.2
 const REGEN_S := 0.5                  # so oft bekommt der übrige Ring seinen Teil
@@ -31,6 +33,8 @@ var _wandern := 0.0
 var _regen_uhr := 0.0
 var _regen := 0.0                     # Arbeit, die noch über den Ring verteilt wird
 var _regen_kraft := 0.0
+var _knabber := 0.0                   # Flocken, die Helfer gerade abtragen
+var _knabbert := -1                   # von dieser Platte
 var _fegen := 0.0
 var _saat := 0
 var _bild: Node3D                     # dreht sich mit dem Riesenrad
@@ -415,6 +419,24 @@ func _regnen(dt: float) -> void:
 		da = rost.felsen()
 	rost.verteilen(da, _regen, Vector3.ZERO)
 	_regen = 0.0
+
+## Was Roboter und Milben schaffen, knabbern sie zum Teil vom Ring: eine Platte nach der anderen, die am weitesten gelöste zuerst.
+## Gibt zurück, wie viele Flocken dafür nicht vom Boden kommen. Nur beim Gastgeber.
+func helfer_trug(stuecke: float) -> float:
+	if laeuten.laeuft() or ereignisse.dreht():
+		return 0.0
+	var teil := stuecke * (KNABBERN_SEIL if Spiel.frei("seilschaft") else KNABBERN)
+	_knabber += teil
+	if _knabbert < 0 or not rost.liste[_knabbert].frei:
+		_knabbert = -1
+		for k in rost.erreichbare():
+			if _knabbert < 0 or rost.liste[k].arbeit > rost.liste[_knabbert].arbeit:
+				_knabbert = k
+	if _knabbert < 0:
+		return 0.0
+	if rost.abknabbern(_knabbert, _knabber):
+		_knabber = 0.0
+	return teil
 
 ## Tiefer Ton: Alles Lose rutscht dorthin, wohin man schaut. Ziehen zwei, gilt die Mitte.
 func _boden_wandert() -> void:

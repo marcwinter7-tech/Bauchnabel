@@ -337,7 +337,7 @@ func _denken_im_nabel() -> void:
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
-	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < (50 if welt.schichtwelt.thema.rost else 160)):
+	if Spiel.frei(_loeser()) and not zaeh and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < 160 or welt.schichtwelt.thema.rost):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -416,7 +416,7 @@ func _klingen(dt: float) -> void:
 	if sp.werkzeug != "stimmgabel":
 		sp.steuerung.werkzeug = 2
 		return
-	if _uhr > 75.0 or _uhr > 6.0 and welt.fusselfeld.lose > 70:
+	if _uhr > 75.0 or _uhr > (30.0 if sp.ring.an else 18.0) and welt.fusselfeld.lose > 70: # am Ring lohnt sich der Weg erst nach einer Weile
 		_runde += 1
 		_wechsel(M.DENKEN)
 		return

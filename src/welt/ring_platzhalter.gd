@@ -258,3 +258,31 @@ func _funde_13() -> Node3D:
 		teil(f, kugel(0.06), "Kohle", Vector3(p.x, p.y, 0.15), Vector3.ZERO, Vector3(1, 1, 0.4))
 	teil(f, rolle(0.025, 0.025, 0.4), "Stahl", Vector3(0, 0, -0.3), Vector3(PI * 0.5, 0, 0))
 	return n
+
+## Vier Trommelstöcke, oben ein kleiner Piercingring, daneben hängt das Seil
+static func turm() -> Node3D:
+	var n := Node3D.new()
+	for k in 4:
+		var x := -1.0 if k % 2 else 1.0
+		var z := -1.0 if k < 2 else 1.0
+		teil(n, rolle(0.13, 0.10, 4.3), "HolzHell", Vector3(x * 0.75, 2.0, z * 0.75), Vector3(-z * 0.13, 0, x * 0.13))
+		teil(n, kugel(0.21), "HolzHell", Vector3(x * 0.47, 4.12, z * 0.47), Vector3.ZERO, Vector3(1.0, 1.35, 1.0))
+	for hoch: float in [0.9, 3.55]:
+		for k in 4:
+			var a := k * PI * 0.5
+			var weit := 0.92 if hoch < 2.0 else 0.56
+			teil(n, rolle(0.055, 0.055, weit * 2.0), "Koralle" if hoch < 2.0 else "Messing", Vector3(cos(a) * weit, hoch, sin(a) * weit), Vector3(PI * 0.5, 0, 0) if k % 2 == 0 else Vector3(0, 0, PI * 0.5))
+	teil(n, rolle(0.06, 0.06, 1.2), "Messing", Vector3(0, 3.55, 0), Vector3(0, 0, PI * 0.5))
+	var ring := Node3D.new()
+	ring.name = "Ring"
+	ring.position = Vector3(0, 3.5, 0)
+	n.add_child(ring)
+	teil(ring, reif(0.62, 0.10), "Stahl", Vector3(0, -0.66, 0), Vector3(PI * 0.5, 0, 0))
+	teil(ring, kugel(0.17), "Messing", Vector3(0, -1.28, 0))
+	var seil := Node3D.new()
+	seil.name = "Seil"
+	seil.position = Vector3(0, 0, 0.95)
+	n.add_child(seil)
+	teil(seil, rolle(0.03, 0.03, 2.5), "Creme", Vector3(0, 2.3, 0))
+	teil(seil, rolle(0.07, 0.10, 0.32), "Koralle", Vector3(0, 1.0, 0))
+	return n

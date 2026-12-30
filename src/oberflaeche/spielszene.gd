@@ -145,6 +145,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			Spiel.umschlag_oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 			welt.lager.zuwachs.friseur.benutzen()
+		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.turm and welt.lager.zuwachs.turm.nah(welt.ich.ort):
+			welt.lager.zuwachs.turm.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:
 			wurz.oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.leine.nummer() >= 0:
