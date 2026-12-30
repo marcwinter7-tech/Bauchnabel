@@ -9,15 +9,19 @@ var dauer := 45.0
 var _t := 0.0
 var _naechst := 10.0
 var _ruhe := false
+var _schicht := 1
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("rolle="): rolle = a.substr(6)
 		if a.begins_with("dauer="): dauer = float(a.substr(6))
+		if a.begins_with("schicht="): _schicht = int(a.substr(8))
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	if rolle == "gastgeber":
 		Spiel.neues_spiel(97)
+		if _schicht > 1:
+			Ausgangsstand.setzen(_schicht)
 		assert(Netz.gastgeber_werden() == OK)
 		_los()
 	else:
@@ -65,3 +69,11 @@ func _schreiben(was: String) -> void:
 	var n := 0
 	for k in welt.nester.liste.size(): n += welt.nester.menge(k)
 	print("%s %-9s geld %.2f geräumt %.1f steht %d weg %d nester %d lose %d stufen %d spieler %d preis×%d gebuckelt %.0f" % [was, rolle, s.geld, s.geraeumt, st, s.haare_duenn.count(-1.0), n, welt.fusselfeld.lose, s.stufen.size(), welt.spieler.size(), s.spielerzahl_preis, welt.ich.tank.menge])
+	if welt.schichtwelt:
+		var sw := welt.schichtwelt
+		var rest := 0.0
+		var arbeit := 0.0
+		for b in sw.brocken.liste:
+			rest += b.rest
+			arbeit += b.arbeit
+		print("%s %-9s Schicht %d: Masse %.0f Flocken, Brocken Rest %.0f, Arbeit %.2f, Trichter %d, geräumt %.0f" % [was, rolle, s.schicht_nr, sw.masse.flocken(), rest, arbeit, sw.trichter.liste.size(), s.lage()["geraeumt"]])

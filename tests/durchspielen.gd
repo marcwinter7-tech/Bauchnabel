@@ -24,15 +24,9 @@ func _ready() -> void:
 	auto.drehtempo = float(_arg["dreh"])
 	auto.pause_je_kauf = float(_arg["pause"])
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
-		for id: String in ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer", "klinge", "schwung", "grosses_maul", "duese_breit", "haarkatapult", "schwungmasse"]:
-			Spiel.stand.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
-		Spiel.stand.durchbruch = true
-		Spiel.stand.schicht_nr = int(_arg["schicht"])
+		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "5300")))
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
-		Spiel.stand.geld = float(_arg.get("geld", "5300"))
-		for nr in range(2, Spiel.stand.schicht_nr + 1):
-			Spiel.stand.lage_beginnen(Spiel.bal, nr)
 	_szene_bauen()
 	_echt = Time.get_ticks_msec()
 	auto.kauf.connect(func(id: String, z: float) -> void:
