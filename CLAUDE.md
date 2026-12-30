@@ -17,4 +17,7 @@ Start: `godot --path .` · Tests: `godot --headless --path . res://tests/alle.ts
 Stolperfallen
 - `main` nur nach Marcs „A“, sonst auf `entwicklung` arbeiten.
 - Alles auf dem Bauch wird in Ruhehöhe gerechnet; Atmen und Knurren addiert erst der Shader (`boden_versatz`) bzw. `Gelaende.versatz()`.
-- Bilder ohne Grafikkarte: `werkzeuge/bild.sh`, dauert einige Sekunden pro Bild.
+- Bilder ohne Grafikkarte: `werkzeuge/bild.sh`, dauert einige Sekunden pro Bild. Immer nur eines zugleich (rund 7 GB Speicher).
+- Jeder Knoten mit `@rpc` braucht einen festen Namen, sonst findet ihn das Netz beim Mitspieler nicht.
+- Neue Oberflächen in `src/welt/aufwaermen.gd` eintragen.
+- Zu zweit prüfen: `werkzeuge/koop.sh schicht=4 kram=1 dauer=75`. Speichern mittendrin: `durchspielen.tscn -- stand=<Platz> laden=<Sekunde>`.

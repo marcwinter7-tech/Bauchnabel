@@ -5,3 +5,9 @@
 - 30.12.2026 Koop: Der Gastgeber führt Geld, Käufe und Fortschritt, jeder Spieler rechnet seine eigenen Würfe. So fühlt sich Saugen auch mit Verzögerung direkt an.
 - 30.12.2026 Skilltree ist eine genähte Knopftafel, die mit jeder Schicht wächst: innere Ringe bleiben unter Fusseln, damit alles Sichtbare groß bleibt und der Durchbruch auch hier belohnt.
 - 30.12.2026 `main` bleibt bis zu Marcs „A“ leer, gearbeitet wird auf `entwicklung`.
+- 30.12.2026 Ab Schicht 2 ist der Nabel ein Schacht mit losem Material auf einer Höhenkarte, jede Schicht ein eigenes „Thema“ aus Netzen, Farben und Regeln. So kostet eine neue Schicht nur ihre Besonderheiten.
+- 30.12.2026 Großer Nieser: Einmalige Käufe bleiben, Stufen fallen ab und lassen sich mit R billig zurückkaufen. Wer mitten im Nieser geht, hat trotzdem geniest.
+- 30.12.2026 Fahrzeuge und Tauchpumpe sind nur eine andere „Sogquelle“ für denselben Sauger. Darum gelten alle Sauger-Käufe auch dort.
+- 30.12.2026 Seil liegt auf Q, Tauchpumpe auf V, Kitzeln auf C, Feder und Angel auf 3 und 4. Das Mausrad geht reihum durch alles.
+- 30.12.2026 Alle Oberflächen werden vor dem ersten Bild einzeln übersetzt, dazu 16 Arbeitsfäden in project.godot: Godot 4.8 kann sonst beim Laden stehen bleiben.
+- 30.12.2026 Grafik ab Forward+ mit Stufen Niedrig bis Hoch, beim ersten Start gemessen, damit es auch auf schwächeren Rechnern läuft.
