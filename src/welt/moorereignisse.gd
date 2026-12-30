@@ -11,6 +11,8 @@ const SCHRITT_SCHLAEGE := 2           # so lange zeigt die Milbe jede Platte
 const NACHTANZEN_S := 40.0
 const HAND_ORT := Vector2(-6.4, 7.6)
 const HAND_ZIEHT_S := 1.2
+const AM_PULT := Vector3(1.2, 0, 0)    # oben auf dem Mischpult
+const HANDSCHUH_M := 1.7              # so viel größer als eine Milbenhand
 const HANDSCHUH_S := 9.0
 const FINGER_AB_S := 3.0
 const REGEN_TEILE := 30
@@ -31,7 +33,8 @@ var _letzte_platte := -1
 var _belohnt := false
 var _milbe: Node3D
 var _milbe_ort := Vector3.ZERO
-var _regen: GPUParticles3D
+var _regen: MeshInstance3D
+var _regnet := 0.0
 var _handbild: Node3D
 var _zug := 0.0
 var _plopp := -1.0                    # Zeit, seit der Handschuh heraus ist
@@ -48,21 +51,26 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	_milbe = tanzmilbe(true)
 	_milbe.scale = Vector3.ONE * 1.5
 	add_child(_milbe)
-	_milbe_ort = Vector3(1.2, 0, 0)
+	_milbe_ort = AM_PULT
 	if hand == H.STECKT:
 		_hand_stellen()
 
 ## Eine Milbe, die immerzu tanzt, mit oder ohne Stirnband
 static func tanzmilbe(stirnband: bool) -> Node3D:
 	var m := Modelle.laden("milbe")
-	for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge"]:
+	for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge"] + (["Schopf*"] if not stirnband else []):
 		for h: Node3D in m.find_children(n, "Node3D", true, false):
 			h.visible = false
 	if stirnband:
-		RockoPlatzhalter.teil(m, RockoPlatzhalter.reif(0.30, 0.035), "Koralle", Vector3(0, 0.86, 0))
+		Modelle.anziehen(m, "stirnband")
+	else:
+		Modelle.anziehen(m, "roadies")
 	var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
-	ap.get_animation("tanzen").loop_mode = Animation.LOOP_LINEAR
-	ap.play("tanzen")
+	var tanz := "tanzen_a" if stirnband and ap.has_animation("tanzen_a") else "tanzen_b" if ap.has_animation("tanzen_b") else "tanzen"
+	ap.get_animation(tanz).loop_mode = Animation.LOOP_LINEAR
+	ap.play(tanz)
+	if tanz != "tanzen" and Klang.takt.laeuft(): # ein Tanz dauert vier Schläge
+		ap.speed_scale = ap.get_animation(tanz).length / (4.0 * Klang.takt.schlag_s())
 	return m
 
 func packen() -> Dictionary:
@@ -79,6 +87,10 @@ func _zahlen() -> Dictionary:
 
 func _process(dt: float) -> void:
 	_milbe_zeigen(dt)
+	_regnet = move_toward(_regnet, 1.0 if art == E.REGEN else 0.0, dt / 1.5)
+	if _regen and _regen.visible:
+		_regen.set_instance_shader_parameter("dicht", 0.8 * _regnet)
+		_regen.visible = _regnet > 0.0 or art == E.REGEN
 	if hand == H.STECKT or _plopp >= 0.0:
 		_hand_schritt(dt)
 	if Spiel.bin_gastgeber() and Spiel.laeuft and not Spiel.stand.unten_offen():
@@ -129,10 +141,8 @@ func _starten(was: E, start: int, folge: PackedInt32Array) -> void:
 		E.REGEN:
 			welt.hinweis.emit("Rocko dreht sich um. Aus der Jacke rieselt Glitzer!")
 			if _regen == null:
-				_regen = Discokugeln.wolkenbild(15.0, 700)
-				_regen.position.y = -welt.schichtwelt.thema.tiefe + 12.0
-				add_child(_regen)
-			_regen.emitting = true
+				_regen = Look.glitzerwolke_bauen(self, Vector3(0, -welt.schichtwelt.thema.tiefe + 10.5, 0), Vector3(17, 9, 17), 0.0, 1.0, 1.0)
+			_regen.visible = true
 		E.TANZ:
 			_folge = folge
 			_schritt = 0
@@ -160,7 +170,6 @@ func _starten(was: E, start: int, folge: PackedInt32Array) -> void:
 
 func _regnen() -> void:
 	if uhr > float(_zahlen()["glitzerregen"]["dauer_s"]):
-		_regen.emitting = false
 		art = E.NICHTS
 
 # ---------- Tanzwettbewerb ----------
@@ -227,7 +236,7 @@ func _nachgetanzt(daneben: int) -> void:
 ## Die Milbe mit dem Stirnband steht auf dem Bogen und tanzt. Beim Wettbewerb hüpft sie von Platte zu Platte.
 func _milbe_zeigen(dt: float) -> void:
 	var m := welt.schichtwelt.moor
-	var hin := Vector3(1.2, 0, 0)
+	var hin := AM_PULT
 	if art == E.TANZ and _vorgetanzt() >= 0:
 		var p := m.flaeche.plaetze[_folge[_vorgetanzt()]]
 		hin = Vector3(p.x, 0, p.y)
@@ -245,8 +254,16 @@ func _hand_ort() -> Vector3:
 	return Vector3(HAND_ORT.x, welt.gelaende.hoehe(HAND_ORT.x, HAND_ORT.y), HAND_ORT.y)
 
 func _hand_stellen() -> void:
-	_handbild = RockoPlatzhalter.modell("gummihandschuh")
+	_handbild = Modelle.laden("gummihandschuh")
 	add_child(_handbild)
+	(_handbild.find_child("Signatur", true, false) as Node3D).visible = false # Rockos Unterschrift sieht man erst, wenn er sich aufbläst
+	_handschuh_fuellen(0.25)
+
+func _handschuh_fuellen(voll: float) -> void:
+	for m: MeshInstance3D in _handbild.find_children("*", "MeshInstance3D", true, false):
+		var k := m.find_blend_shape_by_name("Voll")
+		if k >= 0:
+			m.set_blend_shape_value(k, voll)
 
 func hand_nah(p: Vector3) -> bool:
 	return hand == H.STECKT and p.distance_to(_hand_ort()) < 3.2
@@ -273,14 +290,19 @@ func _hand_schritt(dt: float) -> void:
 	_zug = maxf(0.0, _zug - dt * 0.25)
 	var o := _hand_ort()
 	if _plopp < 0.0:
-		_handbild.position = o + Vector3.UP * (-0.5 + 0.5 * minf(1.0, _zug / HAND_ZIEHT_S))
-		_handbild.scale = Vector3(0.7, 1.0, 0.7)
+		_handbild.position = o + Vector3.UP * (-0.75 + 0.6 * minf(1.0, _zug / HAND_ZIEHT_S))
+		_handbild.scale = Vector3.ONE * HANDSCHUH_M
 		_handbild.rotation.z = 0.12 * sin(_zug * 20.0)
 		return
 	var vor := _plopp
 	_plopp += dt
 	var voll := smoothstep(0.4, 1.8, _plopp)
-	_handbild.scale = Vector3.ONE * lerpf(0.75, 1.35, voll)
+	_handbild.scale = Vector3.ONE * HANDSCHUH_M * lerpf(1.0, 1.25, voll)
+	_handschuh_fuellen(lerpf(0.25, 1.0, voll))
+	if vor < 1.2 and _plopp >= 1.2:
+		(_handbild.find_child("Signatur", true, false) as Node3D).visible = true
+	if vor < 1.9 and _plopp >= 1.9:
+		(_handbild.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("daumen_hoch")
 	if vor < 2.2 and _plopp >= 2.2:
 		Klang.spiele("handschuh", _handbild.position)
 		welt.hinweis.emit("Der Handschuh zeigt euch den Daumen und fliegt davon.")

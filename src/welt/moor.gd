@@ -8,6 +8,9 @@ const NASS_MAL := 0.85                # und so schnell läuft man darin
 const BOGEN_MITTE := -50.0            # Mitte des rostigen Rings, sein Scheitel liegt bei -36. Wie piercingring.ring in den Zahlen (geprüft in tests/alle)
 const BOGEN_R := 12.0
 const BOGEN_DICK := 2.0
+const PULT := Vector2(1.2, 0.0)       # das Mischpult steht auf dem Scheitel des Bogens
+const PULT_HALB := Vector2(1.0, 0.38)
+const PULT_HOCH := 0.74
 const BUEHNE := Vector2(0.0, -6.8)    # darunter liegt die Bühnenkugel, darauf wird vorgetanzt
 const BUEHNE_FREI := 4.4
 const ABGLEICH_S := 15.0
@@ -23,7 +26,9 @@ var bombe_wartet := 0.0               # Pause der eigenen Glitzerbombe
 var _letzter: Dictionary = {}         # Spieler -> Zeit des letzten Stampfers
 var _schritt: Dictionary = {}         # Spieler -> [Schlag, Ort], für den Lichtbogen
 var _gesichert: Dictionary = {}       # Profil -> Ort der Kugel aus dem Spielstand
-var _bogenbild: MeshInstance3D
+var _bogenbild: Node3D
+var _pult: Node3D
+var _pultteile: Array[Node3D] = []
 var _blitz: MeshInstance3D
 var _blitz_s := 0.0
 var _abgleich := 0.0
@@ -49,6 +54,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	ball.aufbauen(w, d.get("ball", {}))
 	welt.takt.im_takt_bewegt.connect(_im_takt)
 	_klar = karte.anteil()
+	Look.moor_hell(0.0) # der letzte Durchbruch hat alles hell gemacht
 
 func packen() -> Dictionary:
 	return {"karte": karte.packen(), "kugeln": kugeln.packen() + _nicht_da(), "ereignisse": ereignisse.packen(), "ball": ball.packen()}
@@ -94,31 +100,34 @@ func laeuft() -> bool:
 
 ## Schicht 13 ist ein Piercingring. Hier sieht man nur seinen rostigen Scheitel aus dem Schlamm ragen.
 func _bogen_bauen() -> void:
-	_bogenbild = MeshInstance3D.new()
-	_bogenbild.mesh = RockoPlatzhalter.reif(BOGEN_R, BOGEN_DICK)
-	(_bogenbild.mesh as TorusMesh).rings = 72
-	(_bogenbild.mesh as TorusMesh).ring_segments = 28
-	_bogenbild.material_override = _rost()
-	_bogenbild.rotation.x = PI * 0.5
-	_bogenbild.position.y = BOGEN_MITTE
+	_bogenbild = Modelle.laden("rostbogen") # sein Ursprung ist der Scheitel
 	add_child(_bogenbild)
+	_pult = Modelle.laden("mischpult")
+	_pult.rotation.y = PI # vorn ist die Bühne, darauf tanzt die Milbe
+	add_child(_pult)
+	for n: String in ["Regler_%s", "Dreher_%s", "Lampe_%s", "Teller_%s"]:
+		for k in 8:
+			var t := _pult.find_child(n % ("LR"[k % 2] if n.begins_with("Teller") else str(k + 1)), true, false) as Node3D
+			if t and not t in _pultteile:
+				_pultteile.append(t)
 
-static func _rost() -> StandardMaterial3D:
-	var r := NoiseTexture2D.new()
-	r.seamless = true
-	r.noise = FastNoiseLite.new()
-	(r.noise as FastNoiseLite).frequency = 0.02
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.4, 0.62, 1.0])
-	g.colors = PackedColorArray([Color("3a1c12"), Color("6e3518"), Color("9a5324"), Color("5a5550")])
-	r.color_ramp = g
-	var s := StandardMaterial3D.new()
-	s.albedo_texture = r
-	s.uv1_triplanar = true
-	s.uv1_scale = Vector3.ONE * 0.22
-	s.metallic = 0.25
-	s.roughness = 0.78
-	return s
+## Die Regler wandern langsam, die Platten drehen sich, die Lämpchen hüpfen im Takt.
+func _pult_spielen() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var schlag := Klang.takt.schlag() if Klang.takt.laeuft() else t * 2.0
+	_pult.position = Vector3(PULT.x, bogen_hoehe(PULT.x, PULT.y) - 0.01 + welt.gelaende.luft, PULT.y)
+	for k in _pultteile.size():
+		var p := _pultteile[k]
+		var n := String(p.name)
+		if n.begins_with("Regler"):
+			p.position.z = -0.12 + 0.075 * sin(t * (0.5 + 0.13 * k) + k * 1.9)
+			p.position.y = 0.74 + 0.2027 * p.position.z
+		elif n.begins_with("Dreher"):
+			p.rotation.y = 1.3 * sin(t * (0.4 + 0.07 * k) + k)
+		elif n.begins_with("Teller"):
+			p.rotation.y = -t * 3.5
+		else:
+			p.scale = Vector3.ONE * (1.45 if posmod(floori(schlag), 5) == int(n.right(1)) - 1 else 1.0)
 
 static func bogen_hoehe(x: float, z: float) -> float:
 	if absf(z) >= BOGEN_DICK:
@@ -136,6 +145,8 @@ func nass(x: float, z: float) -> float:
 func standhoehe(x: float, z: float) -> float:
 	var m := welt.schichtwelt.masse
 	var h := maxf(welt.gelaende.hoehe(x, z) - SINKT_M * nass(x, z), m.boden[m._punkt(x, z)])
+	if absf(x - PULT.x) < PULT_HALB.x and absf(z - PULT.y) < PULT_HALB.y:
+		return bogen_hoehe(x, PULT.y) + PULT_HOCH
 	return maxf(welt.schichtwelt.brocken.standhoehe(x, z, h), bogen_hoehe(x, z))
 
 ## Steht dieser Spieler gerade bis zur Hüfte darin?
@@ -230,8 +241,13 @@ func bombe_werfen(sp: Spieler) -> bool:
 		return false
 	bombe_wartet = float(Glitzermoor.zahlen(Spiel.bal)["bombe"]["pause_s"])
 	sp.ansicht.rueckstoss(Vector3(0, -0.5, -0.9), Vector3(-0.5, 0, 0))
-	_bombe.rpc(sp.auge() + sp.blick() * 0.6, sp.blick() * 13.0 + Vector3.UP * 3.0 + sp.tempo * 0.5)
+	sp.ansicht.bombe()
+	get_tree().create_timer(Ansicht.WURF_LOS_S).timeout.connect(_bombe_los.bind(sp))
 	return true
+
+func _bombe_los(sp: Spieler) -> void:
+	if is_inside_tree() and is_instance_valid(sp):
+		_bombe.rpc(sp.auge() + sp.blick() * 0.6, sp.blick() * 13.0 + Vector3.UP * 3.0 + sp.tempo * 0.5)
 
 @rpc("any_peer", "call_local", "reliable")
 func _bombe(von: Vector3, tempo: Vector3) -> void:
@@ -243,7 +259,7 @@ func _bombe(von: Vector3, tempo: Vector3) -> void:
 ## Jemand ist im Takt gesprungen oder gelandet. Der Gastgeber macht daraus einen Stampfer.
 func _im_takt(wer: int, _gelandet: bool) -> void:
 	var s: Spieler = welt.spieler.get(wer)
-	if not Spiel.bin_gastgeber() or s == null or not s.im_nabel() or Spiel.stand.unten_offen():
+	if not Spiel.bin_gastgeber() or s == null or not s.im_nabel() or Spiel.stand.unten_offen() or welt.schichtwelt == null or welt.schichtwelt.moor != self:
 		return
 	var o := s.ort
 	if not karte.traegt(o.x, o.z) or o.y > standhoehe(o.x, o.z) + 3.0:
@@ -307,14 +323,16 @@ func _process(dt: float) -> void:
 	_stoss_pause -= dt
 	bombe_wartet = maxf(0.0, bombe_wartet - dt)
 	karte.vergehen(dt)
-	_bogenbild.position.y = BOGEN_MITTE + welt.gelaende.luft
+	_bogenbild.position.y = BOGEN_MITTE + BOGEN_R + BOGEN_DICK + welt.gelaende.luft
 	if _blitz and _blitz_s > 0.0:
 		_blitz_s -= dt
 		_blitz.visible = _blitz_s > 0.0
+	_pult_spielen()
 	_klar_uhr -= dt
 	if _klar_uhr <= 0.0:
 		_klar_uhr = 2.0
 		_klar = karte.anteil()
+		Look.material("rostbogen").set_shader_parameter("trocken", smoothstep(0.15, 0.7, karte.trocken(-4.0, 2.6) * 0.25 + karte.trocken(4.0, 2.6) * 0.25 + karte.trocken(-4.0, -2.6) * 0.25 + karte.trocken(4.0, -2.6) * 0.25))
 	_spuren_ziehen()
 	_eigener(dt)
 	if not Spiel.bin_gastgeber():

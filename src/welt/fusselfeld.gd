@@ -148,6 +148,8 @@ func _toenung(i: int) -> Color:
 		if i % FORMEN == 2: # Glasperlen von einer gerissenen Kette
 			return PERLEN[i / FORMEN % PERLEN.size()]
 		return (Color(1.7, 1.25, 0.5) if Tank.form_von(a) == 4 else Thema.muenzton(_farbe[i])) if i % FORMEN == 0 else Color.WHITE
+	if Tank.schicht_von(a) == 12 and Tank.form_von(a) != 4 and i % FORMEN in [2, 4]: # Paillettenhaufen sind von selbst bunt
+		return Color.WHITE
 	return _farbe[i] if not Tank.schicht_von(a) in [3, 4, 8] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
 
 func _nachfaerben(i: int) -> void:

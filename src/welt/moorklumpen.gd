@@ -5,9 +5,37 @@ extends Brocken
 
 const MELDEN_S := 0.4                 # so oft hören die Mitspieler, wie trocken etwas ist
 const ZEIGT_JE_S := 1.6
+const SCHALE_S := 0.45               # so schnell rutscht eine trockene Schale von oben nach unten ab
+const FREI_KLEINER := 0.72
+const STEHT := 0.9                    # Fuß des Klumpens: ein Zehntel steckt im Moor
 
 var _neu: Dictionary = {}             # Klumpen mit neuer Arbeit seit der letzten Meldung
 var _melde_uhr := 0.0
+var _schale: Dictionary = {}          # Klumpen -> wie weit die Schale schon ab ist, 0 bis 1
+
+func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, adern_gesichert: Array = []) -> void:
+	super.aufbauen(w, m, t, anzahl, gesichert, adern_gesichert)
+	for b in liste: # sie stehen frei im Moor und wirken deshalb größer als Brocken, die zur Hälfte im Boden stecken
+		b.radius *= FREI_KLEINER
+		b.y = _soll(b)
+		_stellen(b)
+
+## Trifft der Strahl diesen Klumpen? Er ist unten breit und läuft nach oben zu: eine halbe Kuppel über seinem Fuß. INF = vorbei, sonst Meter
+func getroffen(k: int, von: Vector3, d: Vector3) -> float:
+	var b := liste[k]
+	var g := groesse(b)
+	var mass := Vector3(1.0 / g, 1.0 / (g * (STEHT + b.sorte.dicke)), 1.0 / g) * 1.08
+	var o := (von - Vector3(b.x, b.y - g * STEHT, b.z)) * mass
+	var r := d * mass
+	var a := r.length_squared()
+	var h := o.dot(r)
+	var w := h * h - a * (o.length_squared() - 1.0)
+	return (-h - sqrt(w)) / a if w > 0.0 and h < 0.0 else INF
+
+func aussen(k: int, p: Vector3) -> Vector3:
+	var b := liste[k]
+	var g := groesse(b)
+	return ((p - Vector3(b.x, b.y - g * STEHT, b.z)) / Vector3(g * g, pow(g * (STEHT + b.sorte.dicke), 2.0), g * g)).normalized()
 
 func frei_halten(x: float, z: float) -> bool:
 	return Moor.freier_platz(x, z) or Vector2(x, z).distance_to(thema.trichter) < 3.4
@@ -63,16 +91,38 @@ func _process(dt: float) -> void:
 		welt.schichtwelt.moor.trocken_stand.rpc(ks, werte)
 	_neu.clear()
 
-## Nass ist er dunkel und glänzt, trocken hell und rissig.
+func _bild_bauen(k: int, z: RandomNumberGenerator) -> Node3D:
+	var n := super._bild_bauen(k, z)
+	n.rotation *= Vector3(0.5, 1.0, 0.5)
+	for mi: MultiMeshInstance3D in n.get_children():
+		mi.multimesh.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * 0.5)))
+		mi.multimesh.set_instance_color(0, Color.WHITE)
+	return n
+
+## Er steht im Moor und sinkt mit, wenn es ringsum weniger wird.
+func _soll(b: Berg) -> float:
+	return masse.hoehe(b.x, b.z) + groesse(b) * STEHT
+
+## Nass ist er dunkel und glänzt, trocken hell und rissig. Springt eine Schale ab, rutscht sie von oben nach unten weg.
 func _risse_zeigen(b: Berg) -> void:
-	b.frost = move_toward(b.frost, Glitzermoor.trocken(b.arbeit) if b.rest > 0.0 else 0.0, get_process_delta_time() * ZEIGT_JE_S)
-	var st := roundi(b.frost * 30.0) * 100 + roundi(b.arbeit * 8.0)
+	var soll := Glitzermoor.trocken(b.arbeit) if b.rest > 0.0 else 0.0
+	if soll < b.frost - 0.25 and not _schale.has(b):
+		_schale[b] = 0.0
+	if _schale.has(b):
+		_schale[b] += get_process_delta_time() / SCHALE_S
+		if _schale[b] >= 1.0:
+			_schale.erase(b)
+			b.frost = 0.0
+	else:
+		b.frost = move_toward(b.frost, soll, get_process_delta_time() * ZEIGT_JE_S)
+	var ab: float = _schale.get(b, 0.0)
+	var st := roundi(b.frost * 60.0) * 100 + roundi(ab * 60.0)
 	if st == b.stufe:
 		return
 	b.stufe = st
 	for mi: MultiMeshInstance3D in b.bild.get_children():
 		var c := mi.multimesh.get_instance_custom_data(0)
-		mi.multimesh.set_instance_custom_data(0, Color(b.frost * 0.35, b.frost * 0.55, 0, c.a))
+		mi.multimesh.set_instance_custom_data(0, Color(b.frost, ab, 0, c.a))
 
 func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teile: int) -> void:
 	super.schub(k, flocken, letzter, von, basis, teile)

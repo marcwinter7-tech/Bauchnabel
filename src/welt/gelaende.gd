@@ -20,6 +20,7 @@ const MUEHLE := Vector2(0.0, 27.0)
 const LAGER := Vector2(4.0, 30.0)   # Mitte der haarfreien Lichtung, 7 m Radius
 const START := Vector2(-4.0, 36.0)
 
+var vorplatz: Array[Vector3] = [] # x, Radius, z: Kreise außerhalb des Rings, die man auch betreten darf, wie vor dem Discozelt
 var masse: Masse              # Füllung der Schicht, sobald der Nabel offen ist
 var tief := false             # ab Schicht 3: statt der Hautschüssel ein Schacht mit senkrechten Wänden
 var schlucht := false                 # Schicht 14, siehe boxengraben.gd
@@ -124,7 +125,15 @@ func begrenzen(p: Vector3, rand := 0.0) -> Vector3:
 		ww = lerpf(w, ww, (r - INNEN - 4.0) / 4.0)
 	if rr == r and ww == w:
 		return p
-	return Vector3(sin(ww) * rr, p.y, cos(ww) * rr)
+	var aus := Vector3(sin(ww) * rr, p.y, cos(ww) * rr)
+	for k in vorplatz:
+		var weg := Vector2(p.x - k.x, p.z - k.z)
+		if weg.length() <= k.y - rand:
+			return p
+		var am_rand := weg.limit_length(k.y - rand)
+		if Vector2(k.x + am_rand.x - p.x, k.z + am_rand.y - p.z).length_squared() < Vector2(aus.x - p.x, aus.z - p.z).length_squared():
+			aus = Vector3(k.x + am_rand.x, p.y, k.z + am_rand.y)
+	return aus
 
 ## Schicht 19: Im Schacht gilt die Wand, darunter der weite Kreis. Unter die Wolkendecke stößt man weich an, statt zu springen.
 func _im_himmel(p: Vector3, rand: float) -> Vector3:

@@ -43,7 +43,7 @@ func aufbauen() -> void:
 	if Riese.bei_rocko():
 		buehne = Rockobuehne.new()
 		add_child(buehne)
-		buehne.aufbauen(umgebung())
+		buehne.aufbauen()
 	elif Riese.bei_groesstem():
 		stoff = Stoffbuehne.new()
 		add_child(stoff)

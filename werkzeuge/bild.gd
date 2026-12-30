@@ -2395,7 +2395,7 @@ func szene_wolken() -> void:
 			await warte(float(z))
 			await knips("wolken_%s%s" % [was, "" if not _arg.has("zeiten") else "_" + z])
 
-## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
+## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel|sauger|hand|leute|zelt, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
 ## Schicht 17: was=raum,falten,schluck,wecker,karte,blume,telefon,schild,kissen,umzug,erinnerung,leer,schalter,dunkel,zu,rasen  von=x,z zu=x,z hoch=
 func szene_zimmer() -> void:
 	var ich := welt.ich
@@ -2504,6 +2504,39 @@ func szene_moor() -> void:
 		"roadies":
 			sw.trichter.setzen(0, float(zu[0]) - 4.0, float(zu[1]))
 			sw.roadies._tragen(0, Vector2(float(zu[0]) - 4.0, float(zu[1])), Vector2(float(zu[0]) + 4.0, float(zu[1])))
+		"sauger": # Filter und Socke am laufenden Sauger, still=1: aus
+			kaufen(["schalldaempfer"])
+			welt.ich.steuerung.saugen = not _arg.has("still")
+			if _arg.has("glas"):
+				Spiel.stand.stufen.erase("kristalltank")
+		"hand":
+			m.bombe_werfen(welt.ich)
+		"leute":
+			for k in 3:
+				welt._spieler_anlegen(20 + k, false)
+				var s: Spieler = welt.spieler[20 + k]
+				var o := Vector3(float(zu[0]) + (k - 1) * 1.6, 0, float(zu[1]))
+				o.y = m.standhoehe(o.x, o.z)
+				s.ort = o
+				s.werkzeug = ["hand", "sauger", "discokugel"][k]
+				s.figur.empfangen(o, float(_arg.get("dreh", "2.6")), -0.1, k == 1)
+			welt.ich.ansicht.visible = false
+		"zelt":
+			if not welt.lager.zuwachs._da.has("discozelt"):
+				welt.lager.zuwachs._stellen("discozelt")
+			stelle(-5.0, 46.0, Vector3(-6, 1, 51)) # erst nach oben, vorher steht das Lager still
+			welt._spieler_anlegen(20, false)
+			var gast: Spieler = welt.spieler[20]
+			var z: Discozelt = welt.lager.zuwachs._da["discozelt"][0]
+			await warte(0.3)
+			var auge := z.to_global(Vector3(0.7, 0, 1.9) if _arg.has("innen") else Vector3(1.6, 0, 5.3))
+			stelle(auge.x, auge.z, z.to_global(Vector3(-0.2, 1.3, -1.5) if _arg.has("innen") else Vector3(0, 1.9, 0)))
+			for k in ([0, 3, 5, 7] as Array[int]):
+				z.schritt.call_deferred(k)
+			get_tree().create_timer(0.8).timeout.connect(func() -> void: for k in ([1, 3, 6] as Array[int]): z.schritt(k))
+			gast.werkzeug = "hand"
+			gast.ort = z.to_global(Vector3(0.2, 0.15, -1.2))
+			gast.figur.empfangen(gast.ort, 2.6, 0.0, false)
 		"nebel":
 			kaufen(["buehnennebel"])
 			Spiel.stand.nieser = 6

@@ -69,6 +69,9 @@ func schritt(dt: float) -> bool:
 func _melden(was: String) -> void:
 	var sw := welt.schichtwelt
 	var m := sw.moor
+	if m == null:
+		print("KRAM %-9s: %.0fs %s | Schicht %d" % ["gastgeber" if chef else "gast", _uhr, was, Spiel.stand.schicht_nr])
+		return
 	var k: Discokugeln.Kugel = m.kugeln.liste.get(_gast())
 	var t: Variant = sw.trichter.liste.map(func(q: Variant) -> Vector2: return Vector2(q.x, q.z).snappedf(0.1))
 	print("KRAM %-9s: %.0fs %s | Kugel %s hell %.1f | Wolken %d | trocken %.1f %% | Trichter %s | Hand %d | Stampfer %d | Ereignis %d | Ball %d Züge %d | Rest %.0f" % ["gastgeber" if chef else "gast", _uhr, was, k.ort.snappedf(0.1) if k else "-", k.hell if k else 0.0, m.kugeln.wolken.size(), m.karte.anteil() * 100.0, t, m.ereignisse.hand, m.stampfer, m.ereignisse.art, m.ball.phase, m.ball.zuege, sw.brocken.liste.reduce(func(a: float, b: Brocken.Berg) -> float: return a + b.rest, 0.0)])

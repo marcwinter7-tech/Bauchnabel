@@ -54,7 +54,6 @@ static func liste() -> Array[Material]:
 	stoffe.append(Schaumstrahl.stoff())
 	stoffe.append(Froststrahl.stoff())
 	stoffe.append(Discokugeln.fleckstoff())
-	stoffe.append(RockoPlatzhalter.moorschlamm())
 	stoffe.append_array([FestivalPlatzhalter.seide(), FestivalPlatzhalter.mottenstoff(), FestivalPlatzhalter.leuchtet(Color(1.0, 0.7, 0.3)), FestivalPlatzhalter.zuglicht(Color.WHITE)])
 	stoffe.append_array([BoxenPlatzhalter.boxstoff(), Look.material(BoxenPlatzhalter.staubboden())])
 	stoffe.append(Monitorboxen.stoff())

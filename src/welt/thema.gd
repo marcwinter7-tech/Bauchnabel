@@ -56,7 +56,6 @@ const METALL := [0, 1, 3]              # Plätze in KRAM, die der Magnet mitnimm
 const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Silber, Kupfer, wie im Glas zu sehen
 
 const LACK := [Color("ff4fa0"), Color("1fb5bd"), Color("ffc93c"), Color("4a3a66"), Color("4a3a66")] # Spitzen in Pink, Petrol und Gelb, dazwischen Schwarz
-const GLITZER := [Color("b04fe0"), Color("ff5fc0"), Color("6f7bff"), Color("e8c1ff"), Color("ffd76a")] # Pailletten im Moor
 const HAUSRAT := [Color("d8674a"), Color("2f8f94"), Color("e6b64c"), Color("e9dcc4"), Color("8f6a4a"), Color("7f8fb8"), Color("c9a0a8")] # Socken, Bücher und Löffel aus Brunos Schränken
 const FESTMUELL := [Color("fff0c8"), Color("ffd88a"), Color("ff8fb4"), Color("48b8bc"), Color("e8603c")] # Popcorn, Becher, Konfetti
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
@@ -246,14 +245,17 @@ static func fuer(nr_: int) -> Thema:
 			t.unter = "Zwei Jahre Konfetti, und irgendwo darunter spielt Musik."
 			t.stein = true
 			t.moor = true
-			for k: int in [0, 5, 0, 5, 0]: # Platzhalter, bis es gestein_paillette gibt: flache Scheiben, dazwischen Splitter
-				t.sorten.append(_stein("kleinkram", 0) if k == 0 else _stein("kristall", 1))
-			for k in 4: # Platzhalter, bis es gestein_glitzerklumpen gibt
-				t.grosse.append(_stein("klumpen", k))
+			for k: String in ["%s0", "%s1", "haufen%s0", "%s3", "haufen%s2"]: # einzelne Pailletten, dazwischen kleine Haufen
+				t.sorten.append(_sorte("gestein_paillette", ["Nah", "Mittel", "Fern"].map(func(n: String) -> String: return "Paillette" + k % n), "paillette", "paillette", 2.0))
+				t.sorten[-1].dicke = 0.6 if k.begins_with("haufen") else 0.15
+			for k in 5:
+				t.grosse.append(_stein("glitzerklumpen", k))
+				t.grosse[-1].mass = 1.0 # der Stoff rechnet mit einem Radius von 1, Moorklumpen verkleinert das Bild
+				t.grosse[-1].dicke = [0.87, 0.40, 0.63, 0.83, 0.35][k] # von der Mitte bis zur Spitze
 			t.stoff_boden = "moor_boden"
 			t.je_m2 = 1.5
-			t.groesse = Vector2(0.4, 0.75)
-			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.groesse = Vector2(0.3, 0.52)
+			t.groesse_mittel = Vector2(0.8, 1.1)
 			t.klang_weg = "splitter_rollen"
 			t.klang_rutsch = "splitter_rollen"
 			t.klang_bruch = "klumpen_fump"
@@ -388,7 +390,7 @@ static func _sorte(datei: String, namen: Array, stoff: String, stoff_fern: Strin
 static func _stein(art: String, k: int) -> Sorte:
 	var gross := art.capitalize()
 	var s := _sorte("gestein_" + art, [gross + "Nah%d" % k, gross + "Mittel%d" % k, gross + "Fern%d" % k], art, art + "_fern", 2.0)
-	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.4, "kugel": 1.0, "klumpen": 0.85, "geruempel": 0.95, "kleinkram": 0.5, "russ": 0.8, "kruste": 0.28}[art]
+	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.4, "kugel": 1.0, "klumpen": 0.85, "geruempel": 0.95, "kleinkram": 0.5, "russ": 0.8, "kruste": 0.28}.get(art, 1.0)
 	return s
 
 ## Netz auf 1 m Größe gebracht. "Knubbel" sind grobe Kugeln für ferne Fusseln.
@@ -441,7 +443,7 @@ func farbe(z: RandomNumberGenerator) -> Color:
 	if zimmer:
 		return (HAUSRAT[mini(HAUSRAT.size() - 1, int(z.randf() * HAUSRAT.size()))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.25)
 	if moor:
-		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
+		return Color(Look.PAILLETTEN[mini(5, int(z.randf() * 6.0))]).srgb_to_linear() * z.randf_range(0.9, 1.25)
 	if rost:
 		return ROSTTOENE[mini(ROSTTOENE.size() - 1, int(z.randf() * ROSTTOENE.size()))]
 	if boxen:

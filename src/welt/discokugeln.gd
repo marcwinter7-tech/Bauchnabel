@@ -11,10 +11,14 @@ const LICHT_HAELT_S := 0.4            # so lange gilt eine Meldung "ich leuchte 
 const DREHT_JE_S := 0.55
 const UMHAENGEN_S := 60.0             # so lange ohne Klumpen im Licht, dann rückt sie weiter
 const FLUG_S := 0.55
-const HELL := 1.3                     # Leuchtkraft eines Lichtpunkts
+const ZEIGT_WEITER := 2.3             # so viel weiter sieht man die Lichtpunkte, als sie trocknen
+const HELL := 2.4                     # Leuchtkraft eines Lichtpunkts
 const FLECK_BREIT := 1.5
 const FLECKEN := 72                   # höchstens so viele werden gezeichnet
 const BUNT := [Color(1.0, 0.45, 0.8), Color(0.5, 0.85, 1.0), Color(1.0, 0.85, 0.45), Color(0.75, 0.6, 1.0), Color(0.6, 1.0, 0.8)]
+const OESE_HOCH := 1.53                # so weit liegt die Öse über der Mitte der Kugel, dort ist der Ursprung des Modells
+const WOLKE_BLUEHT_S := 1.1
+const PLATZT_S := 0.6
 const LASER_HOCH := 3.1               # so weit schwebt der Discolaser über den Füßen
 const LASER_NEBENHER := 0.5           # wer dabei etwas anderes in der Hand hält, behält die halbe Kraft
 
@@ -41,7 +45,8 @@ class Wolke:
 	var tempo := Vector3.ZERO
 	var rest := -1.0                  # unter 0 = fliegt noch
 	var bild: Node3D
-	var nebel: GPUParticles3D
+	var nebel: MeshInstance3D
+	var alter := 0.0
 
 var welt: Welt
 var karte: Trockenkarte
@@ -53,6 +58,9 @@ var _tick := 0.0
 var _flecken: Array[Decal] = []
 var _nr := 0
 var _nr_alt := 0
+var _strahlen := PackedVector4Array()  # was die nächste Kugel gerade trifft, für die Lichtstrahlen in den Wolken
+var _strahl_kugel: Kugel
+var _strahlt := false
 
 func aufbauen(w: Welt, t: Trockenkarte) -> void:
 	welt = w
@@ -127,7 +135,7 @@ func haengen(wer: int, von: Vector3, ort: Vector3, sofort := false) -> void:
 	k.ort = ort
 	k.alter = FLUG_S if sofort else 0.0
 	k.leer = 0.0
-	k.haken = haken_zu(ort)
+	k.haken = haken_suchen(ort)
 	if k.seile.is_empty():
 		for q in 2:
 			var s := Seil.new()
@@ -147,11 +155,29 @@ static func haken_zu(ort: Vector3) -> Array[Vector3]:
 		aus.append(d * s * minf(17.8, Look.wandradius(p)) + Vector3.UP * p.y)
 	return aus
 
+## Zwei der alten Haken in der Wand, die sich ungefähr gegenüberliegen und über der Kugel hängen
+func haken_suchen(ort: Vector3) -> Array[Vector3]:
+	var best := INF
+	var aus := haken_zu(ort)
+	var alle: Array[Vector3] = []
+	for h: Node3D in welt.schichtwelt.raum.find_children("Haken_*", "Node3D", true, false):
+		var o := h.find_child("Oese", true, false) as Node3D
+		if o and h.is_inside_tree() and o.global_position.y > ort.y + 1.5 and o.global_position.y < ort.y + 16.0:
+			alle.append(o.global_position)
+	for a in alle:
+		for b in alle:
+			if a.x < b.x and Vector2(a.x, a.z).normalized().dot(Vector2(b.x, b.z).normalized()) < -0.55:
+				var weit := a.distance_to(ort) + b.distance_to(ort) + absf(a.y - b.y)
+				if weit < best:
+					best = weit
+					aus = [a, b]
+	return aus
+
 func _neu(wer: int, laser: bool) -> Kugel:
 	var k := Kugel.new()
 	k.wer = wer
 	k.laser = laser
-	k.bild = RockoPlatzhalter.modell("discolaser_welt" if laser else "discokugel_welt")
+	k.bild = Modelle.laden("discolaser_welt" if laser else "discokugel_welt")
 	add_child(k.bild)
 	k.lampe = OmniLight3D.new()
 	k.lampe.light_color = Color("ffd9f2")
@@ -160,8 +186,19 @@ func _neu(wer: int, laser: bool) -> Kugel:
 	k.lampe.light_energy = 0.0
 	k.lampe.light_specular = 0.6
 	k.bild.add_child(k.lampe)
+	k.lampe.position.y = 0.0 if laser else -OESE_HOCH
+	if laser:
+		_spielen(k.bild, "an", "ruhe")
 	liste[wer] = k
 	return k
+
+static func _spielen(bild: Node3D, was: String, danach := "") -> void:
+	var ap := bild.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap and ap.has_animation(was):
+		ap.play(was)
+		if danach != "" and ap.has_animation(danach):
+			ap.get_animation(danach).loop_mode = Animation.LOOP_LINEAR
+			ap.queue(danach)
 
 func wegnehmen(wer: int) -> void:
 	if not liste.has(wer):
@@ -216,7 +253,7 @@ func bombe(von: Vector3, tempo: Vector3) -> void:
 	var w := Wolke.new()
 	w.ort = von
 	w.tempo = tempo
-	w.bild = RockoPlatzhalter.modell("glitzerbombe")
+	w.bild = Modelle.laden("glitzerbombe")
 	add_child(w.bild)
 	wolken.append(w)
 	Klang.spiele("werfen", von)
@@ -232,24 +269,29 @@ func _bomben(dt: float) -> void:
 				_platzen(w)
 			continue
 		w.rest -= dt
-		if w.rest < 2.0 and w.nebel.emitting:
-			w.nebel.emitting = false
+		w.alter += dt
+		if w.bild and w.alter > PLATZT_S:
+			w.bild.queue_free()
+			w.bild = null
+		w.nebel.position = w.ort + Vector3.UP * welt.gelaende.luft
+		w.nebel.set_instance_shader_parameter("wuchs", ease(minf(1.0, w.alter / WOLKE_BLUEHT_S), 0.35))
+		w.nebel.set_instance_shader_parameter("dicht", smoothstep(0.0, 2.5, w.rest))
 		if w.rest <= 0.0:
 			w.nebel.queue_free()
+			if w.bild:
+				w.bild.queue_free()
 			wolken.erase(w)
 
 func _platzen(w: Wolke) -> void:
 	w.rest = float(Glitzermoor.zahlen(Spiel.bal)["bombe"]["lebt_s"])
-	w.bild.queue_free()
+	_spielen(w.bild, "platzen")
 	Klang.spiele("bombe_platzt", w.ort)
 	welt.effekte.zeigen("glitzer", w.ort + Vector3.UP)
 	welt.fusselfeld.stossen(w.ort, 4.0, Vector3.UP * 7.0)
 	w.ort.y += 3.0
-	w.nebel = wolkenbild(float(Glitzermoor.zahlen(Spiel.bal)["bombe"]["wolke_m"]) * 0.5)
-	w.nebel.position = w.ort
-	add_child(w.nebel)
+	w.nebel = Look.glitzerwolke_bauen(self, w.ort, Vector3.ONE * float(Glitzermoor.zahlen(Spiel.bal)["bombe"]["wolke_m"]) * 0.85, 1.0, 0.0)
 
-## Schwebender Glitzer, auch für Glitzerregen und Bühnennebel
+## Schwebender Glitzer für den Bühnennebel
 static func wolkenbild(radius: float, anzahl := 160) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = anzahl
@@ -301,6 +343,8 @@ func _process(dt: float) -> void:
 	_laser_pruefen()
 	_bomben(dt)
 	_nr = 0
+	_strahlen.clear()
+	_strahl_kugel = _naechste_kugel()
 	for wer: int in liste.keys():
 		if not welt.spieler.has(wer):
 			wegnehmen(wer)
@@ -309,12 +353,26 @@ func _process(dt: float) -> void:
 	for i in range(_nr, _nr_alt):
 		_flecken[i].visible = false
 	_nr_alt = _nr
+	if _strahlen.size() > 0 or _strahlt:
+		_strahlt = _strahlen.size() > 0
+		Look.glitzerstrahlen(_strahl_kugel.ort if _strahl_kugel else Vector3.ZERO, _strahlen)
 	_tick += dt
 	if _tick >= TICK_S:
 		if Spiel.bin_gastgeber():
 			for k: Kugel in liste.values():
 				_arbeiten(k, _tick)
 		_tick = 0.0
+
+## Nur in Wolken und im Glitzerregen sieht man die Strahlen selbst, und nur die der nächsten Kugel.
+func _naechste_kugel() -> Kugel:
+	var best := INF
+	var aus: Kugel = null
+	if wolken.any(func(w: Wolke) -> bool: return w.rest > 0.0) or welt.schichtwelt.moor and welt.schichtwelt.moor.ereignisse.glitzert():
+		for k: Kugel in liste.values():
+			if k.hell > 0.02 and k.ort.distance_squared_to(welt.ich.ort) < best:
+				best = k.ort.distance_squared_to(welt.ich.ort)
+				aus = k
+	return aus
 
 ## Wer den Discolaser zur Hand nimmt, trägt die Kugel ab jetzt über dem Kopf.
 func _laser_pruefen() -> void:
@@ -352,16 +410,17 @@ func _bewegen(k: Kugel, dt: float) -> void:
 	elif war < FLUG_S:
 		Klang.spiele("kugel_haengt", k.ort)
 		Klang.spiele("kugel_klappt", k.ort)
+		_spielen(k.bild, "aufklappen")
 		for q in k.seile.size():
 			k.seile[q].visible = true
 	else:
 		k.bild.scale = Vector3.ONE * (0.42 if k.laser else lerpf(0.5, 1.0, smoothstep(0.0, 0.4, k.alter - FLUG_S)))
-	k.bild.position = o + Vector3.UP * welt.gelaende.luft
+	k.bild.position = o + Vector3.UP * (welt.gelaende.luft + (0.0 if k.laser else OESE_HOCH * k.bild.scale.y))
 	k.bild.rotation = Vector3(0, k.winkel, 0)
 	k.lampe.light_energy = (1.0 if k.laser else 2.6) * k.hell # der Laser schwebt gleich über den Handschuhen
 	for q in k.seile.size():
 		if k.seile[q].visible:
-			k.seile[q].spannen(k.haken[q], o + Vector3.UP * 1.2, 0.45, dt)
+			k.seile[q].spannen(k.haken[q], o + Vector3.UP * OESE_HOCH * k.bild.scale.y, 0.45, dt)
 	if k.hell > 0.02:
 		_leuchten(k, dt)
 
@@ -372,15 +431,17 @@ func _leuchten(k: Kugel, dt: float) -> void:
 	k.trocknet += dt
 	var jetzt := k.trocknet >= TROCKNET_S
 	var weit := reichweite(k)
-	var klumpen := (welt.schichtwelt.brocken as Moorklumpen).im_kreis(k.ort, weit) if malen > 0 else PackedInt32Array()
+	var klumpen := (welt.schichtwelt.brocken as Moorklumpen).im_kreis(k.ort, weit * ZEIGT_WEITER) if malen > 0 else PackedInt32Array()
 	for i in malen:
 		var d := Glitzermoor.strahl(i, malen, k.winkel)
-		var t := _treffer(k.ort, d, weit, klumpen)
+		var t := _treffer(k.ort, d, weit * ZEIGT_WEITER, klumpen)
 		if t.is_empty():
 			continue
 		var o: Vector3 = t[0]
-		if jetzt and t[2]:
+		if jetzt and t[2] and o.distance_to(k.ort) < weit:
 			karte.trocknen(o.x, o.z, FLECK_M, FLECK_MENGE * minf(1.0, k.hell) * k.trocknet / TROCKNET_S * 24.0 / malen)
+		if k == _strahl_kugel and _strahlen.size() < 24 and i % maxi(1, malen / 24) == 0:
+			_strahlen.append(Vector4(o.x, o.y, o.z, minf(1.0, k.hell)))
 		if _nr < FLECKEN:
 			fleck_legen(_flecken[_nr], o + Vector3.UP * welt.gelaende.versatz(o.x, o.z), t[1], d, clampf(o.distance_to(k.ort) * 0.17, 0.4, FLECK_BREIT), i, HELL * minf(1.2, k.hell))
 			_nr += 1
@@ -391,15 +452,12 @@ func _leuchten(k: Kugel, dt: float) -> void:
 func _treffer(von: Vector3, d: Vector3, weit: float, klumpen: PackedInt32Array) -> Array:
 	var s := weit
 	var aus := []
-	var br := welt.schichtwelt.brocken
+	var br := welt.schichtwelt.brocken as Moorklumpen
 	for k in klumpen:
-		var g := br.groesse(br.liste[k])
-		var zu := br.ort(k) - von
-		var vorn := zu.dot(d)
-		var quer2 := zu.length_squared() - vorn * vorn
-		if vorn > 0.0 and quer2 < g * g and vorn - sqrt(g * g - quer2) < s:
-			s = vorn - sqrt(g * g - quer2)
-			aus = [von + d * s, (von + d * s - br.ort(k)).normalized(), false]
+		var w := br.getroffen(k, von, d)
+		if w < s:
+			s = w
+			aus = [von + d * s, br.aussen(k, von + d * s), false]
 	if d.y < -0.05: # Boden: erst grob bis zur mittleren Höhe, dann zweimal nachgemessen
 		var m := welt.schichtwelt.masse
 		var q := (von.y + welt.schichtwelt.thema.tiefe - 4.0) / -d.y

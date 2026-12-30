@@ -70,22 +70,6 @@ static func eigen(eltern: Node3D, netz: Mesh, stoff: Material, ort := Vector3.ZE
 
 # ---------- Werkzeuge in der Hand ----------
 
-## Solange das Modell der Discokugel fehlt, halten die Hände des Wirbelglases einen Nachbau am kurzen Seil.
-static func werkzeug(datei: String, fremd := false) -> Node3D:
-	if gibt_es(datei):
-		return Look.werkzeug_laden(datei)
-	var w := _griffe("wirbelglas", fremd)
-	var weg := w.find_child("Glas", true, false) as Node3D
-	for n: Node3D in weg.get_children():
-		n.visible = false
-	for n: String in ["kauf_riesenruessel", "kauf_zwillingssturm"]:
-		(w.find_child(n, true, false) as Node3D).visible = false
-	(weg as MeshInstance3D).mesh = spiegelkugel(0.105, 11)
-	(weg as MeshInstance3D).position.y += 0.05
-	_stoffen(weg, "Spiegel")
-	_hand(weg, reif(0.022, 0.006), "Messing", Vector3(0, 0.12, 0), Vector3(PI * 0.5, 0, 0))
-	return _fremd(w) if fremd else w
-
 ## Fertige Hände samt Bewegungen, auf die ein Nachbau gesetzt wird. fremd: für die Figur eines Mitspielers statt vor der Kamera
 static func _griffe(datei: String, fremd: bool) -> Node3D:
 	return Modelle.laden(datei) if fremd else Look.werkzeug_laden(datei)
@@ -105,8 +89,6 @@ static func _fremd(w: Node3D) -> Node3D:
 ## Was ein Mitspieler in der Hand hat, wenn es dafür noch kein Modell gibt. null = kein Nachbau bekannt
 static func fuer_mitspieler(name: String) -> Node3D:
 	match name:
-		"discokugel":
-			return werkzeug(name, true)
 		"basskanone", "donnerwolke":
 			return GrabenPlatzhalter.in_haenden(name, true)
 	return null
@@ -128,148 +110,29 @@ static func in_die_hand(n: Node3D) -> void:
 
 # ---------- Schicht 12 ----------
 
-## Kugel aus lauter kleinen Spiegelplättchen, jedes ein wenig anders gekippt
-static func spiegelkugel(r: float, ringe: int) -> ArrayMesh:
-	var name := "spiegel%.2f_%d" % [r, ringe]
-	if _netze.has(name):
-		return _netze[name]
-	var z := RandomNumberGenerator.new()
-	z.seed = ringe
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ort := func(b: float, l: float, w: float) -> Vector3: return Vector3(sin(b) * sin(l), cos(b), sin(b) * cos(l)) * w
-	for i in ringe:
-		var b0 := PI * i / ringe
-		var b1 := PI * (i + 1) / ringe
-		var n := maxi(5, roundi(2.0 * ringe * sin((b0 + b1) * 0.5)))
-		for k in n:
-			var l0 := TAU * k / n
-			var l1 := TAU * (k + 0.93) / n
-			var mitte := (ort.call((b0 + b1) * 0.5, (l0 + l1) * 0.5, 1.0) as Vector3 + Vector3(z.randf_range(-1, 1), z.randf_range(-1, 1), z.randf_range(-1, 1)) * 0.10).normalized()
-			var e := [ort.call(b0 + 0.02, l0, r), ort.call(b0 + 0.02, l1, r), ort.call(b1 - 0.02, l1, r), ort.call(b1 - 0.02, l0, r)]
-			for q: int in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(mitte)
-				st.set_uv(Vector2(q & 1, q >> 1))
-				st.add_vertex(e[q])
-	_netze[name] = st.commit()
-	return _netze[name]
-
-func _discokugel_welt() -> Node3D:
-	var n := Node3D.new()
-	teil(n, spiegelkugel(1.2, 18), "Spiegel")
-	teil(n, kugel(1.16), "Kohle")
-	teil(n, rolle(0.22, 0.16, 0.26), "Messing", Vector3(0, 1.25, 0))
-	teil(n, reif(0.14, 0.035), "Messing", Vector3(0, 1.48, 0), Vector3(PI * 0.5, 0, 0))
-	return n
-
-func _discolaser_welt() -> Node3D:
-	var n := _discokugel_welt()
-	teil(n, reif(1.55, 0.09), "Petrol")
-	for k in 8:
-		var a := k * TAU / 8.0
-		teil(n, rolle(0.09, 0.13, 0.4), "BKoralle" if k % 2 else "BSenf", Vector3(sin(a), 0, cos(a)) * 1.6, Vector3(PI * 0.5, a, 0))
-	return n
-
-func _glitzerbombe() -> Node3D:
-	var n := Node3D.new()
-	teil(n, rolle(0.17, 0.17, 0.36), "LampionRosa")
-	teil(n, rolle(0.15, 0.15, 0.09), "Gold", Vector3(0, 0.22, 0))
-	return n
-
-func _gummihandschuh() -> Node3D:
-	var n := Node3D.new()
-	var c := CapsuleMesh.new()
-	c.radius = 0.16
-	c.height = 0.85
-	teil(n, rolle(0.36, 0.30, 0.8), "Gelb", Vector3(0, 0.0, 0))
-	teil(n, kugel(0.46), "Gelb", Vector3(0, 0.62, 0), Vector3.ZERO, Vector3(1.0, 1.1, 0.6))
-	for k in 4:
-		teil(n, c, "Gelb", Vector3(-0.33 + 0.22 * k, 1.22 - 0.05 * absf(k - 1.4), 0), Vector3(0, 0, 0.18 - 0.12 * k))
-	teil(n, c, "Gelb", Vector3(0.52, 0.72, 0), Vector3(0, 0, -0.8), Vector3(1, 0.8, 1))
-	teil(n, reif(0.36, 0.05), "Gelb", Vector3(0, -0.4, 0))
-	return n
-
-## Rockos verlorene Bühnenkugel, 8 m, unten noch voller Schlamm
-func _buehnenkugel() -> Node3D:
-	var n := Node3D.new()
-	teil(n, spiegelkugel(4.0, 34), "Spiegel")
-	teil(n, kugel(3.93), "Kohle")
-	teil(n, rolle(0.7, 0.5, 0.8), "Messing", Vector3(0, 4.2, 0))
-	var kr := Node3D.new()
-	kr.name = "Kruste"
-	n.add_child(kr)
-	var z := RandomNumberGenerator.new()
-	z.seed = 8
-	for k in 46:
-		var d := Vector3(z.randf_range(-1, 1), z.randf_range(-1.0, 0.45), z.randf_range(-1, 1)).normalized()
-		var g := z.randf_range(0.9, 1.7)
-		var m := eigen(kr, kugel(1.0), moorschlamm(), d * 3.8, Vector3.ZERO, Vector3(g, g, 0.45))
-		m.basis = Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(g, g, 0.45))
-	return n
-
-func _funde_12() -> Node3D:
-	var n := Node3D.new()
-	var neu := func(name: String) -> Node3D:
-		var f := Node3D.new()
-		f.name = "Fund_" + name
-		n.add_child(f)
-		return f
-	var f: Node3D = neu.call("plateauschuh")
-	teil(f, kasten(0.42, 0.26, 1.1), "BSenf", Vector3(0, -0.36, 0))
-	teil(f, kugel(0.3), "Koralle", Vector3(0, -0.08, 0.26), Vector3.ZERO, Vector3(0.7, 0.62, 1.1))
-	teil(f, rolle(0.2, 0.25, 0.62), "Koralle", Vector3(0, 0.12, -0.3))
-	f = neu.call("mikrofon")
-	teil(f, rolle(0.08, 0.13, 0.8), "Kohle", Vector3(0, -0.22, 0))
-	teil(f, kugel(0.24), "Stahl", Vector3(0, 0.34, 0))
-	teil(f, reif(0.2, 0.03), "Gold", Vector3(0, 0.22, 0))
-	f = neu.call("discobrille")
-	for s: float in [-0.32, 0.32]:
-		teil(f, reif(0.25, 0.06), "LampionRosa", Vector3(s, 0, 0), Vector3(PI * 0.5, 0, 0))
-		teil(f, rolle(0.23, 0.23, 0.03, 26), "Petrol", Vector3(s, 0, 0), Vector3(PI * 0.5, 0, 0))
-		teil(f, kasten(0.05, 0.05, 0.6), "LampionRosa", Vector3(s * 1.8, 0, -0.3))
-	teil(f, kasten(0.16, 0.06, 0.06), "LampionRosa")
-	f = neu.call("stirnband")
-	teil(f, reif(0.45, 0.10), "Koralle", Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(1, 1.6, 1))
-	teil(f, reif(0.46, 0.05), "Creme", Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(1, 1.5, 1))
-	f = neu.call("rollschuh")
-	teil(f, kasten(0.32, 0.12, 0.95), "Creme", Vector3(0, -0.24, 0))
-	teil(f, kugel(0.26), "Creme", Vector3(0, -0.02, 0.24), Vector3.ZERO, Vector3(0.7, 0.75, 1.1))
-	teil(f, rolle(0.18, 0.22, 0.7), "Creme", Vector3(0, 0.2, -0.26))
-	for k in 4:
-		teil(f, rolle(0.13, 0.13, 0.1), "Koralle", Vector3(-0.16 if k % 2 else 0.16, -0.42, -0.32 if k < 2 else 0.32), Vector3(0, 0, PI * 0.5))
-	f = neu.call("gaesteliste")
-	teil(f, kasten(0.8, 1.1, 0.05), "HolzDunkel")
-	teil(f, kasten(0.68, 0.92, 0.06), "Papier", Vector3(0, -0.05, 0))
-	teil(f, kasten(0.3, 0.12, 0.1), "Stahl", Vector3(0, 0.5, 0))
-	for k in 6:
-		teil(f, kasten(0.5, 0.025, 0.065), "Koralle" if k == 3 else "Kohle", Vector3(0, 0.26 - 0.12 * k, 0))
-	return n
-
 ## Flacher Hügel aus Pailletten mit einem Schimmer darüber (Schatzglanz)
 static func glitzerhuegel() -> Node3D:
 	var n := Node3D.new()
 	var z := RandomNumberGenerator.new()
 	z.seed = 5
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = rolle(0.13, 0.13, 0.02, 7)
-	mm.instance_count = 130
-	for k in mm.instance_count:
-		var r := 1.7 * sqrt(z.randf())
-		var o := Vector3.RIGHT.rotated(Vector3.UP, z.randf() * TAU) * r + Vector3.UP * (0.55 * (1.0 - r / 1.7) * z.randf_range(0.4, 1.0) + 0.05)
-		mm.set_instance_transform(k, Transform3D(Basis.from_euler(Vector3(z.randf_range(-0.7, 0.7), z.randf() * TAU, z.randf_range(-0.7, 0.7))), o))
-		mm.set_instance_color(k, Discokugeln.BUNT[z.randi() % Discokugeln.BUNT.size()])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	var s := StandardMaterial3D.new()
-	s.vertex_color_use_as_albedo = true
-	s.metallic = 0.6
-	s.roughness = 0.22
-	s.emission_enabled = true
-	s.emission = Color(0.35, 0.28, 0.4)
-	mi.material_override = s
-	n.add_child(mi)
+	for k in 3:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = Look.netz("gestein_paillette", "PaillettehaufenNah%d" % k)
+		mm.instance_count = 2
+		for q in 2:
+			var a := k * TAU / 3.0 + q * 1.3
+			var g := z.randf_range(0.55, 0.85) if k + q > 0 else 1.25
+			var o := Vector3(sin(a), 0, cos(a)) * (1.15 if k + q > 0 else 0.0)
+			mm.set_instance_transform(q, Transform3D(Basis(Vector3.UP, z.randf() * TAU).scaled(Vector3.ONE * g), o))
+			mm.set_instance_color(q, Color.WHITE)
+			mm.set_instance_custom_data(q, Color(0, 0, 0, z.randf()))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Look.material("paillette")
+		n.add_child(mi)
 	var p := Discokugeln.wolkenbild(1.0, 26)
 	p.position.y = 1.6
 	n.add_child(p)
@@ -286,15 +149,6 @@ static func glitzerhuegel() -> Node3D:
 	schein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(schein)
 	return n
-
-static func moorschlamm() -> StandardMaterial3D:
-	if not _stoffe.has("moorschlamm"):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color("4a2a72")
-		m.roughness = 0.35
-		m.clearcoat_enabled = true
-		_stoffe["moorschlamm"] = m
-	return _stoffe["moorschlamm"]
 
 # ---------- Schicht 17 ----------
 
