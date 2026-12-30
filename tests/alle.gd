@@ -20,7 +20,7 @@ func _ready() -> void:
 		if a.begins_with("nur="):
 			nur = a.trim_prefix("nur=").split(",")
 	for m in get_method_list():
-		if (m["name"] as String).begins_with("test_") and (nur.is_empty() or (m["name"] as String).trim_prefix("test_") in nur):
+		if (m["name"] as String).begins_with("test_") and (nur.is_empty() or Array(nur).any(func(n: String) -> bool: return (m["name"] as String).contains(n))):
 			await call(m["name"])
 	print("%d Prüfungen, %d Fehler" % [_geprueft, _fehler])
 	get_tree().quit(1 if _fehler else 0)
@@ -457,7 +457,7 @@ func test_museum() -> void:
 		var riese := Riese.von_schicht(Spiel.bal, nr)
 		for a: Array in Fundstuecke.ARTEN[nr]:
 			var k := Museum.fach(a[0], riese)
-			wahr(k >= 0 and k < 40 and not belegt.has([riese, k]), "eigenes Fach für %s" % a[0])
+			wahr(k >= 0 and k < 2 * Museum.FAECHER and not belegt.has([riese, k]), "eigenes Fach für %s" % a[0])
 			belegt[[riese, k]] = true
 	gleich(Museum.fach("buehnenpass"), -1, "Rockos Funde stehen nicht in Brunos Regal")
 	gleich(Museum.fach("grossfund_uhr"), -1, "Großfunde passen nicht ins Regal")
@@ -751,31 +751,47 @@ func _alle_felder(g: Glattrasur) -> PackedInt32Array:
 	return l
 
 func test_glattrasur_geld() -> void:
+	_glattrasur_geld(true)
+	_glattrasur_geld(false)
+	# halb und halb: genau die Mitte, egal in welcher Reihenfolge
 	var z := Glattrasur.zahlen(Spiel.bal)
+	var g := _probe_haut()
+	var alle := _alle_felder(g)
+	g.schaeumen(alle.slice(0, 2500))
+	g.glaetten(alle, float(z["trocken_wert_mal"]))
+	var a := g.abrollen(z, 1.0)
+	var halb := float(z["sekunden_wert"]) * (1.0 + float(z["trocken_wert_mal"])) * 0.5
+	gleich(snappedf(float(a[0]) * float(a[1]) + g.abschliessen(z, 1.0) - float(z["sekunden_abschluss"]), 0.001), snappedf(halb, 0.001), "halb Schaum, halb trocken")
+
+func _glattrasur_geld(schaum: bool) -> void:
+	var z := Glattrasur.zahlen(Spiel.bal)
+	var trocken := float(z["trocken_wert_mal"])
 	var g := _probe_haut()
 	gleich(g.gesamt, 5000, "Felder gezählt")
 	var beste := 1234.5
-	var soll := beste * (float(z["sekunden_wert"]) + float(z["sekunden_abschluss"]))
+	var soll := beste * (float(z["sekunden_wert"]) * (1.0 if schaum else trocken) + float(z["sekunden_abschluss"]))
 	var summe := 0.0
 	var alle := _alle_felder(g)
 	var k := 0
+	if schaum:
+		g.schaeumen(alle)
 	while not g.fertig(z):
 		var stueck := alle.slice(k, k + 37)
-		g.schaeumen(stueck)
-		g.glaetten(stueck)
-		gleich(g.glaetten(stueck), 0, "dieselbe Stelle zahlt nicht zweimal")
+		g.glaetten(stueck, trocken)
+		gleich(g.glaetten(stueck, trocken), 0, "dieselbe Stelle zahlt nicht zweimal")
 		k += 37
-		summe += g.abrollen(z) * g.wert_roellchen(z, beste)
+		var a := g.abrollen(z, beste)
+		summe += float(a[0]) * float(a[1])
 	wahr(g.anteil() >= 0.95 and g.anteil() < 0.97, "fertig ab 95 %")
 	summe += g.abschliessen(z, beste)
-	wahr(absf(summe / soll - 1.0) < 0.02, "Röllchen und Abschluss zusammen sind 420 s Einnahmen (%.4f)" % (summe / soll))
+	wahr(absf(summe / soll - 1.0) < 0.02, "Röllchen und Abschluss zusammen sind mit Schaum 420 s, trocken 300 s Einnahmen (%.1f s)" % (summe / beste))
 	gleich(g.glatt, g.gesamt, "danach ist alles glatt")
 
 func test_glattrasur_speichern() -> void:
 	var g := _probe_haut()
 	var alle := _alle_felder(g)
 	g.schaeumen(alle.slice(100, 300))
-	g.glaetten(alle.slice(0, 200))
+	g.glaetten(alle.slice(0, 200), 0.5)
 	var s := _frisch()
 	s.glattrasur = g.als_daten()
 	s.glattrasur["beste"] = 77.0
@@ -784,8 +800,8 @@ func test_glattrasur_speichern() -> void:
 	h.aus_daten(l.glattrasur)
 	wahr(h.felder == g.felder, "alle Felder wie vorher")
 	gleich(h.glatt, 200, "glatt nach dem Laden")
-	gleich(h.offen, 200, "angefangenes Röllchen bleibt")
-	gleich(h.glaetten(alle.slice(0, 200)), 0, "nach dem Laden zahlt dieselbe Stelle nicht noch einmal")
+	gleich([h.offen, h.offen_wert], [200, 150.0], "angefangenes Röllchen bleibt, halb trocken")
+	gleich(h.glaetten(alle.slice(0, 200), 0.5), 0, "nach dem Laden zahlt dieselbe Stelle nicht noch einmal")
 	gleich(l.glattrasur["beste"], 77.0, "beste Einnahmen gemerkt")
 	var alt := s.als_daten()
 	alt.erase("glattrasur")
@@ -794,7 +810,7 @@ func test_glattrasur_speichern() -> void:
 func test_glattrasur_nieser() -> void:
 	var z := Glattrasur.zahlen(Spiel.bal)
 	var g := _probe_haut()
-	g.glaetten(_alle_felder(g))
+	g.glaetten(_alle_felder(g), 1.0)
 	var s := _frisch()
 	s.geschafft = 3
 	s.verdient = 1000.0
@@ -828,8 +844,10 @@ func test_glattrasur_nieser() -> void:
 	wahr(flecken >= 1 and flecken <= 8, "höchstens 8 Inseln (%d)" % flecken)
 	var beste := 10.0
 	var summe := 0.0
-	h.glaetten(_alle_felder(h))
-	summe += h.abrollen(z) * h.wert_roellchen(z, beste)
+	h.schaeumen(_alle_felder(h))
+	h.glaetten(_alle_felder(h), 0.0)
+	var a := h.abrollen(z, beste)
+	summe += float(a[0]) * float(a[1])
 	summe += h.abschliessen(z, beste)
 	wahr(absf(summe / (beste * 420.0 * 0.3) - 1.0) < 0.02, "zweite Runde: 30 %% vom Ganzen (%.3f)" % (summe / 4200.0))
 	# Wer den Hobel nie benutzt, merkt nichts
@@ -915,6 +933,38 @@ func test_milben() -> void:
 	gleich(t.haus_licht.size(), 2, "Häuser bleiben nach dem Nieser")
 	gleich(t.milben, 61.5, "Milben halbiert")
 
+## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
+func test_nichts_sichtbares_weg() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var falsch := 0
+	var weg := 0
+	var l := Look.SONNE_RICHTUNG.normalized()
+	for i in 3000:
+		var w := z.randf() * TAU
+		var r := z.randf_range(22.0, 110.0)
+		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
+		var g := z.randf_range(1.0, 14.0)
+		var c := z.randf() * TAU
+		var cr := z.randf_range(0.0, 19.0)
+		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
+		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
+		if Kulisse.steilheit(p, g, true) >= blick:
+			continue
+		weg += 1
+		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
+			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
+			var a := Vector2(k.x, k.z)
+			var b := Vector2(q.x, q.z)
+			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
+			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
+				falsch += int(q.y > -2.0)
+			elif t >= 0.0:
+				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
+	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
+	gleich(falsch, 0, "nichts Sichtbares aussortiert")
+
+
 ## Rockos Takt: Fenster, Kreisweg, und die Uhr folgt wirklich dem Ton
 func test_takt() -> void:
 	gleich(Taktuhr.bewerten(1.25, 96.0, 0.12, 0.05), 2, "genau auf dem Schlag")
@@ -981,36 +1031,51 @@ func test_takt() -> void:
 	u.geschlagen.disconnect(hoert)
 	u.gleich.disconnect(kommt)
 
-## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
-func test_nichts_sichtbares_weg() -> void:
-	var z := RandomNumberGenerator.new()
-	z.seed = 5
-	var falsch := 0
-	var weg := 0
-	var l := Look.SONNE_RICHTUNG.normalized()
-	for i in 3000:
-		var w := z.randf() * TAU
-		var r := z.randf_range(22.0, 110.0)
-		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
-		var g := z.randf_range(1.0, 14.0)
-		var c := z.randf() * TAU
-		var cr := z.randf_range(0.0, 19.0)
-		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
-		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
-		if Kulisse.steilheit(p, g, true) >= blick:
-			continue
-		weg += 1
-		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
-			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
-			var a := Vector2(k.x, k.z)
-			var b := Vector2(q.x, q.z)
-			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
-			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
-				falsch += int(q.y > -2.0)
-			elif t >= 0.0:
-				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
-	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
-	gleich(falsch, 0, "nichts Sichtbares aussortiert")
+## Schicht 8: Ballon, Kette, Hochdruck, Takt der Schlote und Zündschnur
+func test_pupsschlote() -> void:
+	var z := Pupsschlote.zahlen(Spiel.bal)
+	# Der Ballon: Arbeit geht nie verloren, solange noch genug zu lösen ist, und wird nie mehr
+	var orte := PackedVector3Array([Vector3(1, 0, 0), Vector3(3, 0, 0), Vector3(20, 0, 0)])
+	var teile := Pupsschlote.verteilen(100.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([90, 90, 90]))
+	wahr(absf(teile[0] + teile[1] - 100.0) < 0.1 and teile[2] == 0.0, "alles landet im Umkreis")
+	wahr(teile[0] > teile[1], "die nächste Platte bekommt am meisten")
+	teile = Pupsschlote.verteilen(100.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([20, 30, 90]))
+	gleich(teile[0] + teile[1] + teile[2], 50.0, "mehr als da ist, kann nicht reißen")
+	gleich(Pupsschlote.verteilen(10.0, Vector3.ZERO, 5.0, orte, PackedFloat32Array([0, 0, 90]))[2], 10.0, "liegt nichts nahe, trifft es die nächste")
+	# Die Kette: höchstens so viel mehr, wie im Balancing steht, egal wie lang sie ist
+	for n in range(1, int(z["kette"]["hoechstens"]) + 1):
+		var a := Pupsschlote.anteile(n, float(z["kette"]["anteil_wolken"]))
+		var summe := 0.0
+		for k in n:
+			summe += a[k]
+			wahr(k < 2 or a[k] > a[k - 1], "jeder Knall der Kette stärker als der vorige")
+		wahr(a.size() == n and absf(summe - 1.0) < 0.0001, "Anteile einer Kette aus %d ergeben ein Ganzes" % n)
+	var weit := PackedVector3Array()
+	for k in 20:
+		weit.append(Vector3((k + 1) * 6.0, 0, 0))
+	gleich(Pupsschlote.kette(Vector3.ZERO, weit, float(z["kette"]["sprung_m"]), int(z["kette"]["hoechstens"])).size() + 1, int(z["kette"]["hoechstens"]), "die Kette hat ein Ende")
+	gleich(Pupsschlote.kette(Vector3.ZERO, PackedVector3Array([Vector3(6, 0, 0), Vector3(20, 0, 0)]), 7.0, 8).size(), 1, "zu weit weg zündet nicht")
+	# Hochdruck
+	gleich(Pupsschlote.hochdruck_mittel(z), 1.0 + (float(z["bohne"]["loesekraft_mal"]) - 1.0) * float(z["bohne"]["hochdruck_s"]) / float(z["bohne"]["alle_s"]), "Bohnen im Mittel")
+	# Der Takt der Schlote
+	for nr in int(z["schlote"]):
+		var alle := float(z["puff"]["alle_s"][nr])
+		var erst: float = Pupsschlote.ERSTER_PUFF[nr]
+		gleich(Pupsschlote.puffs(z, nr, erst + alle * 2.5), 3, "Puffs gezählt")
+		wahr(Pupsschlote.puff(z, nr, erst + alle + 1.0) > 0.9 and Pupsschlote.puff(z, nr, erst + alle - 0.5) == 0.0, "pufft im Takt")
+		gleich(Pupsschlote.bis_puff(z, nr, erst + alle - 2.0), 2.0, "Zeit bis zum nächsten")
+	# Die Zündschnur: außen herum zählt, innen vorbei nicht, auch mit zwei Enden
+	var schlote: Array[Vector3] = [Vector3(8, 0, 0), Vector3(0, 0, 8), Vector3(-8, 0, 0)]
+	var bogen := func(von: float, bis: float, r: float) -> PackedVector3Array:
+		var aus := PackedVector3Array()
+		for k in 41:
+			var w := lerpf(von, bis, k / 40.0)
+			aus.append(Vector3(cos(w) * r, 0, sin(w) * r))
+		return aus
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, PI + 0.5, 14.0)], schlote), 3, "alle drei umrundet")
+	gleich(Pupsschlote.umrundet([bogen.call(PI + 0.5, -0.5, 14.0)], schlote), 3, "andersherum auch")
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, PI + 0.5, 5.0)], schlote), 0, "innen vorbei zählt nicht")
+	gleich(Pupsschlote.umrundet([bogen.call(-0.5, 0.5, 14.0), bogen.call(2.8, 3.6, 14.0)], schlote), 2, "zwei Enden, zwei Schlote")
 
 ## Jedes Modell, das der Code beim Namen lädt, liegt schon beim Aufwärmen bereit. Sonst hakt es beim ersten Auftauchen.
 func test_modelle_bereit() -> void:
@@ -1023,6 +1088,92 @@ func test_modelle_bereit() -> void:
 				if Modelle.da(n) and n not in Aufwaermen.WERKZEUGE + Aufwaermen.UNTERWEGS + ["muehle"]:
 					fehlt.append(n)
 	gleich(fehlt, [] as Array[String], "alle Modelle beim Aufwärmen dabei")
+
+# ---------- Schicht 9: Salzkristalle ----------
+
+func _salzraum(steht := 1.0) -> Salzkristalle.Raum:
+	var rest := PackedFloat32Array()
+	var plan := Look.salzplan()
+	for k in plan.size():
+		rest.append(1.0 if fmod(k * 0.618, 1.0) < steht else 0.0)
+	return Salzkristalle.raum(plan, rest)
+
+func test_salz_strahlen() -> void:
+	var r := _salzraum()
+	var meist := 0
+	var getroffen := 0
+	var gezielt := 0
+	var falsch := 0
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var ab := Time.get_ticks_usec()
+	for i in 120:
+		var w := z.randf() * TAU
+		var o := Vector3(sin(w), 0, cos(w)) * z.randf_range(0.0, 15.0) + Vector3.UP * (Salzkristalle.BODEN + 1.7)
+		var d := Vector3(z.randfn(), z.randf_range(-0.6, 0.9), z.randfn()).normalized()
+		for teilt: int in [0, 2, 6]:
+			var l := Salzkristalle.strahlen(r, Salzkristalle.faecher(o, d, 7) if i % 3 == 0 else [[o, d, -1]], 45.0, teilt)
+			meist = maxi(meist, l.stuecke.size())
+			gezielt += 1
+			getroffen += int(not l.treffer.is_empty())
+			var summe := 0.0
+			var arbeit := Salzkristalle.verteilen(1000.0, l.treffer.keys(), 0.4 * (i % 2), PackedFloat32Array([0.2, 0.9]))
+			for k: int in arbeit:
+				summe += arbeit[k]
+			falsch += int(absf(summe - 1000.0) > 0.01)
+			var mit := Salzkristalle.mitschwingen(arbeit, PackedByteArray([1, 1, 1, 0, 0, 1, 1]), r, 0.7)
+			summe = 0.0
+			for k: int in mit:
+				summe += mit[k]
+				falsch += int(r.hoch[k] <= 0.0)
+			falsch += int(absf(summe - 1000.0) > 0.01)
+			for s: Array in l.stuecke:
+				falsch += int(not (s[0] as Vector3).is_finite() or not (s[1] as Vector3).is_finite() or Vector2(s[1].x, s[1].z).length() > 19.5)
+	print("        Strahlen: %.2f ms je Pointer, höchstens %d Teilstücke" % [(Time.get_ticks_usec() - ab) / 360000.0, meist])
+	gleich(getroffen, gezielt, "kein Strahl geht verloren")
+	gleich(falsch, 0, "die Kraft bleibt mit jeder Zahl Strahlen genau gleich")
+	wahr(meist > 40 and meist <= Salzkristalle.JE_POINTER, "aus einem Strahl werden viele, höchstens 64 (%d)" % meist)
+	var wenig := _salzraum(0.02)
+	var l := Salzkristalle.strahlen(wenig, [[Vector3(0, Salzkristalle.BODEN + 1.7, 0), Vector3(0.1, 0.9, 0.2).normalized(), -1]], 45.0, 6)
+	wahr(not l.treffer.is_empty(), "auch fast allein findet der Strahl einen Kristall")
+	gleich(Salzkristalle.strahlen(_salzraum(0.0), [[Vector3.UP * -123.0, Vector3.RIGHT, -1]], 45.0, 6).treffer.size(), 0, "im leeren Raum trifft er nichts")
+
+func test_salz_spiegel() -> void:
+	var r := _salzraum(0.0)
+	var y := Salzkristalle.BODEN + 2.0
+	var s := Salzkristalle.Spiegel.new()
+	s.id = 7
+	s.mitte = Vector3(0, y, -6)
+	s.normale = Vector3(1, 0, 1).normalized()
+	r.spiegel = [s]
+	var l := Salzkristalle.strahlen(r, [[Vector3(0, y, 0), Vector3.FORWARD, -1]], 45.0, 2)
+	gleich(l.stuecke.size(), 2, "ein Spiegel, ein Knick")
+	wahr((l.stuecke[1][1] - l.stuecke[1][0]).normalized().dot(Vector3.RIGHT) > 0.999, "um die Ecke gelenkt")
+	var g := Salzkristalle.Spiegel.new()
+	g.id = 8
+	g.mitte = Vector3(0, y, 6)
+	g.normale = Vector3.FORWARD
+	s.normale = Vector3.BACK
+	r.spiegel = [s, g]
+	l = Salzkristalle.strahlen(r, [[Vector3(0, y, 0), Vector3.FORWARD, -1]], 45.0, 2)
+	wahr(l.stuecke.size() <= Salzkristalle.SPIEGELN + 2, "Spiegel gegen Spiegel hört auf (%d)" % l.stuecke.size())
+	var m := Salzkristalle.Spiegel.new()
+	m.muehle = true
+	m.mitte = Vector3(0, y, -3)
+	r.spiegel = [m]
+	wahr(Salzkristalle.strahlen(r, [[Vector3(0, y, 0), Vector3.FORWARD, -1]], 45.0, 2).muehle, "die Lichtmühle fängt den Strahl")
+
+func test_salz_ton_und_tank() -> void:
+	var b := Salzkristalle.Tonbuch.new()
+	wahr(not b.klang(1.0, 4, 2) and not b.klang(2.0, 5, 2) and not b.klang(2.5, 5, 2), "zweimal derselbe zählt nicht doppelt")
+	wahr(b.klang(4.0, 6, 2), "drei derselben Farbe in fünf Sekunden")
+	gleich(b.klingt(5.0)[2], 1, "die Farbe schwingt mit")
+	gleich(b.klingt(9.5)[2], 0, "und klingt wieder aus")
+	wahr(not b.klang(20.0, 1, 3) and not b.klang(26.0, 2, 3) and not b.klang(32.0, 3, 3), "zu langsam ist kein Dreiklang")
+	var z := Salzkristalle.zahlen(Spiel.bal)
+	gleich([Salzkristalle.tank_mal(z, 0), snappedf(Salzkristalle.tank_mal(z, 10), 0.001), Salzkristalle.tank_mal(z, 500)], [1.0, 1.1, 1.4], "der Kristalltank wächst bis zum 1,4-Fachen")
+	wahr(Salzkristalle.niesen_gefangen(z, 18.2) and Salzkristalle.niesen_gefangen(z, 26.8) and not Salzkristalle.niesen_gefangen(z, 22.0), "die Klappe fängt nur im richtigen Moment")
+	wahr(Salzkristalle.im_streifen(Vector3(2, 0, -5), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0) and not Salzkristalle.im_streifen(Vector3(4, 0, -5), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0) and not Salzkristalle.im_streifen(Vector3(0, 0, 3), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0), "der Streifen liegt vor einem")
 
 func test_riesenwechsel() -> void:
 	var b := Spiel.bal

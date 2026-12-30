@@ -85,6 +85,10 @@ func gold_neu() -> void:
 			teil[p] = -1
 			_setzen(p, true)
 
+## Unter einem Kristall liegt kein Korn.
+func _im_kristall(o: Vector2) -> bool:
+	return (welt.schichtwelt.brocken as Kristalle).im_weg(Vector3(o.x, masse.hoehe(o.x, o.y), o.y), 0.0)
+
 static func gehoert(kennung: int) -> bool:
 	return kennung >= KENNUNG and kennung < 10_000_000
 
@@ -92,11 +96,11 @@ static func gehoert(kennung: int) -> bool:
 func _setzen(p: int, wachsen: bool) -> bool:
 	var o := heim[p]
 	var dick := masse.dicke(o.x, o.y)
-	if dick < 0.35 or o.length() < _kahl:
+	if dick < (0.02 if thema.salz else 0.35) or o.length() < _kahl or thema.salz and _im_kristall(o):
 		return false
 	_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
 	var klumpt := Nachwirkung.hat(Spiel.stand, "zuckerguss")
-	var mittel := _wuerfel.randf() < (Nachwirkung.KLUMPT if klumpt else _anteil_mittel) and dick > 1.4
+	var mittel := _wuerfel.randf() < (Nachwirkung.KLUMPT if klumpt else _anteil_mittel) and (dick > 1.4 or thema.salz)
 	var gold := _wuerfel.randf() < _gold
 	var g := _wuerfel.randf_range(thema.groesse_mittel.x, thema.groesse_mittel.y) if mittel else _wuerfel.randf_range(thema.groesse.x, thema.groesse.y)
 	var menge := _flocke * (float(Spiel.bal.schicht(thema.nr)["brocken"][1]["flocken"]) if mittel else 1.0)
@@ -201,7 +205,7 @@ func _nachkommen(dt: float) -> void:
 
 ## So hoch sitzt die Mitte eines Teils über dem Boden, je Meter Größe
 func _hub() -> float:
-	return 0.18 if thema.schlamm else 0.3 if thema.milben else 0.12
+	return 0.18 if thema.schlamm else 0.3 if thema.milben or thema.salz else 0.12
 
 func _bewegen(dt: float) -> void:
 	var n := 0

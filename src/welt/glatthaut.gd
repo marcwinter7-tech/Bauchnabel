@@ -180,7 +180,7 @@ func _bahn(art: int, p: PackedVector2Array, radius: float) -> void:
 	if art == 0:
 		regel.schaeumen(_schaum_malen(p[0], p[1], minf(radius, 4.0)))
 		return
-	var neu := regel.glaetten(_glatt_malen(p))
+	var neu := regel.glaetten(_glatt_malen(p), float(z["trocken_wert_mal"]))
 	for k in 7:
 		var q := ((p[0] + p[2]) * 0.5).lerp((p[1] + p[3]) * 0.5, 0.1 + 0.8 * k / 6.0)
 		welt.flaum.maehen(Vector3(q.x, 0, q.y), 0.3 + 0.5 * p[0].distance_to(p[2]))
@@ -310,7 +310,8 @@ func vor_der_klinge(l: Vector2, r: Vector2) -> Vector2:
 # ---------- Geld, nur beim Gastgeber ----------
 
 func _abrechnen(p: PackedVector2Array) -> void:
-	var n := regel.abrollen(z)
+	var fertig := regel.abrollen(z, Spiel.beste_einnahmen())
+	var n: int = fertig[0]
 	if n > 0:
 		var nrs := PackedInt64Array()
 		var von := PackedVector2Array()
@@ -323,7 +324,7 @@ func _abrechnen(p: PackedVector2Array) -> void:
 			nrs.append(_neue_nummer())
 			von.append(start)
 			nach.append(_erlaubt(start + vorn * randf_range(0.7, 2.0) + klinge * (signf(s) * randf_range(1.7, 2.5) - s)))
-		_rollen.rpc(nrs, von, nach, regel.wert_roellchen(z, Spiel.beste_einnahmen()))
+		_rollen.rpc(nrs, von, nach, fertig[1])
 	if regel.fertig(z) and not Spiel.stand.glattrasur.get("abschluss", false):
 		var lohn := regel.abschliessen(z, Spiel.beste_einnahmen())
 		_ganz_glatt.rpc(lohn)

@@ -670,17 +670,31 @@ func szene_schere() -> void:
 	await warte(0.05)
 	await reihe("schere")
 
+## Mitspieler nebeneinander. haelt=sauger,rasierer,... was jeder in der Hand hat, tut=1 arbeitet, nick=-0.3 Blick, dreh=0.6 von der Seite
 func szene_mitspieler() -> void:
-	stelle(4.0, 36.0, Vector3(4, 1, 31.5))
-	for k in 3:
-		welt._spieler_anlegen(20 + k, false)
+	var von: PackedStringArray = str(_arg.get("von", "4,36")).split(",")
+	var m := Vector3(float(von[0]), 0, float(von[1]))
+	var dreh := float(_arg.get("dreh", "0.6"))
+	var haelt := str(_arg.get("haelt", "sauger,sauger,sauger")).split(",")
+	for k in haelt.size():
+		if not welt.spieler.has(20 + k):
+			welt._spieler_anlegen(20 + k, false)
 		var s: Spieler = welt.spieler[20 + k]
-		var o := Vector3(2.6 + 1.6 * k, 0, 32.0)
+		var o := m + Vector3((k - (haelt.size() - 1) * 0.5) * 1.45, 0, -float(_arg.get("weit", "3.6")))
 		o.y = welt.gelaende.hoehe(o.x, o.z)
 		s.ort = o
-		s.figur.empfangen(o, PI + 0.5 - 0.5 * k, 0.0, k == 1)
-	await warte(2.0)
-	await reihe("mitspieler")
+		s.werkzeug = haelt[k]
+		s.figur.empfangen(o, PI + dreh, float(_arg.get("nick", "-0.25")), false)
+	stelle(m.x, m.z, Vector3(m.x, welt.gelaende.hoehe(m.x, m.z) + 0.9, m.z - 3.6))
+	welt.ich.ansicht.visible = false
+	await warte(1.4)
+	for n: Node in get_tree().root.find_children("*", "", true, false):
+		if n is Anzeige:
+			(n as Anzeige).visible = false
+	for k in haelt.size():
+		(welt.spieler[20 + k] as Spieler).figur.arbeitet = _arg.has("tut")
+	await warte(float(_arg.get("t", "0.8")))
+	await knips(str(_arg.get("name", "mitspieler")))
 
 func szene_fund() -> void:
 	stelle(-6.0, 12.0, Vector3(-6, -6, 6))
@@ -967,11 +981,17 @@ func szene_lagerneu() -> void:
 	for w: String in (str(_arg.get("was", "garage,hundehuette,badeteich"))).split(","):
 		var o: Vector2 = Lagerausbau.TEILE[w][0]
 		var hin := (Vector2(Gelaende.START.x, Gelaende.START.y) - o).normalized() * (float(Lagerausbau.TEILE[w][1]) + 2.5)
+		if _arg.has("von"):
+			hin = Vector2(float(str(_arg["von"]).get_slice(",", 0)), float(str(_arg["von"]).get_slice(",", 1))) - o
 		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
 		await warte(0.4)
 		if _arg.has("wer"): # Fehlersuche: alles Sichtbare in der Bildmitte
 			_wer_ist_da(float(_arg["wer"]))
 		await knips("lager_" + w)
+		if w == "sternwarte": # und einmal hindurch
+			welt.lager.zuwachs.sternwarte.benutzen()
+			await warte(2.5)
+			await knips("lager_fernrohr")
 
 func _wer_ist_da(weit: float) -> void:
 	var auge := welt.ich.auge()
@@ -1585,6 +1605,32 @@ func _bildzeit() -> int:
 	for i in 2: await RenderingServer.frame_post_draw
 	return (Time.get_ticks_msec() - t) / 2
 
+## Was kostet das Gas im Bild? Angehaltene Zeit, einmal mit allem und je einmal ohne einen Teil.
+func _gaskosten(was: String) -> void:
+	var s := welt.schichtwelt.schlote
+	var teile := {}
+	for n: Node in s.find_children("*", "", true, false) + welt.schichtwelt.orgel.find_children("*", "", true, false):
+		if n is GeometryInstance3D and (n as GeometryInstance3D).material_override is ShaderMaterial and n.visible:
+			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
+			teile[name] = teile.get(name, []) + [n]
+	get_tree().paused = true
+	var im_bild := 0
+	for q in s.wolken:
+		im_bild += int(not get_viewport().get_camera_3d().is_position_behind(q.ort))
+	for runde in 2:
+		await _bildzeit()
+		var alles := await _bildzeit()
+		print("Bild Gaskosten %s Runde %d: alles %d ms, %d Wolken, davon %d vor der Kamera" % [was, runde, alles, s.wolken.size(), im_bild])
+		for name: String in teile:
+			for n: Node3D in teile[name]:
+				n.visible = false
+			await _bildzeit()
+			var ohne := await _bildzeit()
+			print("Bild Gaskosten %s Runde %d ohne %s: %d ms (Anteil %d %%)" % [was, runde, name, ohne, roundi(100.0 * (alles - ohne) / alles)])
+			for n: Node3D in teile[name]:
+				n.visible = true
+	get_tree().paused = false
+
 ## Milbenstadt: Steht in den Netzlisten genau das, was ein völliges Neuzeichnen hineinschriebe? Mit wackelnden Häusern und laufenden Milben.
 func szene_stadtprobe() -> void:
 	var st: Stadt = welt.schichtwelt.stadt
@@ -1647,6 +1693,260 @@ func _netzliste(wo: Array) -> Array:
 			for i in m.visible_instance_count:
 				l.append([s, m.get_instance_transform(i), m.get_instance_custom_data(i)])
 	return l
+
+## Pupsschlote. was=blick|wolken|ballon|treibt|knall|kette|rums|froesche|surfen|laeufer|reiten|bohne|korken|schnur|akkord|oben|fall|finger|milben|konzert|nacht|umbau|diamant|lager
+## frei=1 räumt die Hälfte der Platten weg, t= Sekunden nach dem Auslösen, von= und zu= Standort und Blickziel
+func szene_schlote() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var s := sw.schlote
+	var ich := welt.ich
+	var t := float(_arg.get("t", "0.25"))
+	for id: String in ["gasballon", "zuender", "kettenreaktion", "der_grosse_rums", "knallfroesche", "gasmasken"]:
+		if id != "gasmasken" or was != "klammern":
+			Spiel.stand.stufen[id] = 1
+	if was in ["laeufer", "reiten"]:
+		Spiel.stand.stufen["laufsauger"] = 1
+		Spiel.stand.stufen["nachbrenner"] = 1
+	if was == "bohne":
+		Spiel.stand.stufen["bohnenkanone"] = 1
+	Spiel._werte_puffer.clear()
+	Spiel.werte_geaendert.emit()
+	for k in sw.brocken.liste.size():
+		if float(_arg.get("frei", "0")) > fmod(k * 0.618, 1.0):
+			sw.brocken.liste[k].rest = 0.0
+			sw.brocken.liste[k].frei = false
+	var von: PackedStringArray = str(_arg.get("von", "-4.5,2.5")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-1.5,-12")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "2")), float(zu[1]))
+	sw.orgel._absteigen() # vom Bild davor
+	ich.steuerung.saugen = false
+	ich.steuerung.laufen = Vector2.ZERO
+	stelle(float(von[0]), float(von[1]), ziel)
+	ich.werkzeug_waehlen(int(_arg.get("werkzeug", "1")))
+	if was in ["ballon", "treibt"]:
+		ich.werkzeug_waehlen(2)
+	await warte(float(_arg.get("zeit", "26" if was in ["wolken", "kette"] else "3")))
+	var mitte := ich.ort + ich.blick() * Vector3(1, 0, 1).normalized() * float(_arg.get("weit", "7"))
+	mitte.y = welt.gelaende.hoehe(mitte.x, mitte.z)
+	match was:
+		"ballon":
+			var m := s.muendung[int(_arg.get("schlot", "0"))]
+			var ab := Vector3(m.x, 0, m.z) * 0.5
+			stelle(ab.x, ab.z, m)
+			ich.steuerung.saugen = true
+			await warte(float(_arg.get("fuellen", "9")))
+			ich.blicke_zu(m + Vector3(float(_arg.get("seite", "3")), 0, 0))
+			await warte(0.2)
+		"treibt":
+			sw.gas._los(7001, mitte + Vector3.UP * 1.6, 1.0, 1.0)
+			await warte(1.0)
+		"knall", "rums", "froesche":
+			Spiel.waehlen("gas", "der_grosse_rums" if was == "rums" else "knallfroesche")
+			sw.gas._los(7002, mitte + Vector3.UP, Spiel.wert("loesekraft") * 12.0, 1.0)
+			sw.gas._ab(7002, mitte)
+			await warte(1.5)
+			sw.gas._zuenden("ballon", 7002)
+			await warte(t + (Gas.PULSE_S if was == "rums" else 0.0))
+		"kette":
+			for k in 3:
+				var o := mitte + Vector3(-5.0 + 5.0 * k, 0, 0)
+				o.y = welt.gelaende.hoehe(o.x, o.z)
+				sw.gas._los(7010 + k, o + Vector3.UP, 1.0, 1.0)
+				sw.gas._ab(7010 + k, o)
+			await warte(1.0)
+			sw.gas._zuenden("ballon", 7010)
+			await warte(t)
+		"laeufer":
+			await warte(2.0)
+			sw.laeufer.ort = mitte
+			sw.laeufer.gier = float(_arg.get("gier", "2.6"))
+			await warte(4.0)
+		"reiten":
+			await warte(2.0)
+			ich.ort = sw.laeufer.ort + Vector3(1, 0, 0)
+			var plaetze: Array[int] = [ich.id, 0, 0, 0]
+			sw.laeufer._plaetze(plaetze, 0)
+			ich.steuerung.saugen = true
+			ich.steuerung.laufen.y = 1.0
+			await warte(2.5)
+			ich.blicke_zu(ziel)
+			await warte(0.6)
+		"bohne":
+			await warte(1.0)
+			var b := sw.bohnen
+			var ab := b._platz * 0.6
+			stelle(ab.x, ab.z, b._platz + Vector3.UP * 1.6)
+			await warte(0.5)
+			b._schuss()
+			await warte(t)
+		"korken", "schnur", "akkord", "oben", "fall":
+			sw.orgel._beginnen(was != "korken")
+			await warte(float(_arg.get("ab", "3.0")))
+			if was != "korken":
+				for k in 5:
+					sw.orgel._steckt(k, k, true)
+				await warte(0.3)
+			if was in ["schnur", "akkord", "oben", "fall"]:
+				if sw.orgel.phase < Orgel.P.SCHNUR:
+					sw.orgel._phase(Orgel.P.SCHNUR)
+				var a := atan2(sw.orgel.trichter().z, sw.orgel.trichter().x)
+				for k in 160:
+					a += TAU / 156.0
+					if not sw.orgel.fertig():
+						sw.orgel._punkt(0, cos(a) * Pupsschlote.AUSSEN_M, sin(a) * Pupsschlote.AUSSEN_M)
+				await warte(0.2)
+				if was == "schnur":
+					sw.orgel._phase(Orgel.P.BRENNT)
+					await warte(t)
+				else:
+					sw.orgel._phase(Orgel.P.STILLE)
+					await warte(Orgel.STILLE_S + 0.1 + float(_arg.get("t", {"akkord": "1.4", "oben": "7", "fall": "10.6"}[was])))
+		"finger":
+			sw.finger.starten()
+			await warte(float(_arg.get("t", "4")))
+		"milben", "klammern":
+			await warte(5.0)
+			_wer_ist_da(12.0)
+		"konzert":
+			s._konzert_an()
+			await warte(t)
+		"nacht":
+			welt.nacht._los()
+			await warte(8.0)
+		"umbau":
+			Spiel.stand.umbauten.append("blubberbombe")
+			ich.werkzeug_waehlen(7)
+			ich.steuerung.saugen = true
+			await warte(float(_arg.get("t", "2.5")))
+		"diamant":
+			sw.gas._diamant_faellt(mitte)
+			await warte(2.5)
+		"lager":
+			stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1])))
+			await warte(2.0)
+	if _arg.has("messen"):
+		await _gaskosten(was)
+	print("Schlote %s: ort %s, Wolken %d, Ballons %d, Werkzeug %s, Orgel %d bei %.1f" % [was, ich.ort.snappedf(0.1), s.wolken.size(), sw.gas.ballons.size(), ich.werkzeug, sw.orgel.phase, sw.orgel.uhr])
+	await knips(str(_arg.get("name", "schlote_" + was)))
+
+## Schicht 9: was=blick|... von=x,z zu=x,z hoch= zeit= frei=0..1 (Anteil gefallener Kristalle)
+func szene_salz() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var kr := sw.brocken as Kristalle
+	for k in kr.liste.size():
+		if float(_arg.get("frei", "0")) > fmod(k * 0.618, 1.0):
+			kr.liste[k].rest = 0.0
+			kr.liste[k].arbeit = 1.0
+			kr.liste[k].frei = false
+	kr._raum_alt = true
+	kr.strahlraum()
+	for b in kr.liste:
+		kr._stellen(b)
+	var von: PackedStringArray = str(_arg.get("von", "1,6")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-1,-9")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3.5")), float(zu[1]))
+	stelle(float(von[0]), float(von[1]), ziel)
+	welt.ich.werkzeug_waehlen(int(_arg.get("werkzeug", "1")))
+	for o: String in str(_arg.get("ohne", "")).split(","):
+		match o:
+			"strahl": sw.raum.lichter()["strahl"].visible = false
+			"kegel": sw.raum.lichter()["kegel"].visible = false
+			"sonne": welt.kulisse.sonne().visible = false
+	for id: String in str(_arg.get("kauf", "laserpointer,taschenspiegel")).split(","):
+		Spiel.stand.stufen[id] = 1
+	Spiel.werte_neu()
+	var ich := welt.ich
+	var st := ich.steuerung
+	if _arg.has("wahl"):
+		Spiel.waehlen("laser", str(_arg["wahl"]))
+	if _arg.has("nacht"):
+		welt.nacht._los()
+	match was:
+		"laser", "spiegel":
+			ich.werkzeug_waehlen(2)
+			st.saugen = true
+		"sense":
+			Spiel.stand.umbauten.append("lichtsense")
+			ich.werkzeug_waehlen(7)
+			st.saugen = true
+		"peitsche":
+			ich.werkzeug_waehlen(12)
+	await warte(float(_arg.get("zeit", "2")))
+	if not _arg.has("banner"):
+		for n: Node in get_tree().root.find_children("*", "", true, false):
+			if n is Anzeige and is_instance_valid(n._banner):
+				n._banner.queue_free()
+	match was:
+		"faellt": # ein Kristall verliert sein oberstes Viertel
+			var k := kr.im_blick(ich.auge(), ich.blick(), 30.0)
+			kr.belichten(k, kr.noetig() * float(_arg.get("bis", "0.26")), ich.ort)
+			await warte(float(_arg.get("danach", "0.9")))
+		"spiegel": # ein Ständer leuchtet, der Spiegel lenkt ihn um
+			st.saugen = false
+			sw.licht.abstellen(Vector3(ich.ort.x + 2.0, ich.ort.y, ich.ort.z - 1.0), (ziel - ich.ort).normalized())
+			await warte(0.5)
+			ich.werkzeug_waehlen(11)
+			var o := sw.licht.spiegel.stelle(ich.auge(), ich.blick(), 14.0)
+			if not o.is_empty():
+				sw.licht.spiegel.setzen(o)
+			await warte(1.2)
+		"sense":
+			for i in 100: # trifft sie nichts, geht es trotzdem weiter
+				if ich.sense.gemaeht > 0:
+					break
+				await warte(0.05)
+			await warte(float(_arg.get("danach", "0.15")))
+		"peitsche":
+			st.saugen = true
+			await warte(float(_arg.get("danach", "0.68")))
+		"segel":
+			ich.ort.y += float(_arg.get("flug", "9"))
+			ich.am_boden = false
+			ich._luftzeit = 1.0
+			ich.kleben._blase_voll = 0.0
+			st.springen_halten = true
+			st.werkzeug = 1
+			await warte(float(_arg.get("danach", "1.2")))
+		"finger":
+			sw.finger.vorbei = false
+			sw.finger.starten()
+			if not _arg.has("von"): # von der Seite, wo am wenigsten davorsteht
+				var fk: int = sw.finger._saeulen[0]
+				var fo: Vector3 = sw.finger._neben(fk)
+				var bester := 999
+				for q in 48:
+					var p := fo + Vector3(sin(q * 0.785), 0, cos(q * 0.785)) * (8.0 + 1.6 * (q / 8))
+					p.y = welt.gelaende.hoehe(p.x, p.z)
+					var davor := int(8.0 * absf((p - fo).normalized().dot((sw.brocken.raum.mitte[fk] - fo).normalized())))
+					for s in 9:
+						var w := p.lerp(fo, s / 10.0)
+						davor += 0 if sw.hindernis_weg(w, 0.7).distance_to(w) < 0.05 else (99 if s == 0 else 3)
+					if davor < bester and Vector2(p.x, p.z).length() < 17.0:
+						bester = davor
+						stelle(p.x, p.z, fo + Vector3.UP * float(_arg.get("hoch", "3")))
+			await warte(float(_arg.get("danach", "7.7")))
+		"sonne":
+			sw.kathedrale._los(Kathedrale.E.SONNE, int(_arg.get("saat", "3")))
+			await warte(float(_arg.get("danach", "16")))
+		"traenen":
+			sw.kathedrale.weinen()
+			await warte(float(_arg.get("danach", "6")))
+		"bogen":
+			sw.kathedrale.regenbogen_legen(Vector3(ziel.x, welt.gelaende.hoehe(ziel.x, ziel.z), ziel.z))
+			await warte(1.5)
+		"milben":
+			sw.licht.abstellen(ich.ort + Vector3(1.5, 0, 0), (ziel - ich.ort).normalized())
+			await warte(float(_arg.get("danach", "9")))
+		"schnitt": # bis zu dieser Phase vorspulen: 1 Spiegel, 2 Weiß, 3 Schnitt, 4 sinkt, 5 dunkel, 6 Augen
+			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+			sw.schnitt._los(sw.schnitt._plaetze())
+			sw.schnitt.von_selbst = int(_arg.get("phase", "1")) > 1
+			while int(sw.schnitt.phase) < int(_arg.get("phase", "1")):
+				await warte(0.1)
+			await warte(float(_arg.get("danach", "2")))
+	await knips(str(_arg.get("name", "salz_" + was)))
 
 ## Schicht 11 bei Rocko: was=wald|kamm|fackel|tolle|lager|... (mehrere mit Komma)
 ## Sucht ab Haar k eines, vor dem man im Abstand weit frei steht und es unverdeckt sieht.
@@ -1739,12 +2039,12 @@ func szene_rocko() -> void:
 			"friseur":
 				welt.lager.zuwachs._stellen("friseursalon")
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
-				stelle(-11.9, 43.6, Vector3(-14.0, 3.2, 49.0))
+				stelle(9.4, 24.8, Vector3(13.4, 2.0, 24.5))
 				await warte(1.2)
 			"friseurstuhl":
 				var platz: Vector3 = welt.lager.zuwachs.friseur._helm.global_position
-				var tuer := (Vector3(-4, 0, 36) - Vector3(-14, 0, 49)).normalized() * 2.9
-				stelle(-14.0 + tuer.x, 49.0 + tuer.z, platz)
+				var tuer := (Vector3(9.4, 0, 24.8) - Vector3(13.6, 0, 24.4)).normalized() * 2.9
+				stelle(13.6 + tuer.x, 24.4 + tuer.z, platz)
 				await warte(1.0)
 			"leine":
 				Spiel.stand.nachwirkung_wahl.clear()
@@ -1773,7 +2073,7 @@ func szene_rocko() -> void:
 				Spiel.muehlenwerk.schwung = 1.0
 				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
 				welt.box._hinstellen()
-				stelle(-3.0, 31.6, Vector3(-3.4, welt.gelaende.hoehe(-3.7, 28.3) + 1.0, 28.3))
+				stelle(-3.4, 33.6, Vector3(-2.4, welt.gelaende.hoehe(-2.6, 30.2) + 1.0, 30.2))
 				await warte(1.0)
 			"foen":
 				kaufen(["foenwind", "stachelschlucker"])
@@ -1888,6 +2188,73 @@ func szene_bauch() -> void:
 	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
 	await warte(0.8)
 	await knips("bauch_" + str(_arg.get("name", "1")))
+
+## Admin-Modus: aus, an, von hoch oben, in Schicht 3, ganzer Skilltree, alle 21 Schichten mit Fragezeichen. ab=6 nur Schicht 3 und Skilltree, ab=8 nur das Fragezeichen, ab=rand den Bauchrand von oben.
+func szene_admin() -> void:
+	var sz := get_child(0)
+	Ausgangsstand.setzen(1, 1234.0)
+	stelle(2.0, 40.0, Vector3(7.5, 1.0, 30))
+	await warte(4.6)
+	var ganz := not _arg.has("ab")
+	sz.get("pause").oeffnen()
+	await warte(0.3)
+	if ganz: await knips("admin_1_pause")
+	sz.get("pause").zum_admin.emit()
+	await warte(0.3)
+	if ganz: await knips("admin_2_aus")
+	Spiel.speichern_erlaubt = true # sonst verweigert der Admin-Modus, weil er nichts sichern könnte
+	Admin.einschalten()
+	await warte(0.3)
+	if ganz: await knips("admin_3_an")
+	var menue: Adminmenue = sz.get("admin")
+	menue.schliessen()
+	Admin.flug_setzen(true)
+	if _arg.get("ab") == "rand": # läuft der Haarwald von oben gesehen weich aus?
+		for o: Array in [[Vector3(4, 42, 78), Vector3(0, 0, 14)], [Vector3(-60, 48, -50), Vector3(0, 0, 60)], [Vector3(50, 25, 40), Vector3(140, -30, 60)]]:
+			welt.ich.ort = o[0]
+			welt.ich.blicke_zu(o[1])
+			await warte(0.4)
+			await knips("rand_%d" % roundi(o[0].y + o[0].x))
+		return
+	welt.ich.ort = Vector3(4, 42, 78)
+	welt.ich.blicke_zu(Vector3(0, 0, 14))
+	await warte(0.4)
+	if ganz: await knips("admin_4_flug")
+	Admin.anzeige_setzen(true)
+	Admin.haende_setzen(true)
+	await warte(0.3)
+	if ganz: await knips("admin_5_ohne_anzeige")
+	Admin.anzeige_setzen(false)
+	Admin.haende_setzen(false)
+	if ganz: return
+	if int(_arg["ab"]) >= 8:
+		await _admin_ueberraschung(menue)
+		return
+	for umbau: Callable in [Admin.skilltree_voll, Admin.zur_schicht.bind(3)]:
+		umbau.call()
+		while Admin.baut: # die neue Welt schaltet die 3D-Ansicht wieder ein
+			get_viewport().disable_3d = true
+			await get_tree().process_frame
+	welt = Admin.welt()
+	sz = Admin.szene
+	menue = sz.get("admin")
+	await warte(5.0)
+	menue.oeffnen()
+	await warte(0.3)
+	await knips("admin_6_schicht3")
+	menue.schliessen()
+	sz.get("tafel").oeffnen()
+	await warte(0.8)
+	await knips("admin_7_skilltree")
+
+func _admin_ueberraschung(menue: Adminmenue) -> void:
+	var alle: Array[int] = []
+	for nr in range(1, 22): alle.append(nr)
+	menue.oeffnen()
+	menue.schichten_zeigen(alle)
+	(menue._schichten.get_child(-1) as Button).pressed.emit()
+	await warte(0.3)
+	await knips("admin_8_ueberraschung")
 
 ## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
 func szene_fall() -> void:

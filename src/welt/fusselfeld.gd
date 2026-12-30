@@ -130,7 +130,7 @@ func _sorte_bauen(schicht: int) -> void:
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = m
 			mi.material_override = mat
-			mi.custom_aabb = AABB(Vector3(-70, -110, -70), Vector3(140, 160, 140))
+			mi.custom_aabb = AABB(Vector3(-70, -340, -70), Vector3(140, 390, 140))
 			add_child(mi)
 			_mm.append(m)
 			_knoten.append(mi)
@@ -144,19 +144,36 @@ func _toenung(i: int) -> Color:
 		if i % FORMEN == 2: # Glasperlen von einer gerissenen Kette
 			return PERLEN[i / FORMEN % PERLEN.size()]
 		return (Color(1.7, 1.25, 0.5) if Tank.form_von(a) == 4 else Thema.muenzton(_farbe[i])) if i % FORMEN == 0 else Color.WHITE
-	return _farbe[i] if not Tank.schicht_von(a) in [3, 4] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
+	return _farbe[i] if not Tank.schicht_von(a) in [3, 4, 8] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
 
 func _nachfaerben(i: int) -> void:
 	if _in[i] < 0:
 		return
 	var m := _mm[_in[i]]
 	m.set_instance_color(_platz[i], _toenung(i).lerp(Color(2.4, 0.9, 0.25), 0.55 * _glut[i]))
-	if m.use_custom_data:
-		if Tank.schicht_von(_art[i]) == 11: # Lacksplitter tragen eine der drei Farben ihrer Spitzen
-			m.set_instance_color(_platz[i], Color.WHITE * (1.0 + _glut[i]))
-			m.set_instance_custom_data(_platz[i], Color(0, 0, _spitzenton(_farbe[i]), fmod(i * 0.618, 1.0)))
-			return
+	if Tank.schicht_von(_art[i]) == 9: # Salz trägt seine Farbe als Nummer, Goldkörner sind Bernstein und leuchten
+		var gold := Tank.form_von(_art[i]) == 4
+		m.set_instance_custom_data(_platz[i], Look.salz_wert(0, 1.0 if gold else _glut[i], 1 if gold else salzfarbe(_farbe[i]), fmod(i * 0.618, 1.0)))
+	elif Tank.schicht_von(_art[i]) == 11 and m.use_custom_data: # Lacksplitter tragen eine der drei Farben ihrer Spitzen
+		m.set_instance_color(_platz[i], Color.WHITE * (1.0 + _glut[i]))
+		m.set_instance_custom_data(_platz[i], Color(0, 0, _spitzenton(_farbe[i]), fmod(i * 0.618, 1.0)))
+	elif m.use_custom_data:
 		m.set_instance_custom_data(_platz[i], Color(0, 0.0 if Tank.schicht_von(_art[i]) == 5 else _glut[i], 0, fmod(i * 0.618, 1.0)))
+
+static var _salzfarben: Dictionary = {}
+
+## Die Nummer 0 bis 6 zu einer der sieben Salzfarben
+static func salzfarbe(c: Color) -> int:
+	var h := c.to_rgba32()
+	if not _salzfarben.has(h):
+		var best := 0
+		for f in 7:
+			var q := Color(Look.SALZ_TOENE[f])
+			var b := Color(Look.SALZ_TOENE[best])
+			if Vector3(q.r - c.r, q.g - c.g, q.b - c.b).length_squared() < Vector3(b.r - c.r, b.g - c.g, b.b - c.b).length_squared():
+				best = f
+		_salzfarben[h] = best
+	return _salzfarben[h]
 
 static func _spitzenton(c: Color) -> float: # 0 Pink, 0,33 Petrol, 0,66 Gelb
 	return 0.33 if c.b > c.r else 0.66 if c.g > c.b else 0.0
@@ -735,7 +752,7 @@ func _kugeln_zeigen() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = _kugel_mm
 		mi.material_override = kugel_stoff()
-		mi.custom_aabb = AABB(Vector3(-70, -110, -70), Vector3(140, 160, 140))
+		mi.custom_aabb = AABB(Vector3(-70, -340, -70), Vector3(140, 390, 140))
 		add_child(mi)
 	var n := 0
 	for i: int in _kugel:
