@@ -17,6 +17,11 @@ const FORMEN := 5
 const RASTER := 128
 const ZELLE := 1.0
 static var SCHWERKRAFT := 13.0        # Nachwirkung "Federleicht" senkt sie
+const HALT_JE_BILD := 90            # so viele Teile je Bild auf Halt prüfen, alle in gut einer Sekunde
+const HALT_FALLEN := 12             # so viele beginnen höchstens je Bild zu fallen
+const HALT_AKTIV := 450
+const HALT_LUFT := 0.08
+const DRAENGELN_S := 5.0               # so lange drängen sich rollende Teile, danach bleibt eins am Boden haften, statt am Hang ewig zu zappeln
 const RINGBONUS := 1.3              # geröstet durch den Feuerring
 const HAAR_NORMAL := Color("a5441a")
 static var HAARFARBE := HAAR_NORMAL   # Nachwirkung "Goldstaub" vergoldet sie
@@ -45,6 +50,7 @@ var _wert := PackedFloat32Array()
 var _art := PackedInt32Array()     # Form, Schicht und Fusionsstufe, siehe tank.gd
 var _wer := PackedInt32Array()
 var _uhr := PackedFloat32Array()
+var _rollt_seit := PackedFloat32Array()
 var _dauer := PackedFloat32Array()
 var _von := PackedVector3Array()
 var _schiefe := PackedVector3Array()
@@ -67,6 +73,7 @@ var _platz := PackedInt32Array()          # Teil -> Platz
 var _in := PackedInt32Array()             # Teil -> MultiMesh oder -1
 var _lage: Array[Transform3D] = []
 var _pruef := 0
+var _halt := 0
 var _wuerfel := RandomNumberGenerator.new()
 var _nach_schl: Dictionary = {}
 var _zaehler := 0
@@ -79,7 +86,7 @@ var _glut := PackedFloat32Array()         # Teil -> glüht (Feuerring)
 func _init() -> void:
 	_z.resize(MAX); _art.resize(MAX)
 	_ort.resize(MAX); _tempo.resize(MAX); _von.resize(MAX); _schiefe.resize(MAX)
-	_groesse.resize(MAX); _menge.resize(MAX); _wert.resize(MAX); _uhr.resize(MAX); _dauer.resize(MAX)
+	_groesse.resize(MAX); _menge.resize(MAX); _wert.resize(MAX); _uhr.resize(MAX); _rollt_seit.resize(MAX); _dauer.resize(MAX)
 	_farbe.resize(MAX); _wer.resize(MAX); _schl.resize(MAX)
 	_naechst.resize(MAX); _davor.resize(MAX); _zelle.resize(MAX)
 	_zelle.fill(-1)
@@ -396,6 +403,7 @@ func aus_dem_schwarm(i: int, tempo: Vector3, als_schuss := false) -> void:
 	_z[i] = Z.SCHUSS if als_schuss else Z.ROLLT
 	_tempo[i] = tempo
 	_uhr[i] = 0.3 if als_schuss else 0.0
+	_rollt_seit[i] = 0.0
 	if not als_schuss:
 		lose += 1
 		_einsortieren(i)
@@ -619,6 +627,7 @@ func _process(dt: float) -> void:
 func schritt(dt: float) -> void:
 	_bild += 1
 	_feinheit_pruefen()
+	_halt_pruefen()
 	for fuss in koerper:
 		_beiseite(fuss, dt)
 	var n := 0
@@ -640,6 +649,48 @@ func schritt(dt: float) -> void:
 		n += 1
 	_aktiv.resize(n)
 	_kugeln_zeigen()
+
+## Nichts bleibt in der Luft liegen. Reihum wird nachgesehen, ob ein ruhendes Teil noch Halt hat: am Boden oder auf einem
+## anderen Teil. Ist der Grund weg (Schicht durchbrochen, Haufen darunter weggesaugt), fällt es, und was darauf lag, gleich danach.
+func _halt_pruefen() -> void:
+	var fallen := HALT_FALLEN
+	for k in HALT_JE_BILD:
+		_halt = (_halt + 1) % MAX
+		if _z[_halt] != Z.LIEGT or hat_halt(_halt):
+			continue
+		if _aktiv.size() >= HALT_AKTIV: # sonst ruckelt es, die übrigen kommen gleich dran
+			_halt -= 1
+			return
+		_loslassen(_halt)
+		fallen -= 1
+		if fallen <= 0:
+			return
+
+func _loslassen(i: int) -> void:
+	_z[i] = Z.ROLLT
+	_uhr[i] = 0.0
+	_tempo[i] = Vector3.ZERO
+	_aktiv.append(i)
+
+func hat_halt(i: int) -> bool:
+	var p := _ort[i]
+	var r := _groesse[i] * 0.42
+	if p.y <= gelaende.ablage(p) + r + HALT_LUFT:
+		return true
+	for cz: int in [-RASTER, 0, RASTER]:
+		for cx in range(-1, 2):
+			var q := _zelle[i] + cz + cx
+			if q < 0 or q >= _kopf.size():
+				continue
+			var j := _kopf[q]
+			while j >= 0:
+				if j != i:
+					var d := p - _ort[j]
+					var platz := (r + _groesse[j] * 0.42) * 0.92 + HALT_LUFT
+					if d.length_squared() < platz * platz and d.y > d.length() * 0.15:
+						return true
+				j = _naechst[j]
+	return false
 
 ## Wer durch einen Haufen läuft, schiebt die großen Teile zur Seite. Sonst steckt der Kopf mitten in einem Keks.
 func _beiseite(fuss: Vector3, dt: float) -> void:
@@ -715,13 +766,13 @@ func _rollen(i: int, dt: float) -> bool:
 	var frei := gelaende.wand_weg(p, r)
 	if frei != p: # prallt an der Wand ab
 		v = v.bounce(Vector3(-p.x, 0, -p.z).normalized()) * 0.45
-		p = frei
+		p = p.move_toward(frei, 0.4) # wer noch hinter den Falten steckt, kommt hervor, statt zu springen
 	var platt := _klatscht(_art[i])
 	var luft := _groesse[i] * 0.18 if platt else r
-	var boden := gelaende.hoehe(p.x, p.z) + luft
+	var boden := gelaende.ablage(p) + luft
 	var am_boden := false
 	if p.y <= boden:
-		var nrm := gelaende.normale(p.x, p.z)
+		var nrm := gelaende.ablage_normale(p)
 		var hinein := v.dot(nrm)
 		if hinein < 0.0:
 			if hinein < -3.0:
@@ -729,9 +780,10 @@ func _rollen(i: int, dt: float) -> bool:
 			v -= nrm * hinein * (1.32 if hinein < -1.2 else 1.0)
 		p.y = boden
 		am_boden = true
-		v *= maxf(0.0, 1.0 - 3.4 * dt)
+		v *= maxf(0.0, 1.0 - (3.4 if _rollt_seit[i] < DRAENGELN_S or gelaende.auf_der_lippe(p) else 40.0) * dt)
 	# Nachbarn wegdrücken, damit Haufen auch Haufen bleiben
-	if (i + _bild) & 1 == 0:
+	_rollt_seit[i] += dt
+	if (i + _bild) & 1 == 0 and _rollt_seit[i] < DRAENGELN_S:
 		var c := _zelle[i]
 		for cz: int in [-RASTER, 0, RASTER]:
 			for cx in range(-1, 2):
@@ -754,8 +806,8 @@ func _rollen(i: int, dt: float) -> bool:
 							if ab.y > 0.35:
 								am_boden = true
 					j = _naechst[j]
-	p = gelaende.begrenzen(p, 0.5)
-	p.y = maxf(p.y, gelaende.hoehe(p.x, p.z) + luft)
+	p = gelaende.begrenzen(p, 0.5) if not gelaende.tief or p.y > Gelaende.LIPPE else p
+	p.y = maxf(p.y, gelaende.ablage(p) + luft)
 	var weg := p - _ort[i]
 	_ort[i] = p
 	_tempo[i] = v
@@ -771,6 +823,7 @@ func _rollen(i: int, dt: float) -> bool:
 	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
 	if _uhr[i] > 0.35:
 		_z[i] = Z.LIEGT
+		_rollt_seit[i] = 0.0
 		_dreh[i] = _dreh[i].orthonormalized()
 		return false
 	return true

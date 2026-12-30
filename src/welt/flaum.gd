@@ -18,7 +18,7 @@ var _textur: ImageTexture
 var _maske_uhr := 0.0
 var _geaendert := false
 var _felder: Array[MultiMeshInstance3D] = []
-var _zellen: Dictionary = {}            # Meterzelle -> Array[[MultiMesh nah, MultiMesh fern, Platz, Ort, Eigenes, Stoppellänge]]
+var _zellen: Dictionary = {}            # Meterzelle -> Array[[MultiMesh nah, MultiMesh fern, Platz, Schnittort, Eigenes, Stoppellänge]]
 var _fallend: Array[Array] = []         # [Büschel, Uhr]
 
 ## 1 = volles Fell, 0 = frei. freie_orte: x und z = Mitte, y = Radius
@@ -83,11 +83,18 @@ func _art_pflanzen(art: String, freie_orte: Array[Vector3], zufall: RandomNumber
 		var nah := _kachel(art, l, c, false)
 		var fern := _kachel(art + "_fern", l, c, true)
 		for i in l.size():
-			var o: Vector3 = (l[i][0] as Transform3D).origin
+			var o := _schnittort((l[i][0] as Transform3D).origin)
 			var m := Vector2i(floori(o.x), floori(o.z))
 			if not _zellen.has(m):
 				_zellen[m] = []
 			_zellen[m].append([nah, fern, i, o, l[i][1], STOPPEL[art]])
+
+## Wo man mähen muss, damit ein Büschel fällt. Am Rand der Spielfläche kommt niemand bis an die Wurzel heran,
+## dort zählt der nächste Fleck, den man erreicht.
+static func _schnittort(o: Vector3) -> Vector3:
+	var r := clampf(Vector2(o.x, o.z).length(), Gelaende.INNEN + 1.6, Gelaende.AUSSEN - 0.6)
+	var w := clampf(Gelaende.winkel(o.x, o.z), -Gelaende.HALBWINKEL + 0.7 / r, Gelaende.HALBWINKEL - 0.7 / r)
+	return Vector3(sin(w) * r, o.y, cos(w) * r)
 
 func _kachel(netz: String, l: Array, c: Vector2i, fern: bool) -> MultiMesh:
 	var m := MultiMesh.new()
@@ -141,11 +148,11 @@ func maehen(ort: Vector3, radius: float) -> float:
 				if _karte.get_pixel(x, y).r > 0.5:
 					_karte.set_pixel(x, y, Color.BLACK)
 					neu += 1
-	if neu > 0:
+	# Auch wo die grobe Karte schon leer ist, kann am Rand noch ein Büschel stehen: Was im Kreis steht, fällt immer.
+	var gefallen := _bueschel_schneiden(ort, radius)
+	if _maske_loeschen(ort, radius):
 		_geaendert = true
-		_bueschel_schneiden(ort, radius, false)
-		_maske_loeschen(ort, radius)
-	return float(neu) / maxf(1.0, alle)
+	return maxf(float(neu) / maxf(1.0, alle), minf(1.0, gefallen * 0.05))
 
 func _process(dt: float) -> void:
 	_maske_uhr -= dt
@@ -173,8 +180,9 @@ func _kuerzen(b: Array, lang: float) -> void:
 	(b[0] as MultiMesh).set_instance_custom_data(b[2], e)
 	(b[1] as MultiMesh).set_instance_custom_data(b[2], e)
 
-## Schneidet die Büschel einer Fläche. sofort = ohne Fallen, beim Laden.
-func _bueschel_schneiden(ort: Vector3, radius: float, sofort: bool) -> void:
+## Schneidet alle Büschel im Kreis und sagt, wie viele es waren.
+func _bueschel_schneiden(ort: Vector3, radius: float) -> int:
+	var zahl := 0
 	for zx in range(floori(ort.x - radius), floori(ort.x + radius) + 1):
 		for zz in range(floori(ort.z - radius), floori(ort.z + radius) + 1):
 			var l: Array = _zellen.get(Vector2i(zx, zz), [])
@@ -186,17 +194,25 @@ func _bueschel_schneiden(ort: Vector3, radius: float, sofort: bool) -> void:
 					continue
 				l[k] = l[-1]
 				l.pop_back()
-				if sofort: _kuerzen(b, b[5])
-				else: _fallend.append([b, randf() * -0.05])
+				_fallend.append([b, randf() * -0.05])
+				zahl += 1
+	return zahl
 
-func _maske_loeschen(ort: Vector3, radius: float) -> void:
+## Die Fellmaske der Haut darunter. Sagt, ob sich etwas geändert hat.
+func _maske_loeschen(ort: Vector3, radius: float) -> bool:
+	var anders := false
 	var m := Vector2(ort.x + 50.0, ort.z + 50.0) * 4.0
 	var r := radius * 4.0
 	for y in range(maxi(0, int(m.y - r)), mini(MASKE_N, int(m.y + r) + 2)):
 		for x in range(maxi(0, int(m.x - r)), mini(MASKE_N, int(m.x + r) + 2)):
 			var d := Vector2(x + 0.5, y + 0.5).distance_to(m)
 			if d < r:
-				_maske.set_pixel(x, y, Color.WHITE * minf(_maske.get_pixel(x, y).r, smoothstep(r - 3.0, r, d) ))
+				var alt := _maske.get_pixel(x, y).r
+				var neu := smoothstep(r - 3.0, r, d)
+				if neu < alt - 0.004:
+					_maske.set_pixel(x, y, Color.WHITE * neu)
+					anders = true
+	return anders
 
 ## Für den Spielstand: die Karte klein und gepackt als Text.
 func als_text() -> String:
@@ -213,10 +229,23 @@ func aus_text(t: String) -> void:
 	k.convert(Image.FORMAT_L8)
 	k.resize(KARTE_N, KARTE_N, Image.INTERPOLATE_BILINEAR)
 	_karte = k
-	var je := KARTE_N / (2.0 * HALB)
+	# Jedes Büschel fragt die Karte an seinem eigenen Fleck. Was sie nicht kennt, bleibt stehen und lässt sich noch abschneiden.
 	for c: Vector2i in _zellen:
-		var o := Vector3(c.x + 0.5, 0, c.y + 0.5)
-		if _karte.get_pixel(clampi(int((o.x + HALB) * je), 0, KARTE_N - 1), clampi(int((o.z + HALB) * je), 0, KARTE_N - 1)).r < 0.5:
-			_bueschel_schneiden(o, 0.72, true)
-			_maske_loeschen(o, 0.8)
+		var bleibt: Array = []
+		for b: Array in _zellen[c]:
+			if _steht_noch((b[3] as Vector3).x, (b[3] as Vector3).z) < 0.5:
+				_kuerzen(b, b[5])
+			else:
+				bleibt.append(b)
+		_zellen[c] = bleibt
+	for y in range(MASKE_N / 2, MASKE_N):
+		for x in MASKE_N:
+			var alt := _maske.get_pixel(x, y).r
+			if alt > 0.0:
+				_maske.set_pixel(x, y, Color.WHITE * minf(alt, smoothstep(0.3, 0.7, _steht_noch((x + 0.5) * 0.25 - 50.0, (y + 0.5) * 0.25 - 50.0))))
 	_geaendert = true
+
+## 1 = dort steht das Fell noch, 0 = gemäht
+func _steht_noch(x: float, z: float) -> float:
+	var je := KARTE_N / (2.0 * HALB)
+	return _karte.get_pixel(clampi(int((x + HALB) * je), 0, KARTE_N - 1), clampi(int((z + HALB) * je), 0, KARTE_N - 1)).r
