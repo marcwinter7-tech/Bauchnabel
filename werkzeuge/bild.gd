@@ -1274,19 +1274,27 @@ func szene_rasur() -> void:
 	var vorn := Vector2(-sin(ich.gier), -cos(ich.gier))
 	var quer := Vector2(-vorn.y, vorn.x)
 	var ort := Vector2(ich.ort.x, ich.ort.z)
-	if teil in ["hobel", "bahn", "roellchen", "schaum"]:
+	if not _arg.has("haare"): # freie Sicht: die Haare hier sind schon ab, das Fell steht noch
+		welt.haarfeld.raeumen(Vector3(ort.x + vorn.x * 7.0, 0, ort.y + vorn.y * 7.0), 12.0)
+	if teil in ["hobel", "bahn", "roellchen", "schaum", "suche"]:
 		haut.einschaeumen(ort + vorn * 2.0, ort + vorn * 8.0, 3.5)
 		haut.einschaeumen(ort + vorn * 8.0, ort + vorn * 15.0, 3.5)
-	if teil in ["bahn", "roellchen"]: # schon zwei Bahnen gezogen
+	if teil in ["bahn", "roellchen", "suche"]: # schon zwei Bahnen gezogen
 		for s: float in [-3.0, 0.0]:
 			for k in 24:
 				var a := ort + vorn * (k * 0.5 - 1.0) + quer * s
 				haut.hobeln(a - quer * 1.5, a + quer * 1.5, a + vorn * 0.5 - quer * 1.5, a + vorn * 0.5 + quer * 1.5)
-	ich.werkzeug_waehlen({"schaum": 9, "roellchen": 1}.get(teil, 10))
+	ich.werkzeug_waehlen({"schaum": 9, "roellchen": 1, "suche": 1}.get(teil, 10))
 	await warte(1.0)
 	st.saugen = teil in ["hobel", "trocken", "schaum"]
 	st.laufen = Vector2(0, 1.0 if teil in ["hobel", "trocken"] else 0.0)
 	if teil == "welle":
 		haut._ganz_glatt(1e8)
 	await warte(float(_arg.get("vorher", "1.0")))
+	if teil == "suche": # woher kommt ein Fehler im Bild? Ein Teil nach dem anderen weglassen
+		await knips("rasur_suche_alles")
+		Look.glatt_maske_setzen(null); await knips("rasur_suche_ohne_maske")
+		haut.visible = false; await knips("rasur_suche_ohne_haut")
+		ich.ansicht.visible = false; await knips("rasur_suche_ohne_hand")
+		return
 	await reihe("rasur_" + teil)

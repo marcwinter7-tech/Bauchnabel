@@ -59,6 +59,7 @@ var _rest_uhr := 0.0
 var _sog_uhr := 0.0
 var _strahlen: Dictionary = {}        # Spieler -> Schaumstrahl, falls kein Schlammsee da ist, der ihn zeigt
 var _decke: MeshInstance3D             # der Schaum auf der Haut
+static var _fell_dabei := false        # Fell und Unterwolle kennen das Bild auch
 var _an := false                      # die Oberflächen kennen das Bild
 
 func _init() -> void:
@@ -407,6 +408,10 @@ func _zeigen() -> void:
 	_textur.update(Image.create_from_data(B, T, false, Image.FORMAT_RG8, _maske))
 	if not _an:
 		_an = true
+		if not _fell_dabei:
+			_fell_dabei = true
+			for stoff in ["fell", "unterwolle"]:
+				Look.glatt_anmelden(Look.material(stoff))
 		Look.glatt_maske_setzen(_textur)
 	if regel.schaum > 0:
 		if not _decke:

@@ -30,6 +30,7 @@ var _vorbei := -9.0
 var _seite := 1.0
 var _letzter := Vector2.ZERO
 var _ende := -1.0
+var _los_messen := false            # tempo=1: wie viel Rechenzeit ein Bild mit Hobel oder Schaum kostet
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -39,6 +40,7 @@ func _ready() -> void:
 		if a == "trocken=1": _trocken = true
 		if a.begins_with("schicht="): _schicht = int(a.substr(8))
 		if a == "schnell=1": _schnell = true
+		if a == "tempo=1": _los_messen = true
 		if a == "spur=1": _spur = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
@@ -57,7 +59,7 @@ func _ready() -> void:
 		assert(Netz.beitreten("127.0.0.1") == OK)
 
 func _los() -> void:
-	Spiel.wunsch_setzen({"glattrasur": 1.0}, 1e9) # der Knopf ist noch verborgen
+	Spiel.wunsch_setzen({"glattrasur": 1.0}, 1e9) # damit das Können auch nach dem Nieser bleibt
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
@@ -180,6 +182,9 @@ func _gehen(ziel: Vector2, vor: float, nick: float, dt: float) -> bool:
 	return d.length() < vor
 
 func _process(dt: float) -> void:
+	if _los_messen and welt and welt.is_inside_tree() and Engine.get_process_frames() > 30:
+		_messen()
+		return
 	if welt == null or not is_instance_valid(welt) or not welt.is_inside_tree() or welt.ich == null or _fertig:
 		return
 	_t += dt
@@ -250,6 +255,25 @@ func _process(dt: float) -> void:
 			_sammeln(dt)
 
 ## Je Bild ein Stück Bahn in Bögen von 3 m Breite
+func _messen() -> void:
+	var h := welt.glatthaut
+	for art in ["schaum", "hobel"]:
+		var summe := 0
+		var laengste := 0
+		for k in 200:
+			var a := Vector2(-20.0 + k * 0.12, 32.0)
+			var t := Time.get_ticks_usec()
+			if art == "schaum":
+				h.einschaeumen(a, a + Vector2(0.12, 0), 3.5)
+			else:
+				h.hobeln(a - Vector2(0, 1.5), a + Vector2(0, 1.5), a + Vector2(0.12, -1.5), a + Vector2(0.12, 1.5))
+			h._zeigen()
+			t = Time.get_ticks_usec() - t
+			summe += t
+			laengste = maxi(laengste, t)
+		print("TEMPO %s: %.2f ms je Bild, längstes %.2f ms" % [art, summe / 200000.0, laengste / 1000.0])
+	get_tree().quit()
+
 func _springen() -> void:
 	for mal in 6:
 		var r := 43.7 - 2.9 * (_k / 60)

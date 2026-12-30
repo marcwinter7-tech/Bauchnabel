@@ -4,6 +4,7 @@ render_mode ambient_light_disabled, cull_disabled, skip_vertex_transform;
 #include "gemeinsam.gdshaderinc"
 #include "haar_biegen.gdshaderinc"
 #include "haar_farbe.gdshaderinc"
+#include "glatthaut.gdshaderinc"
 uniform float glanz = .55; uniform float steif = 1.; uniform float breite = .0125; uniform float dunkel = 1.; uniform float laengs_ab = .20;
 varying float s; varying float z; varying vec3 wp; varying float q; varying vec3 seite; varying float buesch;
 void vertex() {
@@ -11,7 +12,7 @@ void vertex() {
 	vec2 g = INSTANCE_CUSTOM.rg; g = vec2(g.x * CUSTOM1.x - g.y * CUSTOM1.y, g.x * CUSTOM1.y + g.y * CUSTOM1.x) * CUSTOM1.z; float gr = length(MODEL_MATRIX[1].xyz) * CUSTOM0.z;
 	vec3 v = vec3(0., s, 0.), n = vec3(0., 1., 0.); haar_biegen(v, n, o.xz + CUSTOM0.xy, g, z, ab, steif, IN_SHADOW_PASS ? 3 : 4);
 	wp = o + M * (vec3(CUSTOM0.x, 0., CUSTOM0.y) / max(length(MODEL_MATRIX[1].xyz), .01) + v * CUSTOM0.z); wp.y += boden_versatz(o.xz); vec3 t = normalize(M * n), bl = normalize(CAMERA_POSITION_WORLD - wp); seite = normalize(cross(t, bl));
-	float d = length(CAMERA_POSITION_WORLD - wp); float b = max(breite * CUSTOM1.w * sqrt(gr) * COLOR.a * (1. - pow(max(s, 0.), 2.5) * .92), d * .00042);
+	float d = length(CAMERA_POSITION_WORLD - wp); float b = glatt_haar((o + M * vec3(CUSTOM0.x, 0., CUSTOM0.y) / max(length(MODEL_MATRIX[1].xyz), .01)).xz) * max(breite * CUSTOM1.w * sqrt(gr) * COLOR.a * (1. - pow(max(s, 0.), 2.5) * .92), d * .00042);
 	wp += seite * q * b; VERTEX = (VIEW_MATRIX * vec4(wp, 1.)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * normalize(cross(seite, t))); seite = mat3(VIEW_MATRIX) * seite;
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.);
 }
