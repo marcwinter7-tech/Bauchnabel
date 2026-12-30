@@ -1802,8 +1802,8 @@ func szene_schlote() -> void:
 			sw.laeufer._plaetze(plaetze, 0)
 			ich.steuerung.saugen = true
 			ich.steuerung.laufen.y = 1.0
-			var hin := (ziel - sw.laeufer.ort) * Vector3(1, 0, 1)
-			for k in 30: # er dreht sich dorthin, wohin der Fahrer schaut
+			var hin := (-sw.laeufer.ort).rotated(Vector3.UP, float(_arg.get("quer", "0.5"))) * Vector3(1, 0, 1)
+			for k in 16: # er dreht sich dorthin, wohin der Fahrer schaut
 				ich.blicke_zu(ich.auge() + hin.normalized() * 30.0 + Vector3.DOWN * float(_arg.get("tief", "7")))
 				await warte(0.1)
 			print("Reiten: Blick %.2f, Laufsauger %.2f, Platz %d" % [ich.gier, sw.laeufer.gier, sw.laeufer.mein_platz()])
