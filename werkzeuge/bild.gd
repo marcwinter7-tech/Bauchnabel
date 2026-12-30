@@ -207,6 +207,34 @@ func szene_kitzel() -> void:
 			ich.steuerung.saugen = not ich.angel.rot
 		await knips("k_%s_%05.1f" % [was, float(t)])
 
+## Wetter und Blasen im See. was=regen|finger|blasen|kugeln|knurz  zeiten
+func szene_wetter() -> void:
+	kaufen(["schaumkanone", "seifenblasen", "schlammkugeln"])
+	var was := str(_arg.get("was", "regen"))
+	var sw := welt.schichtwelt
+	var ich := welt.ich
+	await warte(0.5)
+	stelle(float(_arg.get("x", "-9")), float(_arg.get("z", "9")), Vector3(5, welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "1.5")), 9))
+	await warte(0.4)
+	match was:
+		"regen": sw.regen.starten()
+		"finger":
+			sw.finger.vorbei = false
+			sw.finger.starten()
+			sw.finger._t = 5.8
+		"blasen":
+			for k in 4:
+				sw.see.blasen.los(ich.ort + ich.blick() * (5.0 + k * 2.0), 110.0)
+		"kugeln":
+			for k in 40:
+				ich.tank.fuellen({"menge": 1730.0, "wert": 100.0, "farbe": Color.WHITE, "art": Tank.art_fuer(0, 4)})
+			ich.steuerung.schiessen = true
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.0")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		await knips("w_%s_%05.1f" % [was, float(t)])
+
 ## was=boot|mobil  platz=innen|aussen
 func szene_fahrt() -> void:
 	kaufen(["schaumkanone", "tauchpumpe", "boot", "saugmobil", "kronkorken_boot"])

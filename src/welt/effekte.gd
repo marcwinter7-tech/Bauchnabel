@@ -14,6 +14,8 @@ const ARTEN := {
 	"kruemel": {"n": 18, "zeit": 0.9, "tempo": 6.0, "streu": 70.0, "schwere": 14.0, "gross": 0.2, "farbe": Color("c98a45"), "vorrat": 10, "form": "broesel"},
 	"schlammspritzer": {"n": 16, "zeit": 0.9, "tempo": 5.5, "streu": 60.0, "schwere": 13.0, "gross": 0.3, "farbe": Color("4a2f1c"), "vorrat": 12, "form": "klecks"},
 	"fontaene": {"n": 34, "zeit": 1.6, "tempo": 12.0, "streu": 14.0, "schwere": 15.0, "gross": 0.42, "farbe": Color("4a2f1c"), "vorrat": 6, "form": "klecks"},
+	"seife": {"n": 14, "zeit": 0.7, "tempo": 3.4, "streu": 180.0, "schwere": 5.0, "gross": 0.12, "farbe": Color("d8f0f5"), "vorrat": 10, "form": "klecks"},
+	"schweiss": {"n": 7, "zeit": 0.45, "tempo": 3.6, "streu": 55.0, "schwere": 12.0, "gross": 0.11, "farbe": Color("cfe6ea"), "vorrat": 24, "form": "klecks"},
 	"schaumwolke": {"n": 12, "zeit": 0.9, "tempo": 2.4, "streu": 70.0, "schwere": 1.5, "gross": 0.5, "farbe": Color("f3ece0"), "vorrat": 10, "form": "schaum"},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }

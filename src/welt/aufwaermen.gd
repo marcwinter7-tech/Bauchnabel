@@ -39,9 +39,11 @@ static func alles(baum: SceneTree) -> void:
 			var m := ShaderMaterial.new()
 			m.shader = load("res://src/welt/" + d)
 			stoffe.append(m)
-	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme", "Hatschi", "HatschiKern"]:
+	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme", "Hatschi", "HatschiKern", "Seifenblase", "Teich"]:
 		stoffe.append(Look.stoff(name))
 		stoffe.append(Look.stoff(name, true))
+	stoffe.append(Fusselfeld.kugel_stoff())
+	_halten.append(load("res://assets/texturen/nase_auf.webp"))
 	_halten.append_array(stoffe)
 	for m in stoffe:
 		var w := MeshInstance3D.new()

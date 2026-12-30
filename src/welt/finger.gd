@@ -1,11 +1,15 @@
 class_name Finger
 extends Node3D
 ## Einmal je Schicht kratzt sich Bruno: Es wird dunkel, ein riesiger Finger kommt und zieht eine Furche durchs Tal.
+## Im Schlammsee rührt er stattdessen um wie in einer Tasse Kakao: Alles dreht sich mit, drei Inseln brechen auf.
 
 const KOMMT_S := 6.0
 const KRATZT_S := 3.4
 const GEHT_S := 3.0
 const DICK := 3.0
+const RUEHRT_S := 9.0             # im See
+const RUNDEN := 2.5
+const AUFBRECHEN := 3
 const LOSE := 60                  # so viele Teile liegen danach in der Furche
 
 var welt: Welt
@@ -34,7 +38,13 @@ func starten() -> void:
 	_bild.visible = true
 	_licht_alt = welt.kulisse.sonne().light_energy
 	Klang.spiele_flach("finger_kommt")
-	welt.hinweis.emit("Achtung, Bruno kratzt sich!")
+	welt.hinweis.emit("Bruno rührt um. Festhalten!" if _see() else "Achtung, Bruno kratzt sich!")
+
+func _see() -> Schlammsee:
+	return welt.schichtwelt.see
+
+func _dauer() -> float:
+	return RUEHRT_S if _see() else KRATZT_S
 
 func _formen() -> Node3D:
 	var n := Node3D.new()
@@ -55,6 +65,8 @@ func _formen() -> Node3D:
 
 ## Bahn der Fingerspitze quer durchs Tal, neben dem Knoten vorbei
 func _bahn(f: float) -> Vector2:
+	if _see():
+		return Vector2(8.0, 0).rotated(_winkel + f * RUNDEN * TAU)
 	return Vector2(lerpf(-15.0, 15.0, f), 9.0 - 3.0 * sin(f * PI)).rotated(_winkel)
 
 func _process(dt: float) -> void:
@@ -62,19 +74,21 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	var m := welt.schichtwelt.masse
-	var dunkel := smoothstep(0.0, 3.0, _t) * (1.0 - smoothstep(KOMMT_S + KRATZT_S, KOMMT_S + KRATZT_S + GEHT_S, _t))
+	var dunkel := smoothstep(0.0, 3.0, _t) * (1.0 - smoothstep(KOMMT_S + _dauer(), KOMMT_S + _dauer() + GEHT_S, _t))
 	welt.kulisse.sonne().light_energy = _licht_alt * (1.0 - 0.6 * dunkel)
-	var f := clampf((_t - KOMMT_S) / KRATZT_S, 0.0, 1.0)
+	var f := clampf((_t - KOMMT_S) / _dauer(), 0.0, 1.0)
 	var p := _bahn(f)
 	var h := welt.gelaende.hoehe(p.x, p.y) - 1.6
 	var hoch := 70.0 * pow(1.0 - clampf(_t / KOMMT_S, 0.0, 1.0), 2.0)
-	if _t > KOMMT_S + KRATZT_S:
-		hoch = 80.0 * pow((_t - KOMMT_S - KRATZT_S) / GEHT_S, 2.0)
+	if _t > KOMMT_S + _dauer():
+		hoch = 80.0 * pow((_t - KOMMT_S - _dauer()) / GEHT_S, 2.0)
 	_bild.position = Vector3(p.x, h + hoch, p.y)
 	var richtung := (_bahn(minf(1.0, f + 0.02)) - _bahn(maxf(0.0, f - 0.02))).normalized()
 	_bild.rotation = Vector3(0, atan2(-richtung.x, -richtung.y), 0)
 	_bild.rotate_object_local(Vector3.RIGHT, 0.45 * smoothstep(0.0, 1.0, _t / KOMMT_S))
-	if f > 0.0 and f < 1.0:
+	if _see():
+		_ruehren(f, p, dt)
+	elif f > 0.0 and f < 1.0:
 		welt.ich.wackeln(0.55)
 		if p.distance_to(Vector2(_letzte, _letzte)) > 0.0 and Engine.get_process_frames() % 2 == 0:
 			# schiebt auf, was im Weg liegt: vor sich her und zur Seite
@@ -92,12 +106,50 @@ func _process(dt: float) -> void:
 			welt.ich.schleudern(Vector3(d.normalized().x * 7.0, 4.0, d.normalized().y * 7.0))
 	if _t >= KOMMT_S and _t - dt < KOMMT_S:
 		Klang.spiele_flach("finger_kratzt")
-	if _t >= KOMMT_S + KRATZT_S and _t - dt < KOMMT_S + KRATZT_S and Spiel.bin_gastgeber():
-		_furche_fuellen()
-	if _t > KOMMT_S + KRATZT_S + GEHT_S:
+	if _t >= KOMMT_S + _dauer() and _t - dt < KOMMT_S + _dauer() and Spiel.bin_gastgeber():
+		if _see():
+			_aufbrechen()
+		else:
+			_furche_fuellen()
+	if _t > KOMMT_S + _dauer() + GEHT_S:
 		_t = -1.0
 		_bild.visible = false
 		welt.kulisse.sonne().light_energy = _licht_alt
+
+## Der ganze See dreht sich, und wer drin steht, dreht sich mit.
+var _spritzt := 0.0
+
+func _ruehren(f: float, p: Vector2, dt: float) -> void:
+	var see := _see()
+	var kraft := 0.0 if f <= 0.0 else (smoothstep(0.0, 0.25, f) if f < 1.0 else 1.0 - smoothstep(0.0, 1.0, (_t - KOMMT_S - _dauer()) / GEHT_S))
+	see.strudel = 0.42 * kraft
+	if kraft <= 0.0:
+		return
+	var ich := welt.ich
+	ich.wackeln(0.4 * kraft)
+	if ich.im_nabel() and not ich.gebunden and not ich.sitzt:
+		var o := Vector2(ich.ort.x, ich.ort.z).rotated(dt * 0.55 * kraft)
+		ich.ort.x = o.x
+		ich.ort.z = o.y
+		ich.gier -= dt * 0.55 * kraft
+	if f < 1.0:
+		_spritzt -= dt
+		if _spritzt <= 0.0:
+			_spritzt = 0.14
+			welt.effekte.zeigen("schlammspritzer", Vector3(p.x, see.masse.spiegel + 0.3, p.y))
+			see.anstossen(Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)))
+		var d := Vector2(ich.ort.x, ich.ort.z) - p
+		if d.length() < DICK + 1.0 and ich.am_boden:
+			ich.schleudern(Vector3(d.normalized().x * 7.0, 4.0, d.normalized().y * 7.0))
+
+func _aufbrechen() -> void:
+	var b := welt.schichtwelt.brocken
+	var n := 0
+	for k in b.liste.size():
+		if b.liste[k].frei and b.liste[k].rest > 0.0 and n < AUFBRECHEN:
+			n += 1
+			var fels := b.voll * Spiel.bal.flocke(4) * b._haerte(b.liste[k])
+			b.arbeiten(k, fels, fels, b.ort(k) + Vector3.FORWARD)
 
 func _furche_fuellen() -> void:
 	welt.schichtwelt.furche.rpc(welt.fusselfeld.kennungen_holen(LOSE))

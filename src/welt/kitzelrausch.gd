@@ -103,7 +103,7 @@ func _stand(anzeige: float, pause: float, saat: int) -> void:
 ## Nicht mitten in Nieser, Finger oder Durchbruch: dann bleibt die Anzeige voll.
 func _verhindert() -> bool:
 	var sw := welt.schichtwelt
-	return welt.anfall.laeuft or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt())))
+	return welt.anfall.laeuft or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt())))
 
 @rpc("any_peer", "call_local", "reliable")
 func _ausloesen() -> void:

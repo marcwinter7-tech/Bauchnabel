@@ -1257,5 +1257,84 @@
   "db": 3.0,
   "streuung": 0.0,
   "bus": "Effekte"
+ },
+ "blase_steigt": {
+  "dateien": [
+   "blase_steigt_0.wav",
+   "blase_steigt_1.wav",
+   "blase_steigt_2.wav"
+  ],
+  "db": -10.8,
+  "streuung": 0.08,
+  "bus": "Effekte"
+ },
+ "blase_platzt": {
+  "dateien": [
+   "blase_platzt_0.wav",
+   "blase_platzt_1.wav",
+   "blase_platzt_2.wav",
+   "blase_platzt_3.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.08,
+  "bus": "Effekte"
+ },
+ "schweiss_kommt": {
+  "dateien": [
+   "schweiss_kommt.wav"
+  ],
+  "db": -0.2,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "schweiss_regen": {
+  "dateien": [
+   "schweiss_regen.wav"
+  ],
+  "db": -4.0,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "tropfen_klatscht": {
+  "dateien": [
+   "tropfen_klatscht_0.wav",
+   "tropfen_klatscht_1.wav",
+   "tropfen_klatscht_2.wav",
+   "tropfen_klatscht_3.wav",
+   "tropfen_klatscht_4.wav"
+  ],
+  "db": 0.1,
+  "streuung": 0.12,
+  "bus": "Effekte"
+ },
+ "schirm_auf": {
+  "dateien": [
+   "schirm_auf.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "kugel_schlaegt": {
+  "dateien": [
+   "kugel_schlaegt_0.wav",
+   "kugel_schlaegt_1.wav",
+   "kugel_schlaegt_2.wav",
+   "kugel_schlaegt_3.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.06,
+  "bus": "Effekte"
+ },
+ "sauger_verschluckt": {
+  "dateien": [
+   "sauger_verschluckt_0.wav",
+   "sauger_verschluckt_1.wav",
+   "sauger_verschluckt_2.wav"
+  ],
+  "db": 1.2,
+  "streuung": 0.05,
+  "bus": "Effekte"
  }
 }

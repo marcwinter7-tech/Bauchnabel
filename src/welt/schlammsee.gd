@@ -14,6 +14,7 @@ var masse: SeeMasse
 var baeche := Baeche.new()
 var flecken := Schaumflecken.new()
 var strahl := Schaumstrahl.new()
+var blasen := Seifenblasen.new()
 var bild: MeshInstance3D
 var ente: Badeente
 var strudel := 0.0                    # 0 bis 1, am Ende der Schicht
@@ -51,7 +52,7 @@ func aufbauen(w: Welt, m: SeeMasse, gesichert: Dictionary) -> void:
 	_stoff.set_shader_parameter("beben", 0.0)
 	_boden = Look.material("schlamm_boden")
 	_laternen = Look.korklaternen(self, masse.spiegel)
-	for n: Node in [baeche, flecken, strahl]:
+	for n: Node in [baeche, flecken, blasen, strahl]:
 		if n != strahl: n.set("see", self)
 		add_child(n)
 	ente = Badeente.new()
@@ -70,7 +71,7 @@ func _soll() -> float:
 	return Schlamm.spiegel(Spiel.bal, Spiel.stand.anteil(Spiel.bal) if not Spiel.stand.unten_offen() else 1.0) - abfluss
 
 func packen() -> Dictionary:
-	return {"brei": snappedf(masse.brei, 0.1), "ente": ente.geleert, "gesehen": ente.gesehen}
+	return {"brei": snappedf(masse.brei + blasen.unterwegs(), 0.1), "ente": ente.geleert, "gesehen": ente.gesehen}
 
 func im_weg(p: Vector3) -> bool:
 	for s in welt.schichtwelt.trichter.liste:
@@ -88,6 +89,8 @@ func trichter_nah(p: Vector3) -> int:
 
 ## Eine Insel gibt Flocken her: auf dem Trockenen als Bach, im See als Ringe.
 func fliessen(ort: Vector3, flocken: float) -> void:
+	if Spiel.frei("seifenblasen"):
+		flocken = blasen.los(ort, flocken)
 	if not masse.im_schlamm(ort.x, ort.z):
 		baeche.los(ort, flocken)
 		return

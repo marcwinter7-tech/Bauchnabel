@@ -82,3 +82,58 @@ def anmelden(klang):
     @klang("angel_reisst", 1, -14, 0.0)
     def _(i):
         return raum(mische((0, moden(0.4, [(1320, 1, 0.03), (2870, 0.7, 0.02)]), 1.2), (0.01, wandernd(rausch(0.3), np.linspace(3000, 500, int(0.3 * SR)), 2) * huelle(int(0.3 * SR), 0.001, 0.06), 0.8), (0.25, ton(np.linspace(220, 130, 9000)) * huelle(9000, 0.02, 0.09), 0.4)), 0.5, 0.15, 4000)
+
+    # ---------- Wetter, Blasen und Kugeln im Schlammsee ----------
+    @klang("blase_steigt", 3, -23, 0.08)
+    def _(i):
+        n = int(0.5 * SR)
+        return raum(mische(*[(k * 0.09, ton(bogen(int(0.13 * SR), [(0, 360 + 90 * k + 40 * i), (1, 720 + 130 * k)])) * bogen(int(0.13 * SR), [(0, 0), (0.3, 1), (1, 0)]), 0.8 - 0.15 * k) for k in range(4)]), 0.6, 0.2, 4000)
+
+    @klang("blase_platzt", 4, -20, 0.08)
+    def _(i):
+        return raum(mische((0, moden(0.12, [(1480 + 190 * i, 1, 0.012), (2900 + 260 * i, 0.5, 0.007)]), 1), (0, hoch(rausch(0.05), 2500) * huelle(int(0.05 * SR), 0.0005, 0.008), 0.7), (0.03, tief(rausch(0.22), 1500) * huelle(int(0.22 * SR), 0.01, 0.05), 0.4)), 0.7, 0.25, 5200)
+
+    @klang("schweiss_kommt", 1, -15, 0.0)
+    def _(i):
+        t = []
+        for k in range(6): # er hechelt im Traum, immer schneller
+            s = 0.34 - 0.02 * k; n = int(s * SR); a = sum(0.42 - 0.025 * q for q in range(k))
+            aus = resonanz(rausch(s), 700, 3); aus /= np.max(np.abs(aus))
+            t.append((a, aus * bogen(n, [(0, 0), (0.25, 1), (1, 0)]), 0.6 + 0.07 * k))
+            st = stimme(bogen(n, [(0, 118), (1, 92)]), A_LAUT, 0.8); st /= np.max(np.abs(st))
+            t.append((a, st * bogen(n, [(0, 0), (0.2, 1), (0.6, 0.2), (1, 0)]), 0.3))
+        return raum(mische(*t), 2.0, 0.32, 2000, 9)
+
+    @klang("schweiss_regen", 1, -21, 0.0, schleife=True)
+    def _(i):
+        s = 5.0; n = int(s * SR); x = np.zeros(n)
+        for _ in range(210): # viele einzelne dicke Tropfen statt Rauschen
+            f = zufall(420, 1500); m = int(0.07 * SR); a = int(zufall(0, n)); st = zufall(0.15, 1) ** 2
+            tr = ton(np.linspace(f, f * zufall(1.2, 1.8), m)) * huelle(m, 0.001, 0.014) * st
+            idx = (a + np.arange(m)) % n; x[idx] += tr
+        return x + kreis_rausch(s, lambda f: glocke(f, 1500, 0.9)) * 0.05
+
+    @klang("tropfen_klatscht", 5, -22, 0.12)
+    def _(i):
+        f = [520, 610, 450, 700, 560][i]
+        return raum(mische((0, tief(rausch(0.1), 2400) * huelle(int(0.1 * SR), 0.001, 0.018), 0.8), (0.012, ton(np.linspace(f, f * 1.7, 2600)) * huelle(2600, 0.002, 0.02), 0.7)), 0.5, 0.18, 3600)
+
+    @klang("schirm_auf", 1, -17, 0.03)
+    def _(i):
+        n = int(0.4 * SR)
+        falten = [(0.02 * k, hoch(rausch(0.05), 1200) * huelle(int(0.05 * SR), 0.001, 0.012), 0.35 + 0.05 * k) for k in range(9)]
+        return raum(mische(*falten, (0.19, tief(rausch(0.2), 1100) * huelle(int(0.2 * SR), 0.002, 0.04), 1.6), (0.2, moden(0.3, [(330, 1, 0.05), (870, 0.5, 0.03)]), 0.7)), 0.3, 0.1, 5000)
+
+    @klang("kugel_schlaegt", 4, -13, 0.06)
+    def _(i):
+        n = int(0.4 * SR); f = [96, 84, 104, 90][i]
+        return raum(mische((0, ton(bogen(n, [(0, f * 1.9), (0.12, f), (1, f * 0.7)])) * huelle(n, 0.001, 0.1), 1.2), (0, tief(rausch(0.12), 1800) * huelle(int(0.12 * SR), 0.0005, 0.02), 1.0), (0, moden(0.9, [(212, 0.6, 0.22), (467, 0.35, 0.16), (838, 0.2, 0.1)]), 0.7), (0.06, tief(rausch(0.4), 700) * bogen(n, [(0, 0), (0.1, 1), (1, 0)]), 0.5)), 0.9, 0.22, 3000)
+
+    @klang("sauger_verschluckt", 3, -13, 0.05)
+    def _(i):
+        n = int(0.55 * SR); f0 = [92, 104, 82][i]
+        gluck = [(0.0 + 0.11 * k, ton(bogen(int(0.1 * SR), [(0, 240 - 20 * k), (1, 420 - 30 * k)])) * bogen(int(0.1 * SR), [(0, 0), (0.3, 1), (1, 0)]), 0.6) for k in range(3)]
+        oe = [(420, 5, 1.0), (1150, 7, 0.5), (2100, 9, 0.2)]
+        r = stimme(bogen(n, [(0, f0 * 0.8), (0.3, f0 * 1.25), (1, f0 * 0.6)]), oe, 0.9); r /= np.max(np.abs(r))
+        platsch = tief(rausch(0.25), 1500) * huelle(int(0.25 * SR), 0.002, 0.05)
+        return raum(mische(*gluck, (0.34, r * bogen(n, [(0, 0), (0.08, 1), (0.7, 0.6), (1, 0)]), 1.1), (0.8, platsch, 1.2)), 0.4, 0.12, 3000)

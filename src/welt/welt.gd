@@ -599,9 +599,26 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 		schichtwelt.trichter.getroffen(trichter_nr - 1, teil["menge"] / Spiel.bal.flocke(Tank.schicht_von(teil["art"])))
 	if Tank.stufe_von(teil["art"]) > 0:
 		Klang.spiele("knaeuel_trifft", _ort)
+	if Spiel.frei("schlammkugeln") and Tank.schicht_von(teil["art"]) >= 4:
+		_kugel_schlaegt_ein(_ort, trichter_nr)
 	if wer == ich.id:
 		_salve_merken(teil["wert"], _ort)
 		Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
+
+## Schlammkugeln: trocken und schwer, sie schlagen ein wie Kanonenkugeln.
+var _kugel_uhr := 0
+
+func _kugel_schlaegt_ein(ort: Vector3, trichter_nr: int) -> void:
+	if Time.get_ticks_msec() - _kugel_uhr < 90: # eine Salve ist ein Einschlag, kein Trommelfeuer
+		return
+	_kugel_uhr = Time.get_ticks_msec()
+	Klang.spiele("kugel_schlaegt", ort)
+	effekte.zeigen("staub", ort)
+	effekte.zeigen("schlammspritzer", ort)
+	if trichter_nr > 0 and schichtwelt:
+		schichtwelt.trichter.getroffen(trichter_nr - 1, 260.0)
+	if ort.distance_to(ich.ort) < 16.0:
+		ich.wackeln(0.3)
 
 ## Krümelsieb: Der Staub der ganzen Salve kommt als Extraschuss hinterher und zahlt noch einmal einen Teil.
 var _salve := 0.0

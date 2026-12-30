@@ -22,6 +22,7 @@ var finger: Finger                # Ereignis von Schicht 2
 var chip: Chipboden               # Ende von Schicht 3
 var kekse: Keksregen              # Ereignis von Schicht 3
 var see: Schlammsee               # Schicht 4
+var regen: Schweissregen          # Ereignis von Schicht 4
 var stoepsel: Stoepsel            # Ende von Schicht 4
 var raum := Nabelraum.new()
 var ringe := Feuerring.new()
@@ -33,6 +34,7 @@ var mobil := Saugmobil.new()
 
 var _abgleich := 0.0
 var _magen := 240.0
+var _schweiss := 300.0            # bis zum nächsten Schweißregen
 var _muerbe := 1.0
 
 func aufbauen(w: Welt, nr: int) -> void:
@@ -88,15 +90,16 @@ func aufbauen(w: Welt, nr: int) -> void:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
+	if nr in [2, 4]:
+		finger = Finger.new()
+		finger.welt = w
+		finger.vorbei = d.get("finger", false)
+		add_child(finger)
 	if nr == 2:
 		knoten = Knoten.new()
 		knoten.welt = w
 		add_child(knoten)
 		knoten.aufbauen(d.get("faeden", []))
-		finger = Finger.new()
-		finger.welt = w
-		finger.vorbei = d.get("finger", false)
-		add_child(finger)
 	elif nr == 3:
 		add_child(chip)
 		chip.aufbauen(w, masse, d.get("chip", {}))
@@ -107,6 +110,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		stoepsel = Stoepsel.new()
 		add_child(stoepsel)
 		stoepsel.aufbauen(w, see, float(d.get("stoepsel", 0.0)))
+		regen = Schweissregen.new()
+		regen.welt = w
+		add_child(regen)
+		_schweiss = float(d.get("schweiss", 300.0))
 	boot.gesichert = d.get("boot", [])
 	mobil.gesichert = d.get("mobil", [])
 	_magen = float(d.get("magen", 200.0))
@@ -125,6 +132,8 @@ func packen() -> Dictionary:
 	if knoten:
 		d["faeden"] = knoten.packen()
 		d["finger"] = finger.vorbei
+	if regen:
+		d["schweiss"] = snappedf(_schweiss, 1.0)
 	if chip:
 		d["chip"] = chip.packen()
 	if see:
@@ -182,14 +191,19 @@ func _process(dt: float) -> void:
 		_muerbe = 1.0
 	# mit "Hungriger Bauch" knurrt er öfter
 	_magen -= dt * (1.4 if Spiel.stand.stufen.has("hungriger_bauch") else 1.0)
-	if _magen <= 0.0 and not (finger and finger.laeuft()):
+	if regen and not welt.kitzel.lacht() and not finger.laeuft():
+		_schweiss -= dt
+		if _schweiss <= 0.0:
+			_schweiss = Schweissregen.ALLE_S
+			_schwitzen.rpc()
+	if _magen <= 0.0 and not (finger and finger.laeuft()) and not (regen and regen.laeuft()):
 		_magen = randf_range(240.0, 360.0)
 		if kekse:
 			var n := 40
 			_mampfen.rpc(randi(), n, welt.fusselfeld.kennungen_holen(n))
 		else:
 			_magenknurren.rpc(randi())
-	if finger and not finger.vorbei and Spiel.stand.anteil(Spiel.bal) > FINGER_AB:
+	if finger and not finger.vorbei and Spiel.stand.anteil(Spiel.bal) > FINGER_AB and not (regen and regen.laeuft()) and not welt.kitzel.lacht():
 		_finger.rpc()
 
 @rpc("authority", "call_remote", "reliable")
@@ -408,6 +422,10 @@ func _rieseln(n: int, saat: int, basis: int, form := 0, mal := 1.0) -> void:
 		p.y = welt.gelaende.hoehe(p.x, p.z) + 7.0 + z.randf() * 14.0
 		var menge := flocke * z.randf_range(1.0, 6.0)
 		welt.fusselfeld.anlegen(p, Vector3(z.randf_range(-1, 1), 0, z.randf_range(-1, 1)), menge, menge * wert * mal, thema.farbe(z), Tank.art_fuer(form, thema.nr), basis + k)
+
+@rpc("authority", "call_local", "reliable")
+func _schwitzen() -> void:
+	regen.starten()
 
 @rpc("authority", "call_local", "reliable")
 func _finger() -> void:

@@ -105,6 +105,8 @@ func _sog(dt: float) -> void:
 			tank_voll.emit()
 		_nest_loslassen()
 		return
+	if not taucht and funde.is_empty():
+		_verschlucken(dt, weite)
 	_voll_gemeldet = false
 	_vorrat = minf(_vorrat + kraft * dt, maxf(1.0, kraft * 0.12))
 	var maul := Spiel.wert("schluckgroesse")
@@ -140,6 +142,31 @@ func _sog(dt: float) -> void:
 			sp.welt.haar_ansaugen(h.nr, clampf(menge / kraft, 0.34, 2.4) + h.zufall * 0.08)
 	if not taucht:
 		_nest_ziehen(dt, von, weite, c, kraft)
+
+## Trockener Schlamm bleibt im Hals stecken: "Blörb". Kostet nichts, erklärt aber, wozu man Schaum braucht.
+var _bloerb := 0.0
+var _bloerbs := 0
+
+func _verschlucken(dt: float, weite: float) -> void:
+	var sw := sp.welt.schichtwelt
+	if sw == null or sw.see == null:
+		return
+	var k := sw.brocken.im_blick(sp.auge(), sp.blick(), weite)
+	if k < 0 or sw.brocken.liste[k].schaum > 0.2 or sw.brocken.schluckbar(k):
+		_bloerb = 0.0
+		return
+	_bloerb += dt
+	if _bloerb < 0.7:
+		return
+	_bloerb = -1.3
+	_bloerbs += 1
+	Klang.spiele_flach("sauger_verschluckt")
+	sp.ansicht.rueckstoss(Vector3(0.2, 0.5, 2.2), Vector3(1.8, 0.4, 0))
+	sp.wackeln(0.25)
+	var m: Vector3 = sp.muendung()["ort"]
+	sp.welt.effekte.zeigen("schlammspritzer", m + sp.blick() * 0.8)
+	if _bloerbs in [1, 4]:
+		sp.welt.hinweis.emit("Blörb! Zu zäh für den Sauger. Schaum macht den Schlamm flüssig.")
 
 ## Hamsterbacken: Ein angeknackster Felsen im Blick zittert, dann verschwindet er am Stück.
 func _fels_schlucken(dt: float, weite: float) -> void:

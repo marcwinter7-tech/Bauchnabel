@@ -32,6 +32,10 @@ window/stretch/aspect="expand"
 
 pointing/emulate_touch_from_mouse=false
 
+[threading]
+
+worker_pool/max_threads=16
+
 [physics]
 
 3d/run_on_separate_thread=false

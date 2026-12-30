@@ -22,4 +22,4 @@ func treffer(bal: Balancing, werte: Dictionary, menge: float, wert: float, schic
 func vergehen(bal: Balancing, werte: Dictionary, dt: float) -> void:
 	seit_treffer += dt
 	if seit_treffer > float(werte["schwung_haltezeit_s"]):
-		schwung = maxf(0.0, schwung - bal.muehle("schwung_verfall_je_s") * dt)
+		schwung = maxf(0.0, schwung - bal.muehle("schwung_verfall_je_s") * (0.5 if werte.get("schlammkugeln", 0.0) else 1.0) * dt)

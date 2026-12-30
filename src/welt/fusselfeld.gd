@@ -70,6 +70,8 @@ var _nach_schl: Dictionary = {}
 var _zaehler := 0
 var _bild := 0
 var _sorte: Dictionary = {}               # Schicht -> erster Platz in _mm
+var _kugel: Dictionary = {}               # fliegt als getrocknete Schlammkugel
+var _kugel_mm: MultiMesh
 var _glut := PackedFloat32Array()         # Teil -> glüht (Feuerring)
 
 func _init() -> void:
@@ -139,7 +141,7 @@ func _nachfaerben(i: int) -> void:
 
 func _einblenden(i: int, stufe: int) -> void:
 	var k: int = _sorte[Tank.schicht_von(_art[i])] + i % FORMEN * STUFEN + stufe
-	if _in[i] == k:
+	if _in[i] == k or _kugel.has(i):
 		return
 	if _belegt[k].size() >= _mm[k].instance_count: # Nah-Plätze sind knapp
 		if _in[i] >= 0:
@@ -351,6 +353,7 @@ func _entfernen(i: int) -> void:
 	_z[i] = Z.FREI
 	_austragen(i)
 	_nach_schl.erase(_schl[i])
+	_kugel.erase(i)
 	_ausblenden(i)
 	_frei.append(i)
 
@@ -491,6 +494,9 @@ func schiessen(spieler: int, ort: Vector3, tempo: Vector3, t: Dictionary, kennun
 	_austragen(i)
 	_z[i] = Z.SCHUSS
 	_wer[i] = spieler
+	if Spiel.frei("schlammkugeln") and Tank.schicht_von(_art[i]) == 4:
+		_kugel[i] = true
+		_ausblenden(i)
 	return _schl[i]
 
 ## Lenkt eine Flugbahn, die knapp danebengehen würde, in den nächsten Trichter.
@@ -535,6 +541,7 @@ func schritt(dt: float) -> void:
 		_aktiv[n] = _aktiv[k]
 		n += 1
 	_aktiv.resize(n)
+	_kugeln_zeigen()
 
 ## Wer durch einen Haufen läuft, schiebt die großen Teile zur Seite. Sonst steckt der Kopf mitten in einem Keks.
 func _beiseite(fuss: Vector3, dt: float) -> void:
@@ -550,6 +557,41 @@ func _beiseite(fuss: Vector3, dt: float) -> void:
 		zupfen(i, ab * minf(2.0, (platz - l) * 18.0 * dt) + Vector3.UP * 3.0 * dt)
 		_ort[i] += ab * (platz - l) * minf(1.0, dt * 9.0)
 		_einsortieren(i)
+
+## Getrockneter Schlamm: rissig und matt wie ein Keks, nur dunkler
+static var _kugel_stoff: ShaderMaterial
+
+static func kugel_stoff() -> ShaderMaterial:
+	if _kugel_stoff == null:
+		_kugel_stoff = Look.stoff("Keks").duplicate()
+		for w: Array in [["farbe", Color("#7a553c")], ["kruste", Color("#3d2617")], ["hell", Color("#a3805f")]]:
+			_kugel_stoff.set_shader_parameter(w[0], w[1])
+	return _kugel_stoff
+
+func _kugeln_zeigen() -> void:
+	if _kugel_mm == null:
+		if _kugel.is_empty():
+			return
+		var form := SphereMesh.new()
+		form.radius = 0.5
+		form.height = 1.0
+		form.radial_segments = 20
+		form.rings = 12
+		_kugel_mm = MultiMesh.new()
+		_kugel_mm.transform_format = MultiMesh.TRANSFORM_3D
+		_kugel_mm.mesh = form
+		_kugel_mm.instance_count = 160
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = _kugel_mm
+		mi.material_override = kugel_stoff()
+		mi.custom_aabb = AABB(Vector3(-70, -110, -70), Vector3(140, 160, 140))
+		add_child(mi)
+	var n := 0
+	for i: int in _kugel:
+		if n < _kugel_mm.instance_count:
+			_kugel_mm.set_instance_transform(n, _lage[i])
+			n += 1
+	_kugel_mm.visible_instance_count = n
 
 ## Kitzelrausch: Alles, was liegt, schwebt. Je Form eine andere Höhe, gerechnet wird weiter am Boden.
 func schweben(hoch: float, uhr: float) -> void:
@@ -706,6 +748,8 @@ func _fliegen(i: int, dt: float) -> bool:
 	if q.y < gelaende.hoehe(q.x, q.z) + _groesse[i] * 0.4:
 		_z[i] = Z.ROLLT
 		_uhr[i] = 0.0
+		if _kugel.erase(i): # daneben: zerplatzt wieder zu Schlamm
+			_einblenden(i, 1)
 		if _glut[i] > 0.0: # daneben: abgekühlt, sonst könnte man endlos rösten
 			_glut[i] = 0.0
 			_wert[i] /= RINGBONUS
