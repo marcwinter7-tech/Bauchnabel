@@ -661,6 +661,68 @@ func szene_knoten() -> void:
 	await warte(1.0)
 	await knips()
 
+## Bewegungen Bild für Bild mit fester Kamera. was=ziehen|rollen|finger|pfropf, zeiten=0.5,1.0,... ab dem Beginn, sicht=x,y,z,zielx,ziely,zielz
+## nah=1 lässt weg, was weit weg steht (Haare, Lager), das rechnet viel schneller
+func szene_folge() -> void:
+	var was: String = _arg.get("was", "rollen")
+	if was == "pfropf":
+		Spiel.stand.geraeumt = Spiel.stand.gesamt
+	elif was in ["ziehen", "rollen"]:
+		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+	for n: CanvasLayer in get_child(0).find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	if _arg.has("nah"):
+		for n: Node3D in [welt.haarfeld, welt.flaum, welt.lager, welt.muehle, welt.nester, welt.beifussel]:
+			n.visible = false
+	if welt.schichtwelt and welt.schichtwelt.finger and was != "finger":
+		welt.schichtwelt.finger.vorbei = true
+	if was in ["ziehen", "rollen"]: # wie am Ende der Schicht: halb leer geräumt, die Mitte frei
+		var m := welt.schichtwelt.masse
+		for q in m.hoch.size():
+			m.hoch[q] = maxf(m.boden[q], minf(m.hoch[q], welt.gelaende.haut(0, 0) + 3.0))
+			m.geaendert[q] = true
+		freiraeumen(Vector3.ZERO, 30.0)
+		welt.schichtwelt.decke.alle_wecken()
+	var z: PackedFloat64Array = str(_arg.get("sicht", "2,-2,15,0,-7,0")).split_floats(",")
+	var kn: Knoten = welt.schichtwelt.knoten if welt.schichtwelt else null
+	if was in ["ziehen", "rollen"]: # Höhen zählen ab der Mitte des Knotens
+		await warte(9.0)
+		z[1] += kn._y
+		z[4] += kn._y
+		var a := kn.ende_ort(0) * 1.22
+		stelle(a.x, a.z, kn._ball.position)
+	else:
+		if was == "finger": # Höhen zählen ab dem Boden in der Mitte
+			var unten := welt.gelaende.hoehe(6.0, 0.0)
+			z[1] += unten
+			z[4] += unten
+		stelle(z[0], z[2], Vector3(z[3], z[4], z[5]))
+	await warte(1.0)
+	if _arg.has("klammer"):
+		Spiel.stand.klammer = true
+	if not _arg.has("auge"): # sonst mit den Augen des Spielers
+		var k := Camera3D.new()
+		k.fov = float(_arg.get("fov", "70"))
+		k.attributes = welt.ich.kamera.attributes
+		k.environment = welt.ich.kamera.environment
+		welt.add_child(k)
+		k.look_at_from_position(Vector3(z[0], z[1], z[2]), Vector3(z[3], z[4], z[5]))
+		k.make_current()
+		welt.ich.ansicht.visible = false
+	match was:
+		"rollen": kn.rollen()
+		"finger": welt.schichtwelt.finger.starten()
+	var t := 0.0
+	for wann: String in str(_arg.get("zeiten", "1.0")).split(","):
+		while t < float(wann):
+			if was == "ziehen" and not kn.geloest[0]:
+				kn.zieher[0] = [welt.ich.id, 0.3]
+			elif was == "pfropf" and not welt.pfropf.offen:
+				welt.pfropf.zieher[welt.ich.id] = 0.3
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		await knips("%s_%05.2f" % [was, float(wann)])
+
 func szene_halm() -> void:
 	stelle(0.0, 13.5, Vector3(5.2, -4, 9.6))
 	await warte(1.0)
@@ -1213,6 +1275,16 @@ func szene_stadt() -> void:
 				var f: Transform3D = sw.stadt.plan[sw.ereignisse._haus][0]
 				var o := f * Vector3(1.0, 0, 7.5)
 				stelle(o.x, o.z, f * Vector3(0, 3.0, 0))
+				if _arg.has("kam"): # freie Kamera, x,y,z vom Haus aus
+					var q: PackedFloat64Array = str(_arg["kam"]).split_floats(",")
+					var frei := Camera3D.new()
+					frei.attributes = ich.kamera.attributes
+					frei.environment = ich.kamera.environment
+					frei.fov = 80.0
+					welt.add_child(frei)
+					frei.look_at_from_position(f * Vector3(q[0], q[1], q[2]), f * Vector3(0, 6.5, 0))
+					frei.make_current()
+					ich.ansicht.visible = false
 		"wunsch": # arten=foto-umzug-oma, geht zum ersten hin
 			kaufen(["milbenpfeife", "auftraege", "rueckspuelung", "schleimrutsche"])
 			sw.brett.fertig = 100
