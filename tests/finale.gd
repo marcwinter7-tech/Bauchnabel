@@ -1,6 +1,7 @@
 extends Node
 ## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
 ## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
+## Mit Bildern (ohne --headless, unter xvfb-run): fotos=4:2.0,4:12.5,5:6 aus=/tmp/bilder  (Bild:Sekunde)
 
 var welt: Welt
 var _szene: Node
@@ -17,12 +18,26 @@ var _geld := 0.0
 var _laden_lief := false
 var _runde := false
 
+var _fotos: Array[Vector2] = []
+var _aus := "/tmp/bilder"
+var _knipst := false
+
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ab="): _ab = int(a.substr(3))
 		if a.begins_with("bis="): _bis = int(a.substr(4))
 		if a == "laden=1": _laden = true
+		if a.begins_with("aus="): _aus = a.substr(4)
+		if a.begins_with("fotos="):
+			for f in a.substr(6).split(","):
+				_fotos.append(Vector2(float(f.get_slice(":", 0)), float(f.get_slice(":", 1))))
+	if not _fotos.is_empty():
+		DirAccess.make_dir_recursive_absolute(_aus)
+		get_window().size = Vector2i(1280, 720)
+		Einstellungen.werte["qualitaet"] = 2
+		Grafik.anwenden(get_tree().root)
+		get_viewport().disable_3d = true
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
 	Ausgangsstand.setzen(10)
@@ -50,7 +65,27 @@ func _fertig() -> void:
 	get_tree().quit(mini(_fehler, 1))
 	set_process(false)
 
+## Zwischen den Fotos ruht die 3D-Ansicht, sonst dauert es hier ohne Grafikchip ewig. Beim Knipsen steht die Zeit.
+func _knipsen(f: Vector2) -> void:
+	_knipst = true
+	_fotos.erase(f)
+	get_viewport().disable_3d = false
+	Engine.time_scale = 0.0
+	for k in 2:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/finale_%d_%04.1f.png" % [_aus, int(f.x), f.y])
+	print("Foto %d bei %.1f s: %s" % [int(f.x), f.y, Stoffpruefung.szene(_szene).slice(0, 8)])
+	Engine.time_scale = 1.0
+	get_viewport().disable_3d = true
+	_knipst = false
+
 func _process(dt: float) -> void:
+	if _knipst:
+		return
+	for f in _fotos:
+		if int(f.x) == _bild and _seit >= f.y:
+			_knipsen(f)
+			return
 	_seit += dt
 	_gesamt += dt
 	if _runde:
