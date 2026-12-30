@@ -205,6 +205,8 @@ func _gleiten(dt: float, schub: float, seitlich: float, bremse: float, hoechst: 
 	neu = _prall(neu, t, -1)
 	if welt.schichtwelt.see:
 		neu = _prall(neu, welt.schichtwelt.see.ente.hindernis_weg(neu), -1)
+	if welt.schichtwelt.kleinstadt: # das Rathaus steht mitten auf dem Markt
+		neu = _prall(neu, welt.schichtwelt.kleinstadt.hindernis_weg(neu, breite() * 0.8), -1)
 	return neu
 
 func _prall(neu: Vector3, frei: Vector3, k: int) -> Vector3:

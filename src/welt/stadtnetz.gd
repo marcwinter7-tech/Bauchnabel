@@ -47,7 +47,7 @@ class Stadtbau extends Moebelform.Bau:
 		for i in v.size():
 			v[i].y -= mitte
 		for i in f.size(): # die Farben oben sind so aufgeschrieben, wie man sie sieht, der Shader rechnet mit Licht
-			f[i] = Color(pow(f[i].r, 2.2), pow(f[i].g, 2.2), pow(f[i].b, 2.2), f[i].a)
+			f[i] = Color(pow(f[i].r, 1.8), pow(f[i].g, 1.8), pow(f[i].b, 1.8), f[i].a)
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = v
@@ -168,8 +168,8 @@ static func _dach(b: Stadtbau, w: float, d: float, y: float, art: int, extra: St
 		for s: float in [-1.0, 1.0]:
 			for k in reihen:
 				var a := float(k) / reihen
-				var e := float(k + 1) / reihen
-				var hoch_a := y + h * a + (0.018 if k > 0 else 0.0)
+				var e := minf(1.0, (k + 1.35) / reihen) # greift unter die nächste Reihe
+				var hoch_a := y + h * a + 0.02
 				var p := [Vector3(s * x * (1.0 - a), hoch_a, -z), Vector3(s * x * (1.0 - a), hoch_a, z), Vector3(s * x * (1.0 - e), y + h * e, z), Vector3(s * x * (1.0 - e), y + h * e, -z)]
 				if s > 0.0:
 					p.reverse()
@@ -210,7 +210,7 @@ static func _kram(b: Stadtbau, name: String) -> void:
 			b.kasten(Vector3(0, -0.12, 0), Vector3(0.46, 0.36, 0.46), Color(0.95, 0.62, 0.45, 0.6), 0.12)
 			b.kasten(Vector3(0, 0.08, 0), Vector3(0.56, 0.1, 0.56), Color(1.0, 0.68, 0.5, 0.6), 0.05)
 			for k in 5:
-				b.kissen(Vector3(sin(k * 1.26) * 0.15, 0.26 + 0.06 * (k % 2), cos(k * 1.26) * 0.15), Vector3(0.2, 0.2, 0.2), GRUEN if k % 2 else Color(1.2, 0.9, 0.7, 0.5))
+				b.kissen(Vector3(sin(k * 1.26) * 0.15, 0.26 + 0.06 * (k % 2), cos(k * 1.26) * 0.15), Vector3(0.2, 0.2, 0.2), Color(0.62, 0.95, 0.55, 0.5) if k % 2 else Color(1.2, 0.9, 0.7, 0.5))
 		"Auto":
 			b.kasten(Vector3(0, -0.02, 0), Vector3(0.48, 0.22, 1.0), Color(1, 1, 1, 0.3), 0.09)
 			b.kasten(Vector3(0, 0.16, -0.05), Vector3(0.42, 0.22, 0.52), Color(1, 1, 1, 0.3), 0.09)
