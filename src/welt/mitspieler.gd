@@ -22,6 +22,7 @@ var _modell: Node3D
 var _ap: AnimationPlayer
 var _tempo := 0.0
 var _flocken := 0.0
+var werkzeug: Handwerkzeug
 
 func _ready() -> void:
 	_modell = Modelle.laden("mitspieler")
@@ -33,6 +34,9 @@ func _ready() -> void:
 	_ap.play("winken")
 	_ap.queue("ruhe")
 	ziel_ort = spieler.ort
+	werkzeug = Handwerkzeug.new()
+	werkzeug.figur = self
+	_modell.find_children("*", "Skeleton3D", true, false)[0].add_child(werkzeug)
 
 func empfangen(ort: Vector3, gier: float, nick: float, an: bool) -> void:
 	ziel_ort = ort
@@ -54,7 +58,7 @@ func _process(dt: float) -> void:
 		a = "springen"
 	elif _tempo > 0.6:
 		a = "laufen"
-	elif arbeitet:
+	elif arbeitet and spieler.werkzeug == "sauger":
 		a = "saugen"
 	elif _ap.current_animation == "winken":
 		a = "winken"
@@ -94,5 +98,9 @@ func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> void:
 	h.add_child(was)
 	was.transform = sk.get_bone_global_rest(sk.find_bone(knochen)).affine_inverse() * lage
 
+## In Ruhehöhe: Atmen und Knurren des Bodens stecken in der Figur, nicht in der Rechnung.
 func muendung_ruhe() -> Vector3:
+	var o := werkzeug.muendung()
+	if o.is_finite():
+		return o - Vector3.UP * spieler.welt.gelaende.versatz(spieler.ort.x, spieler.ort.z)
 	return spieler.auge() + spieler.blick() * 0.9 - Vector3.UP * 0.35

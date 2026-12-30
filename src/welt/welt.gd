@@ -1268,6 +1268,8 @@ func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeit
 	(spieler[id] as Spieler).figur.segelt = tut & 32 != 0
 
 func _mitspieler_da(id: int) -> void:
+	if ich: # er soll gleich sehen, was man schon in der Hand hat
+		_werkzeug.rpc_id(id, ich.werkzeug)
 	hinweis.emit("Ein Mitspieler ist da!")
 	if Spiel.bin_gastgeber():
 		Spiel.spielerzahl_setzen(Netz.mitspieler.size())

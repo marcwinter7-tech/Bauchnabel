@@ -670,17 +670,31 @@ func szene_schere() -> void:
 	await warte(0.05)
 	await reihe("schere")
 
+## Mitspieler nebeneinander. haelt=sauger,rasierer,... was jeder in der Hand hat, tut=1 arbeitet, nick=-0.3 Blick, dreh=0.6 von der Seite
 func szene_mitspieler() -> void:
-	stelle(4.0, 36.0, Vector3(4, 1, 31.5))
-	for k in 3:
-		welt._spieler_anlegen(20 + k, false)
+	var von: PackedStringArray = str(_arg.get("von", "4,36")).split(",")
+	var m := Vector3(float(von[0]), 0, float(von[1]))
+	var dreh := float(_arg.get("dreh", "0.6"))
+	var haelt := str(_arg.get("haelt", "sauger,sauger,sauger")).split(",")
+	for k in haelt.size():
+		if not welt.spieler.has(20 + k):
+			welt._spieler_anlegen(20 + k, false)
 		var s: Spieler = welt.spieler[20 + k]
-		var o := Vector3(2.6 + 1.6 * k, 0, 32.0)
+		var o := m + Vector3((k - (haelt.size() - 1) * 0.5) * 1.45, 0, -float(_arg.get("weit", "3.6")))
 		o.y = welt.gelaende.hoehe(o.x, o.z)
 		s.ort = o
-		s.figur.empfangen(o, PI + 0.5 - 0.5 * k, 0.0, k == 1)
-	await warte(2.0)
-	await reihe("mitspieler")
+		s.werkzeug = haelt[k]
+		s.figur.empfangen(o, PI + dreh, float(_arg.get("nick", "-0.25")), false)
+	stelle(m.x, m.z, Vector3(m.x, welt.gelaende.hoehe(m.x, m.z) + 0.9, m.z - 3.6))
+	welt.ich.ansicht.visible = false
+	await warte(1.4)
+	for n: Node in get_tree().root.find_children("*", "", true, false):
+		if n is Anzeige:
+			(n as Anzeige).visible = false
+	for k in haelt.size():
+		(welt.spieler[20 + k] as Spieler).figur.arbeitet = _arg.has("tut")
+	await warte(float(_arg.get("t", "0.8")))
+	await knips(str(_arg.get("name", "mitspieler")))
 
 func szene_fund() -> void:
 	stelle(-6.0, 12.0, Vector3(-6, -6, 6))
@@ -1896,6 +1910,7 @@ func szene_salz() -> void:
 			st.werkzeug = 1
 			await warte(float(_arg.get("danach", "1.2")))
 		"finger":
+			sw.finger.vorbei = false
 			sw.finger.starten()
 			if not _arg.has("von"): # von der Seite, wo am wenigsten davorsteht
 				var fk: int = sw.finger._saeulen[0]
