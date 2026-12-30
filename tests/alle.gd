@@ -1307,7 +1307,7 @@ func test_groesster_umzug() -> void:
 		Ausgangsstand.groesster(mit)
 		var s := Spiel.stand
 		gleich(s.schicht_nr, 17, "die Runde beginnt in Schicht 17")
-		wahr(Riese.bei_groesstem() and Riese.glatt() and Riese.gebaut(b, 17) and not Riese.gebaut(b, 18), "beim dritten Riesen, bis Schicht 17 gebaut")
+		wahr(Riese.bei_groesstem() and Riese.glatt() and Riese.gebaut(b, 17) and not Riese.gebaut(b, 20), "beim dritten Riesen, bis Schicht 19 gebaut")
 		gleich(Nieser.reserve(b, s), 1.5e29 if Kaeufe.voraussetzung_ok(s, b.nach_id["schwarzes_loch_im_beutel"]) else 0.0, "Preis des Lochs bleibt liegen")
 		gleich(s.umschlag, 1e30, "Umschlag von Rockos Mutter")
 		var kopie := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))

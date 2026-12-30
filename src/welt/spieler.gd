@@ -191,7 +191,9 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
 			neu = "harke"
-			if Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
+			if welt.schichtwelt.thema.himmel and Spiel.frei("blitz"):
+				neu = "blitzgabel"
+			elif Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
 				neu = "hammer"
 				if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
 					neu = "schaum"
@@ -207,8 +209,6 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
 				elif welt.schichtwelt.thema.moor and Spiel.frei("discokugel") and werkzeug != "discokugel": # noch einmal 2: der alte Hammer
 					neu = "discokugel"
-				elif welt.schichtwelt.thema.himmel and Spiel.frei("blitz"):
-					neu = "blitzgabel"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 		if Spiel.frei("nasenhaarpeitsche") and im_nabel() and (neu == werkzeug or werkzeug in ["taschenspiegel", "zuender"]): # als Letztes in der Reihe

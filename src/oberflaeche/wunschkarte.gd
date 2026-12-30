@@ -15,7 +15,7 @@ func _init() -> void:
 
 func zeigen(g: Node3D, dt: float) -> void:
 	_glueck = g
-	var soll := g != null and not g.wahl.is_empty()
+	var soll: bool = g != null and not g.wahl.is_empty()
 	if soll and not _offen:
 		_bauen()
 	_offen = soll

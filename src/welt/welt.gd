@@ -514,7 +514,7 @@ const UEBERFLUG := 9.0
 func _alle_weg(p: Vector3, r: float, haufen: bool) -> Vector3:
 	if schichtwelt and schichtwelt.wolken and p.y < Gelaende.LIPPE: # unter dem Bauch steht nichts vom Bauch im Weg
 		return schichtwelt.hindernis_weg(p, r, haufen)
-	if p.y > gelaende.haut(p.x, p.z) + UEBERFLUG: # darüber fliegt man hinweg
+	if p.y > maxf(gelaende.haut(p.x, p.z), Gelaende.LIPPE) + UEBERFLUG: # darüber fliegt man hinweg
 		return p
 	for h in _hindernisse:
 		p = _raus(p, h.x, h.z, h.y + r)

@@ -28,6 +28,11 @@ const MIT_8 := {"bohnenkanone": 1, "der_grosse_rums": 1, "druckkessel": 18, "gas
 
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
+	if nr >= 18:
+		wolken(nr)
+		if geld >= 0.0:
+			st.geld = geld
+		return
 	if nr >= 17:
 		groesster()
 		if geld >= 0.0:
@@ -163,3 +168,32 @@ static func groesster(mit_nieswurz := true) -> void:
 	Nieser.neue_runde(Spiel.bal, st)
 	st.groesster["angekommen"] = true
 	st.nachwirkung_wahl.clear()
+
+## Je Schicht: Geld, Milben, Stufenknöpfe. Aus messungen/ausgangsstand-16-bis-21.md im Projektordner (30.12., 22:05)
+const VOR_WOLKEN := {
+	18: [1.6e30, 1.8e8, {"motor": 23, "tank": 23, "mahlwerk": 43, "schuhe": 2, "klinge": 59, "schwungmasse": 2, "saugerklasse": 107, "druckkessel": 39, "robotertakt": 16, "milbenhaeuser": 24}],
+	19: [8.1e31, 3.3e9, {"motor": 25, "tank": 25, "mahlwerk": 46, "schuhe": 2, "klinge": 63, "schwungmasse": 2, "saugerklasse": 115, "druckkessel": 43, "robotertakt": 17, "milbenhaeuser": 26}],
+	20: [2.7e34, 1.1e10, {"motor": 27, "tank": 27, "mahlwerk": 49, "schuhe": 2, "klinge": 67, "schwungmasse": 2, "saugerklasse": 122, "druckkessel": 46, "robotertakt": 19, "milbenhaeuser": 29}]}
+
+static func wolken(nr := 19) -> void:
+	groesster()
+	var st := Spiel.stand
+	var vor: Array = VOR_WOLKEN[clampi(nr, 18, 20)]
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) < nr and Kaeufe.ist_einmalig(u) and u["id"] not in NICHT_GEKAUFT_2 and u["id"] != "kratzen":
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(vor[2], true)
+	st.nieser = 8 if nr < 19 else 9
+	st.hatschi_gesamt = 1938 if nr < 19 else 4505
+	if nr >= 19 and "dritter_slot" not in st.nieswurz:
+		st.nieswurz.append("dritter_slot")
+	st.milben = vor[1]
+	st.geld = vor[0]
+	st.spielzeit = 12.01 * 3600.0
+	st.durchbruch = true
+	st.geschafft = nr - 1
+	st.tiefste = nr
+	st.schicht_nr = nr
+	for k in range(17, nr + 1):
+		st.lage_beginnen(Spiel.bal, k)
+		st.lagen[k]["durchbruch"] = k < nr
