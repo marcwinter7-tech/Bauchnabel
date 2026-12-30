@@ -174,11 +174,14 @@ static func modell() -> Node3D:
 static func werkzeug(datei: String) -> Node3D:
 	if RockoPlatzhalter.gibt_es(datei):
 		return Look.werkzeug_laden(datei)
-	var w := RockoPlatzhalter.werkzeug("discokugel")
+	var w := Look.werkzeug_laden("wirbelglas")
 	var weg := w.find_child("Glas", true, false) as MeshInstance3D
 	weg.mesh = null
+	weg.position.y += 0.05
 	for k: Node3D in weg.get_children():
 		k.visible = false
+	for n: String in ["kauf_riesenruessel", "kauf_zwillingssturm"]:
+		(w.find_child(n, true, false) as Node3D).visible = false
 	var b := modell()
 	b.name = "Beutel"
 	b.scale = Vector3.ONE * 0.17

@@ -62,6 +62,14 @@ func _hinweis_nur_einmal(baum: SceneTree) -> void:
 	c.load(Einstellungen.PFAD)
 	pruefe("und ist für den nächsten Start gemerkt", (c.get_value("spiel", "gelernt", {}) as Dictionary).has("feder"))
 
+## Das Titelmenü klappt erst weg, dann wird geladen. Das dauert je nach Rechner verschieden lang.
+func _bis_welt() -> void:
+	for i in 60:
+		await warte(0.5)
+		var sz := get_tree().current_scene
+		if sz and sz.get("welt") is Welt and not is_instance_valid(Ladebild.da):
+			return
+
 func _ablauf() -> void:
 	# sich selbst aus der aktuellen Szene lösen, damit Szenenwechsel den Test nicht löschen
 	var baum := get_tree()
@@ -69,10 +77,9 @@ func _ablauf() -> void:
 	baum.change_scene_to_file("res://src/oberflaeche/start.tscn")
 	await warte(0.5)
 	pruefe("Menü ohne Weiterspielen", knopf("Weiterspielen") == null and knopf("Neues Spiel") != null)
-	knopf("Einstellungen").pressed.emit()
-	await warte(0.2)
+	await _einstellungen()
 	knopf("Neues Spiel").pressed.emit()
-	await warte(1.5)
+	await _bis_welt()
 	var sz := baum.current_scene
 	pruefe("Spiel läuft", sz.get("welt") is Welt and Spiel.laeuft)
 	Spiel._gutschrift(200.0, 10.0, 0.0, 1, 0.0, Spiel.stand.geld + 200.0, 0.0)
@@ -97,6 +104,10 @@ func _ablauf() -> void:
 	await taste("menue")
 	await get_tree().process_frame
 	pruefe("Esc macht Pause", baum.paused)
+	knopf("Einstellungen").pressed.emit()
+	pruefe("Einstellungen in der Pause", knopf("Fertig") != null and knopf("Weiterspielen") == null)
+	await taste("menue")
+	pruefe("Esc führt zurück zur Pause", baum.paused and knopf("Fertig") == null and knopf("Weiterspielen") != null)
 	knopf("Weiterspielen").pressed.emit()
 	pruefe("weiter", not baum.paused)
 	await taste("menue")
@@ -104,7 +115,7 @@ func _ablauf() -> void:
 	await warte(0.8)
 	pruefe("Weiterspielen steht im Menü", knopf("Weiterspielen") != null)
 	knopf("Weiterspielen").pressed.emit()
-	await warte(1.0)
+	await _bis_welt()
 	pruefe("Stand ist wieder da", is_equal_approx(Spiel.stand.geld, 188.0) and Kaeufe.stufe(Spiel.stand, "handsauger") == 1)
 	await _hinweis_nur_einmal(baum)
 	await taste("menue")
@@ -118,3 +129,54 @@ func _ablauf() -> void:
 	Speicher.loeschen(0)
 	print("ABLAUF: %d Fehler" % fehler)
 	baum.quit(1 if fehler else 0)
+
+## Klickt im Einstellungsfenster jeden Regler, jede Auswahl und jeden Schalter einmal an und stellt am Ende alles zurück.
+func _einstellungen() -> void:
+	var vorher := Einstellungen.werte.duplicate(true)
+	knopf("Einstellungen").pressed.emit()
+	await warte(0.2)
+	pruefe("Einstellungen offen, Menü dahinter weg", knopf("Fertig") != null and knopf("Neues Spiel") == null)
+	Einstellungen.mehrere_setzen(Einstellungen.STANDARD.duplicate(true))
+	var bewegt := 0
+	for seite: String in Einstellungsseite.SEITEN:
+		knopf(seite).pressed.emit()
+		await get_tree().process_frame
+		for t: Filzbedienung in get_tree().root.find_children("*", "Filzbedienung", true, false):
+			var alt := Einstellungen.werte.duplicate(true)
+			var ging := false
+			for rechts: bool in [true, false]: # ganz am Ende geht es nur noch zurück
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = true
+				e.position = Vector2(t.size.x * (0.7 if rechts else 0.1), t.size.y * 0.5)
+				t._gui_input(e)
+				e.pressed = false
+				t._gui_input(e)
+				ging = ging or Einstellungen.werte != alt
+			bewegt += int(ging)
+			if not ging and not (t is Filzwahl and (t as Filzwahl).namen.size() < 2):
+				pruefe("Regler auf Seite %s wirkt nicht" % seite, false)
+	pruefe("alle Regler wirken (%d)" % bewegt, bewegt >= 45)
+	knopf("Ton").pressed.emit()
+	Einstellungen.setzen("laut_sauger", 0.35)
+	knopf("Grafik").pressed.emit()
+	knopf("Mittel").pressed.emit()
+	pruefe("Stufe Mittel gilt sofort", get_tree().root.msaa_3d == Viewport.MSAA_2X and is_equal_approx(get_tree().root.scaling_3d_scale, 0.85))
+	Einstellungen.setzen("fps_grenze", 60)
+	pruefe("FPS-Begrenzung gilt sofort", Engine.max_fps == 60)
+	knopf("Fertig").pressed.emit()
+	pruefe("zurück im Menü", knopf("Neues Spiel") != null)
+	var c := ConfigFile.new()
+	c.load(Einstellungen.PFAD)
+	Einstellungen.werte = Einstellungen.STANDARD.duplicate(true)
+	Einstellungen.aus_datei(c)
+	pruefe("gespeichert und wieder geladen", Einstellungen.hole("laut_sauger") == 0.35 and Einstellungen.hole("qualitaet") == 1 and Einstellungen.hole("fps_grenze") == 60)
+	knopf("Einstellungen").pressed.emit()
+	knopf("Diese Seite").pressed.emit()
+	pruefe("Zurücksetzen fragt nach", Einstellungen.hole("qualitaet") == 1)
+	knopf("Wirklich?").pressed.emit()
+	pruefe("nur diese Seite zurückgesetzt", Einstellungen.hole("qualitaet") == 2 and Einstellungen.hole("laut_sauger") == 0.35)
+	knopf("Fertig").pressed.emit()
+	Einstellungen.werte = vorher
+	Einstellungen.anwenden()
+	Einstellungen.sichern()

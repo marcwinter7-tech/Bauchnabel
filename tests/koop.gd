@@ -14,6 +14,8 @@ var _ruhe := false
 var _schicht := 1
 var _kram := false                # kram=1: Schlitten und Glückskeks zu zweit
 var _bruch := false               # bruch=1: Bei Sekunde 14 bricht die Schicht durch, am Ende darf bei beiden nichts schweben
+var _finger := false              # finger=1: Bruno kratzt sich, bei beiden müssen Ort, Haufen und Ballen gleich sein
+var _finger_naechst := 1.0
 var _nies := false                # nieser=1: Großer Nieser zu zweit, danach neue Welt und Hatschis
 var _stufe := 0
 var _weg := ""
@@ -33,6 +35,7 @@ func _ready() -> void:
 		if a.begins_with("weg_t="): _weg_t = float(a.substr(6))
 		if a == "kram=1": _kram = true
 		if a == "bruch=1": _bruch = true
+		if a == "finger=1": _finger = true
 		if a == "nieser=1": _nies = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
@@ -84,6 +87,8 @@ func _process(dt: float) -> void:
 		_ruhe = true
 		var st := welt.ich.steuerung
 		st.laufen = Vector2.ZERO; st.saugen = false; st.schiessen = false; st.dreh = Vector2.ZERO
+	if _finger:
+		_finger_schritt()
 	if _bruch and _t > 14.0 and rolle == "gastgeber":
 		_bruch = false
 		if _schicht > 1:
@@ -97,6 +102,25 @@ func _process(dt: float) -> void:
 		set_process(false)
 		await get_tree().create_timer(4.0 if rolle == "gastgeber" else 0.5).timeout
 		get_tree().quit()
+
+func _finger_schritt() -> void:
+	var sw := welt.schichtwelt
+	if rolle == "gastgeber" and _t > 14.0 and not sw.finger.vorbei:
+		sw._finger.rpc()
+	if not sw.finger.laeuft():
+		if _finger_naechst > 1.0 and _finger_naechst < 99.0:
+			_finger_naechst = 99.0
+			_finger_schreiben("danach")
+	elif sw.finger._t >= _finger_naechst:
+		_finger_schreiben("%4.1f s" % _finger_naechst)
+		_finger_naechst += 1.5
+
+func _finger_schreiben(wann: String) -> void:
+	var sw := welt.schichtwelt
+	var spitze := 0.0
+	for k in Masse.N * Masse.N:
+		spitze = maxf(spitze, sw.masse.hoch[k] - sw.masse.boden[k])
+	print("FINGER %s %-9s Uhr %.1f, Hand bei %s, Masse %.0f, höchster Haufen %.2f, geworfen %d, lose %d" % [wann, rolle, _t, sw.finger._bild.position.snapped(Vector3.ONE * 0.1), sw.masse.flocken(), spitze, sw.finger._geworfen, welt.fusselfeld.lose])
 
 func _schreiben(was: String) -> void:
 	var s := Spiel.stand

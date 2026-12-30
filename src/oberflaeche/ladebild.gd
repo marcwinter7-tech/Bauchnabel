@@ -27,7 +27,7 @@ func _ready() -> void:
 	_flaeche.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_flaeche)
-	_flaeche.add_child(Titelbild.new())
+	_flaeche.add_child(Titelbild.holen())
 	var g := Gradient.new() # nur unten dunkel, wo der Balken steht
 	g.colors = PackedColorArray([Color(Stil.FILZ.darkened(0.55), 0.0), Color(Stil.FILZ.darkened(0.55), 0.85)])
 	var verlauf := GradientTexture2D.new()
@@ -75,7 +75,7 @@ func _laden() -> void:
 	var baum := get_tree()
 	var t0 := Time.get_ticks_msec()
 	# Ohne Bildsperre, sonst wartet jeder kleine Ladeschritt auf den Bildschirm
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Einstellungen.laden_ohne_bremse(true)
 	await Aufwaermen.alles(baum, func(x: float) -> void: _stand(0.8 * x))
 	var t1 := Time.get_ticks_msec()
 	_stand(0.82, "Brunos Haare werden gekämmt ...")
@@ -91,7 +91,7 @@ func _laden() -> void:
 		_stand(0.86 + 0.06 * i / EINPENDELN)
 		await baum.process_frame
 	_stand(1.0)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Einstellungen.hole("vsync") else DisplayServer.VSYNC_DISABLED)
+	Einstellungen.laden_ohne_bremse(false)
 	print("Laden: Oberflächen %.1f s, Welt %.1f s, Einpendeln %.1f s" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (Time.get_ticks_msec() - t2) / 1000.0])
 	da = null
 	if anhalten:
