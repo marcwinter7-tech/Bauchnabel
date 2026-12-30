@@ -1211,6 +1211,7 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.boot.raus(id)
 		schichtwelt.mobil.raus(id)
 	reitmilbe.vergessen(id)
+	dive.getragen.erase(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)

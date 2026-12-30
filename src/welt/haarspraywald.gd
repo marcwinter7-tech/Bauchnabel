@@ -83,7 +83,11 @@ func schlag_melden(k: int, geleistet: float, reihe: bool, wie: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _schlag_anfragen(k: int, geleistet: float, reihe: bool) -> void:
 	if Spiel.bin_gastgeber() and k >= 0 and k < wald.liste.size() and geleistet > 0.0 and is_finite(geleistet):
-		_zuschlagen(k, minf(geleistet, Spiel.wert("loesekraft") * Haarspray.HOECHSTENS), reihe)
+		_zuschlagen(k, minf(geleistet, _hoechstens(Haarspray.HOECHSTENS)), reihe)
+
+## Mehr als so viele Sekunden Arbeit glaubt der Gastgeber keiner Meldung.
+func _hoechstens(sekunden: float) -> float:
+	return sekunden * Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"])
 
 func _zuschlagen(k: int, geleistet: float, reihe: bool) -> void:
 	if reihe:
@@ -120,7 +124,7 @@ func feuer_melden(k: int, geleistet: float) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _feuer_anfragen(k: int, geleistet: float) -> void:
 	if Spiel.bin_gastgeber() and k >= 0 and k < wald.liste.size() and geleistet > 0.0 and is_finite(geleistet):
-		_brennen(k, minf(geleistet, Spiel.wert("loesekraft") * 6.0))
+		_brennen(k, minf(geleistet, _hoechstens(6.0)))
 
 func _brennen(k: int, geleistet: float) -> void:
 	var z: Dictionary = Haarspray.zahlen(Spiel.bal)["fackel"]
