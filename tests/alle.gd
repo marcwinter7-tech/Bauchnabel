@@ -1531,3 +1531,138 @@ func test_bassdrop_endet_mit_der_schicht() -> void:
 	if not lief:
 		Klang.takt.stopp()
 	t.free()
+
+# ---------- Schicht 18: Kleinstadt ----------
+
+func test_stadt_kraft_ist_immer_gleich() -> void:
+	for n: int in [1, 3, 6]:
+		var fehlt := PackedFloat64Array()
+		fehlt.resize(n)
+		fehlt.fill(1.0e6)
+		var t := Kleinstadt.kraft_teilen(1000.0, PackedInt32Array(range(n)), fehlt, 99)
+		gleich(_summe(t), 1000.0, "%d Häuser unter dem Pulver: dieselbe Kraft" % n)
+		gleich(t.size(), n, "alle bekommen etwas")
+	gleich(Kleinstadt.kraft_teilen(1000.0, PackedInt32Array(), PackedFloat64Array(), 7), {7: 1000.0}, "nichts darunter: das nächste Haus")
+	gleich(Kleinstadt.kraft_teilen(1000.0, PackedInt32Array(), PackedFloat64Array(), -1), {}, "gar kein Haus mehr")
+	var t := Kleinstadt.kraft_teilen(1000.0, PackedInt32Array([4, 5, 6]), PackedFloat64Array([10.0, 5000.0, 5000.0]), 9)
+	wahr(absf(_summe(t) - 1000.0) < 0.001 and t[4] == 10.0, "was ein fast fertiges Haus übrig lässt, bekommen die anderen")
+	t = Kleinstadt.kraft_teilen(1000.0, PackedInt32Array([4]), PackedFloat64Array([10.0]), 9)
+	wahr(absf(_summe(t) - 1000.0) < 0.001 and t.has(9), "ist alles darunter fertig, geht der Rest an das nächste")
+
+func test_stadt_schnell_streuen_ist_nicht_staerker() -> void:
+	# Ein Klecks wirkt 4,8 s. Wer alle 0,3 s nachstreut, arbeitet genauso lange ohne Pause wie jemand, der es alle 4 s tut.
+	var wirkt := Kleinstadt.wirkt_s(Spiel.bal)
+	gleich(wirkt, 4.8, "0,8 s Warten und 4 s Kratzen")
+	for alle: float in [0.3, 4.0]:
+		var an := 0.0
+		var bis := 0.0
+		var naechster := 0.0
+		for k in 600:
+			var zeit := k * 0.1
+			if zeit >= naechster:
+				naechster += alle
+				bis = zeit + wirkt
+			an += 0.1 if zeit < bis else 0.0
+		wahr(absf(an - 60.0) < 0.001, "nachgestreut alle %.1f s: durchgehend volle Kraft" % alle)
+
+func test_stadt_haus_in_vier_schueben() -> void:
+	gleich(Kleinstadt.geloest(0.24), 0.0, "noch steht es")
+	gleich(Kleinstadt.geloest(0.25), 0.2, "das Dach rutscht")
+	gleich(Kleinstadt.geloest(0.8), 0.7, "nur noch der Keller")
+	gleich(Kleinstadt.geloest(1.0), 1.0, "Plopp")
+
+func test_stadt_strassen_und_suedhang() -> void:
+	var z := RandomNumberGenerator.new()
+	for anzahl: int in [127, 20, 9, 3]:
+		z.seed = anzahl
+		var orte := PackedVector2Array()
+		for k in anzahl:
+			orte.append(Vector2(z.randf_range(-16, 16), z.randf_range(-16, 16)))
+		var s := Kleinstadt.strassen(orte)
+		var n := {}
+		for k in s:
+			n[k] = int(n.get(k, 0)) + 1
+		wahr(not n.has(-1), "jedes Haus hat eine Straße")
+		for k: int in n:
+			wahr(n[k] >= 3 and n[k] <= 8, "%d Häuser: Straße %d hat %d" % [anzahl, k, n[k]])
+		gleich(Kleinstadt.strassen(orte), s, "bei allen gleich")
+		var reste := PackedFloat32Array()
+		var weg := 0.0
+		for k in anzahl:
+			reste.append([110.0, 0.0, 55.0][k % 3])
+			weg += 1.0 - reste[k] / 110.0
+		var hang := Kleinstadt.suedhang(s, reste, 110.0)
+		var steht := 0.0
+		for k: int in n:
+			steht += hang[k] * n[k]
+		wahr(absf(steht - weg) < 0.001, "was unten fehlt, steht oben")
+
+func test_stadt_schnipsen_landet_vor_dem_trichter() -> void:
+	var t := Vector2(4.6, 11.4)
+	for k in 200:
+		var a := k * 2.4
+		var p := Vector2(sin(a), cos(a)) * 16.0 * sqrt(k / 200.0)
+		var l := Kleinstadt.landeplatz(p, t, 16.0, fposmod(k * 0.618, 1.0))
+		wahr(l.distance_to(t) >= 5.0 and l.distance_to(t) < 7.0 and l.length() <= 16.01, "Haus %d landet daneben, nie im Trichter" % k)
+
+func test_stadt_turmuhr() -> void:
+	var allein := 0
+	var h := 0.0
+	while not Kleinstadt.zeiger_drehen(h, 0.1, 1)[1]:
+		h = Kleinstadt.zeiger_drehen(h, 0.1, 1)[0]
+		allein += 1
+	var zu_zweit := 0
+	h = 0.0
+	while not Kleinstadt.zeiger_drehen(h, 0.1, 2)[1]:
+		h = Kleinstadt.zeiger_drehen(h, 0.1, 2)[0]
+		zu_zweit += 1
+	wahr(zu_zweit * 2 <= allein + 1 and allein > 100, "zu zweit geht es schneller")
+
+func test_stadt_gesetz() -> void:
+	gleich(Kleinstadt.gewaehlt({1: "arbeit"}, "kinder"), "arbeit", "allein entscheidet man selbst")
+	gleich(Kleinstadt.gewaehlt({1: "arbeit", 2: "arbeit"}, "kinder"), "arbeit", "zu zweit eine Stimme mehr als das Volk")
+	gleich(Kleinstadt.gewaehlt({1: "arbeit", 2: "kinder"}, "kinder"), "kinder", "uneinig gewinnt das Volk mit")
+	gleich(Kleinstadt.gewaehlt({1: "arbeit", 2: "feste"}, "kinder"), "feste", "Gleichstand: die Königin")
+	gleich(Kleinstadt.gewaehlt({1: ""}, "kinder"), "feste", "niemand wählt: Feste")
+	for g: String in Kleinstadt.GESETZE:
+		gleich(Kleinstadt.gesetz_mal(g), Kleinstadt.gesetz_mal("feste"), "jedes Gesetz bringt dasselbe")
+
+func test_stadt_achterbahn() -> void:
+	var bahn := PackedVector3Array()
+	var t := [Vector2(4.6, 11.4)]
+	for k in 2000:
+		Kleinstadt.schiene(Spiel.bal, bahn, Vector3(sin(k * 0.05) * 11.0, 3.0 + sin(k * 0.13), cos(k * 0.05) * 11.0), t)
+	wahr(bahn.size() <= Kleinstadt.STUETZEN and Kleinstadt.bahn_lang(bahn) <= 160.0 and Kleinstadt.bahn_lang(bahn) > 100.0, "höchstens 160 m mit 80 Stützen: %.0f" % Kleinstadt.bahn_lang(bahn))
+	for p in bahn:
+		wahr(Vector2(p.x, p.z).distance_to(t[0]) >= Kleinstadt.BAHN_FREI_M - 0.01, "nicht durch den Trichter")
+
+func test_riesenhand_liste() -> void:
+	var h := Handliste.new()
+	h.einrichten(Spiel.bal)
+	h.dazu(1, Vector3.ZERO, Vector3(1, 0, 0))
+	h.dazu(1, Vector3.ZERO, Vector3(6, 0, 0))
+	gleich(h.liste.size(), 1, "am selben Streifen weiterziehen ist kein neuer Auftrag")
+	gleich(h.liste[0][2], Vector3(6, 0, 0), "er wird nur länger")
+	for k in 9:
+		h.schritt(0.1)
+	gleich(h.phase, Handliste.P.KRATZT, "nach 0,8 s kratzt sie")
+	h.dazu(1, Vector3(4, 0, 0), Vector3(4, 0, 3))
+	for k in 41:
+		h.schritt(0.1)
+	gleich(h.phase, Handliste.P.KOMMT, "wer nachstreut, führt sie weiter")
+	for k in 60:
+		h.schritt(0.1)
+	gleich(h.phase, Handliste.P.WARTET, "dann wartet sie in der Luft")
+	for k in 70:
+		h.schritt(0.1)
+	gleich(h.phase, Handliste.P.FORT, "und legt sich schlafen")
+	h.dazu(1, Vector3(-10, 0, 0), Vector3(-10, 0, 0))
+	h.dazu(2, Vector3(10, 0, 0), Vector3(10, 0, 0))
+	gleich(h.phase, Handliste.P.UEBERLEGT, "zwei zugleich, weit auseinander: Sie zögert")
+	for k in 20:
+		h.dazu(3, Vector3(k, 0, 5), Vector3(k, 0, 5))
+	gleich(h.liste.size(), Handliste.HOECHSTENS, "höchstens acht Stellen")
+	gleich(h.liste[0][0], 1, "die angefangene bleibt")
+	for k in 900:
+		h.schritt(0.1)
+	wahr(h.liste.is_empty() and h.phase == Handliste.P.FORT, "alles abgearbeitet")
