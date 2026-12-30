@@ -30,6 +30,8 @@ var schneiden: Schneiden
 var harke: Harke
 var hammer: Hammer
 var schaum: Schaum
+var feder: Kitzelfeder
+var angel: Angel
 var presse: Presse
 var tank := Tank.new()
 var werkzeug := "hand"
@@ -60,6 +62,8 @@ func _ready() -> void:
 	harke = Harke.new(self)
 	hammer = Hammer.new(self)
 	schaum = Schaum.new(self)
+	feder = Kitzelfeder.new(self)
+	angel = Angel.new(self)
 	presse = Presse.new(self)
 	if lokal:
 		kamera = Camera3D.new()
@@ -95,11 +99,19 @@ func blicke_zu(ziel: Vector3) -> void:
 	nick = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.5, 1.5)
 
 func werkzeug_waehlen(platz: int) -> void:
-	if platz == 3:
-		platz = 1 if werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum"] else 2
+	if platz in [3, 4]: # Mausrad: reihum durch alles, was man hat
+		var reihe := [1, 2]
+		if Spiel.frei("kitzelrausch"): reihe.append(5)
+		if Spiel.frei("angel"): reihe.append(6)
+		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6}.get(werkzeug, 2))
+		platz = reihe[posmod(jetzt + (1 if platz == 3 else -1), reihe.size())]
 	var neu := werkzeug
 	if platz == 1:
 		neu = "sauger" if Spiel.frei("handsauger") else "hand"
+	elif platz == 5 and Spiel.frei("kitzelrausch"):
+		neu = "feder"
+	elif platz == 6 and Spiel.frei("angel"):
+		neu = "angel"
 	elif platz == 2:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
@@ -134,6 +146,8 @@ func _process(dt: float) -> void:
 			harke.schritt(dt)
 			hammer.schritt(dt)
 			schaum.schritt(dt)
+			feder.schritt(dt)
+			angel.schritt(dt)
 			if steuerung.werfen_neu and welt.schichtwelt:
 				welt.schichtwelt.brause.eigene_werfen()
 			presse.schritt(dt)

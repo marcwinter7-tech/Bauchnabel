@@ -166,6 +166,47 @@ func szene_helfer() -> void:
 		vorher = float(t)
 		await knips("h_%s_%05.1f" % [was, float(t)])
 
+## was=feder|punkt|lacht|angel|drill  zeiten
+func szene_kitzel() -> void:
+	kaufen(["schaumkanone", "kitzelfeder", "kitzelrausch", "kicherpunkte", "fusselangel", "angel"])
+	var was := str(_arg.get("was", "feder"))
+	var ich := welt.ich
+	await warte(0.6)
+	if was == "angel" or was == "drill":
+		stelle(-9.0, 9.0, Vector3(-4, welt.gelaende.hoehe(-4, 2), 2))
+		ich.werkzeug_waehlen(6)
+		await warte(0.9)
+		ich.steuerung.saugen = true
+		await warte(0.1)
+		ich.steuerung.saugen = false
+		if was == "drill":
+			await warte(1.5)
+			ich.angel._anschlagen()
+			ich.angel._id = "entchen"
+			ich.angel._fang = null
+			ich.angel._schnur.visible = true
+			ich.angel._drill_s = 4.0
+			ich.angel._wechsel(Angel.Z.DRILL)
+	elif was == "lacht":
+		stelle(-9.0, 9.0, Vector3(6, welt.gelaende.hoehe(0, 0) + 1.5, -8))
+		ich.werkzeug_waehlen(1)
+		await warte(0.8)
+		welt.kitzel._los(240.0, 5)
+	else:
+		var o: Vector3 = welt.kitzel._orte[0]
+		stelle(o.x * 0.86, o.z * 0.86, o + (Vector3.ZERO if was == "punkt" else Vector3(1.6, 0.4, 0)))
+		ich.werkzeug_waehlen(5)
+		welt.kitzel.regel.anzeige = float(_arg.get("anzeige", "45"))
+		await warte(0.9)
+		ich.steuerung.saugen = true
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.0")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		if was == "drill":
+			ich.steuerung.saugen = not ich.angel.rot
+		await knips("k_%s_%05.1f" % [was, float(t)])
+
 ## was=boot|mobil  platz=innen|aussen
 func szene_fahrt() -> void:
 	kaufen(["schaumkanone", "tauchpumpe", "boot", "saugmobil", "kronkorken_boot"])

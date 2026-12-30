@@ -5,7 +5,7 @@ extends Node
 
 signal kauf(id: String, zeit: float)
 
-enum M { DENKEN, SAMMELN, LEEREN, MAEHEN, PFROPF, PAUSE, KNOPF, HARKEN, FADEN, HINUNTER }
+enum M { DENKEN, SAMMELN, LEEREN, MAEHEN, PFROPF, PAUSE, KNOPF, HARKEN, FADEN, HINUNTER, KITZELN, ANGELN }
 
 var welt: Welt
 var kauft := true
@@ -55,6 +55,8 @@ func schritt(dt: float) -> void:
 		M.HINUNTER: _geradeaus(Vector3(0, 0, 12), dt)
 		M.HARKEN: _harken(dt)
 		M.FADEN: _faden(dt)
+		M.KITZELN: _kitzeln(dt)
+		M.ANGELN: _angeln(dt)
 		M.DENKEN: _denken()
 		M.SAMMELN: _sammeln(dt)
 		M.LEEREN: _leeren(dt)
@@ -226,6 +228,13 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 func _denken_im_nabel() -> void:
 	if _voll() > 0.75:
 		_wechsel(M.LEEREN)
+		return
+	if Spiel.frei("kitzelrausch") and welt.kitzel.regel.pause <= 0.0 and not welt.kitzel.lacht() and not welt.kitzel._verhindert():
+		_wechsel(M.KITZELN)
+		return
+	if Spiel.frei("angel") and welt.ich.angel._pause <= 0.0 and _runde % 6 == 5 and not welt.kitzel.lacht():
+		_runde += 1
+		_wechsel(M.ANGELN)
 		return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	if Spiel.frei(_loeser()) and _runde % 3 == 2:
@@ -411,7 +420,7 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "feder", "angel"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -451,7 +460,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "feder", "angel"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1
@@ -525,3 +534,51 @@ func _naechstes_haar() -> Vector3:
 func _pfropf(dt: float) -> void:
 	if _hin(welt.pfropf.haar_ort(), dt, 3.0):
 		welt.ich.steuerung.benutzen = true
+
+var rauschs := 0
+var faenge := 0
+
+## Zur Wand oder zum nächsten Kicherpunkt, streichen bis die Anzeige voll ist, dann C
+func _kitzeln(dt: float) -> void:
+	var sp := welt.ich
+	var k := welt.kitzel
+	if k.regel.voll(k.zahlen()):
+		sp.steuerung.kitzeln_neu = true
+		rauschs += 1
+		_wechsel(M.SAMMELN)
+		return
+	if _uhr > 70.0 or k.regel.pause > 0.0 or not sp.im_nabel():
+		_wechsel(M.SAMMELN)
+		return
+	if sp.werkzeug != "feder":
+		sp.steuerung.werkzeug = 5
+	var ziel := Vector3(sp.ort.x, 0, sp.ort.z).normalized() * Gelaende.WAND + Vector3.UP * (sp.ort.y + 2.4)
+	if Spiel.frei("kicherpunkte"):
+		var best := INF
+		for o in k._orte:
+			if o.distance_to(sp.ort) < best:
+				best = o.distance_to(sp.ort); ziel = o
+	if sp.feder.trifft == Vector3.INF or (Spiel.frei("kicherpunkte") and sp.feder.punkt < 0 and _uhr < 40.0):
+		_geradeaus(ziel, dt)
+	else:
+		_schau(ziel, dt)
+	sp.steuerung.saugen = sp.feder.trifft != Vector3.INF
+
+func _angeln(dt: float) -> void:
+	var sp := welt.ich
+	var a := sp.angel
+	if sp.werkzeug != "angel":
+		sp.steuerung.werkzeug = 6
+		return
+	if _uhr > 45.0 or (a.zustand == Angel.Z.BEREIT and (a._pause > 0.0 or _uhr > 12.0)):
+		faenge += 1 if a._pause > 0.0 else 0
+		_wechsel(M.SAMMELN)
+		return
+	match a.zustand:
+		Angel.Z.BEREIT:
+			_schau(sp.ort + Vector3(-sp.ort.x, 0, -sp.ort.z).normalized() * 7.0, dt)
+			sp.steuerung.saugen = _uhr > 1.0 and not a._war
+		Angel.Z.BEISST:
+			sp.steuerung.saugen = a._uhr > 0.35 and not a._war
+		Angel.Z.DRILL:
+			sp.steuerung.saugen = not a.rot and a.spannung < 0.85

@@ -1,0 +1,252 @@
+class_name Kitzelrausch
+extends Node3D
+## Bruno lacht: Der Bauch hüpft, alles Lose schwebt, der See spritzt in Fontänen, Geld zählt dreifach.
+## Dazu die Kicherpunkte: drei glühende Stellen, die sich dreimal so schnell kitzeln lassen.
+
+const HA_JE_ZUG := 5
+const HA_S := 0.36                    # muss zum Klang bruno_lacht passen (werkzeuge/klang/kitzel.py)
+const ZUG_S := 2.7
+const SENDEN_S := 0.3
+const PUNKTE := 3
+const PUNKT_R := 1.35
+const SCHWER_S := 22.0                # so lange hört man ihn danach schnaufen
+
+var welt: Welt
+var regel := Kitzel.new()
+var schweben := 0.0                   # 0 bis 1
+var _feder_s := 0.0                   # gestrichene Zeit seit dem letzten Schritt
+var _punkt_s := 0.0
+var _sende := 0.0
+var _puffer := Vector2.ZERO
+var _t := -1.0                        # Zeit im Rausch, unter 0 = keiner
+var _hub := Feder.new(34.0, 4.5)
+var _uhr := 0.0
+var _punkte: Array[Node3D] = []
+var _orte: Array[Vector3] = []
+var _saat := -1
+var _schicht := -1
+var _schnauft := 0.0
+var _fontaene := 0.0
+
+func aufbauen() -> void:
+	name = "Kitzelrausch"
+	regel.aus_daten(Spiel.stand.kitzel)
+
+func zahlen() -> Dictionary:
+	return Spiel.bal.roh["kitzelrausch"]
+
+func lacht() -> bool:
+	return _t >= 0.0
+
+func streichen(dt: float, punkt: int) -> void:
+	if punkt >= 0:
+		_puffer.y += dt
+	else:
+		_puffer.x += dt
+
+func punkt_bei(p: Vector3) -> int:
+	for k in _orte.size():
+		if p.distance_to(_orte[k]) < PUNKT_R:
+			return k
+	return -1
+
+func _process(dt: float) -> void:
+	dt = minf(dt, 0.1)
+	_uhr += dt
+	if not Spiel.frei("kitzelrausch"):
+		return
+	_sende += dt
+	if Spiel.bin_gastgeber():
+		_feder_s += _puffer.x
+		_punkt_s += _puffer.y
+		_puffer = Vector2.ZERO
+		regel.schritt(zahlen(), dt, _feder_s, _punkt_s, Spiel.muehlenwerk.schwung >= 0.99)
+		_feder_s = 0.0
+		_punkt_s = 0.0
+		Spiel.stand.kitzel = regel.als_daten()
+		if Netz.verbunden and _sende > SENDEN_S:
+			_sende = 0.0
+			_stand.rpc(regel.anzeige, regel.pause, regel.saat)
+	elif _sende > SENDEN_S:
+		_sende = 0.0
+		if _puffer != Vector2.ZERO:
+			_gestrichen.rpc_id(1, _puffer.x, _puffer.y)
+			_puffer = Vector2.ZERO
+	_punkte_zeigen(dt)
+	if welt.ich.steuerung.kitzeln_neu:
+		if regel.voll(zahlen()):
+			_ausloesen.rpc_id(1)
+		elif regel.pause > 0.0 and not lacht():
+			welt.hinweis.emit("Bruno ist noch außer Atem: %d Sekunden" % ceili(regel.pause))
+	if _t >= 0.0:
+		_lachen(dt)
+	elif schweben > 0.0:
+		schweben = move_toward(schweben, 0.0, dt * 1.4)
+		_schweben_zeigen(dt)
+	if _schnauft > 0.0:
+		_schnauft -= dt
+		welt.gelaende.atem_hub = 0.3 + 0.32 * minf(1.0, _schnauft / 6.0)
+		welt.gelaende.atem_phase += dt * TAU / 5.0 * 0.9
+
+@rpc("any_peer", "call_remote", "reliable")
+func _gestrichen(feder: float, punkt: float) -> void:
+	if Spiel.bin_gastgeber() and is_finite(feder) and is_finite(punkt):
+		_feder_s += clampf(feder, 0.0, SENDEN_S * 2.0)
+		_punkt_s += clampf(punkt, 0.0, SENDEN_S * 2.0) if Spiel.frei("kicherpunkte") else 0.0
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _stand(anzeige: float, pause: float, saat: int) -> void:
+	regel.anzeige = anzeige
+	regel.pause = pause
+	regel.saat = saat
+
+## Nicht mitten in Nieser, Finger oder Durchbruch: dann bleibt die Anzeige voll.
+func _verhindert() -> bool:
+	var sw := welt.schichtwelt
+	return welt.anfall.laeuft or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt())))
+
+@rpc("any_peer", "call_local", "reliable")
+func _ausloesen() -> void:
+	if Spiel.bin_gastgeber() and not _verhindert() and regel.starten(zahlen(), Spiel.frei("kicherpunkte")):
+		_los.rpc(regel.pause, regel.saat)
+
+@rpc("authority", "call_local", "reliable")
+func _los(pause: float, saat: int) -> void:
+	regel.anzeige = 0.0
+	regel.pause = pause
+	regel.saat = saat
+	_t = 0.0
+	var z := zahlen()
+	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, float(z["dauer_s"]), "Bruno lacht! Alles zählt dreifach, noch")
+	Klang.spiele_flach("bruno_lacht")
+	welt.gelacht.emit()
+	welt.einblendung.emit("Bruno lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
+	welt._knurr_soll = 0.5
+	welt.ich.wackeln(1.0)
+	for p in _punkte:
+		(p.get_meta("ap") as AnimationPlayer).play("kichern")
+
+func _lachen(dt: float) -> void:
+	var vorher := _t
+	_t += dt
+	var dauer := float(zahlen()["dauer_s"])
+	schweben = minf(1.0, schweben + dt * 1.2) if _t < dauer - 0.8 else maxf(0.0, schweben - dt * 1.3)
+	welt._knurr_soll = 0.5 if _t < dauer - 1.0 else 0.0
+	# Jedes "Ha" ist ein Stoß in den Bauch
+	var takt := fmod(_t, ZUG_S)
+	if _t < dauer - 1.0 and takt < HA_JE_ZUG * HA_S and int(fmod(vorher, ZUG_S) / HA_S) != int(takt / HA_S) or vorher == 0.0:
+		_hub.stoss(Vector3(0, 3.4, 0))
+		var ich := welt.ich
+		ich.kopfstoss(Vector3(randf_range(-0.6, 0.6), 1.5, 0))
+		ich.wackeln(0.42)
+		if ich.am_boden and not ich.gebunden and not ich.sitzt and int(takt / HA_S) == 0: # der erste Lacher wirft einen hoch
+			ich.schleudern(ich.tempo + Vector3.UP * 5.6)
+			ich.geschleudert = false
+		for k in 3:
+			var a := randf() * TAU
+			var o := ich.ort + Vector3(sin(a), 0, cos(a)) * randf_range(3.0, 11.0)
+			if welt.schichtwelt == null or Masse.liegt_drin(o.x, o.z):
+				o.y = welt.gelaende.hoehe(o.x, o.z) + 0.3
+				welt.effekte.zeigen("schlammspritzer" if welt.schichtwelt and welt.schichtwelt.see else "staub", o)
+	var see := welt.schichtwelt.see if welt.schichtwelt else null
+	if see:
+		see.beben = schweben
+		_fontaene -= dt
+		if _fontaene <= 0.0:
+			_fontaene = 0.55
+			var a := randf() * TAU
+			var r := randf_range(4.0, 15.0)
+			_fontaene_los(Vector3(sin(a) * r, see.masse.spiegel, cos(a) * r), see)
+	_schweben_zeigen(dt)
+	if _t >= dauer:
+		_t = -1.0
+		welt._knurr_soll = 0.0
+		_schnauft = SCHWER_S
+		Klang.spiele_flach("bruno_erschoepft")
+		welt.hinweis.emit("Bruno schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % roundi(regel.pause / 60.0))
+		if see:
+			see.beben = 0.0
+
+func _fontaene_los(o: Vector3, see: Schlammsee) -> void:
+	if see.masse.im_schlamm(o.x, o.z):
+		welt.effekte.zeigen("fontaene", o)
+		Klang.spiele("schlamm_eintauchen", o, 0.7, 0.8)
+
+func _schweben_zeigen(dt: float) -> void:
+	_hub.ziel = Vector3.UP * schweben
+	welt.fusselfeld.schweben(maxf(0.0, _hub.schritt(dt).y) if schweben > 0.0 else 0.0, _uhr)
+
+@rpc("any_peer", "call_local", "unreliable")
+func _kichert(p: Vector3) -> void:
+	Klang.spiele("bruno_kichert", p, 0.95 + 0.0015 * regel.anzeige)
+	welt.ich.wackeln(0.16)
+	var k := punkt_bei(p)
+	if k >= 0:
+		(_punkte[k].get_meta("ap") as AnimationPlayer).stop()
+		(_punkte[k].get_meta("ap") as AnimationPlayer).play("kichern")
+
+func kichern(p: Vector3) -> void:
+	_kichert.rpc(p)
+
+# ---------- Kicherpunkte ----------
+
+func _punkte_zeigen(dt: float) -> void:
+	if not Spiel.frei("kicherpunkte") or Spiel.stand.unten_offen():
+		return
+	if _punkte.is_empty():
+		for k in PUNKTE:
+			var n := Modelle.laden("kicherpunkt")
+			var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			ap.get_animation("ruhe").loop_mode = Animation.LOOP_LINEAR
+			n.set_meta("ap", ap)
+			var l := OmniLight3D.new()
+			l.light_color = Color("ff8f70")
+			l.omni_range = 6.0
+			l.position.y = 1.7
+			n.add_child(l)
+			n.set_meta("licht", l)
+			add_child(n)
+			_punkte.append(n)
+			_orte.append(Vector3.INF)
+	if _saat != regel.saat or _schicht != Spiel.stand.schicht_nr:
+		_saat = regel.saat
+		_schicht = Spiel.stand.schicht_nr
+		_verteilen()
+	var wach := regel.pause <= 0.0 and _t < 0.0
+	for k in PUNKTE:
+		var n := _punkte[k]
+		var ap := n.get_meta("ap") as AnimationPlayer
+		if not ap.is_playing():
+			ap.play("ruhe")
+		if welt.schichtwelt: # der Boden sinkt, die Punkte bleiben in Greifhöhe
+			var o := _orte[k]
+			var soll := welt.gelaende.hoehe(o.x * 0.9, o.z * 0.9) + 1.7
+			_orte[k].y = lerpf(o.y, soll, 1.0 - exp(-dt * 0.8))
+		n.position = _orte[k] + Vector3.UP * welt.gelaende.versatz(_orte[k].x, _orte[k].z)
+		var l := n.get_meta("licht") as OmniLight3D
+		l.light_energy = lerpf(l.light_energy, (0.55 + 0.3 * sin(_uhr * 3.0 + k)) if wach else 0.05, minf(1.0, dt * 3.0))
+
+func _verteilen() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = regel.saat * 977 + _schicht
+	var ab := z.randf() * TAU
+	for k in PUNKTE:
+		if welt.schichtwelt:
+			var a := ab + (k + z.randf_range(-0.25, 0.25)) * TAU / PUNKTE
+			var p := Vector3(sin(a), 0, cos(a)) * (Gelaende.WAND - 0.1)
+			p.y = welt.gelaende.hoehe(p.x * 0.9, p.z * 0.9) + 1.7
+			_orte[k] = p
+			var innen := Vector3(-sin(a), 0, -cos(a))
+			_punkte[k].basis = Basis(Vector3.UP.cross(innen).normalized(), innen, Vector3.UP.cross(innen).normalized().cross(innen))
+		else:
+			var p := Vector3.ZERO
+			for versuch in 20:
+				var w := z.randf_range(-0.9, 0.9)
+				var r := z.randf_range(Gelaende.INNEN + 4.0, Gelaende.AUSSEN - 4.0)
+				p = Vector3(sin(w) * r, 0, cos(w) * r)
+				if welt.gelaende.auf_spielflaeche(p.x, p.z, 2.0) and welt.hindernisse_weg(p, 1.6).distance_to(p) < 0.01 and welt.haarfeld.dichte(p) < 3:
+					break
+			p.y = welt.gelaende.hoehe(p.x, p.z)
+			_orte[k] = p
+			_punkte[k].basis = Basis(Quaternion(Vector3.UP, welt.gelaende.normale(p.x, p.z)))
+		_punkte[k].visible = true

@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "feder": "kitzelfeder", "angel": "fusselangel"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -57,7 +57,9 @@ func _modell(name: String) -> Node3D:
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap:
 		_animationen[name] = ap
-	var mp := m.find_child("Muendung*", true, false) as Node3D
+	var mp := m.find_child("Spitze" if name == "angel" else "Muendung*", true, false) as Node3D
+	if name == "angel":
+		(m.find_child("Schwimmer", true, false) as Node3D).visible = false # fliegt als eigenes Teil an der Schnur
 	if mp:
 		_muendung[name] = mp
 		if name == "sauger":
@@ -195,10 +197,14 @@ func _animieren(dt: float) -> void:
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "feder": spieler.feder.an}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum"]:
+	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
+		if _naechstes == "" and not ap.is_playing():
+			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
+		return
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "feder"]:
 		if laeuft and jetzt not in ["start", "benutzen"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):

@@ -22,6 +22,7 @@ var hoechst: Dictionary = {}        # Stufenknopf -> höchste je erreichte Stufe
 var letzter_knopf := 0.0            # Spielzeit, als zuletzt etwas Neues angenäht wurde
 var perlmutt := 0                   # Perlmuttknöpfe, Währung für Umbauten
 var funde: Dictionary = {}          # Fundstück -> Anzahl
+var kitzel: Dictionary = {}         # Anzeige und Pause des Kitzelrauschs, siehe kitzel.gd
 var lagen: Dictionary = {}          # Schicht ab 2 -> Zustand, siehe lage_beginnen()
 var fussel_gesamt := 0              # Zähler für die Statistik
 
@@ -134,7 +135,7 @@ func als_daten() -> Dictionary:
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
 		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
 		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
-		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "funde": funde.duplicate(), "lagen": _lagen_text(),
+		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "kitzel": kitzel.duplicate(), "funde": funde.duplicate(), "lagen": _lagen_text(),
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
 			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
@@ -172,6 +173,7 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.nieser = int(d.get("nieser", 0))
 	s.letzter_knopf = float(d.get("letzter_knopf", 0.0))
 	s.perlmutt = int(d.get("perlmutt", 0))
+	s.kitzel = (d.get("kitzel", {}) as Dictionary).duplicate()
 	for id: String in d.get("funde", {}):
 		s.funde[id] = int(d["funde"][id])
 	for nr: String in d.get("lagen", {}):

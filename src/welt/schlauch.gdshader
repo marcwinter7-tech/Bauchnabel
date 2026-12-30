@@ -6,6 +6,9 @@ const int N = 26;
 uniform vec3 punkte[26];
 uniform float lauf = 0.0;
 uniform float zug = 0.0;
+uniform float dick = 0.085;
+uniform float schmutz = 1.0;
+uniform float leuchtet = 0.0;
 uniform vec3 gummi : source_color = vec3(0.13, 0.12, 0.115);
 uniform vec3 streifen : source_color = vec3(0.886, 0.314, 0.184);
 uniform vec3 schlamm : source_color = vec3(0.17, 0.10, 0.055);
@@ -25,18 +28,18 @@ void vertex() {
 	vec3 n = q * cos(w) + h * sin(w);
 	beule = pow(.5 + .5 * sin((t * 5. + lauf * 1.25) * 6.28318), 5.) * zug;
 	float rille = .5 + .5 * sin(t * 26. * 40.);
-	VERTEX = p + n * (.085 * (1. + .75 * beule) + .004 * rille);
+	VERTEX = p + n * dick * (1. + .75 * beule + .05 * rille);
 	NORMAL = n; wp = VERTEX; wn = n;
 }
 void fragment() {
 	float quer = fract(UV.y * 26. * 2.);
 	float rille = smoothstep(.0, .25, quer) * smoothstep(1., .75, quer);
 	float st = smoothstep(.40, .42, UV.x) * smoothstep(.52, .50, UV.x);
-	float dreck = smoothstep(.35, .7, rau3(wp * 3.) + .25 * smoothstep(.05, .5, UV.y));
+	float dreck = smoothstep(.35, .7, rau3(wp * 3.) + .25 * smoothstep(.05, .5, UV.y)) * schmutz;
 	vec3 a = mix(gummi * mix(.6, 1.25, rille), streifen, st * .85);
 	a = mix(a, schlamm, dreck * .75);
 	a *= 1. + .5 * beule;
 	vec3 n = normalize(wn);
 	ALBEDO = a; ROUGHNESS = mix(.55, .22, dreck); SPECULAR = .5;
-	EMISSION = a * umgebungslicht(wp, n);
+	EMISSION = a * (umgebungslicht(wp, n) + leuchtet);
 }

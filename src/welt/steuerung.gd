@@ -15,8 +15,9 @@ var trichter_neu := false     # nur im Bild des Drückens
 var zahl := 0                 # nur im Bild des Drückens: 1 bis 3, für die Wahl beim Glückskeks
 var werfen_neu := false       # nur im Bild des Drückens: Sprengbrause
 var pumpe_neu := false       # nur im Bild des Drückens: Tauchpumpe werfen oder holen
+var kitzeln_neu := false     # nur im Bild des Drückens
 var seil := false             # gehalten: Rotzrakete
-var werkzeug := 0             # 1 oder 2 = wechseln, 0 = nichts
+var werkzeug := 0             # 0 nichts, 1 Sauger, 2 Löser, 3 und 4 = Mausrad vor und zurück, 5 Feder, 6 Angel
 
 func von_eingabe(maus: Vector2) -> void:
 	var gefangen := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -24,7 +25,7 @@ func von_eingabe(maus: Vector2) -> void:
 	dreh = Vector2.ZERO
 	springen = false; saugen = false; schiessen = false; benutzen = false; benutzen_neu = false
 	seil = false
-	pressen = false; rutschen = false; trichter_neu = false; werfen_neu = false; pumpe_neu = false; zahl = 0
+	pressen = false; rutschen = false; trichter_neu = false; werfen_neu = false; pumpe_neu = false; kitzeln_neu = false; zahl = 0
 	werkzeug = 0
 	if not gefangen:
 		return
@@ -45,19 +46,26 @@ func von_eingabe(maus: Vector2) -> void:
 			zahl = k + 1
 	werfen_neu = Input.is_action_just_pressed("werfen")
 	pumpe_neu = Input.is_action_just_pressed("pumpe")
+	kitzeln_neu = Input.is_action_just_pressed("kitzeln")
 	benutzen_neu = Input.is_action_just_pressed("benutzen")
 	if Input.is_action_just_pressed("werkzeug_1"):
 		werkzeug = 1
 	elif Input.is_action_just_pressed("werkzeug_2"):
 		werkzeug = 2
-	elif Input.is_action_just_pressed("werkzeug_wechseln"):
+	elif Input.is_action_just_pressed("werkzeug_feder"):
+		werkzeug = 5
+	elif Input.is_action_just_pressed("werkzeug_angel"):
+		werkzeug = 6
+	elif Input.is_action_just_pressed("werkzeug_weiter"):
 		werkzeug = 3
+	elif Input.is_action_just_pressed("werkzeug_zurueck"):
+		werkzeug = 4
 
 static func tasten_anlegen() -> void:
 	var t := {
 		"vor": [KEY_W, KEY_UP], "zurueck": [KEY_S, KEY_DOWN], "links": [KEY_A, KEY_LEFT], "rechts": [KEY_D, KEY_RIGHT],
 		"springen": [KEY_SPACE], "benutzen": [KEY_E], "tafel": [KEY_TAB], "menue": [KEY_ESCAPE],
-		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "zurueckkaufen": [KEY_R], "seil": [KEY_Q], "pumpe": [KEY_V], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
+		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "zurueckkaufen": [KEY_R], "seil": [KEY_Q], "pumpe": [KEY_V], "kitzeln": [KEY_C], "werkzeug_feder": [KEY_3], "werkzeug_angel": [KEY_4], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
 	}
 	for name: String in t:
 		if not InputMap.has_action(name):
@@ -66,7 +74,7 @@ static func tasten_anlegen() -> void:
 				var e := InputEventKey.new()
 				e.physical_keycode = k
 				InputMap.action_add_event(name, e)
-	for paar: Array in [["saugen", MOUSE_BUTTON_LEFT], ["schiessen", MOUSE_BUTTON_RIGHT], ["werkzeug_wechseln", MOUSE_BUTTON_WHEEL_UP], ["werkzeug_wechseln", MOUSE_BUTTON_WHEEL_DOWN]]:
+	for paar: Array in [["saugen", MOUSE_BUTTON_LEFT], ["schiessen", MOUSE_BUTTON_RIGHT], ["werkzeug_zurueck", MOUSE_BUTTON_WHEEL_UP], ["werkzeug_weiter", MOUSE_BUTTON_WHEEL_DOWN]]:
 		if not InputMap.has_action(paar[0]):
 			InputMap.add_action(paar[0])
 		var e := InputEventMouseButton.new()

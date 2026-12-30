@@ -5,6 +5,7 @@ extends Node3D
 const ARTEN := {
 	2: [["sockenfaden", "Sockenfaden", "sockenfaden"], ["hemdknopf", "Hemdknopf", "hemdknopf"], ["pflasterrest", "Pflasterrest", "pflaster"], ["baustein", "Bunter Baustein", "noppenstein"], ["wattestaebchen", "Wattestäbchen", "wattestaebchen"]],
 	3: [["bueroklammer", "Büroklammer", "bueroklammer"], ["kaugummipapier", "Kaugummipapier", "kaugummipapier"], ["wuerfel", "Würfel", "wuerfel"], ["haarspange", "Haarspange", "haarspange"], ["spielfigur", "Spielfigur", "spielfigur"], ["muenze_alt", "Alte Münze", "muenze"]],
+	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 }
 
 var welt: Welt
@@ -62,7 +63,7 @@ func legen(id: String, x: float, z: float) -> void:
 	ort = Vector3(x, 0, z)
 	if _bild:
 		_bild.queue_free()
-	_bild = _modell(id)
+	_bild = modell(id)
 	add_child(_bild)
 	_licht = OmniLight3D.new()
 	_licht.light_color = Color("ffe08a")
@@ -114,7 +115,7 @@ func _gemacht(id: String, betrag: float) -> void:
 	welt.hinweis.emit("%s gefunden: %s%s" % [name_von(id), Zahlen.geld(betrag), ".  Neu im Album: für immer +2 %!" if neu else ""])
 
 ## Ein einzelnes Stück aus der Sammeldatei der Schicht
-func _modell(id: String) -> Node3D:
+static func modell(id: String) -> Node3D:
 	var alle: Node3D
 	var name: String = "Fund_" + id
 	for nr: int in ARTEN:

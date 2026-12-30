@@ -122,7 +122,7 @@ func _process(dt: float) -> void:
 		var g := float(f[1]) * (1.0 if t < 0.7 else lerpf(1.0, 0.25, (t - 0.7) / 0.3))
 		# im Sog lang gezogen, das macht aus vielen Flocken einen Strahl
 		var b := (f[7] as Basis).scaled(Vector3.ONE * g)
-		if t > 0.05 and absf(zug.y) < 0.98:
+		if t > 0.05 and absf(zug.y) < 0.98 and zug != Vector3.ZERO:
 			b = Basis.looking_at(zug).scaled_local(Vector3(g * 0.8, g * 0.8, g * (1.0 + 1.6 * t)))
 		_flug_mm.set_instance_transform(i, Transform3D(b, p))
 		_flug_mm.set_instance_color(i, f[2])

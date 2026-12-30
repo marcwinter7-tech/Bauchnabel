@@ -101,6 +101,11 @@ func _mitte() -> void:
 	_kreuz.spieler = welt.ich
 	_kreuz.custom_minimum_size = Vector2(60, 60)
 	_setzen(_kreuz, Control.PRESET_CENTER, Vector2.ZERO)
+	var lachen := Lachfalte.new()
+	lachen.welt = welt
+	lachen.custom_minimum_size = Vector2(200, 220)
+	lachen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_setzen(lachen, Control.PRESET_CENTER, Vector2.ZERO)
 	_aufforderung = Stil.kasten(Color(Stil.FILZ, 0.94), 18.0)
 	_aufforderung_text = Stil.schrift("", 25, Stil.CREME, true)
 	_aufforderung.add_child(_aufforderung_text)
@@ -223,7 +228,7 @@ func _ziel_zeigen() -> void:
 		_ziel.text = "Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand"
 		return
 	if Spiel.wunsch_rest() > 0.0:
-		_ziel.text = "Der Wunsch wirkt noch %d Sekunden" % ceili(Spiel.wunsch_rest())
+		_ziel.text = "%s %d Sekunden" % [Spiel.wunsch_text(), ceili(Spiel.wunsch_rest())]
 		return
 	var id := Kaeufe.naechstes_ziel(Spiel.bal, st)
 	if id == "":
@@ -243,6 +248,12 @@ func _aufforderung_zeigen() -> void:
 		t = welt.kanone.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
+	elif Spiel.frei("kitzelrausch") and welt.kitzel.regel.voll(welt.kitzel.zahlen()):
+		t = "C: Bruno kitzeln!"
+	elif welt.ich.werkzeug == "angel" and welt.ich.im_nabel() and not welt.ich.sitzt and welt.ich.angel.aufforderung() != "":
+		t = welt.ich.angel.aufforderung()
+	elif welt.ich.werkzeug == "feder" and not welt.ich.feder.an and welt.kitzel.regel.pause <= 0.0:
+		t = "Linke Maustaste: über nackte Haut streichen"
 	elif welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 		t = "E: Werkstatt öffnen"
 	elif welt.schrubbi.nah(welt.ich) >= 0:
@@ -289,6 +300,8 @@ var _hammer_benutzt := false
 var _schaum_benutzt := false
 var _brause_benutzt := false
 var _pumpe_benutzt := false
+var _feder_benutzt := false
+var _angel_benutzt := false
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
@@ -326,6 +339,12 @@ func _lehre_zeigen() -> void:
 			t = "2 drücken: Schaumkanone nehmen" if s.werkzeug != "schaum" else "Eine Schlamminsel einschäumen: linke Maustaste halten"
 		elif Spiel.frei("pumpe") and not _pumpe_benutzt:
 			t = "V drücken: Tauchpumpe in den Schlamm werfen"
+	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
+		t = "3 drücken: Kitzelfeder nehmen"
+	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:
+		t = "4 drücken: Fusselangel nehmen"
+	_feder_benutzt = _feder_benutzt or s.werkzeug == "feder"
+	_angel_benutzt = _angel_benutzt or s.werkzeug == "angel"
 	_pumpe_benutzt = _pumpe_benutzt or s.steuerung.pumpe_neu
 	_schaum_benutzt = _schaum_benutzt or (s.schaum.an and s.schaum.ziel >= 0)
 	_harke_benutzt = _harke_benutzt or s.harke.an

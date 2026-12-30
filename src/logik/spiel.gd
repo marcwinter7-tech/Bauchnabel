@@ -124,8 +124,8 @@ func wert(name: String) -> float:
 	return float(werte().get(name, 0.0))
 
 ## Glückskeks: ein paar Werte für kurze Zeit vervielfachen, bei allen gleich
-func wunsch_setzen(was: Dictionary, dauer: float) -> void:
-	_wuensche.append([was, dauer])
+func wunsch_setzen(was: Dictionary, dauer: float, text := "Der Wunsch wirkt noch") -> void:
+	_wuensche.append([was, dauer, text])
 	_werte_puffer.clear()
 	werte_geaendert.emit()
 
@@ -135,6 +135,9 @@ func wunsch_rest() -> float:
 	for w in _wuensche:
 		r = maxf(r, w[1])
 	return r
+
+func wunsch_text() -> String:
+	return _wuensche[-1][2] if not _wuensche.is_empty() else ""
 
 func _wuensche_altern(dt: float) -> void:
 	for w: Array in _wuensche.duplicate():

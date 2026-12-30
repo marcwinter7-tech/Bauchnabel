@@ -1178,5 +1178,84 @@
   "db": -7.4,
   "streuung": 0.03,
   "bus": "Effekte"
+ },
+ "feder": {
+  "dateien": [
+   "feder_0.wav",
+   "feder_1.wav",
+   "feder_2.wav",
+   "feder_3.wav"
+  ],
+  "db": -15.0,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "bruno_kichert": {
+  "dateien": [
+   "bruno_kichert_0.wav",
+   "bruno_kichert_1.wav",
+   "bruno_kichert_2.wav",
+   "bruno_kichert_3.wav"
+  ],
+  "db": -4.6,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "bruno_lacht": {
+  "dateien": [
+   "bruno_lacht.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "bruno_erschoepft": {
+  "dateien": [
+   "bruno_erschoepft.wav"
+  ],
+  "db": -1.4,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "angel_wurf": {
+  "dateien": [
+   "angel_wurf.wav"
+  ],
+  "db": -3.7,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "angel_biss": {
+  "dateien": [
+   "angel_biss.wav"
+  ],
+  "db": -2.9,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "angel_schnur": {
+  "dateien": [
+   "angel_schnur.wav"
+  ],
+  "db": -12.5,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "angel_fang": {
+  "dateien": [
+   "angel_fang.wav"
+  ],
+  "db": -1.3,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "angel_reisst": {
+  "dateien": [
+   "angel_reisst.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
  }
 }

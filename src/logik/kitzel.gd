@@ -1,0 +1,39 @@
+class_name Kitzel
+extends RefCounted
+## Regeln des Kitzelrauschs: Anzeige füllen, 20 Sekunden lachen, dann ist Bruno eine Weile erschöpft.
+## Der Zustand steht im Spielstand, gerechnet wird beim Gastgeber. Zahlen in balancing.json, Block "kitzelrausch".
+
+var anzeige := 0.0                # 0 bis 100
+var pause := 0.0                  # Sekunden, in denen sich nichts füllt
+var rausch := 0.0                 # Restsekunden Lachen
+var saat := 1                     # danach richten sich die Kicherpunkte
+
+func aus_daten(d: Dictionary) -> void:
+	anzeige = clampf(float(d.get("anzeige", 0.0)), 0.0, 100.0)
+	pause = maxf(0.0, float(d.get("pause", 0.0)))
+	saat = int(d.get("saat", 1))
+
+func als_daten() -> Dictionary: # wer mitten im Lachen speichert, hat danach die Pause vor sich
+	return {"anzeige": snappedf(anzeige, 0.1), "pause": snappedf(pause, 0.1), "saat": saat}
+
+func voll(z: Dictionary) -> bool:
+	return anzeige >= float(z["voll"]) and pause <= 0.0 and rausch <= 0.0
+
+## feder, punkt = Sekunden, die in diesem Schritt auf Haut oder auf einem Kicherpunkt gestrichen wurde (alle Spieler zusammen)
+func schritt(z: Dictionary, dt: float, feder: float, punkt: float, schwung_voll: bool) -> void:
+	if rausch > 0.0:
+		rausch = maxf(0.0, rausch - dt)
+		return
+	if pause > 0.0:
+		pause = maxf(0.0, pause - dt)
+		return
+	anzeige = minf(float(z["voll"]), anzeige + feder * float(z["feder_je_s"]) + punkt * float(z["kicherpunkt_je_s"]) + (float(z["serie_je_s"]) * dt if schwung_voll else 0.0))
+
+func starten(z: Dictionary, mit_punkten: bool) -> bool:
+	if not voll(z):
+		return false
+	anzeige = 0.0
+	rausch = float(z["dauer_s"])
+	pause = float(z["pause_s_mit_kicherpunkten" if mit_punkten else "pause_s"])
+	saat = saat * 31 % 9973 + 7
+	return true

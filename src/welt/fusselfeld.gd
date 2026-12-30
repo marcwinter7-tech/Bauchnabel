@@ -59,6 +59,7 @@ const STUFEN := 3
 const NAH_M := 5.5
 const FERN_M := 20.0
 var _mm: Array[MultiMesh] = []
+var _knoten: Array[MultiMeshInstance3D] = []
 var _belegt: Array[PackedInt32Array] = [] # je MultiMesh: Platz -> Teil
 var _platz := PackedInt32Array()          # Teil -> Platz
 var _in := PackedInt32Array()             # Teil -> MultiMesh oder -1
@@ -121,6 +122,7 @@ func _sorte_bauen(schicht: int) -> void:
 			mi.custom_aabb = AABB(Vector3(-70, -110, -70), Vector3(140, 160, 140))
 			add_child(mi)
 			_mm.append(m)
+			_knoten.append(mi)
 			_belegt.append(PackedInt32Array())
 
 func _toenung(i: int) -> Color:
@@ -472,7 +474,7 @@ func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 	angesaugt.emit(kennung_nr, spieler)
 	_austragen(i)
 	_wer[i] = spieler
-	_von[i] = _ort[i]
+	_von[i] = _ort[i] + Vector3.UP * _hub(i)
 	_uhr[i] = 0.0
 	var m: Dictionary = muendungen.get(spieler, {"ort": _ort[i], "richtung": Vector3.UP})
 	var d := _ort[i].distance_to(m["ort"])
@@ -549,8 +551,17 @@ func _beiseite(fuss: Vector3, dt: float) -> void:
 		_ort[i] += ab * (platz - l) * minf(1.0, dt * 9.0)
 		_einsortieren(i)
 
+## Kitzelrausch: Alles, was liegt, schwebt. Je Form eine andere Höhe, gerechnet wird weiter am Boden.
+func schweben(hoch: float, uhr: float) -> void:
+	for k in _knoten.size():
+		var f := k / STUFEN
+		_knoten[k].position.y = hoch * (0.5 + 2.4 * fmod(f * 0.618, 1.0) + 0.3 * sin(uhr * 1.7 + f * 2.1))
+
+func _hub(i: int) -> float:
+	return _knoten[_in[i]].position.y if _in[i] >= 0 else 0.0
+
 func _zeigen(i: int, b: Basis) -> void:
-	_lage[i] = Transform3D(b, _ort[i])
+	_lage[i] = Transform3D(b, _ort[i] if not _z[i] in [Z.SOG, Z.SCHUSS] else _ort[i] - Vector3.UP * _hub(i))
 	if _in[i] >= 0:
 		_mm[_in[i]].set_instance_transform(_platz[i], _lage[i])
 

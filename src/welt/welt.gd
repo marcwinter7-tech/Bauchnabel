@@ -6,6 +6,7 @@ extends Node3D
 signal hinweis(text: String)
 signal einblendung(titel: String, unter: String)
 signal eingetaucht                 # das Bild versinkt kurz im Schlamm
+signal gelacht                     # der Kitzelrausch beginnt
 signal knopf_da
 
 const SAAT := 20261230
@@ -29,6 +30,7 @@ var anfall := Niesanfall.new()
 var nieswurz := Nieswurzbeet.new()
 var rakete := Rotzrakete.new()
 var schrubbi := Schrubbi.new()
+var kitzel := Kitzelrausch.new()
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -60,7 +62,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete, schrubbi]:
+	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete, schrubbi, kitzel]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -72,7 +74,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete, schrubbi]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete, schrubbi, kitzel]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -82,6 +84,7 @@ func _ready() -> void:
 	kanone.aufbauen()
 	anfall.aufbauen()
 	nieswurz.aufbauen()
+	kitzel.aufbauen()
 	kanone.getroffen.connect(Spiel.nieser_starten)
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
@@ -126,7 +129,19 @@ func _ready() -> void:
 		Klang.spiele_flach("ui_nein")
 		hinweis.emit("Zu wenig zum Pressen: Es braucht mindestens 100 Fusseln."))
 	ich.hammer.schlag.connect(_hammer_schlag)
+	ich.angel.gefangen.connect(func(id: String, klein: bool) -> void: _fang_melden.rpc_id(1, id, klein))
 	ich.harke.eingehakt.connect(func(o: Vector3) -> void: Klang.spiele("harke_haken", o))
+
+var _fang_uhr: Dictionary = {}         # Spieler -> Spielzeit des letzten Fangs
+
+## Ein Fang zählt wie ein Fundstück, höchstens einmal je Minute und Spieler.
+@rpc("any_peer", "call_local", "reliable")
+func _fang_melden(id: String, klein: bool) -> void:
+	var wer := _absender()
+	var pause := float(Schlamm.zahlen(Spiel.bal)["angel"]["fund_pause_s"]) - 2.0
+	if Spiel.bin_gastgeber() and Spiel.frei("angel") and Fundstuecke.name_von(id) != id and Spiel.stand.spielzeit - float(_fang_uhr.get(wer, -INF)) > pause:
+		_fang_uhr[wer] = Spiel.stand.spielzeit
+		Spiel.bonus_geben(Fundstuecke.wert() * (0.4 if klein else 1.0), id)
 
 var _schlag_nr := 0
 
