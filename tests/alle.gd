@@ -403,29 +403,3 @@ func test_knopftafel_regeln() -> void:
 	k.auffrischen()
 	gleich([k.ist_abgefallen(), k.ist_rueckkauf()], [false, true], "erste Stufe zurück, Rest weiter billig")
 	Spiel.stand = merk
-
-func test_bildregler() -> void:
-	# Eine Karte, die bei voller Auflösung 26 ms braucht: Der Regler geht so weit hinunter, dass es für 60 Bilder reicht, und pendelt dann nicht
-	var r := Bildregler.new()
-	var x := 1.0
-	var wechsel := 0
-	for i in 60 * 60:
-		var karte := 4.0 + 22.0 * x * x
-		var neu := r.regeln(maxf(16.7, karte + 1.0) / 1000.0, karte, x)
-		wechsel += int(neu != x)
-		x = neu
-	wahr(4.0 + 22.0 * x * x < 16.7 and x >= Bildregler.WENIGSTENS, "Regler findet eine flüssige Auflösung")
-	wahr(wechsel <= 3, "Regler pendelt nicht")
-	# Bremst der Prozessor, bleibt das Bild scharf
-	var p := Bildregler.new()
-	x = 1.0
-	for i in 1000:
-		x = p.regeln(0.030, 6.0, x)
-	gleich(x, 1.0, "Regler greift nur ein, wenn die Karte bremst")
-	# Mit viel Luft kommt die volle Auflösung zurück
-	x = 0.68
-	for i in 60 * 60:
-		x = p.regeln(1.0 / 60.0, 5.0 * x * x, x)
-	gleich(x, 1.0, "Regler stellt wieder scharf")
-	r.free()
-	p.free()

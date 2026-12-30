@@ -54,14 +54,12 @@ var _kopf := PackedInt32Array()     # Raster: erstes Teil je Zelle
 var _naechst := PackedInt32Array()
 var _davor := PackedInt32Array()
 var _zelle := PackedInt32Array()
-# Zeichnen: je Form vier Feinheiten. Jede Liste ist lückenlos, damit nur Sichtbares Zeit kostet.
-const STUFEN := 4
-const NAH_M := 4.5
-const MITTEL_M := 10.0
+# Zeichnen: je Form drei Feinheiten. Jede Liste ist lückenlos, damit nur Sichtbares Zeit kostet.
+const STUFEN := 3
+const NAH_M := 5.5
 const FERN_M := 20.0
 var _mm: Array[MultiMesh] = []
 var _knoten: Array[MultiMeshInstance3D] = []
-var _schatten: Array[MultiMesh] = []      # Doppelgänger mit sparsamem Netz, die nur Schatten werfen. null = wirft selbst
 var _belegt: Array[PackedInt32Array] = [] # je MultiMesh: Platz -> Teil
 var _platz := PackedInt32Array()          # Teil -> Platz
 var _in := PackedInt32Array()             # Teil -> MultiMesh oder -1
@@ -96,7 +94,7 @@ func _init() -> void:
 func _ready() -> void:
 	_sorte_bauen(1)
 
-## Jede Schicht hat ihre eigenen Netze: je Form vier Feinheiten. Die Liste _mm wächst mit jeder neuen Sorte.
+## Jede Schicht hat ihre eigenen Netze: je Form drei Feinheiten. Die Liste _mm wächst mit jeder neuen Sorte.
 func _sorte_bauen(schicht: int) -> void:
 	var t := Thema.fuer(schicht)
 	if _sorte.has(schicht):
@@ -117,8 +115,8 @@ func _sorte_bauen(schicht: int) -> void:
 			m.transform_format = MultiMesh.TRANSFORM_3D
 			m.use_colors = true
 			m.use_custom_data = t.stein
-			m.mesh = [so.netz(0), so.netz(1), Netzsparer.weit(so.netz(1)), so.netz(2)][stufe]
-			m.instance_count = [90, MAX / FORMEN, MAX / FORMEN, MAX / FORMEN][stufe]
+			m.mesh = so.netz(stufe)
+			m.instance_count = [90, MAX / FORMEN, MAX / FORMEN][stufe]
 			m.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = m
@@ -128,33 +126,6 @@ func _sorte_bauen(schicht: int) -> void:
 			_mm.append(m)
 			_knoten.append(mi)
 			_belegt.append(PackedInt32Array())
-			_schatten.append(_schatten_anlegen(mi, m, so.netz(2) if t.stein else Netzsparer.kern(so.netz(1))) if stufe < STUFEN - 1 else null)
-
-## Der Schatten einer Fussel braucht weder Schalen noch Fäden, wird aber für jede Schattenstufe neu gezeichnet.
-static func _schatten_anlegen(mi: MultiMeshInstance3D, vorbild: MultiMesh, netz: Mesh) -> MultiMesh:
-	var m := MultiMesh.new()
-	m.transform_format = MultiMesh.TRANSFORM_3D
-	m.mesh = netz
-	m.instance_count = vorbild.instance_count
-	m.visible_instance_count = 0
-	var s := MultiMeshInstance3D.new()
-	s.multimesh = m
-	s.material_override = mi.material_override
-	s.custom_aabb = mi.custom_aabb
-	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.add_child(s)
-	return m
-
-func _hinstellen(k: int, platz: int, lage: Transform3D) -> void:
-	_mm[k].set_instance_transform(platz, lage)
-	if _schatten[k]:
-		_schatten[k].set_instance_transform(platz, lage)
-
-func _anzahl(k: int, n: int) -> void:
-	_mm[k].visible_instance_count = n
-	if _schatten[k]:
-		_schatten[k].visible_instance_count = n
 
 func _toenung(i: int) -> Color:
 	var a := _art[i]
@@ -180,9 +151,9 @@ func _einblenden(i: int, stufe: int) -> void:
 	_in[i] = k
 	_platz[i] = _belegt[k].size()
 	_belegt[k].append(i)
-	_anzahl(k, _belegt[k].size())
+	_mm[k].visible_instance_count = _belegt[k].size()
 	_nachfaerben(i)
-	_hinstellen(k, _platz[i], _lage[i])
+	_mm[k].set_instance_transform(_platz[i], _lage[i])
 
 func _ausblenden(i: int) -> void:
 	var k := _in[i]
@@ -196,14 +167,14 @@ func _ausblenden(i: int) -> void:
 		_belegt[k][p] = j
 		_platz[j] = p
 		_nachfaerben(j)
-		_hinstellen(k, p, _lage[j])
+		_mm[k].set_instance_transform(p, _lage[j])
 	_belegt[k].resize(letzter)
-	_anzahl(k, letzter)
+	_mm[k].visible_instance_count = letzter
 	_in[i] = -1
 
 func _stufe_fuer(i: int) -> int:
 	var d := _lage[i].origin.distance_squared_to(blickpunkt)
-	return 0 if d < NAH_M * NAH_M else (1 if d < MITTEL_M * MITTEL_M else (2 if d < FERN_M * FERN_M else 3))
+	return 0 if d < NAH_M * NAH_M else (1 if d < FERN_M * FERN_M else 2)
 
 ## Reihum prüfen, ob ein Teil feiner oder gröber gezeichnet werden sollte.
 func _feinheit_pruefen() -> void:
@@ -638,7 +609,7 @@ func _hub(i: int) -> float:
 func _zeigen(i: int, b: Basis) -> void:
 	_lage[i] = Transform3D(b, _ort[i] if not _z[i] in [Z.SOG, Z.SCHUSS] else _ort[i] - Vector3.UP * _hub(i))
 	if _in[i] >= 0:
-		_hinstellen(_in[i], _platz[i], _lage[i])
+		_mm[_in[i]].set_instance_transform(_platz[i], _lage[i])
 
 func _rollen(i: int, dt: float) -> bool:
 	var v := _tempo[i]

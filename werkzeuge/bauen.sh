@@ -17,7 +17,7 @@ STARTEN
 2. Nabelschau.exe doppelklicken.
 3. Zeigt Windows "Der Computer wurde geschützt": auf "Weitere Informationen", dann "Trotzdem ausführen".
    Das kommt, weil das Programm nicht gekauft signiert ist.
-Beim ersten "Neues Spiel" misst das Spiel hinter dem Ladebalken ein paar Sekunden lang deinen Rechner und stellt die Grafik ein.
+Die Grafik steht auf "Hoch". Umstellen kannst nur du, in den Einstellungen.
 
 STEUERUNG
 WASD laufen, Maus umsehen, Leertaste springen
@@ -39,8 +39,8 @@ ZU ZWEIT BIS VIERT
 Einer startet das Spiel, öffnet mit Esc das Menü und gibt die Partie frei. Die anderen tragen im Hauptmenü seine Adresse ein.
 
 RUCKELT ES?
-Grafik steht auf "Automatisch": Das Spiel rechnet die 3D-Welt von selbst etwas gröber, wenn deine Grafikkarte nicht nachkommt.
-Ruckelt es trotzdem: Einstellungen, Grafik auf "Mittel" oder "Niedrig". Und bitte F3 drücken und ein Bildschirmfoto davon schicken.
+Bitte F3 drücken und ein Bildschirmfoto davon schicken.
+Wer möchte, stellt in den Einstellungen die Grafik auf "Mittel" oder "Niedrig".
 T
 printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" Nabelschau.exe -- probe=nieser\r\n' > bau/Nabelschau/Grosser-Nieser-ausprobieren.bat
 cp bau/Nabelschau/LIES-MICH.txt $Z/

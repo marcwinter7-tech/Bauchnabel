@@ -36,24 +36,14 @@ func _ready() -> void:
 	ql.custom_minimum_size = Vector2(270, 0)
 	q.add_child(ql)
 	var o := OptionButton.new()
-	o.add_item("Automatisch")
 	for t: String in Grafik.NAMEN:
 		o.add_item(t)
+	o.selected = int(Einstellungen.hole("qualitaet"))
 	o.add_theme_font_override("font", Stil.text())
 	o.add_theme_font_size_override("font_size", 22)
 	o.item_selected.connect(func(i: int) -> void:
-		Grafik.nachlass = 1.0
-		if i == 0:
-			Einstellungen.setzen("grafik_auto", true) # gewählt wird beim nächsten Laden, der Bildregler hilft sofort
-			Einstellungen.setzen("grafik_gemessen", 0)
-		else: # wer selbst wählt, behält seine Wahl
-			Einstellungen.setzen("grafik_auto", false)
-			Einstellungen.setzen("qualitaet", i - 1))
-	var zeigen := func() -> void:
-		o.select(0 if Einstellungen.hole("grafik_auto") else Grafik.stufe() + 1)
-		o.set_item_text(0, "Automatisch (%s)" % Grafik.NAMEN[Grafik.stufe()])
-	zeigen.call()
-	Einstellungen.geaendert.connect(zeigen)
+		Einstellungen.setzen("qualitaet", i))
+	Einstellungen.geaendert.connect(func() -> void: o.select(Grafik.stufe()))
 	q.add_child(o)
 	q.add_child(Stil.schrift("  F3 zeigt die Bilder je Sekunde", 17, Color(Stil.CREME, 0.6)))
 	add_child(q)

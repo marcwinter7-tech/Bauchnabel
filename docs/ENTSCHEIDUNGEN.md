@@ -10,8 +10,6 @@
 - 30.12.2026 Fahrzeuge und Tauchpumpe sind nur eine andere „Sogquelle“ für denselben Sauger. Darum gelten alle Sauger-Käufe auch dort.
 - 30.12.2026 Seil liegt auf Q, Tauchpumpe auf V, Kitzeln auf C, Feder und Angel auf 3 und 4. Das Mausrad geht reihum durch alles.
 - 30.12.2026 Alle Oberflächen werden vor dem ersten Bild einzeln übersetzt, dazu 16 Arbeitsfäden in project.godot: Godot 4.8 kann sonst beim Laden stehen bleiben.
-- 30.12.2026 Grafik ab Forward+ mit Stufen Niedrig bis Hoch, beim ersten Start gemessen, damit es auch auf schwächeren Rechnern läuft.
-- 30.12.2026 Hauptmenü zeigt ein fertiges Bild statt der 3D-Welt, geladen und gemessen wird hinter einem Ladebalken: Das Übersetzen und Bauen im Hintergrund war das Ruckeln am Titelbildschirm.
+- 30.12.2026 Hauptmenü zeigt ein fertiges Bild statt der 3D-Welt, geladen wird hinter einem Ladebalken: Das Übersetzen und Bauen im Hintergrund war das Ruckeln am Titelbildschirm.
 - 30.12.2026 Gebaut wird mit gerechneter Grafikkarte statt --headless, denn nur dann liegen die Shader schon übersetzt im Programm.
-- 30.12.2026 Schatten werfen nur einfache Doppelgänger der Haare, Büschel und Fusseln (SHADOWS_ONLY), weil die Sonne jeden Schattenwerfer bis zu viermal zeichnet. Sieht gleich aus, halbiert die Arbeit.
-- 30.12.2026 Grafik „Automatisch“ senkt beim Spielen nur die Auflösung der 3D-Welt (bis 60 %), nie Haare oder Fusseln: Das fällt am wenigsten auf, Schrift bleibt scharf.
+- 30.12.2026 Grafikstufen Niedrig, Mittel, Hoch. Standard ist Hoch, nichts stellt sie von selbst um, nur der Spieler (Marc, 13:10). Beim Optimieren darf man im Bild keinen Unterschied sehen.

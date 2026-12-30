@@ -21,26 +21,22 @@ func aufbauen() -> void:
 	_landschaft = Look.landschaft_bauen(self, false)
 	_haarwald_sparen()
 
-## Der Haarwald ist mit Abstand das Teuerste im Bild. Schatten werfen nur einfache Ersatznetze (weit weg reichen Bänder),
-## und je nach Grafikstufe gibt es weniger Haare und die feinen Netze nur dichter am Spieler.
+## Der Haarwald ist mit Abstand das Teuerste im Bild. Nahe Haare werfen ihren Schatten über ein einfaches
+## Ersatznetz, und je nach Grafikstufe gibt es weniger Haare und die feinen Netze nur dichter am Spieler.
 func _haarwald_sparen() -> void:
 	for m: MultiMeshInstance3D in _landschaft.find_children("*", "MultiMeshInstance3D", true, false):
-		if not m.has_meta("stufe"):
+		if not (m.material_override in [Look.material("haar"), Look.material("flaum")]):
 			continue
 		_wald.append(m)
-		_verdeckbar.append(m)
-		var stufe: int = m.get_meta("stufe")
-		if stufe == 0 or m.material_override == Look.material("flaum"):
-			continue
-		var schatten := m.duplicate() as MultiMeshInstance3D
-		schatten.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		schatten.set_meta("schatten", true)
-		if stufe == 2: # in der Ferne reicht für den Schatten jedes zweite Haar, dafür breiter
-			schatten.multimesh = m.get_meta("schattenhaare")
-			schatten.material_override = Look.material("haar_band_schatten")
-		m.get_parent().add_child(schatten)
-		_wald.append(schatten)
-		_verdeckbar.append(schatten)
+		if m.visibility_range_begin > 0.0:
+			var schatten := m.duplicate() as MultiMeshInstance3D
+			schatten.visibility_range_begin = 0.0
+			schatten.visibility_range_end = m.visibility_range_begin
+			schatten.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			m.get_parent().add_child(schatten)
+			_wald.append(schatten)
+		elif m.visibility_range_end > 0.0:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grafik()
 	Einstellungen.geaendert.connect(_grafik)
 
@@ -48,42 +44,11 @@ func _grafik() -> void:
 	Grafik.umgebung_anpassen(_licht["umgebung"])
 	var nah: float = Grafik.wert("haar_nah")
 	for m in _wald:
-		var stufe: int = m.get_meta("stufe")
-		m.multimesh.visible_instance_count = int(m.multimesh.instance_count * float(Grafik.wert("haarwald")) * (0.5 if m.has_meta("schatten") and stufe == 2 else 1.0))
-		if m.has_meta("schatten"): # sparsames Netz bis nah, dahinter das Band
-			if stufe == 1: m.visibility_range_begin = 0.0; m.visibility_range_end = nah
-			else: m.visibility_range_begin = nah
-		elif stufe == 0: m.visibility_range_end = nah
-		elif stufe == 1 and m.visibility_range_begin > 0.0: m.visibility_range_begin = nah
-
-# ---------- Was man aus dem Nabel nicht sieht ----------
-
-const VERDECKT_ALLE_S := 0.2
-var _verdeckbar: Array[GeometryInstance3D] = []
-var _verdeckt_uhr := 0.0
-
-## Meldet Büschel und Haare an, die niemand mehr sieht, sobald man tief genug im Nabel steht.
-## steig = wie steil der Blick über den Rand mindestens sein muss, siehe Look.steigung().
-func verdeckbar(m: GeometryInstance3D, steig: float) -> void:
-	m.set_meta("steig", steig)
-	_verdeckbar.append(m)
-
-func _process(dt: float) -> void:
-	_verdeckt_uhr -= dt
-	if _verdeckt_uhr > 0.0:
-		return
-	_verdeckt_uhr = VERDECKT_ALLE_S
-	var kamera := get_viewport().get_camera_3d()
-	if kamera == null:
-		return
-	var o := kamera.global_position
-	var r := Vector2(o.x, o.z).length()
-	# Der flachste Blick, der es noch über den Rand schafft, geht quer durch den ganzen Nabel
-	var steig := (Look.NABEL_RAND.y - o.y) / (Look.NABEL_RAND.x + r) if r < Look.NABEL_RAND.x else 0.0
-	for m in _verdeckbar:
-		var sichtbar := float(m.get_meta("steig")) >= steig
-		if m.visible != sichtbar:
-			m.visible = sichtbar
+		m.multimesh.visible_instance_count = int(m.multimesh.instance_count * float(Grafik.wert("haarwald")))
+		if m.visibility_range_begin > 0.0:
+			m.visibility_range_begin = nah
+		if m.visibility_range_end > 0.0:
+			m.visibility_range_end = nah
 
 ## Ab Schicht 3 fehlt der Boden der Hautschüssel: Darunter geht der Schacht weiter, nur die Lippe am Rand bleibt.
 func nabel_oeffnen(offen: bool) -> void:

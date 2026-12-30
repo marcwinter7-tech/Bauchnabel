@@ -55,7 +55,6 @@ var _bild: Image
 var _textur: ImageTexture
 var _geaendert := false
 var _mm: Array[MultiMesh] = []
-var _mm_schatten: Array[MultiMesh] = [] # Doppelgänger mit einfacherem Netz, die nur Schatten werfen
 var _mm_stoppel: MultiMesh
 var _stehend: Dictionary = {}    # Zelle -> Array[Haar] der dünnen
 var _liegend: Dictionary = {}    # Zelle -> Array[Haar], ein liegendes Haar steht in mehreren Zellen
@@ -166,7 +165,7 @@ func formen(h: Haar) -> void:
 
 func zeigen(h: Haar, da: bool) -> void:
 	if da:
-		_hinstellen(h, Transform3D(Basis(), h.wurzel))
+		_mm[h.block].set_instance_transform(h.im_block, Transform3D(Basis(), h.wurzel))
 	else:
 		_verbergen(h)
 
@@ -182,7 +181,6 @@ func fertigstellen() -> void:
 	_textur = ImageTexture.create_from_image(_bild)
 	_mat.set_shader_parameter("punkte", _textur)
 	var netze: Array[Mesh] = [netz(18, 4), netz(40, 9)]
-	var schattennetze: Array[Mesh] = [netz(11, 3), netz(16, 5)]
 	for sorte in 2:
 		var bloecke: Array = []
 		for b in BLOECKE:
@@ -199,37 +197,22 @@ func fertigstellen() -> void:
 			m.use_custom_data = true
 			m.mesh = netze[sorte]
 			m.instance_count = liste.size()
-			var ms := MultiMesh.new()
-			ms.transform_format = MultiMesh.TRANSFORM_3D
-			ms.use_custom_data = true
-			ms.mesh = schattennetze[sorte]
-			ms.instance_count = liste.size()
-			_mm.append(m)
-			_mm_schatten.append(ms)
 			var kasten := AABB()
-			var steig := 0.0
 			for i in liste.size():
 				var h: Haar = liste[i]
-				h.block = _mm.size() - 1
+				h.block = _mm.size()
 				h.im_block = i
-				_hinstellen(h, Transform3D(Basis(), h.wurzel))
-				for q: MultiMesh in [m, ms]:
-					q.set_instance_custom_data(i, Color(h.nr % 64, h.nr / 64, 0, 0))
+				m.set_instance_transform(i, Transform3D(Basis(), h.wurzel))
+				m.set_instance_custom_data(i, Color(h.nr % 64, h.nr / 64, 0, 0))
 				kasten = AABB(h.wurzel, Vector3.ZERO) if i == 0 else kasten.expand(h.wurzel)
-				if h.ruhe.is_empty(): # Haarlianen und Wurzelhaar bewegen sich frei
-					steig = INF
-				for q in h.ruhe:
-					steig = maxf(steig, Look.steigung(q + Vector3.UP * 1.5))
+			_mm.append(m)
 			if liste.is_empty():
 				continue
-			for netz_mm: MultiMesh in [m, ms]:
-				var mi := MultiMeshInstance3D.new()
-				mi.multimesh = netz_mm
-				mi.material_override = _mat
-				mi.custom_aabb = kasten.grow(15.0)
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if netz_mm == m else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				mi.set_meta("steig", steig)
-				add_child(mi)
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = m
+			mi.material_override = _mat
+			mi.custom_aabb = kasten.grow(15.0)
+			add_child(mi)
 	_mm_stoppel = MultiMesh.new()
 	_mm_stoppel.transform_format = MultiMesh.TRANSFORM_3D
 	_mm_stoppel.use_custom_data = true
@@ -256,7 +239,7 @@ func fertigstellen() -> void:
 func leeren() -> void:
 	for k in get_children():
 		k.queue_free()
-	haare.clear(); dicke.clear(); _bewegt.clear(); _mm.clear(); _mm_schatten.clear()
+	haare.clear(); dicke.clear(); _bewegt.clear(); _mm.clear()
 	_stehend.clear(); _liegend.clear(); _matte.clear()
 
 func _schreiben(h: Haar) -> void:
@@ -267,11 +250,7 @@ func _schreiben(h: Haar) -> void:
 	_geaendert = true
 
 func _verbergen(h: Haar) -> void:
-	_hinstellen(h, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -300, 0)))
-
-func _hinstellen(h: Haar, wo: Transform3D) -> void:
-	_mm[h.block].set_instance_transform(h.im_block, wo)
-	_mm_schatten[h.block].set_instance_transform(h.im_block, wo)
+	_mm[h.block].set_instance_transform(h.im_block, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -300, 0)))
 
 func _stoppel_setzen(h: Haar) -> void:
 	var hoch := 0.55 if h.dick else 0.2

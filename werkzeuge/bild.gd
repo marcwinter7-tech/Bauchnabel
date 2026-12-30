@@ -24,7 +24,6 @@ func _ready() -> void:
 	else:
 		Einstellungen.werte["qualitaet"] = int(_arg.get("grafik", "2"))
 		Grafik.anwenden(get_tree().root)
-	Einstellungen.werte["grafik_gemessen"] = 1
 	var t0 := Time.get_ticks_msec()
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false

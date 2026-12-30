@@ -1,7 +1,7 @@
 class_name Ladebild
 extends CanvasLayer
-## Liegt über allem, während das Spiel startet: übersetzt die Oberflächen, baut die Welt, misst beim ersten Mal
-## die Grafikkarte und gibt den Blick erst frei, wenn alles flüssig läuft.
+## Liegt über allem, während das Spiel startet: übersetzt die Oberflächen, baut die Welt und gibt den
+## Blick erst frei, wenn alles fertig ist. An der Grafik stellt es nichts um.
 
 signal weg
 
@@ -90,11 +90,8 @@ func _laden() -> void:
 	for i in EINPENDELN:
 		_stand(0.86 + 0.06 * i / EINPENDELN)
 		await baum.process_frame
-	if Grafikwahl.noetig():
-		_stand(0.93, "Dein Rechner wird ausgemessen ...")
-		await Grafikwahl.messen(baum)
 	_stand(1.0)
-	Einstellungen.anwenden() # stellt auch die Bildsperre wieder her
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Einstellungen.hole("vsync") else DisplayServer.VSYNC_DISABLED)
 	print("Laden: Oberflächen %.1f s, Welt %.1f s, Einpendeln %.1f s" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (Time.get_ticks_msec() - t2) / 1000.0])
 	da = null
 	if anhalten:

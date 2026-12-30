@@ -14,7 +14,7 @@ static var _halten: Array[Resource] = []
 ## Alle Oberflächen, die im Spiel vorkommen. Daraus übersetzt werkzeuge/vorab.gd beim Bauen auch die Shader für das fertige Programm.
 static func liste() -> Array[Material]:
 	var stoffe: Array[Material] = [Formen.mat(Color.WHITE)]
-	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "haar_band", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
+	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
 			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern",
 			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf"]:
 		stoffe.append(Look.material(name))

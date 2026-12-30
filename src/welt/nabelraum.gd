@@ -44,9 +44,7 @@ func _process(_dt: float) -> void:
 ## Baut die Wand nach unten weiter, bis sie den Boden erreicht.
 func tiefer(bis: float) -> void:
 	while _unten > bis:
-		var wand := Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten))
-		for n: GeometryInstance3D in wand.find_children("*", "GeometryInstance3D", true, false): # auf den Boden kommt nur Licht, das an der Wand schon vorbei ist
-			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten))
 		_unten -= 14.0
 	if bis < -60.0:
 		var see := MeshInstance3D.new()
