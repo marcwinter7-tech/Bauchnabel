@@ -19,8 +19,10 @@ const SEE := {"schlamm": {"hell": "#3a3f3c", "dunkel": "#152429", "kruste": "#8d
 const WAND := {"dunkel": "#c49c93", "mitte": "#dab8ad", "hell": "#efd8ce", "tief": "#98645f"} # Haut tief im Nabel, etwas rosiger
 const BODEN := {"schlot_decke": {"bilder": "schlot", "hoehenfeld": false, "kachel": 6.0, "tiefe_m": 0.1, "mulden": 0.6, "woelbung": 1.0, "nassglanz": 0.0, "glatt_rau": 0.9, "tonung": Color(1.05, 0.98, 1.08)}, "schlot_boden": {"kachel": 6.0, "tiefe_m": 0.16, "mulden": 0.7, "woelbung": 1.0, "nassglanz": 0.0, "glatt_rau": 0.8, "schlotboden": true, "rissglut": Color("#9be04a"), "rissrand": Color("#e8a03c")}, "milben_boden": {"bilder": "fussel", "hoehenfeld": false, "stadtboden": true, "staub": Color("#a89bab"), "kachel": 5.0, "tiefe_m": 0.12, "mulden": 0.55, "woelbung": 1.1, "weich": 0.25}, "schlamm_boden": {"kachel": 7.0, "tiefe_m": 0.2, "mulden": 0.6, "woelbung": 0.7, "nassglanz": 0.35, "tonung": Color(1.04, 0.97, 0.88), "spiegel": -38.0, "nass_bis": -38.0}, "keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "kaugummi_boden": {"kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.75, "weich": 0.55, "woelbung": 1.0, "nassglanz": 0.55, "glatt_rau": 0.26, "innenlicht": Color("#ff6cb4"), "tonung": Color(0.98, 0.98, 1.22)}, "fundgrube_boden": {"kachel": 6.0, "tiefe_m": 0.20, "mulden": 0.55, "woelbung": 1.0, "nassglanz": 1.0, "glatt_rau": 0.34, "metall": 1.0, "tonung": Color(1.0, 1.0, 1.0)}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.45, "mulden": 0.40, "weich": 0.35, "woelbung": 1.7, "scharf": 1.0, "ballenfarben": true, "farben": ["#2b7fb5", "#3b93bd", "#24508a", "#d8552f", "#dd9f2e", "#cfc2a8"]}}
 # Licht je Tiefe: Höhe des Bodens, warmer Schein von unten, Restlicht. Strahl = Lichtkegel durch das Loch oben
-const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}, 6: {"boden": -84.0, "glut": "#ffcf6a", "glut_kraft": 0.36, "rest": 0.34, "ton": "#8fd0d4", "strahl": "#fff4d8", "laterne": "#ffd27a", "wand": Vector3(0.74, 1, 0.40)}, 7: {"boden": -98.0, "glut": "#5d6fa8", "glut_kraft": 0.15, "rest": 0.18, "ton": "#8f9fd0", "strahl": "#cfd8ee", "laterne": "#7f93c8", "wand": Vector3(0.66, 1, 0.70)}, 8: {"boden": -112.0, "glut": "#b9a184", "glut_kraft": 0.24, "rest": 0.40, "ton": "#a2a6c8", "strahl": "#ffe2b4", "laterne": "#c2f08e", "wand": Vector3(0.78, 1, 0.30)}}
+const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}, 6: {"boden": -84.0, "glut": "#ffcf6a", "glut_kraft": 0.36, "rest": 0.34, "ton": "#8fd0d4", "strahl": "#fff4d8", "laterne": "#ffd27a", "wand": Vector3(0.74, 1, 0.40)}, 7: {"boden": -98.0, "glut": "#5d6fa8", "glut_kraft": 0.15, "rest": 0.18, "ton": "#8f9fd0", "strahl": "#cfd8ee", "laterne": "#7f93c8", "wand": Vector3(0.66, 1, 0.70)}, 8: {"boden": -112.0, "glut": "#b9a184", "glut_kraft": 0.24, "rest": 0.40, "ton": "#a2a6c8", "strahl": "#ffe2b4", "laterne": "#c2f08e", "wand": Vector3(0.78, 1, 0.30)}, 9: {"boden": -126.0, "glut": "#a9c2ea", "glut_kraft": 0.24, "rest": 0.62, "ton": "#c6d6f2", "strahl": "#fbf4ff", "laterne": "#dcd2ff", "wand": Vector3(1.02, 1, 0.12)}}
 const WIND_STAERKE := 0.35
+# Salzkristalle, Farbe 0..6: Rosa, Bernstein, Blassgelb, Mint, Eisblau, Flieder, Klar. Der Ton ist, was nach etwa zwei Metern Salz vom Licht uebrig bleibt
+const SALZ_TOENE := ["#f4a0ad", "#f4c05e", "#fbeea6", "#a5e3c4", "#93c9f0", "#c2a8ee", "#e6eef2"]
 const FUSSEL := [["#2b7fb5", 5.0], ["#4fa3c9", 4.0], ["#2a5a94", 3.0], ["#8fc7cf", 2.4], ["#f0e4cd", 2.0], ["#f0683f", 1.1], ["#f5b93e", 0.8]]
 const KEKS := ["#8a4a1e", "#c98a45", "#e2b06c", "#f1d6a0"]
 const SCHLAMM := {"hell": "#7a4a22", "dunkel": "#33200f"}
@@ -111,6 +113,12 @@ static func material(name: String) -> Material:
 		"milbenhaus": m = shader_material("milbenhaus", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "waende": PackedVector3Array(MILBENSTADT.waende.map(_v3)), "staub": Color(MILBENSTADT.staub), "fensterlicht": Color(MILBENSTADT.fenster)}))
 		"milbe": m = stoff("Milbe")
 		"milben_gewusel": m = shader_material("milben_gewusel", _licht_werte())
+		"salz", "salz_fern", "salzkorn", "salzkorn_fern":
+			var eb: Array = load(M + "salz_ebenen.gd").EBENEN; var ep := PackedVector4Array(); for i in range(0, eb.size(), 4): ep.append(Vector4(eb[i], eb[i + 1], eb[i + 2], eb[i + 3]))
+			m = shader_material("salz", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "ebenen": ep, "toene": PackedVector3Array(SALZ_TOENE.map(_v3)), "einfach": name.ends_with("_fern"), "boden_folgen": name.begins_with("salzkorn")}))
+		"laserstrahl", "laserpunkt": m = shader_material("laserstrahl", {"rausch": load(T + "rausch3d.res"), "punkt": name == "laserpunkt"}); m.render_priority = 3
+		"lichtfleck", "regenbogen": m = shader_material(name, {"rausch": load(T + "rausch3d.res")}); m.render_priority = 1 if name == "lichtfleck" else 2
+		"salz_boden": m = shader_material("salzboden", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
 		"fluse": m = shader_material("fussel", faser.merged(_licht_werte()).merged({"kachel": 1.3, "satt": 0.9}))
 		"milbenkruste": m = shader_material("kruste", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "bild": load(T + "boden_fussel_farbe.png"), "relief": load(T + "boden_fussel_relief.png"), "staub": Color(MILBENSTADT.kruste)}))
 		"roentgen_inhalt": m = shader_material("roentgen_inhalt", {})
@@ -202,11 +210,13 @@ static func _schalen(n: MeshInstance3D) -> void: # Faserschalen für das Tal
 		var u := PackedVector2Array(); u.resize(v.size()); u.fill(Vector2(i / 5.0, 0)); a[Mesh.ARRAY_TEX_UV2] = u; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	n.mesh = am; n.material_override = material("tal")
 
+const HAARWALD_FREI := [Vector3(20.6, 38.9, 4.0)] # Platz der Sternwarte am Waldrand: x, z, Radius
 static func haarwald_bauen(eltern: Node) -> void:
 	var d := FileAccess.get_file_as_bytes(M + "haarwald.bin").to_float32_array(); var n := d.size() / 10
 	var nah := netz("haar", "HaarNah"); var mittel := netz("haar", "HaarFern"); var band := netz("haar", "HaarBand"); var sektoren := {}
 	for i in n:
-		var o := i * 10; var r := Vector2(d[o], d[o + 2]).length(); var ring := 0 if r < 52.0 else (1 if r < 80.0 else 2)
+		var o := i * 10; if HAARWALD_FREI.any(func(f: Vector3) -> bool: return Vector2(d[o] - f.x, d[o + 2] - f.y).length() < f.z): continue
+		var r := Vector2(d[o], d[o + 2]).length(); var ring := 0 if r < 52.0 else (1 if r < 80.0 else 2)
 		var k := "%d_%d" % [ring, int((atan2(d[o + 2], d[o]) + PI) / TAU * (16 if ring < 2 else 8))]
 		if not sektoren.has(k): sektoren[k] = []
 		sektoren[k].append(o)
@@ -288,6 +298,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name == "Spitze": var sz := shader_material("spitze", {"muster": load(T + "spitze.png")}); _mat[k] = sz; return sz
 	if name == "GlasBernstein": var gb2: StandardMaterial3D = stoff("Glas", werkzeug).duplicate(); gb2.resource_name = name; gb2.albedo_color = Color(1.0, 0.42, 0.06, 0.45); gb2.rim = 0.2; _mat[k] = gb2; return gb2
 	if name == "Urhaut": var uh := shader_material("urhaut", {"rausch": load(T + "rausch3d.res")}.merged(_licht_werte())); _mat[k] = uh; return uh
+	if name == "Urlid": var ul := shader_material("urlid", {"rausch": load(T + "rausch3d.res")}.merged(_licht_werte())); _mat[k] = ul; return ul
 	if name == "Urauge": var ua := shader_material("urauge", {}); _mat[k] = ua; return ua
 	if name == "Ballonhaut": var bh := shader_material("ballon", {"rausch": load(T + "rausch3d.res"), "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}); _mat[k] = bh; return bh
 	if name == "Seifenhaut": var sh := shader_material("seifenhaut", {"rausch": load(T + "rausch3d.res"), "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}); _mat[k] = sh; return sh
@@ -295,6 +306,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name == "Lichtklinge": var lk := shader_material("lichtklinge", {"werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}); _mat[k] = lk; return lk
 	if name == "Lichtspalt": var li: StandardMaterial3D = stoff("GlasRot", werkzeug).duplicate(); li.resource_name = name; li.albedo_color = Color(1.0, 0.75, 0.6, 1.0); li.emission_enabled = true; li.emission = Color(1.0, 0.42, 0.26); li.emission_energy_multiplier = 2.2; _mat[k] = li; return li
 	if name == "Salzkristall" or name == "Salzrosa": var sk := shader_material("salzglas", {"rausch": load(T + "rausch3d.res"), "dichte": 0.8, "bunt": 0.5, "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}.merged({"klar": Color("#ffd9dd"), "tief": Color("#e08a9c")} if name == "Salzrosa" else {})); _mat[k] = sk; return sk
+	if name.begins_with("Salzbunt"): var sbt: Array = [["#fff1f2", "#ee7f96"], ["#fff6dc", "#f0b545"], ["#eafaff", "#63b6dc"], ["#f6eeff", "#a583d6"], ["#ffffff", "#c9c3da"]][int(name.substr(8, 1))]; var sbm := shader_material("salzglas", {"rausch": load(T + "rausch3d.res"), "dichte": .66, "bunt": .32, "kern": .85, "klar": Color(sbt[0]), "tief": Color(sbt[1])}); _mat[k] = sbm; return sbm
 	if name == "Salzsegel": var ss2 := shader_material("salzglas", {"rausch": load(T + "rausch3d.res"), "dichte": 0.55, "bunt": 0.75}); _mat[k] = ss2; return ss2
 	if name == "Salzglas": var sg := shader_material("salzglas", {"rausch": load(T + "rausch3d.res"), "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}); _mat[k] = sg; return sg
 	if name == "Laserlinse": var ll: StandardMaterial3D = stoff("GlasRot", werkzeug).duplicate(); ll.resource_name = name; ll.albedo_color = Color(1.0, 0.25, 0.18, 0.9); ll.emission_enabled = true; ll.emission = Color(1.0, 0.22, 0.12); ll.emission_energy_multiplier = 0.6; _mat[k] = ll; return ll
@@ -379,6 +391,97 @@ static func tiefe_setzen(schicht: int, boden := NAN) -> void:
 	_tiefe.merge({"nabel_boden": e.boden if is_nan(boden) else boden, "nabel_glut": Vector3(g.r, g.g, g.b) * e.glut_kraft, "nabel_rest": e.rest, "nabel_wand": e.get("wand", Vector3.ONE), "nabel_ton": _v3(e.get("ton", "#ffffff"))}, true)
 	for m in _mat.values(): if m is ShaderMaterial: for q in _tiefe: m.set_shader_parameter(q, _tiefe[q])
 
+# Zusatzwert eines Kristalls. unten/oben_ab in Vierteln: ganzes Stueck 0, 0. Nach dem ersten Schnitt bleibt unten 0, oben_ab 1 stehen, das fallende Stueck hat unten 3, oben_ab 0
+static func salz_wert(angeschnitten: float, licht: float, farbe: int, zufall: float, unten := 0, oben_ab := 0) -> Color: return Color(angeschnitten, licht, farbe + 8 * unten + 40 * oben_ab, zufall)
+
+# Schicht 9: Boden fast eben, zur Wand hin flach ansteigend
+static func salz_hoehe(x: float, y: float) -> float: var r := sqrt(x * x + y * y); return TIEFEN[9].boden + 0.55 + 0.12 * sin(x * 0.31 + 1.0) * sin(y * 0.27) + 1.5 * smoothstep(12.0, 19.5, r) * (0.75 + 0.25 * sin(atan2(y, x) * 5.0))
+# Bauplan der Kathedrale: [{t = Lage, form 0..4 (Saeule, Orgel, Bogen, Nadel, Block), farbe 0..6, zufall, hoehe}]. Mitte frei, Kranz aus Boegen, hohe Saeulen, an der Wand Orgelpfeifen wie Kirchenfenster, dazwischen Nadeln und Bloecke
+static func salzplan(anzahl := 155, saat := 9) -> Array:
+	var z := RandomNumberGenerator.new(); z.seed = saat; var l := []; var orte := []
+	var setzen := func(w: float, r: float, form: int, h: float, breit: float, dreh: float, neig := 0.0) -> void:
+		var x := cos(w) * r; var y := sin(w) * r; var bs := Basis(Vector3(-sin(w), 0, cos(w)), neig) * Basis(Vector3.UP, dreh); var fa := posmod(int(floorf(w / TAU * 7.0 + 0.5 * sin(w * 3.0) + z.randf_range(-0.45, 0.45))), 7)
+		l.append({"t": Transform3D(bs * Basis.from_scale(Vector3(breit, h, breit)), Vector3(x, salz_hoehe(x, y) - 0.04, y)), "form": form, "farbe": fa, "zufall": z.randf(), "hoehe": h}); orte.append(Vector3(x, y, breit * [0.24, 0.42, 0.5, 0.16, 0.42][form]))
+	for i in 7: var w := TAU * (i + 0.5) / 7.0; setzen.call(w, 7.6, 2, z.randf_range(6.2, 7.6), z.randf_range(5.0, 5.8), -w + PI / 2)
+	for i in 14: var w := TAU * i / 14.0 + 0.11; setzen.call(w, 11.6 + 0.8 * (i % 2), 0, z.randf_range(8.0, 11.0), z.randf_range(5.6, 7.0), z.randf() * TAU, z.randf_range(-0.03, 0.05))
+	for i in 20:
+		var w := TAU * i / 20.0 + z.randf_range(-0.04, 0.04); var ho := z.randf_range(6.0, 10.8); var wr := 30.0
+		for q in 24: wr = minf(wr, wandradius(Vector3(cos(w + (q % 3 - 1) * 0.10), 0, sin(w + (q % 3 - 1) * 0.10)) * 18.0 + Vector3(0, TIEFEN[9].boden + 0.5 + ho * 0.12 * (q / 3), 0))) # nirgends soll eine Hautfalte durch die Pfeifen stossen
+		setzen.call(w, wr - 0.62, 1, ho, z.randf_range(5.0, 6.4), -w + PI / 2, 0.0)
+	var v := 0
+	while l.size() < anzahl and v < 6000:
+		v += 1; var w := z.randf() * TAU; var r := sqrt(z.randf_range(0.075, 1.0)) * 17.4; var form: int = [3, 3, 4, 4, 0, 0, 1][z.randi_range(0, 6)]; var h := z.randf_range(2.0, 4.6) * (1.0 if r > 9.0 else 0.8); var br: float = h * z.randf_range(0.65, 0.95) * [1.0, 0.8, 1.0, 1.3, 0.75][form]; var x := cos(w) * r; var y := sin(w) * r; var eng := false; var ra: float = br * [0.24, 0.42, 0.5, 0.16, 0.42][form]
+		for o in orte: if Vector2(o.x - x, o.y - y).length() < (o.z + ra) * (0.72 if v > 1500 else 0.95): eng = true; break
+		if not eng: setzen.call(w, r, form, h, br, z.randf() * TAU, z.randf_range(-0.12, 0.12))
+	return l
+# Karte der Kristalle fuer die Spiegelung im Boden: nach groesseren Aenderungen neu rufen (rest = Anteil, der je Kristall noch steht, leer = alles)
+static func salz_karte_setzen(plan: Array, rest := []) -> void:
+	var im := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for i in plan.size():
+		var e: Dictionary = plan[i]; var h: float = e.hoehe * (float(rest[i]) if i < rest.size() else 1.0); if h < 0.2: continue
+		var o: Vector3 = e.t.origin; var br: float = e.t.basis.get_scale().x; var fa := Color(SALZ_TOENE[e.farbe]); var ty: int = e.form; var ax: Vector3 = e.t.basis.x.normalized(); var halb: Vector2 = [Vector2(0.17, 0.17), Vector2(0.42, 0.10), Vector2(0.46, 0.10), Vector2(0.09, 0.09), Vector2(0.38, 0.32)][ty] * br; var m := int(halb.length() / 0.3125) + 2; var cx := int((o.x + 20.0) / 0.3125); var cy := int((o.z + 20.0) / 0.3125)
+		for a in range(cx - m, cx + m + 1): for b in range(cy - m, cy + m + 1):
+			if a < 0 or b < 0 or a > 127 or b > 127: continue
+			var d := Vector2(a * 0.3125 + 0.156 - 20.0 - o.x, b * 0.3125 + 0.156 - 20.0 - o.z); var u := absf(d.x * ax.x + d.y * ax.z) / halb.x; var q := absf(d.x * ax.z - d.y * ax.x) / maxf(halb.y, 0.2); if maxf(u, q) > 1.15: continue
+			var hh := h * (1.0 - 0.6 * minf(u, 1.0)) if ty == 1 else (h if ty != 2 else h * 0.9); if im.get_pixel(a, b).a < hh / 12.0: im.set_pixel(a, b, Color(fa.r, fa.g, fa.b, minf(hh / 12.0, 1.0)))
+	im.generate_mipmaps(); material("salz_boden").set_shader_parameter("karte", ImageTexture.create_from_image(im))
+
+# Laserstrahlen: ein MultiMesh fuer alle Teilstuecke. strahlen_bauen einmal, strahlen_setzen(m, [[von, nach, farbe, kraft, flackern], ...]) bei jeder Aenderung. Am Ende sitzt ein Lichtpunkt
+static func strahlen_bauen(eltern: Node, hoechstens := 160) -> Array[MultiMeshInstance3D]:
+	var l: Array[MultiMeshInstance3D] = []
+	for art in ["laserstrahl", "laserpunkt"]:
+		var q := PlaneMesh.new(); q.orientation = PlaneMesh.FACE_Z; q.size = Vector2.ONE; q.center_offset = Vector3(0, 0.5, 0); q.subdivide_depth = 0 if art == "laserpunkt" else 15
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = hoechstens; mm.visible_instance_count = 0
+		var x := MultiMeshInstance3D.new(); x.name = art.capitalize(); x.multimesh = mm; x.material_override = material(art); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.custom_aabb = AABB(Vector3(-25, -160, -25), Vector3(50, 200, 50)); eltern.add_child(x); l.append(x)
+	return l
+static func strahl_lage(von: Vector3, nach: Vector3) -> Transform3D:
+	var y := nach - von; if y.length() < 0.001: y = Vector3(0, 0.001, 0)
+	var x := y.cross(Vector3(0.31, 0.2, 0.93) if absf(y.normalized().z) < 0.8 else Vector3.RIGHT).normalized(); return Transform3D(Basis(x, y, x.cross(y).normalized()), von)
+static func strahlen_setzen(m: Array[MultiMeshInstance3D], liste: Array) -> void:
+	var n := mini(liste.size(), m[0].multimesh.instance_count); for x in m: x.multimesh.visible_instance_count = n
+	for i in n:
+		var e: Array = liste[i]; var cu := Color(e[3], e[4] if e.size() > 4 else 0.0, fmod(i * 0.618, 1.0), 0)
+		m[0].multimesh.set_instance_transform(i, strahl_lage(e[0], e[1])); m[1].multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (0.6 + 0.6 * e[3])), e[1]))
+		for x in m: x.multimesh.set_instance_color(i, e[2]); x.multimesh.set_instance_custom_data(i, cu)
+# Bis zu vier helle Stellen, die in Kristallen und Boden aufblitzen: [[ort, kraft, farbe], ...]. nacht 0..1: nur noch Strahlen und Leuchten (T-Shirt-Nacht, Batterie leer)
+static func salz_lichter(liste: Array, nacht := 0.0) -> void:
+	var o := PackedVector4Array(); var f := PackedVector3Array()
+	for i in 4: var da := i < liste.size(); o.append(Vector4(liste[i][0].x, liste[i][0].y, liste[i][0].z, liste[i][1]) if da else Vector4.ZERO); var c: Color = (liste[i][2] if da else Color.WHITE).srgb_to_linear(); f.append(Vector3(c.r, c.g, c.b))
+	for q in ["salz", "salz_fern", "salzkorn", "salzkorn_fern", "salz_boden"]: var m := material(q) as ShaderMaterial; m.set_shader_parameter("strahler", o); m.set_shader_parameter("strahlfarbe", f); m.set_shader_parameter("nacht", nacht)
+# 0 = Tag, 1 = T-Shirt-Nacht (Farben ahnt man noch), 2 = stockdunkel (Durchbruch, Batterie leer). licht = Rueckgabe von nabel_licht
+static func kathedrale_nacht(an: float, licht: Dictionary) -> void:
+	var s := clampf(an - 1.0, 0.0, 1.0); an = minf(an, 1.0); var rest := 1.0 - 0.96 * s
+	for q in ["salz", "salz_fern", "salzkorn", "salzkorn_fern", "salz_boden"]: (material(q) as ShaderMaterial).set_shader_parameter("nacht", an + 0.07 * s)
+	var e: Dictionary = TIEFEN[9]; _tiefe.merge({"nabel_glut": _v3(e.glut) * e.glut_kraft * (1.0 - 0.95 * an) * rest, "nabel_rest": lerpf(e.rest, 0.035, an) * rest}, true)
+	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest"]: m.set_shader_parameter(q, _tiefe[q])
+	var lw := _licht_werte(); var tl := (1.0 - 0.55 * an) * (1.0 - 0.98 * s) # Restlicht der Zimmerluft, das sonst auch tief unten noch ankommt
+	for q in ["wand", "salz", "salz_fern", "salzkorn", "salzkorn_fern", "salz_boden"]: for w in lw: (material(q) as ShaderMaterial).set_shader_parameter(w, lw[w] * tl)
+	material("wand").set_shader_parameter("reif_licht", (1.0 - 0.95 * an) * rest); licht.strahl.light_energy = lerpf(9.0, 0.25, an) * rest; for o in licht.laternen: o.light_energy = lerpf(0.9, 0.0, an)
+	material("lichtstrahl").set_shader_parameter("kraft", lerpf(0.11, 0.02, an) * rest)
+# Kirchenfenster: hoechstens 30 wandernde Farbflecken auf Boden und Wand. Staerke ueber material("lichtfleck") "kraft"
+static func lichtflecken_bauen(eltern: Node, anzahl := 26, saat := 4) -> MultiMeshInstance3D:
+	var z := RandomNumberGenerator.new(); z.seed = saat; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = BoxMesh.new(); mm.instance_count = anzahl
+	for i in anzahl:
+		var w := z.randf() * TAU; var fa := Color(SALZ_TOENE[i % 6]); var g := z.randf_range(2.4, 5.0); var o: Vector3; var bs: Basis; fa.s = minf(1.0, fa.s * 1.7)
+		if i % 5 < 3: var r := sqrt(z.randf()) * 14.0; o = Vector3(cos(w) * r, 0, sin(w) * r); o.y = salz_hoehe(o.x, o.z); bs = Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(g * z.randf_range(1.0, 1.7), 2.4, g))
+		else: o = Vector3(cos(w) * 18.6, TIEFEN[9].boden + z.randf_range(5.0, 17.0), sin(w) * 18.6); var y := -Vector3(cos(w), -0.25, sin(w)).normalized(); var x := y.cross(Vector3.UP).normalized(); bs = Basis(x, y, x.cross(y)) * Basis.from_scale(Vector3(g, 4.5, g * z.randf_range(1.4, 2.4)))
+		mm.set_instance_transform(i, Transform3D(bs, o)); mm.set_instance_color(i, fa); mm.set_instance_custom_data(i, Color(z.randf_range(0.5, 1.0), z.randf_range(0.8, 2.4), z.randf(), 0))
+	var x := MultiMeshInstance3D.new(); x.name = "Lichtflecken"; x.multimesh = mm; x.material_override = material("lichtfleck"); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.custom_aabb = AABB(Vector3(-25, TIEFEN[9].boden - 4.0, -25), Vector3(50, 34, 50)); eltern.add_child(x); return x
+# Tagsueber werfen die Kristalle der Sternwarte bunte Flecken ueber das Lager. boden(x, z) liefert die Hoehe der Haut
+static func lager_regenbogen(eltern: Node, mitte: Vector2, boden: Callable, anzahl := 16, saat := 11) -> MultiMeshInstance3D:
+	var z := RandomNumberGenerator.new(); z.seed = saat; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = BoxMesh.new(); mm.instance_count = anzahl
+	for i in anzahl:
+		var w := z.randf_range(0.62, 1.42) * PI; var r := 2.8 + z.randf() * (6.0 if i % 3 else 18.0); var p := mitte + Vector2(cos(w), sin(w)) * r; var g := z.randf_range(0.6, 1.3) * (1.0 + r * 0.05); var fa := Color(SALZ_TOENE[i % 6]); fa.s = minf(1.0, fa.s * 1.9)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(g, 5.0, g * z.randf_range(1.6, 3.0))), Vector3(p.x, float(boden.call(p.x, p.y)) + 0.8, p.y))); mm.set_instance_color(i, fa); mm.set_instance_custom_data(i, Color(z.randf_range(0.5, 1.0), z.randf_range(0.3, 0.9), z.randf(), 0))
+	var x := MultiMeshInstance3D.new(); x.name = "Regenbogenflecken"; x.multimesh = mm; var m: ShaderMaterial = material("lichtfleck").duplicate(); m.set_shader_parameter("kraft", 0.6); m.set_shader_parameter("spektrum", 1.0); x.material_override = m; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.custom_aabb = AABB(Vector3(mitte.x - 26, -25, mitte.y - 26), Vector3(52, 50, 52)); eltern.add_child(x); return x
+# Blick durchs Fernrohr der Sternwarte als Vollbild. Werte am Material: blick, zoom, scharf, auf, uhrzeit (Stunden)
+static func fernrohr_bauen(eltern: Node, uhrzeit := 10.15) -> ColorRect:
+	var c := ColorRect.new(); c.name = "Fernrohrblick"; c.set_anchors_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://assets/shader/fernrohr.gdshader"); m.set_shader_parameter("bild", load(T + "fernrohr.webp")); m.set_shader_parameter("uhrzeit", uhrzeit); c.material = m; eltern.add_child(c)
+	c.resized.connect(func() -> void: m.set_shader_parameter("seite", c.size.x / maxf(1.0, c.size.y))); return c
+# Regenbogen quer durch den Raum, Fuesse auf dem Boden. Werte am Material: kraft, flaeche (Lichtvorhang darunter), schneide (weisse Glut am Boden)
+static func regenbogen_bauen(eltern: Node, ort: Vector3, radius: float) -> MeshInstance3D:
+	var q := QuadMesh.new(); q.size = Vector2(2, 1) * radius; q.center_offset = Vector3(0, radius * 0.5, 0); var x := MeshInstance3D.new(); x.name = "Regenbogen"; x.mesh = q; x.material_override = material("regenbogen").duplicate(); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.position = ort; eltern.add_child(x); return x
+
 # Lichtkegel von oben und warme Laternen an der Wand. Gibt {"strahl", "kegel", "laternen"} zurück, damit das Spiel sie mit dem Atmen bewegen kann
 static func nabel_licht(eltern: Node, schicht: int) -> Dictionary:
 	var e: Dictionary = TIEFEN[mini(schicht, TIEFEN.keys().max())]; var b: float = e.boden
@@ -388,6 +491,8 @@ static func nabel_licht(eltern: Node, schicht: int) -> Dictionary:
 		s.position = Vector3(0.5, -55.0, 0.8); s.spot_range = 24.0; s.spot_angle = 31.0; s.light_energy = 12.0; s.look_at(Vector3(-1.5, b, -2.5)); weg = 15.0; c.height = weg; c.top_radius = 2.0; c.bottom_radius = 5.6; material("lichtstrahl").set_shader_parameter("kraft", 0.16)
 	if schicht == 8: # durch die Luke der Milbenstadt
 		s.position = Vector3(0.6, -96.0, 1.2); s.spot_range = 26.0; s.spot_angle = 34.0; s.light_energy = 9.0; s.look_at(Vector3(-1.5, b, -2.5)); weg = 16.0; c.height = weg; c.top_radius = 2.6; c.bottom_radius = 6.4; material("lichtstrahl").set_shader_parameter("kraft", 0.12)
+	if schicht == 9: # vom Nabelhimmel durch den Schlot: ein breiter, heller Strahl mitten in die Kathedrale
+		s.position = Vector3(1.6, -97.0, 3.2); s.spot_range = 40.0; s.spot_angle = 30.0; s.light_energy = 9.0; s.look_at(Vector3(-2.5, b, -4)); weg = 30.0; c.height = weg; c.top_radius = 2.4; c.bottom_radius = 6.2; material("lichtstrahl").set_shader_parameter("kraft", 0.11)
 	s.add_child(k); k.rotation.x = PI / 2; k.position.z = -weg / 2; var la := []
 	for i in 5:
 		var w := TAU * i / 5.0 + 0.5; var o := OmniLight3D.new(); o.position = Vector3(cos(w) * 14.5, b + 6.5 + 2.0 * (i % 2), sin(w) * 14.5); o.light_color = Color(e.get("laterne", "#ffc48a")); o.light_energy = 1.7 if schicht < 4 else 0.9; o.omni_range = 15.0; o.omni_attenuation = 1.1; o.light_specular = 0.4; eltern.add_child(o); la.append(o)
@@ -406,6 +511,7 @@ static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int
 		for i in range(0, d.size(), 8):
 			var p := Vector3(d[i], d[i + 1] + y - 14.0, d[i + 2]); var n := Vector3(d[i + 3], d[i + 4], d[i + 5]); var sims := d[i + 6] > 0.5; var x := z.randf(); var haufen := sin(atan2(p.z, p.x) * 5.0 + y * 0.7) + sin(atan2(p.z, p.x) * 11.0 + p.y * 1.3 + 2.0) * 0.8 + sin(atan2(p.z, p.x) * 23.0 - p.y) * 0.4; if x > smoothstep(0.1, 1.5, haufen) * (0.62 if sims else 0.8): continue
 			var art := "fussel%d" % z.randi_range(0, 4); var g := (0.2 + 1.35 * pow(z.randf(), 2.6)) * (1.0 if sims else 0.7) * smoothstep(-0.4, 1.6, haufen); var f := fussel_farbe(z); var cu := Color(1, 1, 1, z.randf())
+			if schicht == 9: continue
 			if schicht >= 6:
 				if z.randf() < 0.35 or n.y < 0.8: continue
 				art = "kleinkram" + str(z.randi_range(0, 5)); g *= 0.62; f = Color.WHITE; cu = Color(0, 0, 0, z.randf())
@@ -414,15 +520,33 @@ static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int
 			elif not sims: g *= 1.1
 			if not teile.has(art): teile[art] = []
 			teile[art].append([Transform3D(Basis.from_euler(Vector3(z.randf(), z.randf(), z.randf()) * TAU).scaled(Vector3.ONE * g), p + n * g * 0.18), f, cu])
-		y -= 14.0
+		_wandnaht(w, y); y -= 14.0
 	for art in teile:
 		var fu: bool = art.begins_with("fussel"); var na: String = art.left(-1); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("fussel", "FusselMittel" + art.right(1)) if fu else netz("gestein_" + na, na.capitalize() + "Mittel" + art.right(1)); mm.instance_count = teile[art].size()
 		for i in teile[art].size(): mm.set_instance_transform(i, teile[art][i][0]); mm.set_instance_color(i, teile[art][i][1]); mm.set_instance_custom_data(i, teile[art][i][2])
 		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = material("fussel" if fu else na + "_fern"); w.add_child(x)
+	material("wand").set_shader_parameter("salzreif", 1.0 if schicht == 9 else 0.0)
+	if schicht == 9: salzdrusen(w, d, y_oben, y_unten, z); return w
 	if schicht >= 6: wandketten(w, d, y_oben, y_unten, z); return w
 	for i in 26:
 		var f := MeshInstance3D.new(); f.mesh = netz("wand", "Faden%d" % (i % 3)); var a := z.randf() * TAU; f.position = Vector3(cos(a) * 18.4, z.randf_range(y_unten + 5.0, y_oben - 1.0), sin(a) * 18.4); f.rotation.y = -a - PI / 2 + z.randf_range(-0.3, 0.3); f.material_override = stoff(["StoffRot", "StoffCreme", "StoffPetrol"][z.randi_range(0, 2)]); w.add_child(f)
 	return w
+
+# Schicht 9: Kristalle wachsen aus der Haut, in Drusen zu fuenf bis neun, unten gross und oben klein
+static func salzdrusen(w: Node3D, d: PackedFloat32Array, y_oben: float, y_unten: float, z: RandomNumberGenerator) -> void:
+	var tr := {}; var n := 0; var v := 0; var ringe := maxi(1, int(ceil((y_oben - y_unten) / 14.0)))
+	while n < 60 * ringe and v < 4000:
+		v += 1; var i := z.randi_range(0, d.size() / 8 - 1) * 8; var o := Vector3(d[i], d[i + 1] + y_oben - 14.0 * (1 + z.randi_range(0, ringe - 1)), d[i + 2]); var nr := Vector3(d[i + 3], d[i + 4], d[i + 5]); var h := o.y - y_unten
+		if h < 0.4 or h > 7.5 or nr.y < -0.1 or z.randf() < smoothstep(1.5, 7.5, h) * 0.9: continue
+		n += 1; var fa := posmod(int(floorf(atan2(o.z, o.x) / TAU * 7.0 + z.randf_range(-0.6, 0.6))), 7); var gr := lerpf(2.3, 0.7, smoothstep(1.0, 8.0, h)) * z.randf_range(0.6, 1.3)
+		for k in z.randi_range(6, 11):
+			var ri := (nr + Vector3(z.randfn(), z.randfn() + 0.5, z.randfn()) * (0.10 + 0.22 * minf(k, 3) / 3.0)).normalized(); var g := gr * z.randf_range(0.35, 1.0) * (1.0 if k else 1.3); var x := ri.cross(Vector3(0.3, 0.8, 0.5)).normalized(); var f: int = [3, 3, 0, 4][z.randi_range(0, 3)]; var br: float = g * [0.9, 1.0, 1.0, 1.5, 0.6][f]
+			if not tr.has(f): tr[f] = []
+			tr[f].append([Transform3D(Basis(x, ri, x.cross(ri)) * Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(br, g, br)), o - nr * 0.30 * gr + (Vector3(z.randfn(), z.randfn() * 0.5, z.randfn()) * 0.16 * gr).slide(nr)), salz_wert(0, 0, fa, z.randf())])
+	for f in tr:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("gestein_salz", "SalzFern%d" % f); mm.instance_count = tr[f].size()
+		for i in tr[f].size(): mm.set_instance_transform(i, tr[f][i][0]); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, tr[f][i][1])
+		var x := MultiMeshInstance3D.new(); x.name = "Drusen%d" % f; x.multimesh = mm; x.material_override = material("salz_fern"); w.add_child(x)
 
 # Haengen gebliebene Ketten ab Schicht 6: Girlanden von Falte zu Falte und einzelne Enden, an denen noch etwas baumelt
 static func wandketten(w: Node3D, d: PackedFloat32Array, y_oben: float, y_unten: float, z: RandomNumberGenerator) -> void:
@@ -460,6 +584,23 @@ static func haufen_kette(eltern: Node3D, ort: Vector3, r := 1.0) -> Node3D:
 	return k
 # Wie weit die Falten-Wand an dieser Stelle in die Hoehle ragt (Abstand von der Mittelachse in m); damit steckt nichts in den Hautfalten
 static var _wandmass := PackedFloat32Array()
+# Schliesst den feinen Spalt, wo zwei Wandstuecke uebereinander stehen: ein flacher Ring von der inneren Wandkante bis zur Rueckwand
+static func _wandnaht(w: Node3D, y: float) -> void:
+	if _nahtnetz == null:
+		var r := PackedFloat32Array(); r.resize(240); r.fill(99.0)
+		for p: Vector3 in netz("wand", "Wand").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if minf(absf(p.y), absf(p.y - 14.0)) < 0.09: var a := int(fposmod(atan2(p.z, p.x) / TAU, 1.0) * 240.0); r[a % 240] = minf(r[a % 240], Vector2(p.x, p.z).length())
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 240:
+			var ra: Array[float] = []
+			for k in 2: ra.append(minf(minf(r[(i + k + 239) % 240], r[(i + k) % 240]), 19.0) + 0.015)
+			var q: Array[Vector3] = []
+			for k in 2: var w0 := TAU * (i + k) / 240.0; var e := Vector3(cos(w0), 0, sin(w0)); q.append(e * ra[k]); q.append(e * 19.5)
+			for s in 2:
+				for k: int in ([0, 1, 2, 2, 1, 3] if s else [0, 2, 1, 2, 3, 1]): st.set_normal(-q[k].normalized()); st.add_vertex(q[k])
+		_nahtnetz = st.commit()
+	var x := MeshInstance3D.new(); x.name = "Wandnaht"; x.mesh = _nahtnetz; x.material_override = material("wand"); x.position.y = y; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.add_child(x)
+static var _nahtnetz: ArrayMesh
 static func wandradius(ort: Vector3) -> float:
 	if _wandmass.is_empty():
 		_wandmass.resize(120 * 56); _wandmass.fill(18.6); var v: PackedVector3Array = netz("wand", "Wand").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
