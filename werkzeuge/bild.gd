@@ -1621,3 +1621,134 @@ func _netzliste(wo: Array) -> Array:
 			for i in m.visible_instance_count:
 				l.append([s, m.get_instance_transform(i), m.get_instance_custom_data(i)])
 	return l
+
+## Pupsschlote. was=blick|wolken|ballon|treibt|knall|kette|rums|froesche|surfen|laeufer|reiten|bohne|korken|schnur|akkord|oben|fall|finger|milben|konzert|nacht|umbau|diamant|lager
+## frei=1 räumt die Hälfte der Platten weg, t= Sekunden nach dem Auslösen, von= und zu= Standort und Blickziel
+func szene_schlote() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var s := sw.schlote
+	var ich := welt.ich
+	var t := float(_arg.get("t", "0.25"))
+	for id: String in ["gasballon", "zuender", "kettenreaktion", "der_grosse_rums", "knallfroesche", "gasmasken"]:
+		if id != "gasmasken" or was != "klammern":
+			Spiel.stand.stufen[id] = 1
+	if was in ["laeufer", "reiten"]:
+		Spiel.stand.stufen["laufsauger"] = 1
+		Spiel.stand.stufen["nachbrenner"] = 1
+	if was == "bohne":
+		Spiel.stand.stufen["bohnenkanone"] = 1
+	Spiel._werte_puffer.clear()
+	Spiel.werte_geaendert.emit()
+	for k in sw.brocken.liste.size():
+		if float(_arg.get("frei", "0")) > fmod(k * 0.618, 1.0):
+			sw.brocken.liste[k].rest = 0.0
+			sw.brocken.liste[k].frei = false
+	var von: PackedStringArray = str(_arg.get("von", "1.5,9.5")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-2,-8")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1]))
+	stelle(float(von[0]), float(von[1]), ziel)
+	ich.werkzeug_waehlen(int(_arg.get("werkzeug", "1")))
+	if was in ["ballon", "treibt"]:
+		ich.werkzeug_waehlen(2)
+	await warte(float(_arg.get("zeit", "26" if was in ["wolken", "kette"] else "3")))
+	var mitte := ich.ort + ich.blick() * Vector3(1, 0, 1).normalized() * float(_arg.get("weit", "7"))
+	mitte.y = welt.gelaende.hoehe(mitte.x, mitte.z)
+	match was:
+		"ballon":
+			var m := s.muendung[int(_arg.get("schlot", "0"))]
+			var ab := Vector3(m.x, 0, m.z) * 0.5
+			stelle(ab.x, ab.z, m)
+			ich.steuerung.saugen = true
+			await warte(float(_arg.get("fuellen", "9")))
+			ich.blicke_zu(m + Vector3(float(_arg.get("seite", "3")), 0, 0))
+			await warte(0.2)
+		"treibt":
+			sw.gas._los(7001, mitte + Vector3.UP * 1.6, 1.0, 1.0)
+			await warte(1.0)
+		"knall", "rums", "froesche":
+			Spiel.waehlen("gas", "der_grosse_rums" if was == "rums" else "knallfroesche")
+			sw.gas._los(7002, mitte + Vector3.UP, Spiel.wert("loesekraft") * 12.0, 1.0)
+			sw.gas._ab(7002, mitte)
+			await warte(1.5)
+			sw.gas._zuenden("ballon", 7002)
+			await warte(t + (Gas.PULSE_S if was == "rums" else 0.0))
+		"kette":
+			for k in 3:
+				var o := mitte + Vector3(-5.0 + 5.0 * k, 0, 0)
+				o.y = welt.gelaende.hoehe(o.x, o.z)
+				sw.gas._los(7010 + k, o + Vector3.UP, 1.0, 1.0)
+				sw.gas._ab(7010 + k, o)
+			await warte(1.0)
+			sw.gas._zuenden("ballon", 7010)
+			await warte(t)
+		"laeufer":
+			await warte(2.0)
+			sw.laeufer.ort = mitte
+			sw.laeufer.gier = float(_arg.get("gier", "2.6"))
+			await warte(4.0)
+		"reiten":
+			await warte(2.0)
+			ich.ort = sw.laeufer.ort + Vector3(1, 0, 0)
+			var plaetze: Array[int] = [ich.id, 0, 0, 0]
+			sw.laeufer._plaetze(plaetze, 0)
+			ich.steuerung.saugen = true
+			ich.steuerung.laufen.y = 1.0
+			await warte(2.5)
+			ich.blicke_zu(ziel)
+			await warte(0.6)
+		"bohne":
+			await warte(1.0)
+			var b := sw.bohnen
+			var ab := b._platz * 0.6
+			stelle(ab.x, ab.z, b._platz + Vector3.UP * 1.6)
+			await warte(0.5)
+			b._schuss()
+			await warte(t)
+		"korken", "schnur", "akkord", "oben", "fall":
+			sw.orgel._beginnen(was != "korken")
+			await warte(float(_arg.get("ab", "3.0")))
+			if was != "korken":
+				for k in 5:
+					sw.orgel._steckt(k, k, true)
+				await warte(0.3)
+			if was in ["schnur", "akkord", "oben", "fall"]:
+				if sw.orgel.phase < Orgel.P.SCHNUR:
+					sw.orgel._phase(Orgel.P.SCHNUR)
+				var a := atan2(sw.orgel.trichter().z, sw.orgel.trichter().x)
+				for k in 160:
+					a += TAU / 156.0
+					if not sw.orgel.fertig():
+						sw.orgel._punkt(0, cos(a) * Pupsschlote.AUSSEN_M, sin(a) * Pupsschlote.AUSSEN_M)
+				await warte(0.2)
+				if was == "schnur":
+					sw.orgel._phase(Orgel.P.BRENNT)
+					await warte(t)
+				else:
+					sw.orgel._phase(Orgel.P.STILLE)
+					await warte(Orgel.STILLE_S + 0.1 + float(_arg.get("t", {"akkord": "1.4", "oben": "7", "fall": "10.6"}[was])))
+		"finger":
+			sw.finger.starten()
+			await warte(float(_arg.get("t", "4")))
+		"milben", "klammern":
+			await warte(5.0)
+			_wer_ist_da(12.0)
+		"konzert":
+			s._konzert_an()
+			await warte(t)
+		"nacht":
+			welt.nacht._los()
+			await warte(8.0)
+		"umbau":
+			Spiel.stand.umbauten.append("blubberbombe")
+			ich.werkzeug_waehlen(7)
+			ich.steuerung.saugen = true
+			await warte(float(_arg.get("t", "2.5")))
+		"diamant":
+			sw.gas._diamant_faellt(mitte)
+			await warte(2.5)
+		"lager":
+			stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1])))
+			await warte(2.0)
+	print("Schlote %s: ort %s, Wolken %d, Ballons %d, Werkzeug %s, Orgel %d bei %.1f" % [was, ich.ort.snappedf(0.1), s.wolken.size(), sw.gas.ballons.size(), ich.werkzeug, sw.orgel.phase, sw.orgel.uhr])
+	await knips(str(_arg.get("name", "schlote_" + was)))

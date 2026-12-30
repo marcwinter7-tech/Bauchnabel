@@ -13,6 +13,7 @@ const RUNDEN := 2.5
 const AUFBRECHEN := 3
 const KLEBT_S := 7.0              # in der Höhle: kleben, ziehen, schütteln
 const FALLEN := 3                 # so viele Klumpen reißt er dabei los
+const HAELT_S := 7.5              # bei den Schloten: einen zuhalten, zurückzucken, Luft zufächeln
 const LOSE := 60                  # so viele Teile liegen danach in der Furche
 
 var welt: Welt
@@ -42,19 +43,24 @@ func starten() -> void:
 	_bild.visible = true
 	_licht_alt = welt.kulisse.sonne().light_energy
 	Klang.spiele_flach("finger_kommt")
-	var schmal := 0.62 if _hoehle() else 1.0 # er muss durchs Abflussloch
+	_nr = 3 if _schlote() else 0
+	_pfiff = 0
+	var schmal := 0.62 if _schlote() or _hoehle() else 1.0 # er muss durchs Abflussloch
 	_bild.scale = Vector3(schmal, 1.0, schmal)
 	_klammer_zeigen()
-	welt.hinweis.emit("Bruno sucht etwas in der Hosentasche … und im Nabel." if welt.schichtwelt.thema.fundgrube else "Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
+	welt.hinweis.emit("Bruno sucht etwas in der Hosentasche … und im Nabel." if welt.schichtwelt.thema.fundgrube else "Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch die Luke …" if _schlote() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
 
 func _see() -> Schlammsee:
 	return welt.schichtwelt.see
+
+func _schlote() -> Schlote:
+	return welt.schichtwelt.schlote
 
 func _hoehle() -> Hoehle:
 	return welt.schichtwelt.hoehle
 
 func _dauer() -> float:
-	return RUEHRT_S if _see() else KLEBT_S if _hoehle() else KRATZT_S
+	return HAELT_S if _schlote() else RUEHRT_S if _see() else KLEBT_S if _hoehle() else KRATZT_S
 
 func _formen() -> Node3D:
 	var n := Node3D.new()
@@ -75,6 +81,9 @@ func _formen() -> Node3D:
 
 ## Bahn der Fingerspitze quer durchs Tal, neben dem Knoten vorbei
 func _bahn(f: float) -> Vector2:
+	if _schlote():
+		var m := _schlote().muendung[_nr]
+		return Vector2(m.x, m.z)
 	if _hoehle():
 		return Vector2.ZERO
 	if _see():
@@ -114,9 +123,11 @@ func _process(dt: float) -> void:
 	_bild.position = Vector3(p.x, h + hoch, p.y)
 	var richtung := (_bahn(minf(1.0, f + 0.02)) - _bahn(maxf(0.0, f - 0.02))).normalized()
 	_bild.rotation = Vector3(0, atan2(-richtung.x, -richtung.y), 0)
-	if not _hoehle():
+	if not _hoehle() and not _schlote():
 		_bild.rotate_object_local(Vector3.RIGHT, 0.45 * smoothstep(0.0, 1.0, _t / KOMMT_S))
-	if _hoehle():
+	if _schlote():
+		_zuhalten(f, hoch)
+	elif _hoehle():
 		_kleben(f, h)
 	elif _see():
 		_ruehren(f, p, dt)
@@ -141,6 +152,8 @@ func _process(dt: float) -> void:
 	if _t >= KOMMT_S + _dauer() and _t - dt < KOMMT_S + _dauer() and Spiel.bin_gastgeber():
 		if _see():
 			_aufbrechen()
+		elif _schlote():
+			pass
 		elif _hoehle():
 			pass # die Klumpen fallen schon beim Schütteln
 		else:
@@ -149,6 +162,45 @@ func _process(dt: float) -> void:
 		_t = -1.0
 		_bild.visible = false
 		welt.kulisse.sonne().light_energy = _licht_alt
+
+## Er drückt einen Schlot zu. Die anderen vier pfeifen doppelt so hoch, dann rutscht er ab, zuckt zurück und wedelt sich Luft zu.
+var _nr := 0
+var _pfiff := 0
+
+func _zuhalten(f: float, hoch: float) -> void:
+	var s := _schlote()
+	var m := s.muendung[_nr]
+	var t := f * HAELT_S
+	var haelt := t > 0.0 and t < 4.6
+	s.haelt_zu = _nr if haelt else -1
+	# durch die Luke in der Mitte herein und schräg hinüber
+	var schraeg := clampf(hoch / 30.0, 0.0, 1.0)
+	var o := Vector3(m.x * (1.0 - schraeg), m.y - 0.35 + hoch, m.z * (1.0 - schraeg))
+	_bild.rotation = Vector3(0, atan2(m.x, m.z), 0)
+	if haelt:
+		var druck := smoothstep(0.0, 4.4, t)
+		o += Vector3(sin(t * 47.0), 0.0, cos(t * 53.0)) * 0.07 * druck + Vector3.UP * (0.12 * druck * absf(sin(t * 9.0)) - 0.25 * smoothstep(0.0, 0.2, t))
+		if _pfiff < 5 and t > 0.5 + _pfiff * 0.82:
+			if _pfiff != _nr:
+				s.pfeifen(_pfiff)
+			_pfiff += 1
+	elif t > 0.0:
+		if _pfiff < 9: # plopp
+			_pfiff = 9
+			Klang.spiele("schlot_puff_%d" % _nr, m, 0.8)
+			welt.effekte.zeigen("russ", m + Vector3.UP)
+			welt.effekte.zeigen("staub", m + Vector3.UP)
+			if welt.ich.ort.distance_to(m) < 9.0:
+				welt.ich.wackeln(0.8)
+		var u := t - 4.6
+		o.y += 4.6 * (1.0 - exp(-u * 9.0)) + 0.4 * sin(u * 4.0)
+		var faechelt := smoothstep(0.35, 0.7, u) * (1.0 - smoothstep(2.4, 2.9, u))
+		_bild.rotation.z = 0.32 * sin(u * 17.0) * faechelt
+		if faechelt > 0.4 and Engine.get_process_frames() % 6 == 0:
+			welt.effekte.zeigen("gaswoelkchen", m + Vector3.UP * 1.5)
+			if welt.ich.am_boden and welt.ich.ort.distance_to(m) < 8.0:
+				welt.fusselfeld.stossen(welt.ich.ort, 4.0, Vector3(3.0 * sin(u * 17.0), 1.0, 0))
+	_bild.position = o
 
 ## Er tippt auf, klebt fest, zieht und wackelt. Der Strang wird länger und dünner, bis er reißt.
 var _strang: MeshInstance3D

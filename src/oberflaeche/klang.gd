@@ -138,6 +138,16 @@ func _stimme(spieler: Array, wer: Array[String], seit: PackedInt64Array, name: S
 		return aelteste
 	return frei if frei >= 0 else fast_fertig
 
+var lachgas := false            # alle Stimmen rutschen zwei Oktaven hoch
+const STIMMHAFT := ["milbe_", "chor_", "bruno_", "koenigin_", "reitmilbe_", "schrubbi_", "laeufer_huch"]
+
+func _stimme_mal(name: String) -> float:
+	if lachgas:
+		for a: String in STIMMHAFT:
+			if name.begins_with(a):
+				return 4.0
+	return 1.0
+
 func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 	var h := tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04)))
 	if t.has("leiter"):
@@ -146,7 +156,7 @@ func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 		var stufe: int = 0 if jetzt - int(l[1]) > LEITER_S * 1000.0 else mini(int(l[0]) + 1, t["leiter"].size() - 1)
 		_leitern[name] = [stufe, jetzt]
 		h *= pow(2.0, float(t["leiter"][stufe]) / 12.0)
-	return clampf(h, 0.05, 8.0)
+	return clampf(h * _stimme_mal(name), 0.05, 8.0)
 
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
 func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void:

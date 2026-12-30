@@ -745,31 +745,47 @@ func _alle_felder(g: Glattrasur) -> PackedInt32Array:
 	return l
 
 func test_glattrasur_geld() -> void:
+	_glattrasur_geld(true)
+	_glattrasur_geld(false)
+	# halb und halb: genau die Mitte, egal in welcher Reihenfolge
 	var z := Glattrasur.zahlen(Spiel.bal)
+	var g := _probe_haut()
+	var alle := _alle_felder(g)
+	g.schaeumen(alle.slice(0, 2500))
+	g.glaetten(alle, float(z["trocken_wert_mal"]))
+	var a := g.abrollen(z, 1.0)
+	var halb := float(z["sekunden_wert"]) * (1.0 + float(z["trocken_wert_mal"])) * 0.5
+	gleich(snappedf(float(a[0]) * float(a[1]) + g.abschliessen(z, 1.0) - float(z["sekunden_abschluss"]), 0.001), snappedf(halb, 0.001), "halb Schaum, halb trocken")
+
+func _glattrasur_geld(schaum: bool) -> void:
+	var z := Glattrasur.zahlen(Spiel.bal)
+	var trocken := float(z["trocken_wert_mal"])
 	var g := _probe_haut()
 	gleich(g.gesamt, 5000, "Felder gezählt")
 	var beste := 1234.5
-	var soll := beste * (float(z["sekunden_wert"]) + float(z["sekunden_abschluss"]))
+	var soll := beste * (float(z["sekunden_wert"]) * (1.0 if schaum else trocken) + float(z["sekunden_abschluss"]))
 	var summe := 0.0
 	var alle := _alle_felder(g)
 	var k := 0
+	if schaum:
+		g.schaeumen(alle)
 	while not g.fertig(z):
 		var stueck := alle.slice(k, k + 37)
-		g.schaeumen(stueck)
-		g.glaetten(stueck)
-		gleich(g.glaetten(stueck), 0, "dieselbe Stelle zahlt nicht zweimal")
+		g.glaetten(stueck, trocken)
+		gleich(g.glaetten(stueck, trocken), 0, "dieselbe Stelle zahlt nicht zweimal")
 		k += 37
-		summe += g.abrollen(z) * g.wert_roellchen(z, beste)
+		var a := g.abrollen(z, beste)
+		summe += float(a[0]) * float(a[1])
 	wahr(g.anteil() >= 0.95 and g.anteil() < 0.97, "fertig ab 95 %")
 	summe += g.abschliessen(z, beste)
-	wahr(absf(summe / soll - 1.0) < 0.02, "Röllchen und Abschluss zusammen sind 420 s Einnahmen (%.4f)" % (summe / soll))
+	wahr(absf(summe / soll - 1.0) < 0.02, "Röllchen und Abschluss zusammen sind mit Schaum 420 s, trocken 300 s Einnahmen (%.1f s)" % (summe / beste))
 	gleich(g.glatt, g.gesamt, "danach ist alles glatt")
 
 func test_glattrasur_speichern() -> void:
 	var g := _probe_haut()
 	var alle := _alle_felder(g)
 	g.schaeumen(alle.slice(100, 300))
-	g.glaetten(alle.slice(0, 200))
+	g.glaetten(alle.slice(0, 200), 0.5)
 	var s := _frisch()
 	s.glattrasur = g.als_daten()
 	s.glattrasur["beste"] = 77.0
@@ -778,8 +794,8 @@ func test_glattrasur_speichern() -> void:
 	h.aus_daten(l.glattrasur)
 	wahr(h.felder == g.felder, "alle Felder wie vorher")
 	gleich(h.glatt, 200, "glatt nach dem Laden")
-	gleich(h.offen, 200, "angefangenes Röllchen bleibt")
-	gleich(h.glaetten(alle.slice(0, 200)), 0, "nach dem Laden zahlt dieselbe Stelle nicht noch einmal")
+	gleich([h.offen, h.offen_wert], [200, 150.0], "angefangenes Röllchen bleibt, halb trocken")
+	gleich(h.glaetten(alle.slice(0, 200), 0.5), 0, "nach dem Laden zahlt dieselbe Stelle nicht noch einmal")
 	gleich(l.glattrasur["beste"], 77.0, "beste Einnahmen gemerkt")
 	var alt := s.als_daten()
 	alt.erase("glattrasur")
@@ -788,7 +804,7 @@ func test_glattrasur_speichern() -> void:
 func test_glattrasur_nieser() -> void:
 	var z := Glattrasur.zahlen(Spiel.bal)
 	var g := _probe_haut()
-	g.glaetten(_alle_felder(g))
+	g.glaetten(_alle_felder(g), 1.0)
 	var s := _frisch()
 	s.geschafft = 3
 	s.verdient = 1000.0
@@ -822,8 +838,10 @@ func test_glattrasur_nieser() -> void:
 	wahr(flecken >= 1 and flecken <= 8, "höchstens 8 Inseln (%d)" % flecken)
 	var beste := 10.0
 	var summe := 0.0
-	h.glaetten(_alle_felder(h))
-	summe += h.abrollen(z) * h.wert_roellchen(z, beste)
+	h.schaeumen(_alle_felder(h))
+	h.glaetten(_alle_felder(h), 0.0)
+	var a := h.abrollen(z, beste)
+	summe += float(a[0]) * float(a[1])
 	summe += h.abschliessen(z, beste)
 	wahr(absf(summe / (beste * 420.0 * 0.3) - 1.0) < 0.02, "zweite Runde: 30 %% vom Ganzen (%.3f)" % (summe / 4200.0))
 	# Wer den Hobel nie benutzt, merkt nichts
@@ -909,6 +927,38 @@ func test_milben() -> void:
 	gleich(t.haus_licht.size(), 2, "Häuser bleiben nach dem Nieser")
 	gleich(t.milben, 61.5, "Milben halbiert")
 
+## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
+func test_nichts_sichtbares_weg() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var falsch := 0
+	var weg := 0
+	var l := Look.SONNE_RICHTUNG.normalized()
+	for i in 3000:
+		var w := z.randf() * TAU
+		var r := z.randf_range(22.0, 110.0)
+		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
+		var g := z.randf_range(1.0, 14.0)
+		var c := z.randf() * TAU
+		var cr := z.randf_range(0.0, 19.0)
+		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
+		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
+		if Kulisse.steilheit(p, g, true) >= blick:
+			continue
+		weg += 1
+		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
+			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
+			var a := Vector2(k.x, k.z)
+			var b := Vector2(q.x, q.z)
+			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
+			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
+				falsch += int(q.y > -2.0)
+			elif t >= 0.0:
+				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
+	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
+	gleich(falsch, 0, "nichts Sichtbares aussortiert")
+
+
 ## Rockos Takt: Fenster, Kreisweg, und die Uhr folgt wirklich dem Ton
 func test_takt() -> void:
 	gleich(Taktuhr.bewerten(1.25, 96.0, 0.12, 0.05), 2, "genau auf dem Schlag")
@@ -974,37 +1024,6 @@ func test_takt() -> void:
 	gleich([12.0, 14.1, 15.0, 17.0, 21.5, 40.0, 46.0, 97.0].map(func(v: float) -> int: return Wurmlied.mitspielton(v * Wurmlied.VIERTEL_S)), [0, 1, 2, 3, 7, 7, 6, 7], "im Konzert passt jeder Druck zur Melodie")
 	u.geschlagen.disconnect(hoert)
 	u.gleich.disconnect(kommt)
-
-## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
-func test_nichts_sichtbares_weg() -> void:
-	var z := RandomNumberGenerator.new()
-	z.seed = 5
-	var falsch := 0
-	var weg := 0
-	var l := Look.SONNE_RICHTUNG.normalized()
-	for i in 3000:
-		var w := z.randf() * TAU
-		var r := z.randf_range(22.0, 110.0)
-		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
-		var g := z.randf_range(1.0, 14.0)
-		var c := z.randf() * TAU
-		var cr := z.randf_range(0.0, 19.0)
-		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
-		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
-		if Kulisse.steilheit(p, g, true) >= blick:
-			continue
-		weg += 1
-		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
-			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
-			var a := Vector2(k.x, k.z)
-			var b := Vector2(q.x, q.z)
-			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
-			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
-				falsch += int(q.y > -2.0)
-			elif t >= 0.0:
-				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
-	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
-	gleich(falsch, 0, "nichts Sichtbares aussortiert")
 
 ## Jedes Modell, das der Code beim Namen lädt, liegt schon beim Aufwärmen bereit. Sonst hakt es beim ersten Auftauchen.
 func test_modelle_bereit() -> void:

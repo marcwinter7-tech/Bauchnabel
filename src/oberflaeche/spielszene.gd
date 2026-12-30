@@ -17,6 +17,7 @@ var _ende_uhr := 0.0
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
+	add_child(Knallbild.new())
 	anzeige = Anzeige.new()
 	anzeige.welt = welt
 	add_child(anzeige)
@@ -112,7 +113,7 @@ func _process(dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if ende.visible:
 		return
-	if welt.anfall.kino():
+	if welt.anfall.kino() or welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.kino():
 		return
 	if milbenkarte.visible or basarkarte.visible:
 		return

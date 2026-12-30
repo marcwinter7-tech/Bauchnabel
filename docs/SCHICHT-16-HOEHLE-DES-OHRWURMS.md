@@ -271,6 +271,7 @@ Reihenfolge: Ohrwurm, Spieluhr, Einmachglas, Schmuck, Kellen, Andenken, Rest.
 
 ## 15. Technik
 - `Schichtwelt`, `Thema`, `Masse` und `Brocken` weiterbenutzen. Taktuhr aus Schicht 11.
+- **Achtung, große Zahlen:** Ab hier sind Mengen größer, als eine ganze Zahl in Godot fassen kann (9,2 Trio.). Überall Gleitkomma, nie `int()`, auch nicht beim Speichern und im Netz. (Geld ist schon viel früher so groß.)
 - **Wurm:** eine Kurve im Gang (Höhle = eine Mittellinie mit Breite). Er hat nur zwei Zahlen: Lage auf der Linie und seitliche Auslenkung jedes Glieds. Vorwärts folgt alles dem Kopf, rückwärts dem Hinterteil. Das Lenken ändert die Auslenkung am Ende mit weicher Grenze. Keine Physik, kein Verheddern.
 - Berührte Waben = Waben im Umkreis der letzten vier Glieder. Die Arbeit verteilt der Gastgeber.
 - Der Wurm schiebt Spieler weich zur Seite, man kann auf ihm mitreiten. Nie zerquetschen.

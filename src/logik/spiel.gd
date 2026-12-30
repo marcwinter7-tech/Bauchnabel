@@ -160,6 +160,12 @@ func wunsch_setzen(was: Dictionary, dauer: float, text := "Der Wunsch wirkt noch
 	_werte_puffer.clear()
 	werte_geaendert.emit()
 
+## Lachgas: Der laufende Wunsch mit diesem Anfang hält noch einmal so lange.
+func wunsch_verlaengern(anfang: String, dauer: float) -> void:
+	for w: Array in _wuensche:
+		if (w[2] as String).begins_with(anfang):
+			w[1] = maxf(w[1], dauer)
+
 ## Der laufende Wunsch, der am längsten hält, in Sekunden
 func wunsch_rest() -> float:
 	var r := 0.0
