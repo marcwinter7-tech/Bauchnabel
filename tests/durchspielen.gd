@@ -124,6 +124,8 @@ func _abdruck() -> Dictionary:
 		for k: String in ks:
 			z["stadt_" + k] = JSON.stringify(ks[k], "", true)
 		z["groesster"] = JSON.stringify(Spiel.stand.groesster, "", true).sha1_text().left(8)
+	if sw and sw.zimmer:
+		z.merge({"zimmer": JSON.stringify(sw.zimmer.packen()), "groesster": JSON.stringify(Spiel.stand.groesster, "", true)})
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
@@ -242,6 +244,11 @@ func _zeiten() -> String:
 		t.append("ein Kristall allein %.0f s, am weitesten %d %%" % [ks.noetig() / maxf(1.0, Lichtwerk.kraft_von(Spiel.profil)), 100 * am])
 		for w: String in m:
 			m[w] = 0.0
+	if welt.schichtwelt and welt.schichtwelt.zimmer:
+		var mb := welt.schichtwelt.brocken as Moebel
+		var flocke := Spiel.bal.flocke(17)
+		t.append("Möbel weg %d von %d, eines allein %.0f s, Beutel draußen %.0f s, Tank %.0f Teile, lose %.0f" % [mb.liste.filter(func(b: Brocken.Berg) -> bool: return not b.frei).size(), mb.liste.size(), mb.voll * flocke * mb.haerte / Schlafzimmer.beutel_kraft(Spiel.bal, Spiel.wert("loesekraft")), welt.ich.beutel.draussen_s, welt.ich.saugen.tankgroesse() / flocke, welt.schichtwelt.masse.flocken()])
+		welt.ich.beutel.draussen_s = 0.0
 	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
 	if mo:
 		var kn := mo.kugeln

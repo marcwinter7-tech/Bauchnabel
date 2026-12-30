@@ -393,6 +393,10 @@ func _aufforderung_zeigen() -> void:
 			t = sw.moor.aufforderung(welt.ich)
 		elif sw.kleinstadt and sw.kleinstadt.aufforderung(welt.ich) != "":
 			t = sw.kleinstadt.aufforderung(welt.ich)
+		elif sw.zimmer and sw.zimmer.aufforderung() != "":
+			t = sw.zimmer.aufforderung()
+		elif welt.ich.beutel.aussen and welt.ich.beutel.ziel >= 0:
+			t = "Falten …  %d %%" % int(sw.brocken.liste[welt.ich.beutel.ziel].arbeit * 100.0)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
