@@ -418,7 +418,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -431,7 +431,11 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 	s.saugen.geschossen.connect(func() -> void:
 		s.ansicht.schuss()
 		s.ansicht.rueckstoss(Vector3(randf_range(-0.12, 0.12), 0.12, 0.75), Vector3(0.5, 0, 0))
-		sogklang.schiessen(s.saugen.fuellung(), s.werkzeug != "sauger"))
+		sogklang.schiessen(s.saugen.fuellung(), s.werkzeug != "sauger")
+		if Spiel.frei("glitzerfilter"): # aus Schlamm wird Munition
+			Klang.spiele_flach("komet", 1.0, 0.45)
+		elif schichtwelt and schichtwelt.moor:
+			Klang.spiele_flach("matsch_bloerp", 1.0, 0.7))
 	s.schneiden.schnitt.connect(func(da: bool, o: Vector3) -> void:
 		Klang.spiele_flach("schere", 1.0 if da else 1.12, 1.0 if da else 0.6)
 		if da:
@@ -470,6 +474,8 @@ func standhoehe(x: float, z: float) -> float:
 		return gelaende.hoehe(x, z)
 	if schichtwelt.see and Masse.liegt_drin(x, z): # im Schlamm sinkt man ein
 		return schichtwelt.see.ente.standhoehe(x, z, schichtwelt.brocken.standhoehe(x, z, schichtwelt.see.masse.tritt(x, z)), ich.ort.y if ich else 0.0)
+	if schichtwelt.moor and Masse.liegt_drin(x, z):
+		return schichtwelt.moor.standhoehe(x, z)
 	var h := schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
 	return schichtwelt.blase.standhoehe(x, z, h) if schichtwelt.blase else h
 
@@ -538,7 +544,7 @@ func _process(dt: float) -> void:
 		_lage_uhr += dt
 		if _lage_uhr > 0.06:
 			_lage_uhr = 0.0
-			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()))
+			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()) + 32 * int(ich.gleitet))
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -635,6 +641,11 @@ func _benutzen_im_nabel() -> void:
 		_am_faden = true
 		ich.gebunden = false # man steht auf der Blase und wird mit ihr gehoben
 		schichtwelt.blase_pusten.rpc()
+	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ball.benutzen():
+		_am_faden = true
+		ich.gebunden = true
+	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ereignisse.hand_nah(ich.ort):
+		schichtwelt.moor.ereignisse.hand_ziehen.rpc()
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
@@ -730,6 +741,8 @@ func _plopp(teil: Dictionary) -> void:
 
 func teil_schiessen(ort: Vector3, tempo: Vector3, teil: Dictionary) -> void:
 	var nr := fusselfeld.schiessen(ich.id, ort, tempo, teil)
+	if schichtwelt and schichtwelt.moor:
+		schichtwelt.moor.anstossen(schichtwelt.moor.kugeln.schuss(ort, tempo))
 	if Netz.verbunden and nr >= 0:
 		_schuss.rpc(nr, ort, tempo, teil["menge"], teil["wert"], teil["farbe"], teil["art"])
 
@@ -1069,6 +1082,25 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Spring mit Anlauf in die Tiefe: Die Milben fangen dich auf und tragen dich, wohin du schaust.")
 	elif id == "autogrammjaeger":
 		hinweis.emit("Ab jetzt ist jeder fünfte Fund von Rocko signiert.")
+	elif id == "glitzerfilter":
+		Klang.spiele_flach("filter_an")
+		hinweis.emit("Der Schlamm rieselt hinten heraus. Eure Schüsse sind jetzt Kometen!")
+	elif id == "discokugel":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Linke Maustaste: Kugel aufhängen. Dann auf sie zielen und halten, bis alles funkelt. Noch einmal 2: Hammer.")
+	elif id == "spiegelstiefel":
+		hinweis.emit("Umschalt im Laufen: über das Moor gleiten. Eure Spur trocknet den Boden.")
+	elif id == "roadies":
+		hinweis.emit("Milbenpfeife in der Hand, rechte Maustaste auf den Boden: Die Roadies tragen den Trichter dorthin.")
+	elif id == "glitzerbombe":
+		hinweis.emit("G: Glitzerbombe. In der Wolke reicht jeder Lichtstrahl doppelt so weit.")
+	elif id == "glitzerpresse":
+		hinweis.emit("Gepresster Glitzer wird in der Mühle zu Konfetti und lädt die Kitzelanzeige.")
+	elif id == "schatzglanz":
+		hinweis.emit("Funde ziehen jetzt Glitzer an. Haltet Ausschau nach funkelnden Hügeln.")
+	elif id == "schunkelkitzel":
+		hinweis.emit("Im nächsten Kitzelrausch schaukelt der ganze Bauch, und alles schwappt zum Trichter.")
 	elif id == "blasenflug":
 		hinweis.emit("In der Luft Leertaste halten: Die Kaugummiblase trägt dich.")
 	elif id == "handpresse":
@@ -1165,6 +1197,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.murmel.von_selbst = true
 	elif nr == 7 and schichtwelt.fest:
 		schichtwelt.fest.von_selbst = true
+	elif nr == 12 and schichtwelt.moor:
+		schichtwelt.moor.ball.von_selbst()
 
 # ---------- Mitspieler ----------
 
@@ -1179,7 +1213,7 @@ func _werkzeug(name: String) -> void:
 		s.werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm
+func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm, 32 gleitet
 	var id := multiplayer.get_remote_sender_id()
 	if not spieler.has(id):
 		_spieler_anlegen(id, false)
@@ -1188,6 +1222,7 @@ func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeit
 	(spieler[id] as Spieler).figur.blaest = tut & 4 != 0
 	(spieler[id] as Spieler).figur.raketet = tut & 8 != 0
 	(spieler[id] as Spieler).figur.stuermt = tut & 16 != 0
+	(spieler[id] as Spieler).gleitet = tut & 32 != 0
 
 func _mitspieler_da(id: int) -> void:
 	hinweis.emit("Ein Mitspieler ist da!")

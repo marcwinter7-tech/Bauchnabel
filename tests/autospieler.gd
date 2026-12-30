@@ -33,7 +33,7 @@ func schritt(dt: float) -> void:
 	var sp := welt.ich
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
-	st.springen = false; st.springen_halten = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false
+	st.springen = false; st.springen_halten = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false; st.rutschen = false
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -73,7 +73,25 @@ func schritt(dt: float) -> void:
 		M.KNOPF:
 			if welt._knopf == null: _wechsel(M.DENKEN)
 			else: _hin(welt._knopf_ort, dt)
+	_tanzen()
 	_freikommen(dt)
+
+## Im Moor: Wer Spiegelstiefel hat, gleitet weite Wege. Wo es trocken ist, hüpft man von selbst im Takt mit, mal gut, mal daneben.
+var tanzt := true
+var _sprung_bei := 0.0
+
+func _tanzen() -> void:
+	var sw := welt.schichtwelt
+	var sp := welt.ich
+	if sw == null or sw.moor == null or not sp.im_nabel():
+		return
+	var weit := Vector2(_ziel.x - sp.ort.x, _ziel.z - sp.ort.z).length()
+	sp.steuerung.rutschen = Spiel.frei("spiegelstiefel") and sp.steuerung.laufen.y > 0.5 and weit > 6.0
+	if not tanzt or sp.steuerung.rutschen or not sp.am_boden or not sw.moor.karte.traegt(sp.ort.x, sp.ort.z):
+		return
+	if Klang.takt.schlag() >= _sprung_bei:
+		sp.steuerung.springen = true
+		_sprung_bei = roundf(Klang.takt.schlag()) + 4.0 + randf_range(-0.22, 0.22)
 
 ## Festgelaufen? Kurz zur Seite.
 func _freikommen(dt: float) -> void:
@@ -335,7 +353,50 @@ func _loeser() -> String:
 		return "frost"
 	if welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 		return "magnet"
+	if welt.schichtwelt.thema.moor and Umbau.hat(Spiel.stand, "discolaser"):
+		return "discolaser"
+	if welt.schichtwelt.thema.moor and Spiel.frei("discokugel"):
+		return "discokugel"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
+
+## Discokugel aufhängen, wo Klumpen stehen, dann hinzielen und halten. Mit dem Discolaser reicht es, danebenzustehen.
+var _wurf_uhr := 0.0
+
+func _leuchten(dt: float) -> void:
+	var sp := welt.ich
+	var br := welt.schichtwelt.brocken as Moorklumpen
+	var kug := welt.schichtwelt.moor.kugeln
+	var ding := _loeser()
+	if sp.werkzeug != ding:
+		sp.steuerung.werkzeug = 7 if ding == "discolaser" else 2
+		return
+	_wurf_uhr -= dt
+	if _uhr > 14.0 or welt.fusselfeld.lose > 260:
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	if _brocken < 0 or not br.liste[_brocken].frei:
+		_brocken = _naechster_brocken()
+		if _brocken < 0:
+			_runde += 1
+			_wechsel(M.DENKEN)
+			return
+	_ziel = br.ort(_brocken)
+	if Spiel.frei("glitzerbombe") and welt.schichtwelt.moor.bombe_wartet <= 0.0 and _schau(_ziel, dt) < 0.4:
+		sp.steuerung.werfen_neu = true
+	if ding == "discolaser":
+		_geradeaus(_ziel, dt, 7.0)
+		return
+	var k: Discokugeln.Kugel = kug.liste.get(sp.id)
+	if k == null or k.leer > 3.0 or br.im_kreis(k.ort, 10.0).size() < 2 and _wurf_uhr <= 0.0:
+		if _schau(_ziel + Vector3.UP * 5.0, dt) < 0.15 and _wurf_uhr <= 0.0:
+			sp.steuerung.saugen = true
+			_wurf_uhr = 6.0
+		return
+	if k.ort.distance_to(sp.ort) > 22.0:
+		_geradeaus(k.ort, dt, 12.0)
+	elif _schau(k.ort, dt) < 0.2 and _wurf_uhr < 4.8:
+		sp.steuerung.saugen = true
 
 ## Einfrieren und zerschlagen. Mit der Splitterkette wartet ein Mensch gern, bis noch ein Nachbar Glas ist.
 var _wartet := 0.0
@@ -369,6 +430,9 @@ func _frieren(dt: float) -> void:
 func _harken(dt: float) -> void:
 	if _loeser() == "frost":
 		_frieren(dt)
+		return
+	if _loeser() in ["discokugel", "discolaser"]:
+		_leuchten(dt)
 		return
 	var sp := welt.ich
 	var b := welt.schichtwelt.brocken
@@ -422,6 +486,15 @@ func _faden(dt: float) -> void:
 	if welt.schichtwelt.blase:
 		if _geradeaus(Vector3(0, 0, 0), dt, 2.6):
 			welt.ich.steuerung.benutzen = true
+		return
+	if welt.schichtwelt.moor:
+		var ball := welt.schichtwelt.moor.ball
+		if ball.phase == Buehnenkugel.P.ZIEHEN:
+			_ziel = Vector3(Buehnenkugel.STELLEN[0].x, 0, Buehnenkugel.STELLEN[0].y)
+			if _geradeaus(_ziel, dt, 1.6):
+				welt.ich.steuerung.benutzen = true
+		elif ball.phase == Buehnenkugel.P.HAENGT:
+			_schau(ball._ort(), dt)
 		return
 	if welt.schichtwelt.murmel:
 		_murmeln(dt)

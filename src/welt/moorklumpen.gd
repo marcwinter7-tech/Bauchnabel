@@ -9,6 +9,9 @@ const ZEIGT_JE_S := 1.6
 var _neu: Dictionary = {}             # Klumpen mit neuer Arbeit seit der letzten Meldung
 var _melde_uhr := 0.0
 
+func frei_halten(x: float, z: float) -> bool:
+	return Moor.freier_platz(x, z) or Vector2(x, z).distance_to(thema.trichter) < 3.4
+
 func angetrocknet(k: int) -> bool:
 	return liste[k].frei and liste[k].arbeit > 0.0
 

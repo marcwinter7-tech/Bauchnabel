@@ -24,6 +24,8 @@ static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
 	if nr >= 11:
 		rocko()
+		if nr >= 12:
+			moor(geld)
 		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
@@ -81,3 +83,21 @@ static func rocko(mit_nieswurz := true) -> void:
 	st.spielzeit = 6.53 * 3600.0
 	Nieser.neue_runde(Spiel.bal, st)
 	st.nachwirkung_wahl.clear() # die Wäscheleine wartet sonst auf eine Wahl
+
+const VOR_MOOR := {"motor": 16, "tank": 16, "klinge": 38, "mahlwerk": 29, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 67, "druckkessel": 25, "robotertakt": 9, "milbenhaeuser": 11}
+
+## Was der automatische Spieler in Schicht 11 kauft, dann der Durchbruch ins Glitzermoor
+static func moor(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) == 11 and Kaeufe.ist_einmalig(u) and not u.has("nach_nieser"):
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_MOOR, true)
+	st.lagen[11]["durchbruch"] = true
+	st.schicht_nr = 12
+	st.geschafft = 11
+	st.tiefste = 12
+	st.lage_beginnen(Spiel.bal, 12)
+	st.geld = geld if geld >= 0.0 else 2.3e20
+	st.milben = 118000.0
+	st.spielzeit = 7.03 * 3600.0

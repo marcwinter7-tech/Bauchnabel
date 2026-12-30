@@ -26,6 +26,7 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	auto.drehtempo = float(_arg["dreh"])
 	auto.pause_je_kauf = float(_arg["pause"])
+	auto.tanzt = _arg.get("tanz", "1") == "1"
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
@@ -33,6 +34,10 @@ func _ready() -> void:
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
 		assert(Spiel.spiel_laden(int(_arg["stand"])))
 		Spiel.speichern_erlaubt = false
+	if Spiel.stand.spielzeit > 0.0 and not _arg.has("stand"): # bei Rocko läuft die Uhr schon, gezählt wird ab jetzt
+		_arg["sekunden"] = str(float(_arg["sekunden"]) + Spiel.stand.spielzeit)
+		_letzte = Spiel.stand.spielzeit
+		_naechste_zeile = Spiel.stand.spielzeit + 60.0
 	_szene_bauen()
 	if _arg.has("glatt"):
 		var r := welt.glatthaut.regel
@@ -187,4 +192,8 @@ func _zeiten() -> String:
 	_alles_alt = float(Spiel.stand.fussel_gesamt)
 	t.append("je Sekunde selbst %d (Modell %d), Rest %d (Modell %d), Tank %s, Modell je Füllung saugen %.1f lösen %.1f schießen %.1f Runde %.1f pressen %.1f" % [selbst / 60.0, r[0], (alles - selbst) / 60.0, r[1], Zahlen.kurz(r[2]), r[3], r[4], r[5], r[6], r[7]])
 	t.append("Runden %d, je %s" % [auto.runden, Zahlen.kurz(auto.getragen / maxi(1, auto.runden))])
+	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
+	if mo:
+		var kn := mo.kugeln
+		t.append("Moor: Stampfer %d, trocken %d %%, Klumpen frei %d weg %d, Kugel dreht %d von %d s, Tänze %d" % [mo.stampfer, mo.karte.anteil() * 100.0, welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.frei).size(), welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), kn.gedreht_s, kn.gedreht_s + kn.gestanden_s, mo.ereignisse.gewonnen])
 	return ", ".join(t)
