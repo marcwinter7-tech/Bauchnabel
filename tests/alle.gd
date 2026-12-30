@@ -846,6 +846,60 @@ func test_milben() -> void:
 	gleich(t.haus_licht.size(), 2, "Häuser bleiben nach dem Nieser")
 	gleich(t.milben, 61.5, "Milben halbiert")
 
+## Rockos Takt: Fenster, Kreisweg, und die Uhr folgt wirklich dem Ton
+func test_takt() -> void:
+	gleich(Taktuhr.bewerten(1.25, 96.0, 0.12, 0.05), 2, "genau auf dem Schlag")
+	gleich(Taktuhr.bewerten(1.25 - 0.1, 96.0, 0.12, 0.05), 1, "kurz davor zählt")
+	gleich(Taktuhr.bewerten(1.25 + 0.115, 96.0, 0.12, 0.05), 1, "kurz danach zählt")
+	gleich(Taktuhr.bewerten(1.25 + 0.2, 96.0, 0.12, 0.05), 0, "zu spät ist daneben")
+	gleich(Taktuhr.kreisweg(19.9, 0.1, 20.0), 0.2, "über die Naht der Schleife")
+	gleich(Taktuhr.kreisweg(40.1, 19.9, 20.0), -0.2, "auch rückwärts und nach vielen Runden")
+	var u := Klang.takt
+	var gezaehlt: Array[int] = []
+	var hoert := func(nr: int) -> void: gezaehlt.append(nr)
+	var frueh: Array[int] = []
+	var kommt := func(nr: int) -> void: frueh.append(nr)
+	u.geschlagen.connect(hoert)
+	u.gleich.connect(kommt)
+	for schicht: int in Taktuhr.SPUREN:
+		gezaehlt.clear()
+		frueh.clear()
+		u.starte(schicht)
+		var bpm := float(Spiel.bal.roh["takt"]["bpm"][str(schicht)])
+		gleich(roundf(u._lang * bpm / 60.0 * 1000.0) / 1000.0, u._lang * bpm / 60.0, "Schleife %d geht in ganzen Schlägen auf" % schicht)
+		gleich(posmod(roundi(u._lang * bpm / 60.0), 4), 0, "und in ganzen Takten")
+		await get_tree().create_timer(2.2).timeout
+		gleich(gezaehlt, range(floori(u.schlag()) + 1), "Schicht %d: jeder Schlag kommt einmal" % schicht)
+		wahr(frueh == range(frueh.size()) and frueh.size() - gezaehlt.size() in [0, 1], "Klänge zum Schlag kommen vorher, auch nur einmal")
+		var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+		wahr(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)) < 0.04, "Schicht %d: Uhr läuft mit dem Ton" % schicht)
+		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
+		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
+	u.starte(16)
+	var lied := Klang.wurm
+	var gehoert: Array[int] = []
+	var nimmt := func(stelle: int, zurueck: bool) -> void: gehoert.append(stelle + (10 if zurueck else 0))
+	lied.ton.connect(nimmt)
+	lied.singe()
+	await get_tree().create_timer(4.6).timeout
+	gleich(gehoert.slice(0, 8), range(8), "der Ohrwurm singt seine acht Töne der Reihe nach")
+	gehoert.clear()
+	lied.kurbeln(true)
+	await get_tree().create_timer(5.6).timeout
+	gleich(gehoert, [17, 16, 15, 14, 13, 12, 11, 10], "mit der Spieluhr laufen dieselben Töne rückwärts")
+	lied.singe(false)
+	lied.kurbeln(false)
+	lied.ton.disconnect(nimmt)
+	u.starte(11, 47.5) # wer später dazukommt, steigt mitten im Lied ein
+	gleich(floori(u.schlag()), 76, "Einstieg beim Gastgeber")
+	u.stopp()
+	gleich(u.treffer(), 0, "ohne Musik kein Zuschlag")
+	gleich([0, 1, 2, 3, 7, 11].map(func(r: int) -> String: return Wurmlied.fassung(r, 2, false)), ["trompete", "trompete", "trompete", "summt", "stockt", "pfeift"], "jede vierte Runde ist anders")
+	gleich([0, 1, 2].map(func(r: int) -> String: return Wurmlied.fassung(r, 2, true)), ["summt", "", "summt"], "ohne Neues zieht er sich zurück")
+	gleich([12.0, 14.1, 15.0, 17.0, 21.5, 40.0, 46.0, 97.0].map(func(v: float) -> int: return Wurmlied.mitspielton(v * Wurmlied.VIERTEL_S)), [0, 1, 2, 3, 7, 7, 6, 7], "im Konzert passt jeder Druck zur Melodie")
+	u.geschlagen.disconnect(hoert)
+	u.gleich.disconnect(kommt)
+
 ## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
 func test_nichts_sichtbares_weg() -> void:
 	var z := RandomNumberGenerator.new()

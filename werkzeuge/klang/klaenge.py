@@ -1,17 +1,20 @@
 """Erzeugt alle Geräusche nach assets/klaenge und die Tabelle klaenge.json.
 Aufruf: python3 werkzeuge/klang/klaenge.py [name ...]
 Grundidee: Der Riese ist das Instrument, die Mühle ist eine Spieluhr. Alles Stimmhafte liegt in C-Dur."""
-import json, sys, os, wave
+import json, sys, os, subprocess, wave
 from bausteine import *
 
 ZIEL = os.path.join(os.path.dirname(__file__), "../../assets/klaenge")
 C5 = 523.25
+OGG = set()
 K = {}      # Name -> (Funktion, Anzahl Varianten, Zielpegel LUFS-artig in dB, Streuung der Tonhöhe, Schleife)
 
 def klang(name, n=1, pegel=-20.0, streuung=0.04, schleife=False, bus="Welt", **mehr):
     """bus: Welt bekommt den Hall des Nabels, Hand bleibt trocken (eigenes Werkzeug, Menüs).
     mehr: leiter=[Halbtöne] steigt bei schneller Wiederholung, duckt=0..1 senkt die Musik solange auf diesen Anteil,
-    gruppe="name" lässt Schleifen im selben Takt laufen, egal wann sie dazukommen."""
+    gruppe="name" lässt Schleifen im selben Takt laufen, egal wann sie dazukommen. ogg=True für alles, was länger als ein paar Sekunden ist."""
+    assert name not in K, name + " gibt es schon"
+    if mehr.pop("ogg", False): OGG.add(name)
     def f(fn): K[name] = (fn, n, pegel, streuung, schleife, bus, mehr); return fn
     return f
 
@@ -219,7 +222,7 @@ def _(i):
 
 # ---------- Schichten im Nabel ----------
 
-import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben
+import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben, schlote, salz, urfussel, haarspray, glitzer, piercing, boxengraben, ohrwurm, festival
 schichten.anmelden(klang)
 nieser.anmelden(klang)
 schlamm.anmelden(klang)
@@ -230,6 +233,15 @@ saugen.anmelden(klang)
 griffe.anmelden(klang)
 glatt.anmelden(klang)
 milben.anmelden(klang)
+schlote.anmelden(klang)
+salz.anmelden(klang)
+urfussel.anmelden(klang)
+haarspray.anmelden(klang)
+glitzer.anmelden(klang)
+piercing.anmelden(klang)
+boxengraben.anmelden(klang)
+ohrwurm.anmelden(klang)
+festival.anmelden(klang)
 
 # Weiche, tiefe Klänge bekommen hier einen helleren Anschlag, sonst verschwinden sie auf kleinen Lautsprechern
 FRISCHE = {"schlamm_eintauchen": 0.5, "insel_sackt": 0.4, "spiegel_sinkt": 0.4, "klumpen_faellt": 0.6, "faden_boing": 0.35, "faden_dehnt": 0.3, "knaeuel_trifft": 0.6,
@@ -249,6 +261,8 @@ def lautheit(x):
     return -0.691 + 10 * np.log10(np.max(c[n:] - c[:-n]) / n + 1e-12)
 
 def schreiben(pfad, x):
+    if pfad.endswith(".ogg"):
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(x.ndim), "-i", "-", "-c:a", "libvorbis", "-q:a", "5", pfad], input=x.astype("<f4").tobytes(), check=True); return
     d = np.round(np.clip(x, -1, 1) * 32767).astype("<i2")
     with wave.open(pfad, "wb") as w:
         w.setnchannels(1 if x.ndim == 1 else 2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
@@ -258,7 +272,7 @@ if __name__ == "__main__":
     nur = set(sys.argv[1:]); tab = {}
     if "tabelle" in nur: nur = {"-"}
     tp = os.path.join(ZIEL, "klaenge.json")
-    if os.path.exists(tp): tab = json.load(open(tp))
+    if os.path.exists(tp): tab = {k: v for k, v in json.load(open(tp)).items() if k in K}
     print(f"{'Klang':20s} {'Länge':>6s} {'Lautheit':>8s} {'Spitze':>7s} {'Naht':>6s}")
     for name, (fn, n, pegel, streu, schl, bus, mehr) in K.items():
         if nur and name not in nur:
@@ -284,7 +298,7 @@ if __name__ == "__main__":
         for i, x in enumerate(roh):
             x = x / sp * 0.89
             m = mono(x); naht = abs(m[0] - m[-1]) / (np.percentile(np.abs(np.diff(m)), 99) + 1e-9) if schl else 0
-            d = f"{name}_{i}.wav" if n > 1 else f"{name}.wav"
+            d = (f"{name}_{i}" if n > 1 else name) + (".ogg" if name in OGG else ".wav")
             schreiben(os.path.join(ZIEL, d), x); dateien.append(d)
             l = lautheit(x)
             print(f"{d:20s} {len(x)/SR:6.2f} {l + db:8.1f} {20*np.log10(np.max(np.abs(x)))+db:7.1f} {naht:6.2f}")

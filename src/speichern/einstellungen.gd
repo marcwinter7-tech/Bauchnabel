@@ -6,7 +6,7 @@ signal geaendert
 const PFAD := "user://einstellungen.cfg"
 const STANDARD := {
 	"maus": 1.0, "maus_umkehren": false, "sichtfeld": 80.0,
-	"laut_gesamt": 0.8, "laut_effekte": 1.0, "laut_musik": 0.7,
+	"laut_gesamt": 0.8, "laut_effekte": 1.0, "laut_musik": 0.7, "laut_ohrwurm": 1.0,
 	"wackeln": true, "atmen": true, "vollbild": true, "qualitaet": 2, "vsync": true, "name": "",
 }
 
@@ -42,10 +42,10 @@ func verstummen(anteil: float) -> void:
 		_lautstaerken()
 
 func _lautstaerken() -> void:
-	for paar: Array in [["Master", "laut_gesamt"], ["Effekte", "laut_effekte"], ["Nieser", "laut_effekte"], ["Musik", "laut_musik"]]:
+	for paar: Array in [["Master", "laut_gesamt"], ["Effekte", "laut_effekte"], ["Nieser", "laut_effekte"], ["Musik", "laut_musik"], ["Ohrwurm", "laut_ohrwurm"]]:
 		var bus := AudioServer.get_bus_index(paar[0])
 		if bus >= 0:
-			var rest := 1.0 if paar[0] in ["Master", "Nieser"] else 1.0 - stille
+			var rest := 1.0 if paar[0] in ["Master", "Nieser", "Ohrwurm"] else 1.0 - stille
 			AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.0001, werte[paar[1]] * rest)))
 
 func anwenden() -> void:
