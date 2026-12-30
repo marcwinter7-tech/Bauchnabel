@@ -22,7 +22,7 @@ def hand():
     b = bewegung("hand.gdshader"); t = vorlage("haut.gdshader")
     t = t[:t.index("void vertex()")] + b + t[t.index("void fragment()"):]
     # Widerschein: Haut, Bauch und Zimmer werfen rosiges Licht zurueck, oben ueber dem Rand viel, in der Tiefe wenig
-    t = eins(t, "if (objekt) irr = mix(", "float frei_ = smoothstep(-110., 0., w.y); irr = irr * mix(1.3, 1.7, frei_) + mix(vec3(.20, .145, .125), vec3(.50, .335, .275), frei_) * (.66 - .38 * N.y) * vc.r; if (objekt) irr = mix(")
+    t = eins(t, "if (objekt) irr = mix(", "float frei_ = smoothstep(-110., 0., w.y); irr = irr * mix(1.3, 1.7, frei_) + mix(schein_tief, schein_oben, frei_) * (.66 - .38 * N.y) * vc.r; if (objekt) irr = mix(")
     t = eins(t, "* vec3(1.22, 1.08, 1.0), .80)", "* vec3(1.23, 1.04, .98), .80)")
     (W / "src/welt/hand.gdshader").write_text(t)
 
