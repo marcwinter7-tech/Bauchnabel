@@ -147,6 +147,8 @@ func _ampel_schritt(dt: float) -> void:
 	if _ampellicht.size() == 2:
 		_ampellicht[0].emission_energy_multiplier = 3.0 if rot else 0.05
 		_ampellicht[1].emission_energy_multiplier = 0.05 if rot else 3.0
+		_ampellicht[0].albedo_color = Color(0.9, 0.1, 0.06) if rot else Color(0.09, 0.02, 0.02) # aus heißt dunkel
+		_ampellicht[1].albedo_color = Color(0.015, 0.07, 0.03) if rot else Color(0.1, 0.8, 0.25)
 	var ich := welt.ich
 	var d := Vector2(ich.ort.x, ich.ort.z).distance_to(BAUSTELLE)
 	var steht := ich.im_nabel() and d < 4.5 and ich.tempo.length() < 0.4 and not ich.saugen.an

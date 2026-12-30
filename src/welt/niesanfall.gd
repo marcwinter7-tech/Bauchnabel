@@ -13,6 +13,7 @@ const KINO_AB := HA[2] + 1.0           # mitten im dritten Atemzug steigt die Ka
 const HALTEN_AB := 5.0
 const HALTEN_NAH := 10.0
 const KINO := Vector3(-4.7, 4.7, 32.8) # von hier sieht man Kanone, Haare und Nase am besten (y = über dem Boden)
+const KINO_VOR_DEM_TURM := Vector3(-4.4, 5.2, 25.8) # steht der Glockenturm aus Schicht 13, verdeckte er sonst alles
 
 var welt: Welt
 var laeuft := false
@@ -220,12 +221,16 @@ func _kamera(dt: float, k: Camera3D) -> void:
 	s.kamera_normal(dt)
 	var ziel := Basis.looking_at(BrunosGesicht.richtung() + Vector3(0, -0.075, 0))
 	var auf := smoothstep(0.0, 1.0, _blick)
-	var wo := Vector3(KINO.x, welt.gelaende.hoehe(KINO.x, KINO.z) + welt.gelaende.versatz(KINO.x, KINO.z) + KINO.y, KINO.z)
+	var turm := welt.lager.zuwachs.turm != null
+	var kino := KINO_VOR_DEM_TURM if turm else KINO
+	var wo := Vector3(kino.x, welt.gelaende.hoehe(kino.x, kino.z) + welt.gelaende.versatz(kino.x, kino.z) + kino.y, kino.z)
 	var zittern := k.position - Vector3.UP * Spieler.AUGE
 	wo += zittern * 2.0 + Vector3(0, 0, -1.2) * smoothstep(STILLE, TSCHI, t)
 	var her := maxf(0.0, t - TSCHI)
 	if her > 0.0: # der Knall wirft einen zurück, wer nicht hält, fliegt richtig
-		wo += Vector3(0, 0.5, 2.6) * (1.0 - exp(-her * 7.0)) if haelt else Vector3(-1.5 * her, 5.0 * her - 1.1 * her * her, 9.0 * (1.0 - exp(-her * 2.0)))
+		wo += Vector3(0, 0.5, 1.3 if turm else 2.6) * (1.0 - exp(-her * 7.0)) if haelt else Vector3(-1.5 * her, 5.0 * her - 1.1 * her * her, 9.0 * (1.0 - exp(-her * 2.0)))
+		if turm and not haelt: # am Turm vorbei, nicht hindurch
+			wo.x -= 4.0 * (1.0 - exp(-her * 3.0))
 	k.global_position = k.global_position.lerp(wo, auf)
 	var kipp := _umhauen.x
 	if t < TSCHI or haelt:

@@ -100,6 +100,8 @@ func _process(dt: float) -> void:
 		P.OFFEN:
 			if uhr > OFFEN_S:
 				_durch()
+	if welt.schichtwelt.kleinstadt == null: # gerade ging es hinunter in Schicht 19
+		return
 	if phase != P.WEG:
 		haus.position.y = welt.schichtwelt.masse.hoehe(0, 0) - 0.3 + hoch if steht() else -50.3 + hoch
 		haus.rotation.z = 0.02 * sin(uhr * 1.3) * clampf(hoch, 0.0, 1.0)

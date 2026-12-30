@@ -248,7 +248,11 @@ func _process(dt: float) -> void:
 				if kl.leben.gesetz != "arbeit" or kl.bahn._lang < 10.0 or kl.fenster.geputzt.count(1) != 1 or kl.ereignisse.strick != 3:
 					print("   vorher  ", get_meta("stadt"), "\n   nachher ", jetzt)
 				_wahr(absf(_reste() - float(get_meta("rest"))) < 1.0 and absf(sw.masse.flocken() - float(get_meta("lose"))) < 60.0 and kl.fenster.geputzt.count(1) == 1 and kl.bahn._lang > 10.0 and kl.leben.gesetz == "arbeit" and kl.ereignisse.strick == Kleinstadtereignisse.S.OBEN and kl.strassen.liste.any(func(s: Stadtstrassen.Strasse) -> bool: return s.z == Stadtstrassen.Z.WEG), "geladen: Häuser %.0f statt %.0f, lose %.0f statt %.0f" % [_reste(), get_meta("rest"), sw.masse.flocken(), get_meta("lose")])
-		13: # Das Rathaus fliegt
+		13: # Das Rathaus fliegt, danach geht es hinunter in Schicht 19
+			if kl == null:
+				if ich.ort.y < -50.0 or _seit > 100.0:
+					_wahr(Spiel.stand.schicht_nr == 19 and ich.ort.y < -50.0, "Rathaus oben, durch das Loch in Schicht %d, %.0f m tief" % [Spiel.stand.schicht_nr, -ich.ort.y])
+				return
 			if neu:
 				_anteil(1.0)
 				_o = Vector3.ZERO

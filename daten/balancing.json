@@ -7333,7 +7333,7 @@
    "art": "verhalten",
    "text": "Ein Schnipser, und ein ganzer Häuserblock fliegt im Bogen in die Mühle.",
    "schicht": 18,
-   "preis": 3800000000000000131856569729024,
+   "preis": 3600000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7366,7 +7366,7 @@
    "art": "verhalten",
    "text": "Lange Furchen durch die Landschaft, alles rollt hinein.",
    "schicht": 18,
-   "preis": 3400000000000000000000000000000,
+   "preis": 3600000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
