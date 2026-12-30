@@ -7333,7 +7333,7 @@
    "art": "verhalten",
    "text": "Ein Schnipser, und ein ganzer Häuserblock fliegt im Bogen in die Mühle.",
    "schicht": 18,
-   "preis": 3400000000000000000000000000000,
+   "preis": 3800000000000000131856569729024,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7495,7 +7495,7 @@
    "art": "neu",
    "text": "100 Glutkerne werden ein Stern. Er leuchtet die ganze Schicht aus.",
    "schicht": 18,
-   "preis": 11000000000000000000000000000000,
+   "preis": 8999999999999999897486646837248,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7522,7 +7522,7 @@
    "art": "neu",
    "text": "Hinter sauberen Fenstern stehen Funde und kleine Szenen aus dem Alltag der Riesen.",
    "schicht": 18,
-   "preis": 21000000000000000000000000000000,
+   "preis": 17999999999999999794973293674496,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7554,7 +7554,7 @@
    "art": "neu",
    "text": "Das Volk wählt ein Gesetz: mehr Arbeit, mehr Kinder oder mehr Feste.",
    "schicht": 18,
-   "preis": 61000000000000000000000000000000,
+   "preis": 47999999999999996450862364884992,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7586,7 +7586,7 @@
    "art": "neu",
    "text": "Baut aus eingesaugten Straßen eine Bahn quer durch die Stadt.",
    "schicht": 18,
-   "preis": 69000000000000000000000000000000,
+   "preis": 53000000000000003024209953423360,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7925,7 +7925,7 @@
    "art": "neu",
    "text": "Bestimmt, wie der Riese träumt: Gewitter, Schnee aus Watte oder Goldregen.",
    "schicht": 19,
-   "preis": 14000000000000000000000000000000000,
+   "preis": 13000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7957,7 +7957,7 @@
    "art": "neu",
    "text": "Fangt sie im Flug. Jede erfüllt einen Wunsch aus dem Glückskeks, aber für immer.",
    "schicht": 19,
-   "preis": 20000000000000000000000000000000000,
+   "preis": 16000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9933,14 +9933,14 @@
    "id": "kleinstadt",
    "name": "Kleinstadt",
    "riese": 3,
-   "masse": 1.1e+22,
+   "masse": 9.6e+21,
    "wert": 11.7,
    "fest_anteil": 0.7,
    "haerte": 26000000000.0,
    "weg_m": 55,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 44.5,
-   "flocke_fussel": 1e+18,
+   "flocke_fussel": 8.7e+17,
    "brocken": [
     {
      "art": "klein",
@@ -9967,21 +9967,21 @@
    "modell_tempo": 0.4,
    "modell_leistung": 0.28,
    "modell_geld": 0.06,
-   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
+   "gemessen": "30.12.2026, automatischer Spieler 43:09 und 39:52 min, danach Menge 13 % kleiner, spaete Preise niedriger"
   },
   {
    "nr": 19,
    "id": "wolkenwolle",
    "name": "Wolkenwolle",
    "riese": 3,
-   "masse": 4.4e+23,
+   "masse": 5e+23,
    "wert": 15.9,
    "fest_anteil": 0.5,
    "haerte": 70000000000.0,
    "weg_m": 70,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 44.5,
-   "flocke_fussel": 4e+19,
+   "flocke_fussel": 4.55e+19,
    "brocken": [
     {
      "art": "klein",
@@ -10008,7 +10008,7 @@
    "modell_tempo": 0.4,
    "modell_leistung": 0.28,
    "modell_geld": 0.06,
-   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
+   "gemessen": "30.12.2026, automatischer Spieler 28:54 und 31:02 min, danach Menge 14 % höher, Sternschnuppen billiger. FERTIG"
   },
   {
    "nr": 20,

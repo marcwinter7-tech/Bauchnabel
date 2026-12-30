@@ -28,6 +28,7 @@ var zuege := 0
 var uhr := 0.0
 var _bild: Node3D
 var _kruste: Node3D
+var _oesen: Array[Node] = []
 var _seile: Array[Seil] = []
 var _helfer: Array[Node3D] = []
 var _zieher: Dictionary = {}          # Spieler -> Restzeit
@@ -48,9 +49,10 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	welt = w
 	name = "Buehnenkugel"
 	zuege = clampi(int(d.get("zuege", 0)), 0, HOEHEN.size() - 1)
-	_bild = RockoPlatzhalter.modell("buehnenkugel")
+	_bild = Modelle.laden("buehnenkugel")
 	add_child(_bild)
 	_kruste = _bild.find_child("Kruste", true, false)
+	_oesen = _bild.find_children("Seil_*", "Node3D", true, false)
 	_y = HOEHEN[zuege]
 	_bild.position = Vector3(Moor.BUEHNE.x, _y, Moor.BUEHNE.y)
 	_bild.visible = false
@@ -244,6 +246,7 @@ func _trocknen(dt: float) -> void:
 			var w := r * sqrt(randf())
 			karte.trocknen(Moor.BUEHNE.x + sin(a) * w, Moor.BUEHNE.y + cos(a) * w, 3.0, 0.5)
 	welt.takt.leer = 1.0 - t
+	Look.moor_hell(t)
 	if uhr >= lang:
 		karte.alles()
 		_weiter(P.TANZ)
@@ -313,7 +316,9 @@ func _oeffnen() -> void:
 			var p := Vector2(i, j) * SCHERBEN_M
 			if p.length() > sw.thema.rand - 0.5:
 				continue
-			var m := RockoPlatzhalter.teil(self, netz, "Kohle" if (i + j) % 2 else "LampionRosa")
+			var m := RockoPlatzhalter.teil(self, netz, "Tanzplatte")
+			m.set_instance_shader_parameter("ton", Tanzflaeche.FARBEN[z.randi() % Tanzflaeche.FARBEN.size()])
+			m.set_instance_shader_parameter("an", 0.9 if (i + j) % 2 else 0.05)
 			m.position = Vector3(p.x, sw.masse.hoehe(p.x, p.y) + 0.1, p.y)
 			_scherben.append([m, m.position, Vector3(z.randf_range(-0.6, 0.6), z.randf_range(0.5, 2.0), z.randf_range(-0.6, 0.6)), Vector3(z.randf_range(-2, 2), z.randf_range(-1, 1), z.randf_range(-2, 2)), 0.25 + p.distance_to(Moor.BUEHNE) * 0.13])
 	sw.decke.leeren()
@@ -389,7 +394,10 @@ func _zeigen(dt: float) -> void:
 		m.rotation = Vector3(0, atan2(-weg.x, -weg.z), 0)
 		var haken := Vector3(st.x, 0, st.y).normalized() * 16.5 + Vector3.UP * HAKEN_Y
 		_seile[k * 2].spannen(fuss + Vector3.UP * 1.1, haken, _spannt, dt)
-		var oese := o + Vector3(weg.x * RADIUS * 0.6, RADIUS * 0.8, weg.z * RADIUS * 0.6)
+		var oese := o + Vector3(weg.x, 0, weg.z) * RADIUS
+		for n: Node3D in _oesen: # die Kugel dreht sich, das Seil greift immer in die nächste Öse
+			if n.global_position.distance_to(haken) < oese.distance_to(haken) or n == _oesen[0]:
+				oese = n.global_position
 		_seile[k * 2 + 1].spannen(haken, oese, _spannt, dt)
 		if phase >= P.FAELLT:
 			_seile[k * 2 + 1].visible = false

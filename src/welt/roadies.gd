@@ -61,11 +61,10 @@ func _tragen(nr: int, von: Vector2, nach: Vector2) -> void:
 	f.nach = nach
 	for k in TRAEGER:
 		var m := Modelle.laden("milbe")
-		for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge"]:
+		for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge", "Schopf"]:
 			for h: Node3D in m.find_children(n, "Node3D", true, false):
 				h.visible = false
-		RockoPlatzhalter.teil(m, RockoPlatzhalter.kugel(0.28), "Kohle", Vector3(0, 0.88, 0), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)) # Mütze
-		RockoPlatzhalter.teil(m, RockoPlatzhalter.reif(0.09, 0.035), "Stahl", Vector3(0.34, 0.34, 0), Vector3(0, 0, PI * 0.5)) # Klebeband am Gürtel
+		Modelle.anziehen(m, "roadies")
 		m.scale = Vector3.ONE * 1.35
 		add_child(m)
 		_spielen(m, "tragen")

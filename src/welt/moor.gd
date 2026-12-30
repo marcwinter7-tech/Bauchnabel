@@ -23,7 +23,7 @@ var bombe_wartet := 0.0               # Pause der eigenen Glitzerbombe
 var _letzter: Dictionary = {}         # Spieler -> Zeit des letzten Stampfers
 var _schritt: Dictionary = {}         # Spieler -> [Schlag, Ort], für den Lichtbogen
 var _gesichert: Dictionary = {}       # Profil -> Ort der Kugel aus dem Spielstand
-var _bogenbild: MeshInstance3D
+var _bogenbild: Node3D
 var _blitz: MeshInstance3D
 var _blitz_s := 0.0
 var _abgleich := 0.0
@@ -49,6 +49,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	ball.aufbauen(w, d.get("ball", {}))
 	welt.takt.im_takt_bewegt.connect(_im_takt)
 	_klar = karte.anteil()
+	Look.moor_hell(0.0) # der letzte Durchbruch hat alles hell gemacht
 
 func packen() -> Dictionary:
 	return {"karte": karte.packen(), "kugeln": kugeln.packen() + _nicht_da(), "ereignisse": ereignisse.packen(), "ball": ball.packen()}
@@ -94,31 +95,8 @@ func laeuft() -> bool:
 
 ## Schicht 13 ist ein Piercingring. Hier sieht man nur seinen rostigen Scheitel aus dem Schlamm ragen.
 func _bogen_bauen() -> void:
-	_bogenbild = MeshInstance3D.new()
-	_bogenbild.mesh = RockoPlatzhalter.reif(BOGEN_R, BOGEN_DICK)
-	(_bogenbild.mesh as TorusMesh).rings = 72
-	(_bogenbild.mesh as TorusMesh).ring_segments = 28
-	_bogenbild.material_override = _rost()
-	_bogenbild.rotation.x = PI * 0.5
-	_bogenbild.position.y = BOGEN_MITTE
+	_bogenbild = Modelle.laden("rostbogen") # sein Ursprung ist der Scheitel
 	add_child(_bogenbild)
-
-static func _rost() -> StandardMaterial3D:
-	var r := NoiseTexture2D.new()
-	r.seamless = true
-	r.noise = FastNoiseLite.new()
-	(r.noise as FastNoiseLite).frequency = 0.02
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.4, 0.62, 1.0])
-	g.colors = PackedColorArray([Color("3a1c12"), Color("6e3518"), Color("9a5324"), Color("5a5550")])
-	r.color_ramp = g
-	var s := StandardMaterial3D.new()
-	s.albedo_texture = r
-	s.uv1_triplanar = true
-	s.uv1_scale = Vector3.ONE * 0.22
-	s.metallic = 0.25
-	s.roughness = 0.78
-	return s
 
 static func bogen_hoehe(x: float, z: float) -> float:
 	if absf(z) >= BOGEN_DICK:
@@ -307,7 +285,7 @@ func _process(dt: float) -> void:
 	_stoss_pause -= dt
 	bombe_wartet = maxf(0.0, bombe_wartet - dt)
 	karte.vergehen(dt)
-	_bogenbild.position.y = BOGEN_MITTE + welt.gelaende.luft
+	_bogenbild.position.y = BOGEN_MITTE + BOGEN_R + BOGEN_DICK + welt.gelaende.luft
 	if _blitz and _blitz_s > 0.0:
 		_blitz_s -= dt
 		_blitz.visible = _blitz_s > 0.0
@@ -315,6 +293,7 @@ func _process(dt: float) -> void:
 	if _klar_uhr <= 0.0:
 		_klar_uhr = 2.0
 		_klar = karte.anteil()
+		Look.material("rostbogen").set_shader_parameter("trocken", smoothstep(0.15, 0.7, karte.trocken(-4.0, 2.6) * 0.25 + karte.trocken(4.0, 2.6) * 0.25 + karte.trocken(-4.0, -2.6) * 0.25 + karte.trocken(4.0, -2.6) * 0.25))
 	_spuren_ziehen()
 	_eigener(dt)
 	if not Spiel.bin_gastgeber():

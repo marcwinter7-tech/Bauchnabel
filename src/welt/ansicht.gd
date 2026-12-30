@@ -39,7 +39,7 @@ func _modell(name: String) -> Node3D:
 		return _modelle[name]
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	m = FestivalPlatzhalter.lampe_in_der_hand(name == "mottenschwarm") if name in Mottenzug.LAMPEN else RockoPlatzhalter.werkzeug(datei) if name == "discokugel" else Look.werkzeug_laden(datei)
+	m = FestivalPlatzhalter.lampe_in_der_hand(name == "mottenschwarm") if name in Mottenzug.LAMPEN else Look.werkzeug_laden(datei)
 	_halter.add_child(m)
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein
@@ -317,6 +317,9 @@ func _animieren(dt: float) -> void:
 			(_modelle["laserpointer"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
 	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
 		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
+	elif aktuell == "discokugel": # hängt die Kugel, ist die Hand leer
+		for n: String in ["Lampion", "Seil"]:
+			(_modelle[aktuell].find_child(n, true, false) as Node3D).visible = not spieler.kugelwerfer.eigene_haengt()
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	elif aktuell == "hobel":
