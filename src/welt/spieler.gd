@@ -42,6 +42,8 @@ var rakete: Deorakete
 var lawine: Eislawine
 var splitter: Splitterschlag
 var mineure: Mineure
+var glas: Wirbelglas
+var krusten: Krustenwerk
 var presse: Presse
 var spuelung: Rueckspuelung
 var tritt := Tritt.new()
@@ -87,6 +89,8 @@ func _ready() -> void:
 	lawine = Eislawine.new(self)
 	splitter = Splitterschlag.new(self)
 	mineure = Mineure.new(self)
+	glas = Wirbelglas.new(self)
+	krusten = Krustenwerk.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
 	if lokal:
@@ -163,6 +167,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "frost"
 				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 					neu = "magnet"
+				elif welt.schichtwelt.thema.nr >= 10:
+					neu = _fuer_schicht_10()
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
@@ -171,6 +177,15 @@ func werkzeug_waehlen(platz: int) -> void:
 			ansicht.wechseln(neu)
 		if lokal and welt:
 			welt.werkzeug_melden(neu)
+
+## Der Wirbelsturm für alles, vor einer Kruste das Werkzeug, das zu ihr passt. Noch einmal 2 holt den Wirbel zurück.
+func _fuer_schicht_10() -> String:
+	var sturm := "wirbelglas" if Spiel.frei("wirbelsturm") else "harke"
+	var br := welt.schichtwelt.brocken
+	var k := br.im_blick(auge(), blick(), 14.0)
+	var nr := Urnest.kruste(k) if welt.schichtwelt.thema.urnest else -1
+	var passt := Urnest.griff(nr) if nr >= 0 else ""
+	return passt if passt != "" and passt != werkzeug else sturm
 
 func im_nabel() -> bool:
 	return welt.schichtwelt != null and Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5
@@ -196,6 +211,8 @@ func _process(dt: float) -> void:
 			magnet.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
+			glas.schritt(dt)
+			krusten.schritt(dt)
 			mineure.schritt(dt)
 			feder.schritt(dt)
 			pfeife.schritt(dt)

@@ -299,6 +299,8 @@ func _animieren(dt: float) -> void:
 			(_modelle["magnet"].find_child("kauf_" + n, true, false) as Node3D).visible = art == n
 	elif aktuell == "eislawine":
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
+	elif aktuell in ["wirbelglas", "schatztornado"]:
+		_glas_zeigen()
 	elif aktuell == "splitterschlag":
 		_laden_zeigen()
 	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
@@ -309,14 +311,15 @@ func _animieren(dt: float) -> void:
 		_hobeln(dt)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false}.get(aktuell, spieler.schneiden.laeuft)
-	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "wirbelglas": spieler.glas.an(), "schatztornado": spieler.glas.an(), "milben_mineure": false}.get(aktuell, spieler.schneiden.laeuft)
+	if aktuell not in ["wirbelglas", "schatztornado"]:
+		ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "wirbelglas", "schatztornado"]:
 		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -389,6 +392,27 @@ func _reif_zeigen(m: Node3D, kalt: bool, dt: float) -> void:
 		var s := n.get_active_material(0) as ShaderMaterial
 		if s:
 			s.set_shader_parameter("staerke", _reif_dick)
+
+## Wirbelglas: ein großes, ein doppeltes oder das normale. Je voller, desto wilder klappert der Deckel.
+func _glas_zeigen() -> void:
+	var m: Node3D = _modelle[aktuell]
+	var art := spieler.glas.art()
+	var endung: String = {"riesenruessel": "_R", "zwillingssturm": "_Z"}.get(art, "")
+	for n: Node3D in m.find_children("*", "Node3D", true, false):
+		var name_ := String(n.name)
+		if name_ in ["kauf_riesenruessel", "kauf_zwillingssturm"]:
+			n.visible = name_ == "kauf_" + art
+		elif name_ == "Glas":
+			n.visible = endung == ""
+		else:
+			for teil: String in ["Deckel", "Kram", "Wirbel"]:
+				if name_ == teil:
+					n.visible = endung == ""
+				elif name_.begins_with(teil + "_"):
+					n.visible = endung != "" and name_.begins_with(teil + endung)
+	var ap: AnimationPlayer = _animationen[aktuell]
+	if ap.current_animation == "benutzen":
+		ap.speed_scale = 0.8 + 1.0 * spieler.glas.anteil()
 
 ## Splitterschlag: Beim Laden steht die Animation genau so weit wie die Ladung.
 func _laden_zeigen() -> void:

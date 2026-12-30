@@ -18,11 +18,11 @@ const KRUSTEN := [
 	["schlamm", "getrockneter Schlamm", ["schaum"]],
 	["kaugummi", "Kaugummi", ["frost"]],
 	["schrott", "Schrott und Münzen", ["magnet"]],
-	["salz", "Salz und Ruß", ["laser", "ballon"]],
+	["salz", "Salz und Ruß", ["laserpointer", "gasballon"]],
 ]
 
 ## Wie die Werkzeuge in der Knopftafel heißen
-const KNOPF := {"rasierer": "rasierer", "harke": "fusselharke", "hammer": "presslufthammer", "schaum": "schaumkanone", "frost": "frostsprueher", "magnet": "magnet", "laser": "laserpointer", "ballon": "gasballon"}
+const KNOPF := {"rasierer": "rasierer", "harke": "fusselharke", "hammer": "presslufthammer", "schaum": "schaumkanone", "frost": "frostsprueher", "magnet": "magnet", "laserpointer": "laserpointer", "gasballon": "gasballon"}
 
 static func zahlen(bal: Balancing) -> Dictionary:
 	return bal.roh["urfussel"]
@@ -47,6 +47,13 @@ static func groesse(bal: Balancing, p: float) -> float:
 ## -1 = keine Kruste, sonst ihre Nummer in KRUSTEN
 static func kruste(k: int) -> int:
 	return k - FELL if k >= FELL and k < AM_LEIB else -1
+
+## Taste 2 vor einer Kruste: Man greift von selbst zu dem Werkzeug, das zu ihr passt. "" = keines davon gibt es.
+static func griff(nr: int) -> String:
+	for w: String in KRUSTEN[nr][2]:
+		if Kaeufe.stufe(Spiel.stand, KNOPF[w]) > 0:
+			return w
+	return ""
 
 ## Passt das Werkzeug zu dieser Kruste? Ein Umbau zählt, wenn eines seiner Eltern passt.
 static func richtig(bal: Balancing, nr: int, werkzeug: String) -> bool:

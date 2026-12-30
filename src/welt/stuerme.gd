@@ -145,7 +145,6 @@ func _entstehen(g: Glas) -> void:
 	if zwei:
 		neu[0].zwilling = neu[1]
 		neu[1].zwilling = neu[0]
-	Klang.spiele("wirbel_faucht" if Klang.kennt("wirbel_faucht") else "staubwirbel", g.nach, 0.8)
 	if welt.ich.ort.distance_to(g.nach) < 9.0:
 		welt.ich.wackeln(0.4)
 
@@ -485,7 +484,7 @@ func _einsteigen(s: Sturm) -> void:
 	_reit_wo = atan2(welt.ich.ort.x - s.ort.x, welt.ich.ort.z - s.ort.z)
 	welt.ich.sitzt = true
 	welt.ich.kopfstoss(Vector3(0, 1.2, 0))
-	Klang.spiele_flach("rakete_huii" if Klang.kennt("rakete_huii") else "federsprung")
+	Klang.spiele_flach("federsprung")
 	if Spiel.frei("sturmritt"):
 		welt.hinweis.emit("Sturmritt! Er fliegt, wohin du schaust. Leertaste: abspringen")
 
