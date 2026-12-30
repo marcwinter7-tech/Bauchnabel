@@ -47,6 +47,7 @@ var _buchstaben: Array[Label3D] = []
 var _schein: Array[OmniLight3D] = []
 var _welle := -1.0
 var _welle_ab := 0.0
+var _flugrost_los := false             # nur beim Gastgeber
 var _kette: Array[Node3D] = []
 var _hepp := 0.0
 var _schweif: GPUParticles3D
@@ -137,7 +138,7 @@ func _bauen() -> void:
 		var p := rost.ring[b[q]]
 		var norm := Piercing.normale(p.x, p.y)
 		l.position = Piercing.punkt(Spiel.bal, p.x, p.y, 0.06) - m
-		l.basis = Basis(norm.cross(Vector3.FORWARD).normalized() * -1.0, Vector3.BACK, norm).orthonormalized() # von innen zu lesen, wenn man vom Trichter her schaut
+		l.basis = Basis(norm.cross(Vector3.FORWARD).normalized(), Vector3.BACK, norm).orthonormalized() # von innen zu lesen, wenn man vom Trichter her schaut
 		l.visible = not rost.sitzt(b[q])
 		_bild.add_child(l)
 		_buchstaben.append(l)
@@ -376,6 +377,8 @@ func _process(dt: float) -> void:
 	if _fegen <= 0.0:
 		_fegen = FEGEN_S
 		_boden_wandert()
+		if _flugrost_los:
+			_flugrost_fallen(Vector3.ZERO)
 	_seilschaft(dt)
 	_wieder_da()
 	if not Spiel.bin_gastgeber() or Spiel.stand.unten_offen() or laeuten.laeuft():
@@ -498,9 +501,14 @@ func anschlagen(o: Vector3, _staerke: float) -> void:
 	for k in rost.ring.size():
 		if rost.sitzt(k):
 			rost.surren(k, 0.8)
-	if Spiel.bin_gastgeber() and rost.schoen: # nach dem Läuten genügt ein Schlag, dann ist er wieder blank
-		for k in rost.erreichbare():
-			rost.arbeiten(k, rost.noetig(k), 0.0, o)
+	if Spiel.bin_gastgeber() and rost.schoen:
+		_flugrost_los = true
+		_flugrost_fallen(o)
+
+## Hat der Ring schon einmal geläutet, genügt ein Schlag. Was dann noch im Boden steckt, fällt ab, sobald es auftaucht.
+func _flugrost_fallen(o: Vector3) -> void:
+	for k in rost.erreichbare():
+		rost.arbeiten(k, rost.noetig(k), 0.0, o)
 
 func _wellen(dt: float) -> void:
 	if _welle < 0.0:
