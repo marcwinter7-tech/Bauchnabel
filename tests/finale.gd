@@ -241,6 +241,9 @@ func _b4(b: BildFinger) -> void:
 			if _einmal("rollt"): _wahr(ich.ort.y > -5.0, "ich stehe oben auf dem Bauch")
 			_geh(b.ring.position, 5.2)
 			ich.steuerung.benutzen = b._am_ring(BildFinger.SCHIEBEN_NAH)
+			if not _fotos.is_empty() and fmod(_seit, 1.0) < 0.6: # ein paar Schritte zurück, damit er ganz ins Bild passt
+				ich.ort = b._boden(Vector2(b.ring.position.x + 5.0, b.ring.position.z + 13.0)) + Vector3.UP * 1.5
+				ich.blicke_zu(b.ring.position)
 		BildFinger.P.SUCHT:
 			if _einmal("sucht"): _wahr(b._haken_nr == 3, "dreimal am Haar hängen geblieben")
 			if b._kreis == Vector2.ZERO and not _geh(b.ring.position, 5.6):

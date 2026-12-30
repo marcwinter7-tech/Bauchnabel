@@ -20,6 +20,15 @@ func _ready() -> void:
 		m.radius = 3.6
 		m.height = 17.0
 		Formen.teil(_bild, m, haut, Vector3([-7.4, 7.2, 13.6][k], 38.0 + k, 6.5), Vector3(1.15, 0, 0))
+	for k in 3: # Die Sonne steht hinter ihm, ohne Licht von vorn wäre er ein schwarzer Schatten
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffe2c4")
+		l.light_energy = 5.0
+		l.light_specular = 0.2
+		l.omni_range = 30.0
+		l.omni_attenuation = 0.7
+		l.position = Vector3(sin(k * TAU / 3.0) * 15.0, 7.0, cos(k * TAU / 3.0) * 15.0)
+		add_child(l)
 	add_child(wind)
 	wind.visible = false
 
