@@ -25,6 +25,7 @@ func _ready() -> void:
 	super._ready()
 	_bilder = _viele(FestivalPlatzhalter.mottennetz(), FestivalPlatzhalter.mottenstoff(), Festival.MOTTEN_MAX + 60)
 	_reiter = _viele(Look.netz("milbe_fern", "Fern_gasmaske") if Look.netz("milbe_fern", "Fern_gasmaske") else Look.netz("milbe_fern", "Fern_nuss"), Look.material("milbe"), 48)
+	welt.volk.naehe.menge(get_child(-1), "gasmaske")
 
 func _viele(netz: Mesh, stoff: Material, n: int) -> MultiMesh:
 	var mm := MultiMesh.new()

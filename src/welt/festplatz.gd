@@ -355,6 +355,7 @@ func _menge_bauen() -> void:
 		mi.custom_aabb = AABB(Vector3(-19, -132, -19), Vector3(38, 45, 38))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		welt.volk.naehe.menge(mi, String(HUETE[h]).trim_prefix("Fern_"))
 		_mm.append(mm)
 		_halter.append(mi)
 	_licht_mm = MultiMesh.new() # die hochgehaltenen Lichter beim Durchbruch
@@ -391,7 +392,6 @@ func _wie_viele() -> void:
 		_mm[h].visible_instance_count = je[h]
 	for i in range(alt, n):
 		var f := fans[i]
-		_mm[f.hut].set_instance_color(f.platz, Color.WHITE)
 		f.gang = -1.0
 		_fan_stellen(f, f.grund)
 
