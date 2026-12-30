@@ -36,6 +36,8 @@ func _ready() -> void:
 			print("Bild: Stand %s fehlt" % _arg["stand"])
 			get_tree().quit(1)
 			return
+	if _arg.has("eilig"): # spart eine Minute, übersetzt wird dann beim ersten Bild
+		Aufwaermen.fertig = true
 	await Aufwaermen.alles(get_tree())
 	print("Aufgewärmt: %d ms" % (Time.get_ticks_msec() - t0))
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
@@ -930,3 +932,23 @@ func szene_lagerneu() -> void:
 		await knips("lager_" + w)
 
 ## Kaugummihöhle. was=blick|frost|splitter|puste|kugel|lawine|rutsche|nacht|blase|spieler  von=x,z zu=x,z hoch=  zeiten=
+
+## Feste Standorte zum Vergleichen vor und nach einem Umbau, dazu die Zahl der Dreiecke in Bild und Schatten. orte=0,2 wählt aus.
+const VERGLEICH := {1: [["start", -1.0, 37.5, Vector3(0, 0.5, 25)], ["wald", 14.0, 35.0, Vector3(24, 1.5, 33)], ["rand", 1.0, 23.0, Vector3(-14, 2, -20)]], 2: [["vom_rand", 1.0, 21.5, Vector3(0, -8, 2)], ["unten", 5.0, 12.5, Vector3(-6, -8, -6)], ["hoch", 5.0, 10.0, Vector3(-9, 6, -22)]],
+	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]]}
+
+func szene_vergleich() -> void:
+	var vp := get_viewport().get_viewport_rid()
+	var liste: Array = VERGLEICH[int(_arg.get("schicht", "1"))]
+	for k in liste.size():
+		if _arg.has("orte") and not str(k) in str(_arg["orte"]).split(","):
+			continue
+		var o: Array = liste[k]
+		stelle(o[1], o[2], o[3])
+		await warte(5.0 if k == 0 else 0.6)
+		await knips(o[0])
+		var z := []
+		for art in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_SHADOW]:
+			z.append(RenderingServer.viewport_get_render_info(vp, art, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6)
+			z.append(RenderingServer.viewport_get_render_info(vp, art, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		print("Bild %-10s zeigt %.2f Mio. Dreiecke in %d Aufrufen, Schatten %.2f Mio. in %d" % ([o[0]] + z))

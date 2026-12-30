@@ -107,34 +107,53 @@ func _halm_legen(s: Stelle) -> void:
 	c.add_point(oben, Vector3(0, -2.4, -1.6), Vector3(0, 1.6, 2.0))
 	c.add_point(Vector3(1.6, 6.9, 25.6), Vector3(0.6, 1.2, -2.0), Vector3(-0.4, -0.6, 0.8))
 	s.bahn = c
-	var punkte := c.get_baked_points()
-	var hoch := c.get_baked_up_vectors()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ring := 24
-	var lang := 0.0
-	for i in punkte.size():
-		if i > 0:
-			lang += punkte[i].distance_to(punkte[i - 1])
-		var vorn := (punkte[mini(i + 1, punkte.size() - 1)] - punkte[maxi(i - 1, 0)]).normalized()
-		var quer := vorn.cross(hoch[i]).normalized()
-		var r := HALM_R + BALG_TIEFE * _balg(lang)
-		for k in ring + 1:
-			var w := k * TAU / ring
-			var nrm := quer * cos(w) + quer.cross(vorn) * sin(w)
-			st.set_normal((nrm - vorn * (_balg(lang + 0.04) - _balg(lang - 0.04)) * BALG_TIEFE / 0.08).normalized())
-			st.set_uv(Vector2(float(k) / ring, lang))
-			st.add_vertex(punkte[i] + nrm * r)
-	for i in punkte.size() - 1:
-		for k in ring:
-			var q := i * (ring + 1) + k
-			for e: int in [q, q + ring + 1, q + 1, q + 1, q + ring + 1, q + ring + 2]:
-				st.add_index(e)
 	if s.halm.material_override == null:
 		var st2 := ShaderMaterial.new()
 		st2.shader = load("res://src/welt/halm.gdshader")
 		s.halm.material_override = st2
-	s.halm.mesh = st.commit()
+	s.halm.mesh = _halm_netz(c)
+
+const HALM_RING := 24
+static var _halm_index := PackedInt32Array()
+
+## Der Trichter sinkt beim Saugen ständig, dann wird der Halm neu gebaut. Darum direkt in fertige Listen, das geht schnell.
+static func _halm_netz(c: Curve3D) -> ArrayMesh:
+	var punkte := c.get_baked_points()
+	var hoch := c.get_baked_up_vectors()
+	var je := HALM_RING + 1
+	var kreis := PackedVector2Array()
+	for k in je:
+		kreis.append(Vector2.from_angle(k * TAU / HALM_RING))
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array()
+	v.resize(punkte.size() * je); n.resize(v.size()); uv.resize(v.size())
+	var lang := 0.0
+	var j := 0
+	for i in punkte.size():
+		var p := punkte[i]
+		if i > 0:
+			lang += p.distance_to(punkte[i - 1])
+		var vorn := (punkte[mini(i + 1, punkte.size() - 1)] - punkte[maxi(i - 1, 0)]).normalized()
+		var quer := vorn.cross(hoch[i]).normalized()
+		var auf := quer.cross(vorn)
+		var r := HALM_R + BALG_TIEFE * _balg(lang)
+		var kipp := vorn * ((_balg(lang + 0.04) - _balg(lang - 0.04)) * BALG_TIEFE / 0.08)
+		for k in je:
+			var nrm := quer * kreis[k].x + auf * kreis[k].y
+			v[j] = p + nrm * r
+			n[j] = (nrm - kipp).normalized()
+			uv[j] = Vector2(float(k) / HALM_RING, lang)
+			j += 1
+	var noetig := (punkte.size() - 1) * HALM_RING * 6
+	while _halm_index.size() < noetig:
+		var q := _halm_index.size() / (HALM_RING * 6) * je
+		for k in HALM_RING:
+			_halm_index.append_array([q + k, q + k + je, q + k + 1, q + k + 1, q + k + je, q + k + je + 1])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = _halm_index.slice(0, noetig)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 ## Der Ziehharmonika-Knick kurz hinter dem Trichter, 0 bis 1
 static func _balg(l: float) -> float:
