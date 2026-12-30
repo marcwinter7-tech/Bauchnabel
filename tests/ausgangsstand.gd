@@ -171,7 +171,7 @@ static func graben(geld := -1.0) -> void:
 	st.geschafft = 13
 	st.tiefste = 14
 	st.lage_beginnen(Spiel.bal, 14)
-	st.geld = geld if geld >= 0.0 else 1.6e24
+	st.geld = geld if geld >= 0.0 else 2.6e23
 	st.milben = 480000.0
 	st.spielzeit = 8.42 * 3600.0
 	st.letzter_knopf = st.spielzeit

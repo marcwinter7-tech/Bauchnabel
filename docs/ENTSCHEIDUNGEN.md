@@ -55,3 +55,6 @@
 - 30.12.2026 Schicht 13: Am Ring läuft man ohne Physik in zwei Winkeln (um den Ring, um das Rohr). Die Kamera dreht weich mit, höchstens 3 Grad je Bild, damit kopfüber niemandem schlecht wird.
 - 30.12.2026 Schicht 13: Helfer nehmen einen Teil ihrer Menge sichtbar von den Platten am Ring, sonst bliebe er rostig, bis die Menge der Schicht schon voll ist.
 - 30.12.2026 Der Glockenturm im Lager läutet dreimal bei einem Durchbruch, siebenmal bei neuer Bestzeit und einmal bei jedem neuen einmaligen Knopf.
+- 30.12.2026 Schicht 14: Die Taktmühle klingt als Salve genau auf dem Schlag, nicht Schuss für Schuss. Die Schüsse selbst verteilen sich auf mehrere Bilder, sonst hakt es bei großen Saugern.
+- 30.12.2026 Schicht 14: In späteren Runden stehen zwei Drittel der Türme schon blank, bekannte Ereignisse kommen nicht noch einmal.
+- 30.12.2026 Der siebte Nieser (nach Schicht 14) läuft auf Rockos Schlag, alle Zeiten dafür stehen in `niesanfall.gd` unter `IM_TAKT`.

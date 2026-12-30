@@ -2365,8 +2365,17 @@ func szene_graben() -> void:
 	ich.ort = Vector3(float(von[0]), 0, float(von[von.size() - 1]))
 	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z) if von.size() == 2 else float(von[1])
 	ich.werkzeug_waehlen(int(_arg.get("hand", "2")))
-	var a: PackedStringArray = str(_arg.get("zu3", "0,-71,4")).split(",")
+	var a := str(_arg.get("zu3", "0,-71,4")).split(",")
+	if _arg.has("um"): # von=x,y,z und zu3=x,y,z zählen ab dem Trichter oder dem ersten Tourkoffer
+		var t := sw.trichter.liste[0]
+		var o: Vector3 = Vector3(t.x, welt.gelaende.hoehe(t.x, t.z), t.z) if _arg["um"] == "trichter" else welt.koffer.koffer[0].bild.global_position
+		for k in 3:
+			von[k] = str(float(von[k]) + o[k])
+			a[k] = str(float(a[k]) + o[k])
 	var e := g.ereignisse
+	Klang.takt.folgt_ton = false # hier dauert ein Bild viel länger als in echt
+	if e.art == Grabenereignisse.E.STROM:
+		e._strom_da()
 	e.angekommen = was != "ankunft"
 	if was in ["mosh", "licht", "limo", "tuch", "regler", "wumm", "finger"]: # etwas muss herumliegen, das mitmacht
 		for q in 7:

@@ -116,6 +116,8 @@ func _abdunkeln() -> void:
 	if h:
 		h.nacht = _n
 		Look.hoehle_nacht(_n, h.licht, h.laternen)
+	elif welt.schichtwelt and welt.schichtwelt.thema.boxen:
+		Look.raum_dunkel(welt.schichtwelt.thema.nr, _n, welt.schichtwelt.raum.lichter())
 
 ## Ein Tuch, so groß wie der Himmel: Es kommt von der Brust her über den Bauch und legt sich darüber.
 func _stoff_bauen() -> MeshInstance3D:

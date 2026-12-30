@@ -218,7 +218,33 @@ func _ziel(p: Vector2, weg: Vector2, im_weg: PackedVector3Array, trichter: Array
 		z = Vector2(clampf(z.x, -Boxengraben.HALB + 0.4, Boxengraben.HALB - 0.4), clampf(z.y, -Boxengraben.ENDE + 0.4, Boxengraben.ENDE - 0.4))
 	var y := welt.gelaende.hoehe(p.x, p.y)
 	var innen := welt.gelaende.wand_weg(Vector3(z.x, y, z.y), 0.5)
-	return Boxengraben.neben_trichter(Vector2(innen.x, innen.z), trichter, trichter_r)
+	var am_ende := Boxengraben.neben_trichter(Vector2(innen.x, innen.z), trichter, trichter_r)
+	if welt.schichtwelt.graben and welt.schichtwelt.graben.aufelf.laeuft():
+		var vom := am_ende - AufElf.ORT
+		if vom.length() < AufElf.PLATZ_M: # nichts landet auf dem Regler
+			am_ende = AufElf.ORT + (vom.normalized() if vom.length() > 0.05 else Vector2.RIGHT) * AufElf.PLATZ_M
+	return am_ende
+
+## Alles Lose in einem Kreis hüpft über den Rand hinaus. decke = auch, was oben auf dem Staub liegt
+func platz_machen(mitte: Vector2, radius: float, decke: bool, hoechstens := 300) -> int:
+	var ff := welt.fusselfeld
+	var trichter: Array[Vector2] = []
+	for q in range(1, ff.trichter.size()):
+		trichter.append(Vector2(ff.trichter[q].x, ff.trichter[q].z))
+	var ids := PackedInt64Array()
+	var orte := PackedVector2Array()
+	for i in ff.im_kegel(Vector3(mitte.x, welt.gelaende.hoehe(mitte.x, mitte.y), mitte.y), Vector3.FORWARD, radius + 1.0, -2.0):
+		var p := Vector2(ff._ort[i].x, ff._ort[i].z)
+		if p.distance_to(mitte) > radius or ff._bogen.has(i) or ff._z[i] == Fusselfeld.Z.DECKE and not decke:
+			continue
+		var weg := (p - mitte).normalized() if p.distance_to(mitte) > 0.05 else Vector2.from_angle(randf() * TAU)
+		ids.append(ff.kennung(i))
+		orte.append(_ziel(p, weg * (radius - p.distance_to(mitte) + randf_range(0.5, 3.5)), PackedVector3Array(), trichter, ff.trichter_radius))
+		if ids.size() >= hoechstens:
+			break
+	if not ids.is_empty():
+		_fliegen.rpc(ids, orte, true)
+	return ids.size()
 
 @rpc("authority", "call_local", "reliable")
 func _fliegen(ids: PackedInt64Array, orte: PackedVector2Array, luft: bool) -> void:

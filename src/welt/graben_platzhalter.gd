@@ -200,6 +200,22 @@ func _riesenstecker() -> Node3D:
 	for s: float in [-0.5, 0.5]:
 		b.bei(rolle(0.17, 0.17, 0.05, 18), Vector3(s, 1.6, -0.09), Color("17151a"), Vector3(PI * 0.5, 0, 0))
 	b.bei(kasten(0.5, 0.14, 0.06), Vector3(1.25, 2.9, -0.02), Color("6fd86a"), Vector3.ZERO, 0.0, 1.0)
+	# von hinten: Gehäuse, Lüftungsschlitze, Schrauben und das dicke Kabel zur Bühne
+	b.bei(kasten(3.7, 0.36, 1.1), Vector3(0, 0.18, 0.45), Color("2c2833"))
+	b.bei(kasten(2.7, 2.3, 0.34), Vector3(0, 1.75, 0.80), Color("1f8f93"))
+	for k in 5:
+		b.bei(kasten(1.7, 0.10, 0.06), Vector3(0, 2.62 - k * 0.2, 0.98), Color("17151a"))
+	for x: float in [-1.5, 1.5]:
+		for y: float in [0.55, 2.95]:
+			b.bei(rolle(0.09, 0.09, 0.06, 14), Vector3(x, y, 0.72), Color("ffc93c"), Vector3(PI * 0.5, 0, 0))
+	for k in 6:
+		b.bei(kasten(0.26, 0.30, 0.03), Vector3(-1.05 + k * 0.42, 1.28, 0.975), Color("ffc93c") if k % 2 else Color("17151a"), Vector3(0, 0, 0.35))
+	b.bei(rolle(0.34, 0.40, 0.4, 24), Vector3(0, 0.82, 1.1), Color("37323f"), Vector3(PI * 0.5, 0, 0))
+	var kabel := PackedVector3Array()
+	for k in 12:
+		var t := k / 11.0
+		kabel.append(Vector3(-t * t * 3.2, lerpf(0.82, 0.22, smoothstep(0.0, 0.5, t)), 1.2 + sin(t * PI * 0.5) * 2.0))
+	b.schlauch(kabel, 0.22, Color("2c2833"), 10, false)
 	bauwerk(n, b, "Dose")
 	var st := Node3D.new()
 	st.name = "Stecker"

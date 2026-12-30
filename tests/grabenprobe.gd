@@ -384,10 +384,18 @@ func _teil_ende() -> void:
 	e.angekommen = true; e.mikro = 2; e.strom_war = true; e.finger_war = true
 	e.limo_in = 999.0; e.tuch_in = 999.0
 	hin(3.0, 5.0)
+	for q in 5: # überall liegt Kram, auch mitten im Graben
+		welt.schichtwelt.druck.wegblasen(Vector3(0, ich.ort.y + 1.0, q * 3.0 - 7.0), Vector3(1 if q % 2 else -1, 0, 0), 1.0, true, 120)
+	await zeit(1.5)
 	_geraeumt(1.001)
 	var a := g.aufelf
 	await bis(10.0, func() -> bool: return a.phase == AufElf.P.DREHT)
 	wahr(a.phase == AufElf.P.DREHT, "der Regler steht")
+	await zeit(1.5)
+	var drauf := 0
+	for i in welt.fusselfeld.im_kegel(Vector3(AufElf.ORT.x, a._hoehe, AufElf.ORT.y), Vector3.FORWARD, 4.2, -2.0):
+		drauf += 1 if welt.fusselfeld._z[i] == Fusselfeld.Z.LIEGT else 0
+	wahr(drauf <= 12, "auf dem Regler liegt nichts herum: %d Teile" % drauf)
 	var laufen := {}
 	var halb := await bis(40.0, func() -> bool: return a._raste >= 5, func() -> void:
 		if a._griff < 0:

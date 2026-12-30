@@ -7,6 +7,8 @@ enum P {WARTET, STEIGT, DREHT, KLEMMT, STILL, DROP, SINKT, WEG}
 
 const ORT := Vector2(0.0, -0.6)
 const FREI_M := 5.4
+const PLATZ_M := 4.5                  # so weit um die Mitte bleibt nichts Loses liegen
+const RAEUMT_ALLE_S := 0.4
 const STEIGT_S := 3.4
 const KLEMMT_S := 4.2
 const STILL_S := 3.4                  # vier Schläge Stille, dann hustet eine
@@ -28,6 +30,7 @@ var _knopf: Node3D
 var _winkel := 0.0
 var _hoehe := 0.0
 var _raste := 0
+var _raeumt := 0.3
 var _wartet := 0.0
 var _haende: Dictionary = {}          # Spieler -> wann er zuletzt gedreht hat
 var _griff := -1
@@ -91,6 +94,11 @@ func _process(dt: float) -> void:
 				_wumm()
 		P.DROP: _drop(dt)
 		P.SINKT: _sinken(dt)
+	if phase in [P.STEIGT, P.DREHT, P.KLEMMT] and Spiel.bin_gastgeber():
+		_raeumt -= dt
+		if _raeumt <= 0.0:
+			_raeumt = RAEUMT_ALLE_S
+			welt.schichtwelt.druck.platz_machen(ORT, PLATZ_M, phase == P.STEIGT)
 	if _bild and phase != P.STEIGT:
 		_bild.position = _ort() + Vector3.UP * welt.gelaende.versatz(ORT.x, ORT.y)
 

@@ -179,11 +179,15 @@ static func box(form: int) -> ArrayMesh:
 			for s: float in [-0.38, 0.38]:
 				b.bei(kasten(0.12, 0.08, 0.5), Vector3(s, 0.03, -0.04), Color("2c2a33"))
 			b.bei(kasten(0.86, 0.30, 0.02), Vector3(0, 0.68, 0.33), Color("151a18"))
-			for s in 4: # 0:07, die Zeit steht seit zwei Jahren
-				var x := -0.27 + s * 0.18
-				for teil_ in (3 if s == 3 else 4):
-					var p: Vector3 = [Vector3(x, 0.77, 0.345), Vector3(x + 0.055, 0.72, 0.345), Vector3(x + 0.055, 0.63, 0.345), Vector3(x, 0.585, 0.345)][teil_]
-					b.bei(kasten(0.10 if teil_ in [0, 3] else 0.02, 0.02 if teil_ in [0, 3] else 0.08, 0.02), p, Color("7dff8a"), Vector3.ZERO, 0.0, 1.0)
+			for s in 3: # 0:07, die Zeit steht seit zwei Jahren
+				var x: float = [-0.24, 0.02, 0.24][s]
+				for q in 6: # oben, unten, rechts oben, rechts unten, links oben, links unten
+					if s == 2 and q in [1, 4, 5]: # die Sieben
+						continue
+					var p: Vector3 = [Vector3(x, 0.775, 0.345), Vector3(x, 0.585, 0.345), Vector3(x + 0.065, 0.73, 0.345), Vector3(x + 0.065, 0.63, 0.345), Vector3(x - 0.065, 0.73, 0.345), Vector3(x - 0.065, 0.63, 0.345)][q]
+					b.bei(kasten(0.11 if q < 2 else 0.024, 0.024 if q < 2 else 0.085, 0.02), p, Color("7dff8a"), Vector3.ZERO, 0.0, 1.0)
+			for y: float in [0.64, 0.72]:
+				b.bei(kasten(0.026, 0.026, 0.02), Vector3(-0.11, y, 0.345), Color("7dff8a"), Vector3.ZERO, 0.0, 1.0)
 			_membran(b, Vector3(-0.2, 0.30, 0.33), 0.17, Color("d8b98a"))
 			_membran(b, Vector3(0.24, 0.30, 0.33), 0.13, Color("d8b98a"))
 		_: # Handylautsprecher

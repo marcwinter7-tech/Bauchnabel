@@ -931,6 +931,15 @@ static func hoehle_nacht(n: float, li := {}, orte := []) -> void:
 		li.strahl.light_energy = li.tag[0] * lerpf(1.0, 0.07, n); li.strahl.light_color = Color(e.strahl).lerp(Color("#9fc0ff"), n); li.kegel.visible = n < 0.5
 		for i in li.laternen.size(): li.laternen[i].light_energy = li.tag[1][i] * lerpf(1.0, 0.22, n)
 
+# Dunkel in einer Schicht ohne Hoehle (Stromausfall im Boxengraben). n = 0 hell bis 1 dunkel, li = Rueckgabe von nabel_licht
+static func raum_dunkel(schicht: int, n: float, li: Dictionary) -> void:
+	var e: Dictionary = TIEFEN[schicht]; var g := _v3(e.glut) * float(e.glut_kraft)
+	_tiefe.merge({"nabel_glut": g.lerp(Vector3(0.05, 0.055, 0.10), n), "nabel_rest": lerpf(e.rest, float(e.rest) * 0.35, n)}, true)
+	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest"]: m.set_shader_parameter(q, _tiefe[q])
+	if not li.has("tag"): li.tag = [li.strahl.light_energy, li.laternen.map(func(o): return o.light_energy)]
+	li.strahl.light_energy = li.tag[0] * lerpf(1.0, 0.08, n); li.kegel.visible = n < 0.5
+	for i in li.laternen.size(): li.laternen[i].light_energy = li.tag[1][i] * lerpf(1.0, 0.12, n)
+
 # Trampolin im Lager: beim Landen aufrufen. matte = Knoten "Matte" aus trampolin.glb, wucht 0..1. Tuch sinkt ein und schwingt nach
 static func trampolin_federn(matte: Node3D, wucht := 1.0) -> void:
 	var w := matte.create_tween(); w.tween_property(matte, "scale:y", 1.0 + 5.5 * wucht, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
