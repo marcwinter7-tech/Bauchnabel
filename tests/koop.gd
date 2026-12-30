@@ -11,6 +11,7 @@ var _naechst := 10.0
 var _ruhe := false
 var _schicht := 1
 var _kram := false                # kram=1: Schlitten und Glückskeks zu zweit
+var _nies := false                # nieser=1: Großer Nieser zu zweit, danach neue Welt und Hatschis
 var _stufe := 0
 var _k_uhr := 0.0
 var _weit := 0.0
@@ -22,6 +23,7 @@ func _ready() -> void:
 		if a.begins_with("dauer="): dauer = float(a.substr(6))
 		if a.begins_with("schicht="): _schicht = int(a.substr(8))
 		if a == "kram=1": _kram = true
+		if a == "nieser=1": _nies = true
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	if rolle == "gastgeber":
@@ -52,7 +54,9 @@ func _los() -> void:
 func _process(dt: float) -> void:
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
-	if _kram and _t < dauer:
+	if _nies:
+		_nies_schritt(dt)
+	elif _kram and _t < dauer:
 		_kram_schritt(dt)
 	elif _t < dauer:
 		auto.schritt(dt)

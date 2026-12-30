@@ -23,6 +23,7 @@ var _hoch := 1.0                   # 1 = weggesteckt, 0 = oben
 var _naechstes := ""
 var _uhr := 0.0
 var _griff := 0.0
+var _lupe: MeshInstance3D
 var _sauger: SaugerTeile
 var _halter: Node3D
 var _getragen: Node3D              # Fussel in der leeren Hand
@@ -48,6 +49,9 @@ func _modell(name: String) -> Node3D:
 		var schlauch := m.find_child("Schlauch", true, false) as Node3D
 		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
 			schlauch.global_basis = Basis(Vector3.BACK, -0.8) * schlauch.global_basis.scaled(Vector3.ONE * 0.8)
+	var gurt := m.find_child("Gurte", true, false) as Node3D
+	if gurt: # sein abgeschnittenes Ende hinge sonst links unten im Bild
+		gurt.visible = false
 	m.visible = false
 	_modelle[name] = m
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -56,10 +60,26 @@ func _modell(name: String) -> Node3D:
 	var mp := m.find_child("Muendung*", true, false) as Node3D
 	if mp:
 		_muendung[name] = mp
+		if name == "sauger":
+			_lupe_anbauen(mp)
 	return m
+
+## Tröpfchenlupe: ein Niestropfen hängt vor dem Rüssel
+func _lupe_anbauen(an: Node3D) -> void:
+	_lupe = MeshInstance3D.new()
+	var k := SphereMesh.new()
+	k.radius = 0.055
+	k.height = 0.05
+	_lupe.mesh = k
+	_lupe.rotation.x = PI * 0.5
+	_lupe.material_override = Look.stoff("Hatschi")
+	_lupe.visible = Spiel.frei("troepfchenlupe")
+	an.add_child(_lupe)
 
 ## Der Rucksacksauger ersetzt den Handsauger: neues Modell, frisch gezogen.
 func _gekauft(id: String, _stufe := 1) -> void:
+	if id == "troepfchenlupe" and is_instance_valid(_lupe):
+		_lupe.visible = true
 	if id != "rucksacksauger" or not _modelle.has("sauger"):
 		return
 	(_modelle["sauger"] as Node3D).queue_free()

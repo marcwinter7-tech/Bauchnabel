@@ -87,3 +87,20 @@ Materialnamen: haut, tal, fussel, nest, schlamm, honig, kruemel, haar, haar_dick
 - Bach: `Look.bach_netz(punkte, breite, bodenhoehe)` (dritter Wert: Funktion (x, z) -> Höhe, damit er sich anschmiegt; Punkte alle 0,1 bis 0,2 m) mit Material `schlamm_bach`, Wert `voll`. Schaumfleck: `Look.schaumfleck_netz()` mit Material `schaum_fleck`, Zusatzwert r = Größe, g = Alter (wird braun), a = Zufall.
 - `badeente.glb`: 9,5 m lang, 5,7 breit, 8,3 hoch mit Mütze. Ursprung = Kiel unten Mitte, Schnabel nach +Z. Innen hohl mit Boden etwa 1,1 m über dem Kiel, Loch in der linken Flanke (+X-Seite, Marker `Loch`). `Kollision` ist ein einfaches Netz (1300 Dreiecke), bitte verstecken und als feste Form nehmen. Marker `Kopf`, `Loch`, `Kettenauge`, `Schatz_0..4`. Animation `quietschen` 0,5 s: drückt den Körper zusammen, federt nach, die Mütze hüpft.
 - Achtung: Wird alles in einem einzigen Bild aufgebaut, können sich Godots vier Hintergrundarbeiter beim ersten Übersetzen der Materialien gegenseitig blockieren (bei uns auf einem Rechner mit vier Kernen, Bild bleibt stehen). Große Teile wie die Ente zwei bis drei Bilder später einhängen.
+
+### Nachtrag Schlammsee (30.12., 08:55)
+- Schaum besteht jetzt aus Blasenkugeln in drei Größen (schaum.gdshaderinc, wirkt auf See, Inseln und Schaumflecken). Nichts umzustellen.
+- Dampf: `Look.dampf_legen(dampfknoten, spiegel, boden)` legt die Schwaden auch auf den Schlammboden. `boden` ist eine Funktion (x, z) → Höhe. Einmal nach dem Aufbau und nach jeder Schleusenstufe aufrufen. Ohne den Aufruf liegt der Dampf nur über dem Wasser. Der Knoten heißt "Dampf" und hängt am See.
+- brocken.gdshader enthält jetzt eure Poren für große Felsen ("fein", ab Maßstab 1,6).
+
+## Kratzfinger (finger.glb)
+- Spitze im Ursprung, Hand nach oben (+Y), Nagel nach -Z, Fingerbeere nach +Z. 7 m dick, 25 m lang, 45.000 Dreiecke. Netze Haut, Nagel, Pflaster.
+- `Look.einkleiden(finger)` genügt. Schön zu sehen ist der Nagel, wenn der Finger etwa 3,3 rad um Y gedreht und -0,35 rad um X gekippt ist.
+- Bewegung macht das Spiel: Ausholen (0,4 s langsam hoch), kratzen in 3 bis 4 Zügen von 0,35 s, dabei 2 bis 3 m seitlich, kurz nachfedern, dann weich hinaus.
+
+## Lager wächst nach Schicht 4: garage.glb, hundehuette.glb, badeteich.glb
+- Ursprung am Boden, Front +Z. Vorschlag für die Plätze (x, z): Garage (18,8 33,0), Hundehütte (15,4 37,4), Badeteich (8,0 41,5). Fell dort freihalten, Radius 6,0 / 2,6 / 5,6 m.
+- Der Bauch ist rund: Diese drei nach der Bodenneigung kippen, sonst versinkt der Teich auf einer Seite. Vorlage: `_lager()` in bauchnabel-quellen/schau.gd.
+- `Look.einkleiden(x)`, `Look.lampen(x)`. Marker: Garage `Stellplatz` (Saugmobil, Front nach +Z), Hundehütte `Schlafplatz` (Schrubbi), Badeteich `Ente` (Wasserhöhe, Platz für eine kleine Ente, höchstens 1,6 m lang).
+- Seifenblasen steigen von selbst (Material Seifenblase), das Teichwasser bewegt sich von selbst (Material Teich).
+- Stand 30.12. morgens: huette, lager, tafel, feuer, zelt, muehle, sauger, haende, badeente, korklaterne neu gebaut. Namen, Maße und Animationen sind gleich geblieben, nur Schläuche, Seile, Drähte und Lampenschirme zeigen jetzt ihre Außenseite.

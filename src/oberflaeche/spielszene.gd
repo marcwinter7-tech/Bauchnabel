@@ -8,6 +8,7 @@ var anzeige: Anzeige
 var tafel: Tafel
 var pause: Pausenmenue
 var ende: Endtafel
+var wurz: Nieswurztafel
 var _ende_gezeigt := false
 var _ende_uhr := 0.0
 
@@ -22,6 +23,8 @@ func _ready() -> void:
 	rueck.welt = welt
 	rueck.tafel = tafel
 	add_child(rueck)
+	wurz = Nieswurztafel.new()
+	add_child(wurz)
 	pause = Pausenmenue.new()
 	add_child(pause)
 	ende = Endtafel.new()
@@ -62,9 +65,9 @@ func _nach_dem_nieser() -> void:
 		Einstellungen.verstummen(0.0)
 	if not is_inside_tree():
 		return
-	await get_tree().create_timer(2.6, false).timeout
+	await get_tree().create_timer(1.8, false).timeout
 	anzeige.einblenden("Angenäht ist angenäht.", "Nur die Stufen fallen ab. Alles, was ihr könnt, bleibt.")
-	await get_tree().create_timer(3.0, false).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(welt.hatschis):
 		welt.hatschis.los()
 
@@ -96,6 +99,13 @@ func _process(dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if ende.visible:
 		return
+	if welt.anfall.kino():
+		return
+	if wurz.visible:
+		if e.is_action_pressed("tafel") or e.is_action_pressed("menue") or e.is_action_pressed("benutzen"):
+			wurz.schliessen()
+			get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("tafel") and not pause.visible:
 		tafel.umschalten()
 		get_viewport().set_input_as_handled()
@@ -108,9 +118,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("benutzen"):
 		if tafel.visible:
 			tafel.schliessen()
+		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:
+			wurz.oeffnen()
 		elif not pause.visible and welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 			tafel.oeffnen()
 
 func _notification(was: int) -> void:
-	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not ende.visible:
+	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not ende.visible:
 		pause.oeffnen()

@@ -241,6 +241,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.anfall.aufforderung()
 	elif welt.kanone.zielt() or welt.kanone.nah(welt.ich.ort):
 		t = welt.kanone.aufforderung()
+	elif welt.nieswurz.nah(welt.ich.ort):
+		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
 	elif welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 		t = "E: Werkstatt öffnen"
 	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):

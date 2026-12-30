@@ -8,6 +8,7 @@ signal einblendung(titel: String, unter: String)
 signal knopf_da
 
 const SAAT := 20261230
+const LUPE := deg_to_rad(9.0)      # so breit ist die Mitte, in der die Tröpfchenlupe wirkt
 
 var gelaende := Gelaende.new()
 var fusselfeld := Fusselfeld.new()
@@ -24,6 +25,8 @@ var effekte := Effekte.new()
 var kulisse := Kulisse.new()
 var kanone := Pfefferkanone.new()
 var anfall := Niesanfall.new()
+var nieswurz := Nieswurzbeet.new()
+var rakete := Rotzrakete.new()
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -55,7 +58,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall]:
+	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -67,7 +70,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -76,11 +79,13 @@ func _ready() -> void:
 	pfropf.aufbauen()
 	kanone.aufbauen()
 	anfall.aufbauen()
+	nieswurz.aufbauen()
 	kanone.getroffen.connect(Spiel.nieser_starten)
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
 	_hindernisse.append(kanone.hindernis())
+	_hindernisse.append(nieswurz.hindernis())
 	_bepflanzen()
 	if Spiel.stand.schicht_nr >= 2:
 		schicht_oeffnen(Spiel.stand.schicht_nr)
@@ -274,6 +279,26 @@ func nach_dem_nieser(anzahl: int) -> void:
 	hatschis = Hatschis.new()
 	add_child(hatschis)
 	hatschis.aufbauen(self, anzahl)
+	if Nieser.hat(Spiel.stand, "taschentuch"):
+		_gold_rest = GOLD_S
+
+## Taschentuch: eine Minute lang fallen Goldfusseln wie Konfetti ins Lager.
+const GOLD_S := 60.0
+const GOLD_ALLE := 0.5
+var _gold_rest := 0.0
+
+func _gold_regnen(dt: float) -> void:
+	var vorher := _gold_rest
+	_gold_rest = maxf(0.0, _gold_rest - dt)
+	if Spiel.bin_gastgeber() and int(vorher / GOLD_ALLE) != int(_gold_rest / GOLD_ALLE):
+		var a := randf() * TAU
+		var r := 6.0 * sqrt(randf())
+		_goldfussel.rpc(Vector3(Gelaende.LAGER.x - 3.0 + cos(a) * r, 0, Gelaende.LAGER.y + 2.0 + sin(a) * r), fusselfeld.kennungen_holen(1))
+
+@rpc("authority", "call_local", "reliable")
+func _goldfussel(wo: Vector3, kennung: int) -> void:
+	fusselfeld.anlegen(_auf_boden(wo, 13.0), Vector3(randf_range(-1, 1), -1.0, randf_range(-1, 1)), 1.0, float(Spiel.bal.roh["goldfussel"]["wert_mal"]), Color(1.0, 0.62, 0.1), 0, kennung)
+	Klang.spiele("knistern_gold", _auf_boden(wo, 4.0), randf_range(0.9, 1.4), 0.35)
 
 func _spieler_anlegen(id: int, lokal: bool) -> void:
 	if spieler.has(id):
@@ -373,6 +398,8 @@ func _process(dt: float) -> void:
 	katapulte.pruefen(ich)
 	_benutzen(dt)
 	_alte_schicht(dt)
+	if _gold_rest > 0.0:
+		_gold_regnen(dt)
 	_dauerklang()
 	_plopp_uhr -= dt
 	_salve_nachschiessen(dt)
@@ -500,7 +527,11 @@ func _sog_abgelehnt() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _sog(kennung: int, wer: int) -> void:
-	fusselfeld.ansaugen(kennung, wer, 1.0 if spieler.has(wer) and (spieler[wer] as Spieler).werkzeug != "hand" else 1.25)
+	var s: Spieler = spieler.get(wer)
+	var dauer := 1.0 if s and s.werkzeug != "hand" else 1.25
+	if s and Spiel.frei("troepfchenlupe") and (fusselfeld.ort_zu(kennung) - s.auge()).angle_to(s.blick()) < LUPE:
+		dauer *= 0.5
+	fusselfeld.ansaugen(kennung, wer, dauer)
 
 func _angekommen(wer: int, teil: Dictionary, ort: Vector3) -> void:
 	if wer != ich.id:
@@ -799,6 +830,10 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "rasierer" and Spiel.frei("rasierer"):
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Rasierer: linke Maustaste halten und durchs Haar laufen.")
+	elif id == "rotzrakete":
+		hinweis.emit("Q halten: Seil spannen. Loslassen: dorthin fliegen, wo ihr hinschaut.")
+	elif id == "troepfchenlupe":
+		hinweis.emit("Der Tropfen am Rüssel bündelt den Sog: Was in der Mitte liegt, kommt doppelt so schnell.")
 	elif id == "haarkatapult":
 		hinweis.emit("Spring auf eines der gebogenen Haare und schau, wohin du fliegen willst.")
 	elif id == "fusselharke" and ich.im_nabel():

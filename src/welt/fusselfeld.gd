@@ -421,6 +421,11 @@ func naechstes(ort: Vector3, richtung: Vector3, weite: float) -> int:
 func ort_von(i: int) -> Vector3:
 	return _ort[i]
 
+## Ort eines Teils nach Kennung, INF wenn es das nicht mehr gibt.
+func ort_zu(kennung_nr: int) -> Vector3:
+	var i: int = _nach_schl.get(kennung_nr, -1)
+	return _ort[i] if i >= 0 else Vector3.INF
+
 func kennung(i: int) -> int:
 	return _schl[i]
 

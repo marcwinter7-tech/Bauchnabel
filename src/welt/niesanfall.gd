@@ -48,6 +48,8 @@ func ueberspringen() -> void:
 	if laeuft and t < STILLE:
 		t = STILLE + 0.6
 		gesicht.pose("haaa", 300.0)
+		welt.kanone.fertig()
+		wetter.sog.emitting = false
 		_hub.x.y = 2.2
 
 ## Kino: Anzeige ausblenden, Blick geht zur Nase
@@ -87,6 +89,8 @@ func windtempo() -> float:
 func _process(dt: float) -> void:
 	if not laeuft:
 		return
+	if ueberspringbar() and Spiel.bin_gastgeber() and welt.ich.steuerung.springen:
+		ueberspringen.rpc()
 	var vor := t
 	t += dt
 	for k in 3:

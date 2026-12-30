@@ -1,0 +1,7 @@
+shader_type spatial;
+// Seifenblasen ohne Teilchen: ein Netz, Eckpunktfarbe r = Zufall, g = Radius in m. Steigen, taumeln, schillern und platzen oben
+render_mode blend_mix, cull_back, depth_draw_never, shadows_disabled, unshaded;
+uniform float hoch = 3.6;
+varying float id; varying vec3 nw; varying float al;
+void vertex() { id = COLOR.r; float r = COLOR.g; float t = fract(TIME / (7. + 5. * fract(id * 7.7)) + id * 5.3); vec3 m = VERTEX - NORMAL * r; float g = smoothstep(0., .10, t) * (1. + .25 * smoothstep(.97, 1., t)); vec3 n = NORMAL; float w = .07 * sin(TIME * 5. + id * 40.) * smoothstep(1., .2, t); n *= vec3(1. + w, 1. - w, 1. + w); m += vec3(sin(TIME * .7 + id * 31.) * .5 * t, hoch * t * (.6 + .4 * fract(id * 3.1)) , cos(TIME * .6 + id * 17.) * .5 * t); al = 1. - smoothstep(.975, 1., t); VERTEX = m + n * r * g; nw = NORMAL; }
+void fragment() { float c = clamp(dot(NORMAL, VIEW), 0., 1.); float f = pow(max(1. - c, 1e-4), 2.2); float d = 1.6 * c + .5 * sin(nw.y * 4. + TIME * .8 + id * 20.) + .3 * sin(nw.x * 5. - TIME * .5) + id * 3.; vec3 ton = .55 + .45 * cos(6.283 * (d * .55 + vec3(0., .33, .67))); vec3 r = reflect(-VIEW, NORMAL); float p = pow(max(dot(r, normalize(vec3(-.4, .75, .5))), 1e-3), 60.) + .5 * pow(max(dot(r, normalize(vec3(.45, -.6, .6))), 1e-3), 40.); ALBEDO = mix(ton, vec3(1.), .25) * .9 + p; ALBEDO = clamp(ALBEDO, vec3(0.), vec3(2.)); ALPHA = clamp(.05 + .55 * f + p, 0., .95) * al; }

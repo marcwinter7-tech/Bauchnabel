@@ -609,3 +609,54 @@ func szene_danach() -> void:
 			if float(z) > 13.0 and welt.hatschis.anzahl > 0:
 				welt.ich.steuerung.laufen = Vector2(0.12, 0.5) if welt.hatschis.schon < 3 else Vector2.ZERO
 		await knips("danach_%04.1f" % float(z))
+
+## Rotzrakete: gespannt und im Flug; Tröpfchenlupe am Rüssel
+func szene_rakete() -> void:
+	_niesreif()
+	Spiel.stand.nieser = 1
+	Spiel.stand.stufen["rotzrakete"] = 1
+	Spiel.stand.stufen["troepfchenlupe"] = 1
+	Spiel._werte_puffer.clear()
+	Spiel.werte_geaendert.emit()
+	stelle(8.0, 34.0, Vector3(-10, 1.0, 26))
+	welt.ich.werkzeug_waehlen(1)
+	welt.ich.ansicht._gekauft("troepfchenlupe")
+	await warte(1.0)
+	var st := welt.ich.steuerung
+	st.seil = true
+	await warte(0.75)
+	await knips("rakete_spannt")
+	var von := welt.ich.ort
+	st.seil = false
+	await warte(0.12)
+	await knips("rakete_los")
+	await warte(0.5)
+	await knips("rakete_flug")
+	await warte(2.6)
+	print("RAKETE Anker %s, gelandet %s, Weg %.1f m" % [welt.rakete._anker, welt.ich.ort, von.distance_to(welt.ich.ort)])
+
+## Der Nieswurz im Lager und seine Tafel
+func szene_nieswurz() -> void:
+	Spiel.stand.nieser = 1
+	Spiel.stand.geschafft = 3
+	Spiel.stand.hatschi_gesamt = 10
+	Spiel.stand.hatschi_frei = 6
+	Spiel.stand.nieswurz.assign(["warm_angezogen"])
+	welt.nieswurz.visible = true
+	welt.nieswurz._stufe = 2
+	welt.nieswurz._zeigen()
+	stelle(-0.4, 36.4, Vector3(1.5, 0.9, 34.4))
+	await warte(1.2)
+	await knips("nieswurz_lager")
+	welt.nieswurz._stufe = 6
+	welt.nieswurz._zeigen()
+	await warte(0.4)
+	await knips("nieswurz_gross")
+	var t: Nieswurztafel = get_child(0).get("wurz")
+	t.oeffnen()
+	t._aktiv = "taschentuch"
+	t._zettel_fuellen()
+	await warte(0.4)
+	t._zettel_fuellen()
+	await warte(0.1)
+	await knips("nieswurz_tafel")
