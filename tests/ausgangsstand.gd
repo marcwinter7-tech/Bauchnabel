@@ -138,7 +138,7 @@ static func moor(geld := -1.0) -> void:
 	st.letzter_knopf = st.spielzeit
 	st.umschlag = 0.0
 
-const VOR_OHRWURM := {"motor": 22, "tank": 22, "klinge": 53, "mahlwerk": 39, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 95, "druckkessel": 36, "robotertakt": 14, "milbenhaeuser": 20}
+const VOR_OHRWURM := {"motor": 21, "tank": 21, "klinge": 52, "mahlwerk": 38, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 94, "druckkessel": 34, "robotertakt": 13, "milbenhaeuser": 19}
 
 ## Nach den Schichten 12 bis 15 und dem siebten Großen Nieser: Man fällt durch die letzte Falte zum Ohrwurm (Stufen aus tests/simulation.py)
 static func ohrwurm(geld := -1.0) -> void:
@@ -158,7 +158,7 @@ static func ohrwurm(geld := -1.0) -> void:
 	st.nieser = 7
 	st.hatschi_gesamt = maxi(st.hatschi_gesamt, 1001)
 	st.nieswurz.assign(["goldener_staub", "kitzelgedaechtnis", "muskelgedaechtnis", "nachwirkung", "offene_falten", "taschentuch", "treue_milben", "warm_angezogen", "zweite_tasche", "zwillingsbrocken"])
-	st.geld = geld if geld >= 0.0 else 2.57e27
-	st.milben = 3.62e7
+	st.geld = geld if geld >= 0.0 else 5.8e26
+	st.milben = 2.4e7
 	st.spielzeit = 9.72 * 3600.0
 	st.letzter_knopf = st.spielzeit

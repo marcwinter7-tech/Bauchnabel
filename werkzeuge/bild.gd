@@ -266,7 +266,7 @@ func szene_kitzel() -> void:
 		stelle(-9.0, 9.0, Vector3(6, welt.gelaende.hoehe(0, 0) + 1.5, -8))
 		ich.werkzeug_waehlen(1)
 		await warte(0.8)
-		welt.kitzel._los(240.0, 5)
+		welt.kitzel._los(240.0, 5, false)
 	else:
 		var o: Vector3 = welt.kitzel._orte[0]
 		stelle(o.x * 0.86, o.z * 0.86, o + (Vector3.ZERO if was == "punkt" else Vector3(1.6, 0.4, 0)))
@@ -2306,6 +2306,10 @@ const WURMSERIEN := {
 		{"was": "frei", "name": "uhr", "uhr": 1, "lage": "0.3", "von": "-6,14", "zu": "0,0", "hoch": "3", "zeiten": "1.5", "kauf": "duett"}],
 	"schleife": [{"was": "schleife", "name": "a", "weg": "70", "stand": "1", "frei_waben": "0.56", "uhr": 1, "von": "13,8", "zu": "0,0", "hoch": "4", "zeiten": "2.5"},
 		{"was": "schleife", "name": "b", "stand": "5", "von": "0,16", "zu": "0,2", "hoch": "7", "zeiten": "0.8,2,5"}],
+	"kaeufe": [{"was": "solo", "name": "a", "uhr": 1, "lage": "0.3", "von": "-6,14", "zu": "0,0", "hoch": "3", "zeiten": "1.2", "kauf": "solo"},
+		{"was": "nachhall", "name": "a", "lage": "0.3", "zeiten": "1.4", "trichter": 1, "kauf": "dauerschleife"},
+		{"was": "strahler", "name": "a", "lage": "0.3", "von": "-6,14", "zu": "0,0", "hoch": "8", "zeiten": "1.1,1.6", "kauf": "stagehand_sprung"},
+		{"was": "rausch", "name": "a", "lage": "0.45", "von": "-6,14", "zu": "3,0", "hoch": "1.5", "zeiten": "3.4,5.0", "kauf": "gaensehaut,ohrwurmkur"}],
 	"dinge": [{"was": "fund", "fund": "milchzahn", "name": "zahn", "von": "4,13", "zu": "1,13", "hoch": "1"}, {"was": "fund", "fund": "notenblatt", "name": "blatt", "von": "4,13", "zu": "1,13", "hoch": "1"},
 		{"was": "kassette", "name": "a", "von": "4,13", "zu": "1.5,13", "hoch": "1"}, {"was": "refrain", "name": "a", "gesicht": 9, "lage": "0.02", "zeiten": "1.2,3.5", "kauf": "notenfaenger"}]}
 
@@ -2338,6 +2342,12 @@ func szene_wurm() -> void:
 	h.ereignisse.kassette = Wurmereignisse.K.GENOMMEN
 	await warte(0.4)
 	match was:
+		"solo": Spiel.stand.spielzeit = snappedf(Spiel.stand.spielzeit, 40.0) + 18.0
+		"rausch": welt.kitzel._los(60.0, 3, false)
+		"strahler":
+			welt.ich.nick = 0.7
+			welt.strahler.pfeifen(welt.ich)
+			welt.ich.blicke_zu(Vector3(8, welt.gelaende.hoehe(8, 0) + 1.0, 0))
 		"refrain": h.ereignisse._starten(Wurmereignisse.E.REFRAIN)
 		"schluckauf": h.ereignisse._starten(Wurmereignisse.E.SCHLUCKAUF)
 		"finger": h.ereignisse._starten(Wurmereignisse.E.FINGER)
@@ -2356,6 +2366,12 @@ func szene_wurm() -> void:
 		while vorher < float(t):
 			await warte(0.05)
 			vorher += 0.05
+			if _arg.has("trichter"):
+				var tr := welt.fusselfeld.trichter[1]
+				if vorher < 0.06:
+					stelle(tr.x + 3.4, tr.z + 2.6, tr + Vector3.UP * 0.8)
+				if int(vorher * 20.0) % 6 == 0:
+					Spiel.schleife_zahlt.emit(3.2e25)
 			if was == "kurbeln":
 				h._kurbler[1] = [Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "2.5")), float(zu[1])), 0.5]
 			if _arg.has("kopf"): # die Kamera schaut ihn an
@@ -2369,6 +2385,20 @@ func szene_wurm() -> void:
 			if _arg.has("hinten"):
 				welt.ich.blicke_zu(h.hinterteil())
 		await knips("wurm_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
+## Der Plattenladen im Lager, nah=1: das Einmachglas mit dem Ohrwurm
+func szene_platten() -> void:
+	Spiel.stand.rocko["wurm_im_glas"] = true
+	kaufen(["goldene_schallplatte"])
+	welt.lager_wachsen()
+	await warte(4.0)
+	for q: Array in [["bude", Vector2(4.4, 43.6), 1.6], ["glas", Vector2(2.2, 41.0), 1.5]]:
+		var p: Vector2 = q[1]
+		stelle(p.x, p.y, Vector3(Plattenladen.ORT.x, welt.gelaende.hoehe(Plattenladen.ORT.x, Plattenladen.ORT.y) + float(q[2]), Plattenladen.ORT.y))
+		if q[0] == "glas":
+			welt.lager.find_children("*", "Plattenladen", true, false).map(func(l: Plattenladen) -> void: welt.ich.blicke_zu(l._glas.global_position + Vector3.UP * 0.3))
+		await warte(1.0)
+		await knips("platten_" + str(q[0]))
 
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:

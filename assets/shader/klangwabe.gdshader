@@ -6,7 +6,7 @@ render_mode ambient_light_disabled;
 #include "gemeinsam.gdshaderinc"
 uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
 uniform bool lose = false; uniform float nacht : hint_range(0., 1.) = 0.;
-uniform vec3 honig : source_color = vec3(.93, .55, .10); uniform vec3 hell : source_color = vec3(1., .80, .36); uniform vec3 tief : source_color = vec3(.50, .21, .03);
+uniform vec3 honig : source_color = vec3(.95, .66, .20); uniform vec3 hell : source_color = vec3(1., .90, .56); uniform vec3 tief : source_color = vec3(.52, .27, .08);
 varying vec3 wp; varying vec3 wn; varying vec4 cu; varying vec4 co; varying vec3 op;
 vec3 regenbogen(float x) { return clamp(abs(fract(x + vec3(0., .667, .333)) * 6. - 3.) - 1., 0., 1.); }
 void vertex() {

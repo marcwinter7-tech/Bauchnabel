@@ -45,7 +45,7 @@ func _init() -> void:
 	for k in 16:
 		var g := n.find_child("Glied_%02d" % k, true, false) as Node3D
 		glieder.append(g)
-		_haut.append(g.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.name in ["Haut", "Falte", "Schnauze"]))
+		_haut.append(g.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return ["Haut", "Falte", "Schnauze"].any(func(t: String) -> bool: return m.name.begins_with(t))))
 	_kopf = n.find_child("Kopf", true, false)
 	for t: String in ["StielL", "StielR", "ArmL", "ArmR", "Mund", "BackeL", "BackeR"]:
 		_ruhe[t] = (_kopf.find_child(t, true, false) as Node3D).transform
@@ -72,7 +72,7 @@ func _schmuck_zeigen() -> void:
 	_trompete.visible = phase >= 3
 	for k in 16:
 		for m: MeshInstance3D in _haut[k]:
-			if m.name != "Schnauze":
+			if not m.name.begins_with("Schnauze"):
 				m.set_instance_shader_parameter("glitzer", 1.0 if phase >= 4 and k in [1, 2, 3] else 0.0)
 
 ## Er singt einen Ton: Mund auf, und eine Welle läuft durch den ganzen Körper.
@@ -132,9 +132,9 @@ func _gesicht(dt: float) -> void:
 		var seite := -1.0 if s == "L" else 1.0
 		var stiel := _kopf.find_child("Stiel" + s, true, false) as Node3D
 		stiel.transform = (_ruhe["Stiel" + s] as Transform3D) * Transform3D(Basis.from_euler(Vector3(float(_jetzt["stiel"]) + 0.06 * sin(_uhr * 3.0 + seite) + wippt * 1.4, 0, seite * 0.05 * sin(_uhr * 1.7))), Vector3.ZERO)
-		(stiel.find_child("Lid", true, false) as Node3D).rotation.x = lerpf(-0.62, 1.32, clampf(lid, 0.0, 1.0))
-		var auge := stiel.find_child("Auge", true, false) as Node3D
-		var pupille := auge.find_child("Pupille", true, false) as Node3D
+		(stiel.find_child("Lid*", true, false) as Node3D).rotation.x = lerpf(-0.62, 1.32, clampf(lid, 0.0, 1.0))
+		var auge := stiel.find_child("Auge*", true, false) as Node3D
+		var pupille := auge.find_child("Pupille*", true, false) as Node3D
 		var dreh := Vector3.ZERO
 		if miene == "schielen":
 			dreh = Vector3(0.10, -seite * 0.62, 0)

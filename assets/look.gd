@@ -342,6 +342,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name == "Urhaut": var uh := shader_material("urhaut", {"rausch": load(T + "rausch3d.res")}.merged(_licht_werte())); _mat[k] = uh; return uh
 	if name == "Wasserstrahl": var ws := shader_material("wasserstrahl", _licht_werte().merged({"rausch": load(T + "rausch3d.res")})); _mat[k] = ws; return ws
 	if name == "Jackenleder": return material("jackenleder")
+	if name == "Wurmhaut": return material("wurmhaut")
 	if name == "Hemdstoff": return material("hemdstoff")
 	if name == "Ehering": var er := shader_material("ehering", {"rausch": load(T + "rausch3d.res"), "gravur": load(T + "gravur.png")}.merged(_licht_werte())); _mat[k] = er; return er
 	if name == "Urlid": var ul := shader_material("urlid", {"rausch": load(T + "rausch3d.res")}.merged(_licht_werte())); _mat[k] = ul; return ul
