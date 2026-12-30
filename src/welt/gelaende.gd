@@ -10,6 +10,10 @@ const INNEN := 20.0          # Spielfläche: Hautring von INNEN bis AUSSEN
 const AUSSEN := 45.0
 const WAND := 16.9            # so weit springen die Hautfalten im Schacht vor
 const WAND_STADT := 18.7      # in der Milbenstadt reicht der oberste Ring bis unter die Falten
+const DECKE := -32.0          # Schicht 19: hier hört der Schacht auf, darunter ist Himmel
+const HIMMEL_WEIT := 58.0     # so weit darf man dort hinaus
+const INSEL_AB := -78.0       # tiefer fliegt nichts Loses mehr an der Insel vorbei
+const ABGRUND := -400.0
 const LIPPE := -9.0           # darüber ist noch die Haut des Nabelrands
 const HALBWINKEL := deg_to_rad(50.0) # links und rechts der +Z-Achse
 const MUEHLE := Vector2(0.0, 27.0)
@@ -18,6 +22,7 @@ const START := Vector2(-4.0, 36.0)
 
 var masse: Masse              # Füllung der Schicht, sobald der Nabel offen ist
 var tief := false             # ab Schicht 3: statt der Hautschüssel ein Schacht mit senkrechten Wänden
+var himmel := false          # Schicht 19: unter dem Schacht liegt eine Wolkeninsel im Freien
 var stadt := false            # ab Schicht 7 wird der Schacht unten weiter
 var nabel_offen := false     # vor dem Durchbruch schließt der Haarpfropf den Nabel
 var atem_hub := 0.3
@@ -39,6 +44,9 @@ func _init() -> void:
 
 ## Oberkante, auf der man steht: Haut oder, im offenen Nabel, die Masse der Schicht.
 func hoehe(x: float, z: float) -> float:
+	if himmel and nabel_offen and masse and x * x + z * z < NABEL_RADIUS * NABEL_RADIUS and not Masse.liegt_drin(x, z):
+		var r := sqrt(x * x + z * z)
+		return masse.hoehe(x / r * (Masse.rand - 0.3), z / r * (Masse.rand - 0.3)) if r < Masse.rand + 1.2 else ABGRUND
 	if nabel_offen and masse and Masse.liegt_drin(x, z):
 		return masse.hoehe(x, z) if tief else maxf(haut(x, z), masse.hoehe(x, z))
 	return haut(x, z)
@@ -92,11 +100,13 @@ func wand_weg(p: Vector3, abstand := 0.0) -> Vector3:
 	if not tief or p.y > LIPPE:
 		return p
 	var r := Vector2(p.x, p.z).length()
-	var innen := wand(p.y) - abstand
+	var innen := (HIMMEL_WEIT if himmel and p.y < DECKE - 1.0 and p.y > INSEL_AB else wand(p.y)) - abstand
 	return p if r <= innen else Vector3(p.x / r * innen, p.y, p.z / r * innen)
 
 ## Hält einen Punkt auf der Spielfläche. rand = Abstand zur Grenze.
 func begrenzen(p: Vector3, rand := 0.0) -> Vector3:
+	if himmel and p.y < LIPPE:
+		return _im_himmel(p, rand)
 	p = wand_weg(p, rand)
 	var r := Vector2(p.x, p.z).length()
 	var w := winkel(p.x, p.z)
@@ -110,6 +120,17 @@ func begrenzen(p: Vector3, rand := 0.0) -> Vector3:
 	if rr == r and ww == w:
 		return p
 	return Vector3(sin(ww) * rr, p.y, cos(ww) * rr)
+
+## Schicht 19: Im Schacht gilt die Wand, darunter der weite Kreis. Unter die Wolkendecke stößt man weich an, statt zu springen.
+func _im_himmel(p: Vector3, rand: float) -> Vector3:
+	var r := Vector2(p.x, p.z).length()
+	if p.y > DECKE - 2.0:
+		if r <= WAND - rand:
+			return p
+		if r > WAND + 0.5:
+			return Vector3(p.x, DECKE - 2.0, p.z)
+		return Vector3(p.x / r * (WAND - rand), p.y, p.z / r * (WAND - rand))
+	return p if r <= HIMMEL_WEIT - rand else Vector3(p.x / r * (HIMMEL_WEIT - rand), p.y, p.z / r * (HIMMEL_WEIT - rand))
 
 func auf_spielflaeche(x: float, z: float, rand := 0.0) -> bool:
 	var r := sqrt(x * x + z * z)

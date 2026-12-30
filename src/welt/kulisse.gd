@@ -334,3 +334,8 @@ static func _auslaufend(dicht: MultiMesh, mitte: Vector3) -> MultiMesh:
 	mm.visible_instance_count = mm.instance_count
 	mm.buffer = weg
 	return mm
+
+## Unter der Wolkendecke von Schicht 19 ist vom Bauch nichts zu sehen, und er soll dort auch keinen Schatten werfen.
+func landschaft_zeigen(da: bool) -> void:
+	if _landschaft and _landschaft.visible != da:
+		_landschaft.visible = da

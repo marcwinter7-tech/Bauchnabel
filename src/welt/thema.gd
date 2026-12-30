@@ -30,6 +30,7 @@ var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote
 var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
+var himmel := false                # Wolkenwolle: eine Insel im Freien, siehe wolkenwolle.gd und gewitterberge.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -230,6 +231,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -38.0
 			t.trichter = Vector2(4.6, 11.4)
+		19:
+			WolkenPlatzhalter.anmelden()
+			t.titel = "Schicht 19: Die Wolkenwolle"
+			t.unter = "Hier ist zum ersten Mal ganz viel Platz."
+			t.himmel = true
+			for k in 5: # drei Flocken, zwei Ballen
+				var name := "Watte%s" if k < 3 else "Ballen%s"
+				t.sorten.append(_sorte("wolken", [name % "Nah%d" % k, name % "Fern%d" % k, name % "Fern%d" % k], "watte", "watte", 1.0))
+			t.grosse.append(_sorte("wolken", ["GewitterNah0", "GewitterFern0", "GewitterFern0"], "gewitter", "gewitter", 1.0))
+			t.stoff_boden = "wolken_boden"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.55, 1.0)
+			t.groesse_mittel = Vector2(1.5, 2.0)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "gewitter_schub_0"
+			t.tiefe = 96.0
+			t.rand = 17.0
+			t.frisch = -90.0
+			t.trichter = Vector2(3.0, 3.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -264,6 +285,8 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	var m: Mesh
 	if name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
+	elif datei == "wolken":
+		m = WolkenPlatzhalter.netz(name)
 	else:
 		m = Look.netz(datei, name)
 		if mass != 1.0:
@@ -294,6 +317,8 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Color("4a403c").lerp(Color("2c2624"), z.randf())
 	if lack:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
+	if himmel:
+		return Color.WHITE.lerp(Color(0.86, 0.91, 1.0), z.randf())
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
@@ -322,6 +347,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if himmel:
+		return _bruch(x, z) # drei Bänke mit einer Rampe, dieselbe Form wie im Steinbruch
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
