@@ -43,6 +43,8 @@ func _ready() -> void:
 	if Spiel.frische_hatschis > 0:
 		_nach_dem_nieser()
 	if Spiel.stand.spielzeit < 1.0:
+		if is_instance_valid(Ladebild.da):
+			await Ladebild.da.weg
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			anzeige.einblenden("Der Haardschungel", "Ganz unten im Nabel steckt Brunos Ehering. Heute ist Hochzeit."))
 
@@ -125,5 +127,5 @@ func _unhandled_input(e: InputEvent) -> void:
 			tafel.oeffnen()
 
 func _notification(was: int) -> void:
-	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not ende.visible:
+	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and not is_instance_valid(Ladebild.da) and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not ende.visible:
 		pause.oeffnen()

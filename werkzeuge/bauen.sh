@@ -4,7 +4,11 @@
 # Nur nach bestandenen Tests aufrufen: dort liegt immer der letzte geprüfte Stand.
 set -e
 cd "$(dirname "$0")/.."; Z=${ZIEL:-/mnt/project-files/bauchnabel/export}; mkdir -p bau/Nabelschau $Z
-godot --headless --path . --export-release Windows bau/Nabelschau/Nabelschau.exe 2>&1 | grep -E "ERROR|SCRIPT" || true
+godot --headless --path . --import > /dev/null 2>&1 || true
+godot --headless --path . res://werkzeuge/vorab.tscn 2>&1 | grep "^Vorab: .*gespeichert"
+# Nicht --headless: Nur mit (gerechneter) Grafikkarte übersetzt Godot die Shader schon hier. Sonst muss das jeder Rechner beim ersten Start selbst tun
+VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json} xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-driver vulkan --audio-driver Dummy --export-release Windows bau/Nabelschau/Nabelschau.exe > bau/export.txt 2>&1 || true
+grep -E "ERROR|SCRIPT" bau/export.txt || true
 cat > bau/Nabelschau/LIES-MICH.txt <<T
 NABELSCHAU  -  Stand $(date +%d.%m.%Y), $(git rev-parse --short HEAD)
 
@@ -13,7 +17,7 @@ STARTEN
 2. Nabelschau.exe doppelklicken.
 3. Zeigt Windows "Der Computer wurde geschützt": auf "Weitere Informationen", dann "Trotzdem ausführen".
    Das kommt, weil das Programm nicht gekauft signiert ist.
-Beim ersten Start misst das Spiel im Hauptmenü ein paar Sekunden lang deinen Rechner und stellt die Grafik ein.
+Beim ersten "Neues Spiel" misst das Spiel hinter dem Ladebalken ein paar Sekunden lang deinen Rechner und stellt die Grafik ein.
 
 STEUERUNG
 WASD laufen, Maus umsehen, Leertaste springen
@@ -29,13 +33,14 @@ DEN GROSSEN NIESER GLEICH ANSEHEN
 Grosser-Nieser-ausprobieren.bat doppelklicken. Das Spiel startet kurz davor, dein eigener Spielstand bleibt unberührt.
 Die Pfefferkanone steht am Nabelrand: E laden, E zielen, linke Maustaste auf Brunos Nase. Dann E festhalten!
 
-F3 zeigt die Bilder je Sekunde
+F3 zeigt, wie flüssig es läuft: Bilder je Sekunde, Ruckler, Grafikkarte und Prozessor
 
 ZU ZWEIT BIS VIERT
 Einer startet das Spiel, öffnet mit Esc das Menü und gibt die Partie frei. Die anderen tragen im Hauptmenü seine Adresse ein.
 
 RUCKELT ES?
-Einstellungen, Grafik auf "Mittel" oder "Niedrig".
+Grafik steht auf "Automatisch": Das Spiel rechnet die 3D-Welt von selbst etwas gröber, wenn deine Grafikkarte nicht nachkommt.
+Ruckelt es trotzdem: Einstellungen, Grafik auf "Mittel" oder "Niedrig". Und bitte F3 drücken und ein Bildschirmfoto davon schicken.
 T
 printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" Nabelschau.exe -- probe=nieser\r\n' > bau/Nabelschau/Grosser-Nieser-ausprobieren.bat
 cp bau/Nabelschau/LIES-MICH.txt $Z/

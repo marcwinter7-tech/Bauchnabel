@@ -1,46 +1,49 @@
 class_name Grafikwahl
-extends Node
-## Misst beim allerersten Start im Hauptmenü, wie schnell der Rechner die echte Welt zeichnet,
-## und stellt danach die passende Grafikstufe ein. In den Einstellungen lässt sich das wiederholen.
+extends RefCounted
+## Misst einmal hinter dem Ladebild, wie lange die Grafikkarte an der echten Welt rechnet, und wählt danach die Grafikstufe.
+## Gemessen wird die reine Rechenzeit der Karte, darum zählen Bildsperre und Nachladen nicht mit.
 
-signal fertig(stufe: int)
-
-const ZIEL_BILDER := 80.0 # im Menü gemessen; beim Spielen fliegt mehr herum, darum Luft bis 60
-const EINPENDELN_S := 1.2
-const MESSEN_S := 2.2
-
-var _uhr := 0.0
-var _bilder := 0
-var _tick := 0
+const FASSUNG := 2                      # höher setzen, wenn sich die Kosten der Stufen ändern: dann wird überall neu gemessen
+const ZIEL_MS := 11.5                   # 60 Bilder je Sekunde brauchen 16,6 ms; beim Spielen fliegt mehr herum als am Start
+const BILDER := 24
 
 static func noetig() -> bool:
-	return int(Einstellungen.hole("grafik_gemessen")) == 0 and DisplayServer.get_name() != "headless"
+	return bool(Einstellungen.hole("grafik_auto")) and int(Einstellungen.hole("grafik_gemessen")) != FASSUNG and DisplayServer.get_name() != "headless" and not "--fenster" in OS.get_cmdline_user_args()
 
-func _ready() -> void:
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Einstellungen.setzen("qualitaet", 2)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-
-func _process(_dt: float) -> void:
-	var jetzt := Time.get_ticks_usec()
-	if _tick > 0:
-		_uhr += minf((jetzt - _tick) / 1e6, 0.5)
-	_tick = jetzt
-	if _uhr < EINPENDELN_S:
-		return
-	_bilder += 1
-	if _uhr < EINPENDELN_S + MESSEN_S:
-		return
-	var je_sekunde := _bilder / (_uhr - EINPENDELN_S)
-	var q := Grafik.stufe()
-	print("Grafikmessung: %s %.0f Bilder je Sekunde" % [Grafik.NAMEN[q], je_sekunde])
-	if je_sekunde < ZIEL_BILDER and q > 0:
-		# bei weit zu wenig Bildern gleich zwei Stufen herunter
-		Einstellungen.setzen("qualitaet", 0 if je_sekunde < ZIEL_BILDER * 0.4 else q - 1)
+static func messen(baum: SceneTree) -> void:
+	var protokoll: Array[String] = []
+	Grafik.nachlass = 1.0
+	for stufe: int in [2, 1, 0]:
+		Einstellungen.werte["qualitaet"] = stufe
+		Einstellungen.anwenden()
+		Einstellungen.geaendert.emit()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-		_uhr = 0.0
-		_bilder = 0
-		return
-	Einstellungen.setzen("grafik_gemessen", 1) # stellt auch die Bildsperre wieder her
-	fertig.emit(q)
-	queue_free()
+		var ms := await _karte(baum)
+		protokoll.append("%s %.1f ms" % [Grafik.NAMEN[stufe], ms])
+		if ms <= ZIEL_MS or stufe == 0:
+			# reicht es nicht einmal auf Niedrig, rechnet die Welt mit weniger Bildpunkten
+			Grafik.nachlass = clampf(sqrt(ZIEL_MS / maxf(ms, 0.1)), 0.6, 1.0)
+			break
+	Einstellungen.merken("grafik_nachlass", Grafik.nachlass)
+	Einstellungen.merken("grafik_gemessen", FASSUNG)
+	print("Grafikmessung auf %s: %s" % [RenderingServer.get_video_adapter_name(), ", ".join(protokoll)])
+
+## Mittlere Zeit je Bild in Millisekunden. Kennt die Karte keine Zeitstempel, zählt der Abstand der Bilder.
+static func _karte(baum: SceneTree) -> float:
+	var bild := baum.root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(bild, true)
+	for i in 8: # Schatten und Bildgröße haben sich gerade geändert, die ersten Bilder gelten nicht
+		await RenderingServer.frame_post_draw
+	var karte := PackedFloat32Array()
+	var abstand := PackedFloat32Array()
+	var vorher := Time.get_ticks_usec()
+	for i in BILDER:
+		await RenderingServer.frame_post_draw
+		var jetzt := Time.get_ticks_usec()
+		abstand.append((jetzt - vorher) / 1000.0)
+		vorher = jetzt
+		karte.append(RenderingServer.viewport_get_measured_render_time_gpu(bild))
+	karte.sort()
+	abstand.sort()
+	var k := karte[BILDER / 2]
+	return k if k > 0.05 else abstand[BILDER / 2]
