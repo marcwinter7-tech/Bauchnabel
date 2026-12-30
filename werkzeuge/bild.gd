@@ -685,8 +685,14 @@ func szene_folge() -> void:
 		var a := kn.ende_ort(0) * 1.22
 		stelle(a.x, a.z, kn._ball.position)
 	else:
+		if was == "finger": # Höhen zählen ab dem Boden in der Mitte
+			var unten := welt.gelaende.hoehe(6.0, 0.0)
+			z[1] += unten
+			z[4] += unten
 		stelle(z[0], z[2], Vector3(z[3], z[4], z[5]))
 	await warte(1.0)
+	if _arg.has("klammer"):
+		Spiel.stand.klammer = true
 	if not _arg.has("auge"): # sonst mit den Augen des Spielers
 		var k := Camera3D.new()
 		k.fov = float(_arg.get("fov", "70"))
@@ -1242,6 +1248,16 @@ func szene_stadt() -> void:
 				var f: Transform3D = sw.stadt.plan[sw.ereignisse._haus][0]
 				var o := f * Vector3(1.0, 0, 7.5)
 				stelle(o.x, o.z, f * Vector3(0, 3.0, 0))
+				if _arg.has("kam"): # freie Kamera, x,y,z vom Haus aus
+					var q: PackedFloat64Array = str(_arg["kam"]).split_floats(",")
+					var frei := Camera3D.new()
+					frei.attributes = ich.kamera.attributes
+					frei.environment = ich.kamera.environment
+					frei.fov = 80.0
+					welt.add_child(frei)
+					frei.look_at_from_position(f * Vector3(q[0], q[1], q[2]), f * Vector3(0, 6.5, 0))
+					frei.make_current()
+					ich.ansicht.visible = false
 		"wunsch": # arten=foto-umzug-oma, geht zum ersten hin
 			kaufen(["milbenpfeife", "auftraege", "rueckspuelung", "schleimrutsche"])
 			sw.brett.fertig = 100

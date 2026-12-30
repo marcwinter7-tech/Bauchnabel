@@ -117,9 +117,21 @@ func aufbauen(gesichert: Array) -> void:
 		else:
 			(n as MeshInstance3D).visibility_range_end = FERN
 			_netze_nah.append(n)
-	var kern := _ball.find_child("Kern", true, false) as MeshInstance3D
-	kern.scale = Vector3.ONE * 1.12 # füllt die Lücken, die beim Abwickeln entstehen
-	kern.set_surface_override_material(0, Look.stoff("StoffPetrol"))
+	var innen := Node3D.new() # eine zweite Lage Garn: Beim Abwickeln schaut Wolle durch, kein glatter Kern
+	innen.name = "Innen"
+	for k in 3:
+		var f := _ball.find_child("Faden_%d" % (k + 1), true, false) as MeshInstance3D
+		var m := MeshInstance3D.new()
+		var garn := ArrayMesh.new() # nur der Faden, ohne Quaste
+		garn.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f.mesh.surface_get_arrays(0))
+		m.mesh = garn
+		m.transform = f.transform
+		m.visibility_range_end = FERN
+		m.material_override = f.get_surface_override_material(0)
+		innen.add_child(m)
+	innen.scale = Vector3.ONE * 0.9
+	innen.rotation = Vector3(1.9, 0.8, 0.4)
+	_ball.add_child(innen)
 	add_child(_ball)
 	_y = _soll()
 	_ball_setzen(Vector3(0, _y, 0))

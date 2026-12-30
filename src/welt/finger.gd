@@ -1,13 +1,22 @@
 class_name Finger
 extends Node3D
-## Einmal je Schicht kratzt sich Bruno: Es wird dunkel, ein riesiger Finger kommt und zieht eine Furche durchs Tal.
+## Einmal je Schicht kratzt sich Bruno: Es wird dunkel, seine Hand kommt über den Nabelrand, der Zeigefinger tastet,
+## holt aus und zieht drei Furchen durchs Tal. Wie die Hand gebaut ist und sich beugt, steht in hand.gd.
 ## In der Kaugummihöhle kommt er durchs Abflussloch, bleibt kleben, zieht einen langen Strang nach oben und schüttelt ihn ab.
 ## Im Schlammsee rührt er stattdessen um wie in einer Tasse Kakao: Alles dreht sich mit, drei Inseln brechen auf.
 
 const KOMMT_S := 6.0
-const KRATZT_S := 3.4
+const KRATZT_S := 4.5
 const GEHT_S := 3.0
 const DICK := 3.0
+const TASTET_AB := 3.5            # schwebt über dem Tal und sucht die Stelle
+const HOLT_AUS := 4.9
+const SCHLAEGT := 5.55
+const ZUEGE := 3                  # so oft zieht er den Finger durch
+const ZIEHT := 0.62               # Anteil eines Zuges, in dem er drückt, danach holt er neu aus
+const ARM := Vector2(-0.8776, -0.4794)  # waagerecht zur rechten Schulter, dorthin zieht er
+const QUER := Vector2(-0.4794, 0.8776)
+const SCHWEBT := 15.0
 const RUEHRT_S := 9.0             # im See
 const RUNDEN := 2.5
 const AUFBRECHEN := 3
@@ -19,9 +28,11 @@ var welt: Welt
 var vorbei := false
 var zweimal := false
 var _t := -1.0
-var _bild: Node3D
-var _letzte := -99.0
-var _winkel := 0.0
+var _bild: Hand
+var _krumm := Feder.new(150.0, 13.0)   # die Gelenke federn nach
+var _stoss := Feder.new(260.0, 11.0)   # x: Hub der Hand, y: Druck der Kuppe, z: seitliches Zittern
+var _boden := INF
+var _drin := false                     # die Kuppe steckt gerade im Boden
 var _licht_alt := 1.0
 
 func laeuft() -> bool:
@@ -32,13 +43,13 @@ func starten() -> void:
 		return
 	vorbei = true
 	_t = 0.0
-	_letzte = -99.0
-	_winkel = 0.5
+	_drin = false
+	_boden = INF
 	if _bild == null:
-		_bild = Modelle.laden("finger")
-		if _bild == null:
-			_bild = _formen()
+		_bild = Hand.new()
 		add_child(_bild)
+	_krumm = Feder.new(150.0, 13.0)
+	_stoss = Feder.new(260.0, 11.0)
 	_bild.visible = true
 	_licht_alt = welt.kulisse.sonne().light_energy
 	Klang.spiele_flach("finger_kommt")
@@ -56,41 +67,45 @@ func _hoehle() -> Hoehle:
 func _dauer() -> float:
 	return RUEHRT_S if _see() else KLEBT_S if _hoehle() else KRATZT_S
 
-func _formen() -> Node3D:
-	var n := Node3D.new()
-	var haut := Look.material("haut")
-	# Fingerkuppe nach unten, der Rest verschwindet im Himmel
-	var profil: Array = []
-	for k in 14:
-		var a := k / 13.0 * PI * 0.5
-		profil.append(Vector2(sin(a) * DICK, DICK - cos(a) * DICK))
-	profil.append_array([Vector2(DICK * 0.97, 9.0), Vector2(DICK * 1.12, 12.0), Vector2(DICK * 1.02, 15.0), Vector2(DICK * 1.15, 40.0), Vector2(DICK * 1.2, 90.0)])
-	profil.reverse()
-	Formen.teil(n, Fangtrichter._drehen(profil, 40), haut, Vector3.ZERO)
-	var nagel := SphereMesh.new()
-	nagel.radius = 1.0; nagel.height = 2.0
-	var mi := Formen.teil(n, nagel, Look.stoff("Rosa"), Vector3(0, 3.4, -DICK * 0.72), Vector3(0.12, 0, 0))
-	mi.scale = Vector3(2.0, 2.9, 1.0)
-	return n
-
-## Bahn der Fingerspitze quer durchs Tal, neben dem Knoten vorbei
+## Wo die Kuppe beim Kratzen ist: drei Züge zur Schulter hin, dazwischen hebt er ab und setzt daneben neu an
 func _bahn(f: float) -> Vector2:
 	if _hoehle():
 		return Vector2.ZERO
 	if _see():
-		return Vector2(8.0, 0).rotated(_winkel + f * RUNDEN * TAU)
-	return Vector2(lerpf(-15.0, 15.0, f), 9.0 - 3.0 * sin(f * PI)).rotated(_winkel)
+		return Vector2(8.0, 0).rotated(0.5 + f * RUNDEN * TAU)
+	var zug := minf(f * ZUEGE, ZUEGE - 0.0001)
+	var nr := int(zug)
+	var g := zug - nr
+	var lage := Vector2(_strich(nr, minf(1.0, g / ZIEHT)), _spur(nr))
+	if g > ZIEHT and nr < ZUEGE - 1:
+		var zurueck := smoothstep(ZIEHT, 1.0, g)
+		lage = lage.lerp(Vector2(_strich(nr + 1, 0.0), _spur(nr + 1)), zurueck)
+	return ARM * lage.x + QUER * lage.y
+
+func _strich(nr: int, g: float) -> float:
+	return lerpf(-11.0 + nr * 0.9, 8.0 + nr * 0.7, g * g * (2.2 - 1.2 * g)) # erst gegen den Widerstand, dann rutscht er durch
+
+func _spur(nr: int) -> float:
+	return [-9.5, -6.6, -8.6][nr]
+
+## Wie hoch die Kuppe beim Kratzen über dem Boden ist, 0 = sie drückt
+func _abstand(f: float) -> float:
+	var zug := f * ZUEGE
+	var g := zug - floorf(zug)
+	if int(zug) >= ZUEGE - 1 or g < ZIEHT:
+		return 0.0
+	return 7.5 * sin((g - ZIEHT) / (1.0 - ZIEHT) * PI) * (1.0 + 0.25 * (g - ZIEHT))
 
 ## In der Fundgrube findet er die Magnete spannend. Seitdem klebt ihm eine Büroklammer am Nagel, für immer.
 func _klammer_zeigen() -> void:
-	if not Spiel.stand.klammer or _bild == null or _bild.has_node("Klammer"):
+	if not Spiel.stand.klammer or _bild == null or _bild.nagel().has_node("Klammer"):
 		return
 	var k := Fundstuecke.modell("bueroklammer")
 	k.name = "Klammer"
 	k.scale = Vector3.ONE * 3.4
 	k.position = Vector3(0.3, 3.4, -3.5)
 	k.rotation = Vector3(0.12, 0.0, 0.5)
-	_bild.add_child(k)
+	_bild.nagel().add_child(k)
 
 func _process(dt: float) -> void:
 	if _t < 0.0:
@@ -108,36 +123,33 @@ func _process(dt: float) -> void:
 	var f := clampf((_t - KOMMT_S) / _dauer(), 0.0, 1.0)
 	var p := _bahn(f)
 	var h := welt.gelaende.hoehe(p.x, p.y) - 1.6
-	var hoch := 70.0 * pow(1.0 - clampf(_t / KOMMT_S, 0.0, 1.0), 2.0)
-	if _t > KOMMT_S + _dauer():
-		hoch = 80.0 * pow((_t - KOMMT_S - _dauer()) / GEHT_S, 2.0)
-	_bild.position = Vector3(p.x, h + hoch, p.y)
+	if not _see() and not _hoehle(): # die eigene Furche zählt nicht mit, sonst gräbt er sich immer tiefer ein
+		var rund := 0.0
+		for k in 6:
+			var q := (p + Vector2.from_angle(k * TAU / 6.0) * 5.5).limit_length(17.0)
+			rund += welt.gelaende.hoehe(q.x, q.y) / 6.0
+		_boden = rund if _boden == INF else lerpf(_boden, rund, 1.0 - exp(-dt * 6.0))
+		h = _boden - 2.4
+	var hoch := _hoehe(f)
 	var richtung := (_bahn(minf(1.0, f + 0.02)) - _bahn(maxf(0.0, f - 0.02))).normalized()
-	_bild.rotation = Vector3(0, atan2(-richtung.x, -richtung.y), 0)
-	if not _hoehle():
-		_bild.rotate_object_local(Vector3.RIGHT, 0.45 * smoothstep(0.0, 1.0, _t / KOMMT_S))
+	_haltung(f, dt)
+	var st := _stoss.schritt(dt)
+	var ort := Vector3(p.x, h + hoch + st.x, p.y)
+	if _t < KOMMT_S and not _hoehle(): # tastet und zielt
+		var such := smoothstep(TASTET_AB - 0.6, TASTET_AB, _t) * (1.0 - smoothstep(HOLT_AUS - 0.2, SCHLAEGT, _t))
+		var q := ARM * sin(_t * 3.4) * 2.6 + QUER * cos(_t * 2.3) * 2.2
+		var aus := ARM * -2.5 * smoothstep(HOLT_AUS, SCHLAEGT, _t) * (1.0 - smoothstep(SCHLAEGT, KOMMT_S, _t))
+		ort += Vector3(q.x * such + aus.x, 0, q.y * such + aus.y)
+	_stellen(ort)
+	_bild.arm_zur(Vector3(ARM.x * 75.0, 42.0, ARM.y * 75.0), dt)
 	if _hoehle():
 		_kleben(f, h)
 	elif _see():
 		_ruehren(f, p, dt)
 	elif f > 0.0 and f < 1.0:
-		welt.ich.wackeln(0.55)
-		if p.distance_to(Vector2(_letzte, _letzte)) > 0.0 and Engine.get_process_frames() % 2 == 0:
-			# schiebt auf, was im Weg liegt: vor sich her und zur Seite
-			var weg := m.nehmen(p.x, p.y, 14.0, 2.6)
-			for s: float in [-1.0, 1.0]:
-				var q := p + richtung.orthogonal() * s * 4.2 + richtung * 1.5
-				if Masse.liegt_drin(q.x, q.y):
-					m.schuetten(q.x, q.y, weg * 0.5, 1.8)
-				else:
-					m.schuetten(p.x + richtung.x * 3.0, p.y + richtung.y * 3.0, weg * 0.5, 2.0)
-			if randf() < 0.3:
-				welt.effekte.zeigen("staub", Vector3(p.x, h + 2.0, p.y))
-		var d := Vector2(welt.ich.ort.x, welt.ich.ort.z) - p
-		if d.length() < DICK + 1.2 and welt.ich.am_boden: # sanft zur Seite, ohne Schaden
-			welt.ich.schleudern(Vector3(d.normalized().x * 7.0, 4.0, d.normalized().y * 7.0))
+		_kratzen(f, p, h, richtung, m)
 	if _t >= KOMMT_S and _t - dt < KOMMT_S:
-		Klang.spiele_flach("finger_kratzt")
+		Klang.spiele_flach("finger_kratzt", 3.4 / KRATZT_S if _dauer() == KRATZT_S else 1.0)
 	if _t >= KOMMT_S + _dauer() and _t - dt < KOMMT_S + _dauer() and Spiel.bin_gastgeber():
 		if _see():
 			_aufbrechen()
@@ -150,6 +162,97 @@ func _process(dt: float) -> void:
 		_bild.visible = false
 		welt.kulisse.sonne().light_energy = _licht_alt
 
+## Höhe der Kuppe über ihrem tiefsten Punkt: herunter, schweben, ausholen, zuschlagen, wieder weg
+func _hoehe(f: float) -> float:
+	if _t < KOMMT_S:
+		if _hoehle():
+			return 70.0 * pow(1.0 - clampf(_t / KOMMT_S, 0.0, 1.0), 2.0)
+		var von := 150.0 * pow(1.0 - clampf(_t / TASTET_AB, 0.0, 1.0), 2.0) + SCHWEBT
+		von += 5.5 * smoothstep(HOLT_AUS, SCHLAEGT, _t) + sin(_t * 2.6) * 0.8
+		return von * (1.0 - pow(clampf((_t - SCHLAEGT) / (KOMMT_S - SCHLAEGT), 0.0, 1.0), 2.2))
+	if f < 1.0:
+		return 0.0 if _see() or _hoehle() else _abstand(f)
+	var g := (_t - KOMMT_S - _dauer()) / GEHT_S # hebt ab, schüttelt die Krümel ab und zieht sich zurück
+	return 9.0 * smoothstep(0.02, 0.2, g) + 165.0 * pow(maxf(0.0, g - 0.34) / 0.66, 2.0)
+
+## Winkel der Gelenke. Vor dem Schlag streckt sich der Finger, beim Ziehen krallt er sich ein, danach schnippt er.
+func _haltung(f: float, dt: float) -> void:
+	var soll := Vector3(0.16, 0.42, 0.16)
+	var faust := 0.0
+	if _hoehle():
+		soll = Vector3(0.0, 0.05, 0.03)
+	elif _t < KOMMT_S:
+		var such := smoothstep(TASTET_AB - 0.8, TASTET_AB, _t)
+		soll += Vector3(0.10, 0.22, 0.12) * sin(_t * 6.5) * such
+		faust = -0.12 * such * sin(_t * 6.5 - 0.7)
+		var aus := smoothstep(HOLT_AUS, SCHLAEGT - 0.1, _t)
+		soll = soll.lerp(Vector3(-0.28, 0.10, -0.04), aus)
+		if _t > SCHLAEGT:
+			soll = Vector3(0.12, 0.34, 0.14)
+	elif f < 1.0 and _see():
+		soll = Vector3(0.10, 0.34 + 0.12 * sin(f * RUNDEN * TAU), 0.12)
+	elif f < 1.0:
+		var zug := f * ZUEGE
+		var g := zug - floorf(zug)
+		var krallt := smoothstep(0.0, ZIEHT, g)
+		if g > ZIEHT and int(zug) < ZUEGE - 1:
+			krallt = 1.0 - 1.35 * smoothstep(ZIEHT, 0.9, g)
+		soll = Vector3(0.05, 0.28, 0.10).lerp(Vector3(0.38, 0.92, 0.42), krallt)
+		faust = 0.10 * krallt
+	else:
+		var g := _t - KOMMT_S - _dauer()
+		soll = Vector3(0.1, 0.25, 0.1)
+		if g > 0.35 and g < 1.05: # zweimal kräftig abschütteln
+			soll += Vector3(0.22, 0.5, 0.25) * sin((g - 0.35) / 0.7 * TAU * 2.0)
+	_krumm.ziel = soll
+	_bild.beuge = _krumm.schritt(dt)
+	_bild.faust = lerpf(_bild.faust, faust + (_bild.beuge.y - 0.4) * 0.10, 1.0 - exp(-dt * 9.0))
+	_bild.daumen = lerpf(_bild.daumen, -(_bild.beuge.y - 0.4) * 0.16, 1.0 - exp(-dt * 6.0))
+
+func _stellen(ort: Vector3) -> void:
+	# die Hand bleibt über der Mitte des Nabels, der Finger schwingt darunter wie ein Pendel; über dem Rand weicht sie zur Schulter
+	var k := Vector2(ort.x, ort.z)
+	var laengs := k.dot(ARM) * 0.25 + maxf(0.0, ort.y + 4.0) * 0.45
+	var gelenk := ARM * laengs + QUER * k.dot(QUER) * 0.3
+	if _hoehle():
+		gelenk = k + QUER * Hand.HANDGELENK.x * _bild.scale.x
+	_bild.druck = maxf(0.0, _stoss.x.y)
+	_bild.greifen(ort, gelenk, ARM)
+
+func _kratzen(f: float, p: Vector2, h: float, richtung: Vector2, m: Masse) -> void:
+	var zug := f * ZUEGE
+	var drueckt := zug - floorf(zug) < ZIEHT
+	_stoss.ziel = Vector3(0, 0.9 if drueckt else 0.0, 0)
+	if drueckt and not _drin: # Aufschlag: Die Kuppe sackt ein, federt, rundherum wulstet es auf
+		_stoss.stoss(Vector3(-16.0, 9.0, 0))
+		welt.ich.wackeln(1.0)
+		var weg := m.nehmen(p.x, p.y, 34.0, 3.4)
+		for k in 6:
+			var q := p + Vector2.from_angle(k * TAU / 6.0) * 5.0
+			if Masse.liegt_drin(q.x, q.y):
+				m.schuetten(q.x, q.y, weg / 6.0, 1.7)
+			else:
+				m.schuetten(p.x, p.y, weg / 6.0, 2.5)
+			welt.effekte.zeigen("staub", Vector3(q.x, h + 2.2, q.y))
+	_drin = drueckt
+	if not drueckt:
+		return
+	welt.ich.wackeln(0.5)
+	if Engine.get_process_frames() % 2 == 0:
+		# schiebt auf, was im Weg liegt: vor sich her und zur Seite
+		var weg := m.nehmen(p.x, p.y, 14.0, 2.6)
+		for s: float in [-1.0, 1.0]:
+			var q := p + richtung.orthogonal() * s * 4.2 + richtung * 1.5
+			if Masse.liegt_drin(q.x, q.y):
+				m.schuetten(q.x, q.y, weg * 0.5, 1.8)
+			else:
+				m.schuetten(p.x + richtung.x * 3.0, p.y + richtung.y * 3.0, weg * 0.5, 2.0)
+		if randf() < 0.3:
+			welt.effekte.zeigen("staub", Vector3(p.x, h + 2.0, p.y))
+	var d := Vector2(welt.ich.ort.x, welt.ich.ort.z) - p
+	if d.length() < DICK + 1.2 and welt.ich.am_boden: # sanft zur Seite, ohne Schaden
+		welt.ich.schleudern(Vector3(d.normalized().x * 7.0, 4.0, d.normalized().y * 7.0))
+
 ## Er tippt auf, klebt fest, zieht und wackelt. Der Strang wird länger und dünner, bis er reißt.
 var _strang: MeshInstance3D
 var _geschuettelt := false
@@ -161,16 +264,17 @@ func _kleben(f: float, unten: float) -> void:
 	var zieht := smoothstep(0.18, 0.62, f)
 	var ruettelt := smoothstep(0.62, 0.7, f) * (1.0 - smoothstep(0.95, 1.0, f))
 	var hoch := 7.5 * zieht + sin(f * 130.0) * 0.35 * ruettelt
+	var quer := 0.0
 	if f < 1.0:
-		_bild.position.y = unten + hoch
-		_bild.position.x = sin(f * 97.0) * 0.5 * ruettelt
+		quer = sin(f * 97.0) * 0.5 * ruettelt
+		_stellen(Vector3(quer, unten + hoch, 0))
 	if _strang == null:
 		_strang = MeshInstance3D.new()
 		_strang.material_override = Look.material("kaugummi_faden")
 		add_child(_strang)
 	_strang.visible = f < 0.94 and zieht > 0.02
 	if _strang.visible and Engine.get_process_frames() % 2 == 0:
-		_strang.mesh = Look.faden_netz(Vector3(0, unten + 0.6, 0), Vector3(_bild.position.x, unten + hoch + 0.9, 0), lerpf(2.6, 1.1, zieht), 0.0, lerpf(0.8, 0.22, zieht), 7)
+		_strang.mesh = Look.faden_netz(Vector3(0, unten + 0.6, 0), Vector3(quer, unten + hoch + 0.9, 0), lerpf(2.6, 1.1, zieht), 0.0, lerpf(0.8, 0.22, zieht), 7)
 		_strang.set_instance_shader_parameter("schwingen", ruettelt)
 	welt.ich.wackeln(0.25 + 0.45 * ruettelt)
 	var weg := Vector2(welt.ich.ort.x, welt.ich.ort.z)
