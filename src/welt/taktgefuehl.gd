@@ -250,7 +250,7 @@ func _process(dt: float) -> void:
 		Klang.takt.spuren([0.0, 0.0, 0.0, 0.0])
 	else:
 		Klang.takt.spuren([1.0, (0.25 + 0.75 * schwung) * unten * (1.0 - leer), smoothstep(2.0, 6.0, serie) * (1.0 - leer), maxf(leer, 1.0 if _klatscht > 0.0 else 0.0)])
-	Klang.takt.klar(1.0 if welt.ich.im_nabel() else LAGER_KLAR)
+	Klang.takt.klar(LAGER_KLAR if not welt.ich.im_nabel() else welt.schichtwelt.moor.klar() if welt.schichtwelt.moor else 1.0)
 	var im_lack := welt.schichtwelt != null and welt.schichtwelt.thema.lack and welt.ich.im_nabel()
 	for r: Array in _ringe:
 		_ring_zeigen(r, dt)

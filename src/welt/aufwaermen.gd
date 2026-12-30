@@ -14,6 +14,7 @@ const UNTERWEGS := [
 	"magnet_fern", "milbe", "milbe_mittel", "milbenarche", "milbenbahn", "milbenkind", "milbenmuehle", "milben_mineure_welt", "milbe_fern", "milbenpfeife", "milbenpfeife_fern", "mitspieler", "muenzboden", "muenze", "muenzpraege", "nieswurz", "papierschirm", "reitmilbe",
 	"pegellatte", "pfefferkanone", "rasierhobel", "rasierhobel_fern", "riesenmurmel", "roentgenbrille", "roentgenbrille_fern", "rucksackblase", "sauger_verstopft",
 	"saugmobil_fern", "splitterschlag", "splitterschlag_fern", "stoepsel", "stoppuhr", "taschentuch", "trampolin", "ueberraschungskugel", "umbaubank", "umbaubank_dach",
+	"autogramme", "friseursalon", "frisuren", "funde_11", "lederjacke", "lockenwickler", "nietenband", "rocko_ring", "rockofahnen", "stylistenkamm",
 	"haarsprayfackel", "haarsprayfackel_fern", "lackscherbe", "rocko_hand", "stachelschlucker", "stachelschlucker_fern", "stielkamm", "stielkamm_fern", "tolle", "umschlag", "verstaerkerbox",
 	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt"]
 
@@ -47,6 +48,8 @@ static func liste() -> Array[Material]:
 	stoffe.append(Fusselfeld.kugel_stoff())
 	stoffe.append(Schaumstrahl.stoff())
 	stoffe.append(Froststrahl.stoff())
+	stoffe.append(Discokugeln.fleckstoff())
+	stoffe.append(RockoPlatzhalter.moorschlamm())
 	if ResourceLoader.exists(VORAB): # im fertigen Programm: alles, was sonst noch irgendwo in der Welt steckt
 		for n in load(VORAB).instantiate().get_children():
 			if n is MeshInstance3D:
