@@ -404,7 +404,7 @@ func _ring_ziel() -> int:
 		var o := p.rost.ort(k)
 		if p.rost.am_ring(k) and not schuhe and o.y > welt.gelaende.hoehe(o.x, o.z) + 4.5 and not hoch:
 			continue
-		var note := o.distance_to(sp.ort) + (0.0 if p.bauch_bei(k) >= 0 else 14.0) + (0.0 if p.rost.am_ring(k) else 4.0)
+		var note := o.distance_to(sp.ort) + (0.0 if p.bauch_bei(k) >= 0 else 16.0) + (0.0 if p.rost.am_ring(k) or not schuhe else 6.0)
 		if note < best:
 			best = note
 			aus = k
