@@ -28,10 +28,18 @@ func _ready() -> void:
 	_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_flaeche)
 	_flaeche.add_child(Titelbild.new())
-	var dunkel := ColorRect.new()
-	dunkel.color = Color(Stil.FILZ.darkened(0.45), 0.45)
+	var g := Gradient.new() # nur unten dunkel, wo der Balken steht
+	g.colors = PackedColorArray([Color(Stil.FILZ.darkened(0.55), 0.0), Color(Stil.FILZ.darkened(0.55), 0.85)])
+	var verlauf := GradientTexture2D.new()
+	verlauf.gradient = g
+	verlauf.fill_to = Vector2(0, 1)
+	var dunkel := TextureRect.new()
+	dunkel.texture = verlauf
+	dunkel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	dunkel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dunkel.anchor_top = 0.68
 	_flaeche.add_child(dunkel)
+	_flaeche.add_child(Titelbild.schriftzug())
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	_flaeche.add_child(v)

@@ -10,17 +10,17 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(Titelbild.new())
 	add_child(_schleier())
+	add_child(Titelbild.schriftzug())
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	m.offset_right = 760
-	for s: String in ["margin_left", "margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(s, 90)
+	m.add_theme_constant_override("margin_left", 90)
+	m.add_theme_constant_override("margin_top", int(Titelbild.SCHRIFTZUG_ORT.end.y) + 24)
+	m.add_theme_constant_override("margin_bottom", 60)
 	add_child(m)
 	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 16)
 	m.add_child(v)
-	v.add_child(Stil.schrift("Nabelschau", 108, Stil.CREME, true, 26))
 	v.add_child(Stil.schrift("Winziger Putztrupp. Riesiger Bauchnabel.", 30, Stil.GARN, false, 12))
 	var abstand := Control.new()
 	abstand.custom_minimum_size = Vector2(0, 24)
@@ -99,15 +99,16 @@ func _los() -> void:
 
 ## Links etwas dunkler, damit die Schrift über dem Bild lesbar bleibt.
 func _schleier() -> TextureRect:
+	var dunkel := Stil.FILZ.darkened(0.55)
 	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(Stil.FILZ.darkened(0.45), 0.92), Color(Stil.FILZ.darkened(0.45), 0.6), Color(Stil.FILZ.darkened(0.45), 0.0)])
-	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	g.colors = PackedColorArray([Color(dunkel, 0.62), Color(dunkel, 0.4), Color(dunkel, 0.0)])
+	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
 	var t := GradientTexture2D.new()
 	t.gradient = g
 	var r := TextureRect.new()
 	r.texture = t
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.anchor_right = 0.62
+	r.anchor_right = 0.5
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r

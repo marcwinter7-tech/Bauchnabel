@@ -123,7 +123,7 @@ static func material(name: String) -> Material:
 		"haar": m = shader_material("haar", _licht_werte())
 		"haar_dick": m = shader_material("haar", _licht_werte().merged({"steif": 0.45}))
 		"flaum": m = shader_material("flaum", _licht_werte())
-		"haar_band": m = shader_material("flaum", _licht_werte().merged({"breite": 0.0172, "laengs_ab": 0.0, "wurzel_licht": 0.25, "glanz": 1.0}))
+		"haar_band": m = shader_material("flaum", _licht_werte().merged({"breite": 0.0172, "laengs_ab": 0.0, "wurzel_licht": 0.25, "spitze_dunkel": true, "glanz": 1.0}))
 		"haar_band_schatten": m = shader_material("flaum", _licht_werte().merged({"breite": 0.031, "laengs_ab": 0.0})) # halb so viele, dafür fast doppelt so breit
 		"fell": m = shader_material("fell", _licht_werte())
 		"unterwolle": m = shader_material("fell", _licht_werte().merged({"dunkel": 0.62, "breite": 0.0105, "glanz": 0.25}))
