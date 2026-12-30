@@ -19,7 +19,7 @@ void fragment() {
 		vec3 n = normalize(on) * 1.1 + (vec3(nx.z * sg.x, nx.y, nx.x) * bl.x + vec3(ny.x, ny.z * sg.y, ny.y) * bl.y + vec3(nz.x, nz.y, nz.z * sg.z) * bl.z) * .55; wn = normalize(tb * n);
 		tief = mix(smoothstep(.10, .80, h.x), 1., .25 + lage * .6) * mix(1., .62 + .38 * lage, COLOR.b); a = grund * mix(.80, 1.22, h.y) * mix(.90, 1.08, lage);
 	} else { a = grund * 1.10; wn = normalize(tb * on); }
-	a *= satt; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); ALBEDO = a; ROUGHNESS = .92; SPECULAR = .10; tie = tief * mix(.45, 1., COLOR.r);
+	a *= satt; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); if (!(dot(NORMAL, NORMAL) > .25)) NORMAL = normalize(VIEW + 1e-5); ALBEDO = clamp(a, vec3(0.), vec3(4.)); ROUGHNESS = .92; SPECULAR = .10; tie = tief * mix(.45, 1., COLOR.r);
 	vec3 irr = umgebungslicht(wp, wn); irr = mix(irr, vec3(dot(irr, vec3(.33))) * vec3(1.16, 1., .84), .75); float rand = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 2.5);
 	EMISSION = (a + a * rand * .6) * irr * mix(.30, 1.08, tie) + mix(grund, vec3(1., .9, .55), .5) * leuchten * (.55 + rand * 1.2);
 }

@@ -25,13 +25,19 @@ var _steil: Dictionary = {}       # MultiMesh -> wie steil man hinaufsehen muss,
 var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Schattens
 var _haarschatten := true
 var _wald_stand: Array = []       # Einstellungen, nach denen der Wald zuletzt gebaut wurde
+var buehne: Rockobuehne           # nur bei Rocko
 var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
 var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurde
 
 func aufbauen() -> void:
 	Look.tiefe_setzen(1)
 	_licht = Look.licht_aufbauen(self)
+	Look.riese_setzen("rocko" if Riese.bei_rocko() else "bruno", _licht) # Haut, Licht und Haarwald gehören allen Welten
 	_landschaft = Look.landschaft_bauen(self, false)
+	if Riese.bei_rocko():
+		buehne = Rockobuehne.new()
+		add_child(buehne)
+		buehne.aufbauen(umgebung())
 	_haarwald_sparen()
 	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
 
@@ -56,6 +62,8 @@ func _haarwald_sparen() -> void:
 	Einstellungen.grafik_geaendert.connect(_grafik)
 
 func _grafik() -> void:
+	von_oben(false) # gleich im nächsten Flugschritt kommt es passend zur neuen Stufe wieder
+	_von_oben.clear()
 	Grafik.umgebung_anpassen(_licht["umgebung"])
 	Grafik.sonne_anpassen(sonne())
 	_haarschatten = int(Grafik.wert("haarschatten")) >= 2
@@ -267,3 +275,57 @@ func wind(dt: float, staerke: float) -> void:
 	var w := _brise * WIND_NORMAL * _wind / (1.0 + absf(zug) * 3.0) + Vector2(0, zug)
 	RenderingServer.global_shader_parameter_set("wind_staerke", w.length())
 	RenderingServer.global_shader_parameter_set("wind_richtung", w.normalized())
+
+# ---------- Von oben gesehen (nur beim Fliegen im Admin-Modus) ----------
+
+const DUENN_AB := 96.0           # ab hier werden die Haare zum Rand hin kürzer und weniger
+const DUENN_BIS := 138.0
+var _von_oben := {}              # Stück Haarwald -> [dicht, dünn]
+var _oben := false
+var _himmel_unten: Shader = null
+
+## Vom Boden aus sieht man nie, wo der Haarwald aufhört. Aus der Luft läuft er deshalb weich aus.
+func von_oben(ja: bool) -> void:
+	if ja == _oben:
+		return
+	_oben = ja
+	_himmel_von_oben(ja)
+	if ja:
+		for m: MultiMeshInstance3D in _wald:
+			if m.material_override == Look.material("flaum"):
+				if not _von_oben.has(m):
+					_von_oben[m] = [m.multimesh, _auslaufend(m.multimesh, m.position)]
+				m.multimesh = _von_oben[m][1]
+	else:
+		for m: MultiMeshInstance3D in _von_oben:
+			m.multimesh = _von_oben[m][0]
+
+## Unter dem gemalten Zimmer zieht das Rundbild sonst Streifen. Das sieht man nur von so weit oben.
+func _himmel_von_oben(ja: bool) -> void:
+	var m := umgebung().sky.sky_material as ShaderMaterial
+	if m == null or not m.get_shader_parameter("bild"):
+		return
+	if _himmel_unten == null:
+		_himmel_unten = m.shader
+	m.shader = load("res://assets/shader/himmel_oben.gdshader") if ja else _himmel_unten
+
+static func _auslaufend(dicht: MultiMesh, mitte: Vector3) -> MultiMesh:
+	var b := dicht.buffer
+	if b.is_empty(): # ohne Anzeige gibt es keine Bilddaten
+		return dicht
+	var weg := PackedFloat32Array()
+	for i in dicht.instance_count:
+		var o := i * 20
+		var r := Vector2(b[o + 3] + mitte.x, b[o + 11] + mitte.z).length()
+		var g := 1.0 - smoothstep(DUENN_AB, DUENN_BIS, r)
+		if g < fposmod(i * 0.618034, 1.0) * 0.9: # erst werden es weniger ...
+			continue
+		var h := b.slice(o, o + 20)
+		for k: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]: # ... und die übrigen kürzer
+			h[k] *= 0.25 + 0.75 * g
+		weg.append_array(h)
+	var mm := dicht.duplicate() as MultiMesh
+	mm.instance_count = weg.size() / 20
+	mm.visible_instance_count = mm.instance_count
+	mm.buffer = weg
+	return mm

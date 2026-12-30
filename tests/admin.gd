@@ -129,7 +129,7 @@ func teil_stand() -> void:
 	await Admin.zur_schicht(2)
 	wahr(Admin.szene == alt, "mitten im Nieser springt niemand weg")
 	await bilder(30 * 18)
-	wahr(Spiel.stand.nieser == n + 1 and Spiel.stand.schicht_nr == 1 and Admin.szene != alt and Admin.an, "Großer Nieser, danach immer noch Admin-Modus")
+	wahr(Spiel.stand.nieser == n + 1 and Spiel.stand.schicht_nr == Riese.beginnt_in(Spiel.bal, Spiel.stand) and Admin.szene != alt and Admin.an, "Großer Nieser, danach immer noch Admin-Modus, Schicht %d" % Spiel.stand.schicht_nr)
 	await Admin.skilltree_leer()
 	wahr(Spiel.stand.stufen.is_empty() and w().ich.werkzeug == "hand", "Skilltree leer, wieder mit bloßen Händen")
 	Spiel.sichern()
@@ -155,7 +155,7 @@ func teil_stand() -> void:
 
 func teil_schichten() -> void:
 	wahr(Admin.einschalten(), "eingeschaltet")
-	for nr in range(int(_arg["von"]), int(_arg["bis"]) + 1):
+	for nr: int in Adminwerk.gebaute().filter(func(q: int) -> bool: return q >= int(_arg["von"]) and q <= int(_arg["bis"])):
 		await Admin.zur_schicht(nr)
 		await bilder(5)
 		var s := Spiel.stand
@@ -173,7 +173,7 @@ func teil_schichten() -> void:
 		wahr(Spiel.ist_bereit(), "Schicht %d: Finale bereit" % nr)
 		Admin.durchbrechen()
 		await bilder(60)
-		wahr(s.schicht_nr == mini(nr + 1, Spiel.LETZTE_SCHICHT) and s.geschafft == nr, "Schicht %d: durchgebrochen" % nr)
+		wahr(s.schicht_nr == (nr + 1 if Riese.geht_tiefer(Spiel.bal, nr) else nr) and s.geschafft == nr, "Schicht %d: durchgebrochen, jetzt %d, geschafft %d" % [nr, s.schicht_nr, s.geschafft])
 
 ## Was das Ende verrät, zeigt nur ein Fragezeichen und fragt nach.
 func teil_ende() -> void:

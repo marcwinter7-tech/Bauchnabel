@@ -90,7 +90,7 @@ func _process(_dt: float) -> void:
 		welt.durchbruch()
 		_spitze = 0
 	elif _bild == 560: # jetzt hängt noch fast alles oben: genau so sichern, wie Marcs Stand gesichert wurde
-		_wahr(Spiel.stand.schicht_nr == _nr + 1, "Schicht %d ist durchbrochen" % _nr)
+		_wahr(Spiel.stand.schicht_nr == mini(_nr + 1, Spiel.LETZTE_SCHICHT), "Schicht %d ist durchbrochen" % _nr)
 	elif _bild == 900 and welt.schichtwelt.raum.kram: # der Boden sinkt: Was in der Wand steckt, muss mit
 		var m := welt.schichtwelt.masse
 		for k in m.hoch.size():

@@ -63,7 +63,7 @@ func schritt(dt: float) -> void:
 	if riss >= 0:
 		_riss_puffer += dt * tempo()
 	elif ziel >= 0:
-		_puffer += Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"]) * tempo() * dt
+		_puffer += (1.0 / Pupsschlote.OHNE_GAS if sw.thema.schlote else 1.0) * Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"]) * tempo() * dt
 	if _uhr <= 0.0:
 		_uhr = 0.1
 		_melden(sw)

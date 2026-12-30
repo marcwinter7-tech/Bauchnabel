@@ -74,14 +74,14 @@ func _ready() -> void:
 	platz.add_child(_liste)
 	_rollen.add_child(platz)
 	var zettel := Filzstueck.neu(Color("efe0c2"), 18.0, Vector4(26, 14, 26, 16), Color("b5532f"))
-	zettel.custom_minimum_size.y = 128
+	zettel.custom_minimum_size.y = 176
 	v.add_child(zettel)
 	var h := VBoxContainer.new()
 	h.add_theme_constant_override("separation", 2)
 	zettel.add_child(h)
-	_hilfe_titel = Stil.schrift("", 25, Stil.TINTE, true)
+	_hilfe_titel = Stil.schrift("", 29, Stil.TINTE, true)
 	h.add_child(_hilfe_titel)
-	_hilfe = Stil.schrift("", 21, Color("55321f"))
+	_hilfe = Stil.schrift("", 26, Color("55321f"))
 	_hilfe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.add_child(_hilfe)
 	var fuss := HBoxContainer.new()
@@ -271,7 +271,7 @@ func _seite_grafik() -> void:
 		stufen.add_child(b)
 		knoepfe[st] = b
 	_liste.add_child(stufen)
-	var stand := Stil.schrift("", 21, Color(Stil.CREME, 0.8))
+	var stand := Stil.schrift("", 24, Color(Stil.CREME, 0.8))
 	stand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_liste.add_child(stand)
 	var gezeigt := [-1]

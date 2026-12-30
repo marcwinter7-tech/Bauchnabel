@@ -146,6 +146,28 @@ func _stimme(spieler: Array, wer: Array[String], seit: PackedInt64Array, name: S
 		return aelteste
 	return frei if frei >= 0 else fast_fertig
 
+var lachgas := false            # alle Stimmen rutschen zwei Oktaven hoch
+const STIMMHAFT := ["milbe_", "chor_", "bruno_", "koenigin_", "reitmilbe_", "schrubbi_", "laeufer_huch"]
+
+## Schicht 9: Alles Laute tritt zurück, damit man das Salz hört. 0 = normal, 1 = ein Drittel leiser.
+var andacht := 0.0
+const ANDACHT := ["salz_", "laser_", "spiegel_", "raum_", "koerner_", "segel", "schlund", "regenbogen", "traenen", "sense", "peitsche_", "bruno_", "milben_schhh", "fuenf_toene", "scheibe_", "urfussel_", "augen_", "ui_"]
+
+func _andacht_db(name: String) -> float:
+	if andacht <= 0.0:
+		return 0.0
+	for a: String in ANDACHT:
+		if name.begins_with(a):
+			return 0.0
+	return linear_to_db(1.0 - 0.34 * andacht)
+
+func _stimme_mal(name: String) -> float:
+	if lachgas:
+		for a: String in STIMMHAFT:
+			if name.begins_with(a):
+				return 4.0
+	return 1.0
+
 func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 	var h := tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04)))
 	if t.has("leiter"):
@@ -154,7 +176,7 @@ func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 		var stufe: int = 0 if jetzt - int(l[1]) > LEITER_S * 1000.0 else mini(int(l[0]) + 1, t["leiter"].size() - 1)
 		_leitern[name] = [stufe, jetzt]
 		h *= pow(2.0, float(t["leiter"][stufe]) / 12.0)
-	return clampf(h, 0.05, 8.0)
+	return clampf(h * _stimme_mal(name), 0.05, 8.0)
 
 ## Einstellung des Spielers für die Gruppe, zu der dieser Klang gehört
 func _regler(name: String) -> float:
@@ -188,7 +210,7 @@ func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void
 	p.bus = StringName(str(t.get("bus", "Welt")))
 	p.global_position = ort
 	_regler_raum[i] = _regler(name)
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_raum[i]
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_raum[i] + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 
@@ -205,7 +227,7 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	p.stream = s
 	p.bus = StringName(str(t.get("bus", "Welt")))
 	_regler_flach[i] = _regler(name)
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_flach[i]
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_flach[i] + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 	if t.has("duckt"):
@@ -273,7 +295,7 @@ func _schleife_schritt(name: String, l: Array, dt: float) -> void:
 				if _schleifen.has(n):
 					(_schleifen[n][0] as AudioStreamPlayer).stop()
 		return
-	p.volume_db = float(l[3]) + linear_to_db(ist) + _regler(name)
+	p.volume_db = float(l[3]) + linear_to_db(ist) + _regler(name) + _andacht_db(name)
 	if not p.playing:
 		if t.has("gruppe"): # alle auf einmal, die übrigen stumm: nur so bleiben sie auf die Millisekunde zusammen
 			for n: String in _gruppe(t["gruppe"]):

@@ -22,17 +22,30 @@ func _ready() -> void:
 		var t := a.split("=")
 		if t.size() == 2: _arg[t[0]] = t[1]
 	Steuerung.tasten_anlegen()
+	Spiel.gutgeschrieben.connect(func(betrag: float, menge: float, _s: float) -> void:
+		var helfer := menge * float(Spiel.wert("preis")) * float(Spiel.bal.schicht(Spiel.stand.schicht_nr)["wert"]) * Helfer.wertfaktor(Spiel.bal, Spiel.werte())
+		_geld["Helfer" if absf(betrag - helfer) < helfer * 1e-6 else "selbst"] += betrag)
+	Spiel.fund_gemacht.connect(func(_id: String, betrag: float) -> void: _geld["Funde"] += betrag)
+	Spiel.feder_los.connect(func(betrag: float) -> void: _geld["Feder"] += betrag)
 	Spiel.speichern_erlaubt = _arg.has("laden")
 	Spiel.neues_spiel(97)
 	auto.drehtempo = float(_arg["dreh"])
+	auto.im_takt = float(_arg.get("takt", "0.5"))
+	Klang.takt.folgt_ton = false
 	auto.pause_je_kauf = float(_arg["pause"])
+	auto.tanzt = _arg.get("tanz", "1") == "1"
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
+		Spiel.stand.spielzeit = 0.0 # alle Zeiten zählen ab hier
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
 		assert(Spiel.spiel_laden(int(_arg["stand"])))
 		Spiel.speichern_erlaubt = false
+	if Spiel.stand.spielzeit > 0.0 and not _arg.has("stand"): # bei Rocko läuft die Uhr schon, gezählt wird ab jetzt
+		_arg["sekunden"] = str(float(_arg["sekunden"]) + Spiel.stand.spielzeit)
+		_letzte = Spiel.stand.spielzeit
+		_naechste_zeile = Spiel.stand.spielzeit + 60.0
 	_szene_bauen()
 	if _arg.has("glatt"):
 		var r := welt.glatthaut.regel
@@ -100,10 +113,17 @@ func _abdruck() -> Dictionary:
 		z.merge({"schicht": sw.thema.nr, "masse": roundf(sw.masse.flocken()), "brocken": [roundf(rest), snappedf(arbeit, 0.1), frei], "trichter": sw.trichter.liste.map(func(t: Variant) -> Vector2: return Vector2(t.x, t.z).snappedf(0.1)), "lage": roundf(Spiel.stand.lage()["geraeumt"]), "boot": sw.boot.packen(), "mobil": sw.mobil.packen(), "finger": sw.finger.vorbei if sw.finger else false, "schweiss": roundf(sw._schweiss)})
 		if sw.see:
 			z.merge({"brei": roundf(sw.see.masse.brei + sw.see.blasen.unterwegs()), "spiegel": snappedf(sw.see.masse.spiegel, 0.1), "ente": [sw.see.ente.geleert, sw.see.ente.gesehen], "stoepsel": floorf(sw.stoepsel.arbeit)})
+	if sw and sw.moor:
+		var mo := sw.moor.packen()
+		for k: String in mo:
+			z["moor_" + k] = JSON.stringify(mo[k], "", true) if k != "karte" else "%d %% trocken, %s" % [roundi(sw.moor.karte.anteil() * 100.0), str(mo[k]).sha1_text().left(8)]
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
 		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen(), "brett": sw.brett.packen()})
+	if sw and sw.haarspray:
+		var w := sw.brocken as Stachelwald
+		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -176,17 +196,47 @@ func _ablegen(platz: int) -> void:
 	Spiel.speichern_erlaubt = false
 
 var _getragen_alt := 0.0
+var _geld := {"selbst": 0.0, "Helfer": 0.0, "Funde": 0.0, "Feder": 0.0} # der letzten Minute, nach Herkunft
 var _alles_alt := 0.0
 
 func _zeiten() -> String:
 	var t: Array[String] = []
 	for m: Variant in auto.zeiten:
 		t.append("%s %d" % [(Autospieler.M.keys()[m] as String).to_lower() if m is int else str(m), auto.zeiten[m]])
+	if auto.schlaege[0] > 0:
+		t.append("Schläge %d, im Takt %d" % auto.schlaege)
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var selbst := auto.getragen - _getragen_alt
 	var alles := float(Spiel.stand.fussel_gesamt) - _alles_alt
 	_getragen_alt = auto.getragen
 	_alles_alt = float(Spiel.stand.fussel_gesamt)
 	t.append("je Sekunde selbst %d (Modell %d), Rest %d (Modell %d), Tank %s, Modell je Füllung saugen %.1f lösen %.1f schießen %.1f Runde %.1f pressen %.1f" % [selbst / 60.0, r[0], (alles - selbst) / 60.0, r[1], Zahlen.kurz(r[2]), r[3], r[4], r[5], r[6], r[7]])
+	t.append("Geld " + ", ".join(_geld.keys().map(func(k: String) -> String: return k + " " + Zahlen.geld(_geld[k]))))
+	for k: String in _geld:
+		_geld[k] = 0.0
 	t.append("Runden %d, je %s" % [auto.runden, Zahlen.kurz(auto.getragen / maxi(1, auto.runden))])
+	if welt.schichtwelt and welt.schichtwelt.gas:
+		var g := welt.schichtwelt.gas
+		var weg := 0
+		var rest := 0.0
+		for b in welt.schichtwelt.brocken.liste:
+			weg += int(b.rest <= 0.0)
+			rest += b.rest
+		t.append("Ballons %d, Knalle %d, Ketten im Schnitt %.1f, Platten weg %d von %d, Rest %d, lose Asche %d, Bohnen %d" % [auto.baelle, g.ketten.size(), Array(g.ketten).reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, g.ketten.size()), weg, welt.schichtwelt.brocken.liste.size(), rest, welt.schichtwelt.masse.flocken(), welt.schichtwelt.bohnen.schuesse])
+	if welt.schichtwelt and welt.schichtwelt.licht:
+		var l := welt.schichtwelt.licht
+		var ks := welt.schichtwelt.brocken as Kristalle
+		var m: Dictionary = l.messung
+		var an := maxf(0.1, m["an"])
+		t.append("Licht an %d %%, Ständer %d %%, dabei im Schnitt %.1f Kristalle, gefallen %d Stücke, stehen %d von %d, lose %d, Leuchtmilben %d" % [100 * m["an"] / maxf(0.1, m["zeit"]), 100 * m["staender"] / maxf(0.1, m["zeit"]), m["treffer"] / an, ks.gefallen, ks.offene(), ks.liste.size(), welt.schichtwelt.masse.flocken(), l.milben.gefangen])
+		var am := 0.0
+		for b in ks.liste:
+			am = maxf(am, b.arbeit)
+		t.append("ein Kristall allein %.0f s, am weitesten %d %%" % [ks.noetig() / maxf(1.0, Lichtwerk.kraft_von(Spiel.profil)), 100 * am])
+		for w: String in m:
+			m[w] = 0.0
+	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
+	if mo:
+		var kn := mo.kugeln
+		t.append("Moor: Stampfer %d, trocken %d %%, Klumpen frei %d weg %d, Kugel dreht %d von %d s, Tänze %d" % [mo.stampfer, mo.karte.anteil() * 100.0, welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.frei).size(), welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), kn.gedreht_s, kn.gedreht_s + kn.gestanden_s, mo.ereignisse.gewonnen])
 	return ", ".join(t)
