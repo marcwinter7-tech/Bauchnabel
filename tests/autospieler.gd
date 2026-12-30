@@ -131,12 +131,11 @@ func _einkaufen(dt: float) -> bool:
 	var bp := INF
 	# Ab Schicht 5 spart er auf den nächsten neuen Knopf und kauft Stufen nur nebenbei (schneller als nach Rückzahlzeit, gemessen)
 	var spart := Spiel.stand.schicht_nr >= 5 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) in [Kaeufe.Status.KAUFBAR, Kaeufe.Status.ZU_TEUER])
-	# Fehlt nur noch ein Fünftel zum nächsten neuen Knopf, gibt kein Mensch das Geld für Stufen aus
+	# Ab Schicht 9 wie im Rechenmodell: Neues Können zuerst. Fehlt dazu nur noch ein Fünftel, kauft er bloß noch ganz billige Stufen
 	var neues := Spiel.stand.schicht_nr >= 9 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR)
-	if Spiel.stand.schicht_nr >= 9 and not neues and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.ZU_TEUER and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) < Spiel.stand.geld * 1.25):
-		return false
+	var knapp := Spiel.stand.schicht_nr >= 9 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.ZU_TEUER and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) < Spiel.stand.geld * 1.25)
 	for u in Spiel.bal.upgrades:
-		if spart and not Kaeufe.ist_einmalig(u) and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) > Spiel.stand.geld * 0.3:
+		if spart and not Kaeufe.ist_einmalig(u) and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) > Spiel.stand.geld * (0.08 if knapp else 0.3):
 			continue
 		if neues and not Kaeufe.ist_einmalig(u): # erst das neue Können, dann Stufen
 			continue
@@ -366,7 +365,7 @@ func _loeser() -> String:
 		return "magnet"
 	if welt.schichtwelt.thema.schlote and Spiel.frei("gasballon"):
 		return "gasballon"
-	if welt.schichtwelt.thema.salz and Spiel.frei("laser"):
+	if welt.schichtwelt.thema.salz: # ohne Laser rührt er die Kristalle nicht an, das dauert zehn Minuten für einen
 		return "laserpointer"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
 
@@ -401,14 +400,19 @@ func _leuchten(dt: float) -> void:
 		_wechsel(M.DENKEN)
 		return
 	var o := ks.raum.mitte[_brocken] + Vector3.UP * minf(1.6, ks.raum.hoch[_brocken] * 0.6)
-	if o.distance_to(sp.auge()) > 9.0:
+	if o.distance_to(sp.auge()) > 9.0 and _uhr < 20.0:
 		_geradeaus(o, dt, 7.0)
+		sp.steuerung.saugen = true # im Gehen bleibt das Licht an
 		return
 	_schau(o, dt)
 	_leuchtet += dt
-	if _leuchtet > 14.0: # weiter zum Saugen, der Ständer übernimmt
-		if welt.schichtwelt.trichter.in_der_naehe(sp.ort) >= 0 or welt.schichtwelt.fahrzeug_nah(sp.ort): # hier ist E schon vergeben
-			_geradeaus(o, dt, 2.0)
+	if _leuchtet > 14.0 or _uhr > 20.0: # weiter zum Saugen, der Ständer übernimmt
+		var f := welt.schichtwelt.fahrzeug_nah(sp.ort)
+		if welt.schichtwelt.trichter.in_der_naehe(sp.ort) >= 0 or f: # hier ist E schon vergeben: ein paar Schritte weg
+			var fort := sp.ort - (f.global_position if f else Vector3(sp.ort.z, 0, -sp.ort.x))
+			fort.y = 0.0
+			_geradeaus(sp.ort + fort.normalized() * 5.0, dt, 0.5)
+			sp.steuerung.saugen = true
 			return
 		sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
 		return

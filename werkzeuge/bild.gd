@@ -944,6 +944,8 @@ func szene_lagerneu() -> void:
 	for w: String in (str(_arg.get("was", "garage,hundehuette,badeteich"))).split(","):
 		var o: Vector2 = Lagerausbau.TEILE[w][0]
 		var hin := (Vector2(Gelaende.START.x, Gelaende.START.y) - o).normalized() * (float(Lagerausbau.TEILE[w][1]) + 2.5)
+		if _arg.has("von"):
+			hin = Vector2(float(str(_arg["von"]).get_slice(",", 0)), float(str(_arg["von"]).get_slice(",", 1))) - o
 		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
 		await warte(0.4)
 		if _arg.has("wer"): # Fehlersuche: alles Sichtbare in der Bildmitte

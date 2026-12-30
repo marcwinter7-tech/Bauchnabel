@@ -25,9 +25,7 @@ var _schnief := false
 var _gefangen := -99.0
 
 func _ready() -> void:
-	Spiel.gekauft.connect(func(id: String, _s: int) -> void:
-		if DATEI.has(id):
-			_aufstellen(true))
+	Spiel.werte_geaendert.connect(func() -> void: _aufstellen(true)) # auch nach dem Rückkauf und beim Mitspieler
 	_aufstellen(false)
 
 func trichter() -> Variant:
