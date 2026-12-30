@@ -54,3 +54,5 @@
 - 30.12.2026 Der Teebeutel leistet genau so viel wie die Hand. Er spart Wege, keine Zeit am Möbel, sonst wäre alles andere überflüssig. Zwei Beutel an einem Möbel zählen zusammen.
 - 30.12.2026 Der Fangtrichter von Schicht 17 steht vor dem Haus, damit das Schlafzimmer ein Zimmer bleibt.
 - 30.12.2026 Umdrehen in Schicht 17 liegt auf C gedrückt halten, kurzes C bleibt Kitzeln. Solange der Beutel draußen hängt, stellt das Mausrad die Schnur.
+- 30.12.2026 Der Teebeutel hängt an einer Angel aus Brunos Kochlöffel, damit man die Schnur sieht, an der er arbeitet.
+- 30.12.2026 Möbel und Haus von Schicht 17 haben Farben an den Ecken statt vieler Bilder. Ein Stoff für alles, Brunos Tapete ist das einzige Bild.

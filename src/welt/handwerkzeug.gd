@@ -19,7 +19,9 @@ const GRIFFE := {
 	"splitterschlag": ["Halter", Vector3(0.216, -0.018, 0.17), "Halter", Vector3(-0.177, -0.044, 0.207)],
 	"gasballon": ["Koerper", Vector3(0, -0.095, 0.078), "Rollenhalter", Vector3(0, -0.106, 0)], "zuender": ["Koerper", Vector3(0, -0.065, 0)],
 	"blubberbombe": ["Halter", Vector3(0.077, -0.051, 0.256), "Pumpe", Vector3.ZERO], "nasenhaarpeitsche": ["Halter", Vector3(0.021, -0.043, 0.069)],
-	"milben_mineure": ["Halter", Vector3(0.002, -0.036, -0.002)]}
+	"milben_mineure": ["Halter", Vector3(0.002, -0.036, -0.002)],
+	"loch_im_beutel": ["Halter", Vector3(0.054, -0.014, 0.159), "Halter", Vector3(-0.013, 0.005, -0.037)],
+	"zuckerwattenmaschine": ["Halter", Vector3(0.054, -0.014, 0.159), "Halter", Vector3(-0.013, 0.005, -0.037)]}
 ## Was gewählt ist, steckt sichtbar daran: Wahlgruppe, dann je Wahl die Teile. "" gilt ohne Wahl.
 const AUFSATZ := {
 	"hammer": ["hammer", {"": ["Zahnstocher"], "breitmeissel": ["kauf_breitmeissel"], "spitzmeissel": ["kauf_spitzmeissel"]}],
@@ -86,6 +88,8 @@ func _process(dt: float) -> void:
 	if _bild:
 		_aufsatz_zeigen()
 		_arbeiten()
+		if _aktuell in Lochbeutel.NAMEN: # hängt er draußen, bleibt nur die Angel in der Hand
+			(_bild.find_child("Beutel", true, false) as Node3D).visible = not sp.beutel.aussen
 
 ## Am Steuer braucht man die Hände
 func _lenkt() -> bool:
@@ -127,6 +131,8 @@ func _nehmen(name: String) -> void:
 			n.visible = false
 	if name == "angel":
 		(_bild.find_child("Schwimmer", true, false) as Node3D).visible = false # fliegt als eigenes Teil an der Schnur
+	if name in Lochbeutel.NAMEN:
+		(_bild.find_child("Loch", true, false) as MeshInstance3D).material_override = Beutelwerk.lochstoff(false)
 	if name == "rasierer":
 		for k in 3:
 			(_bild.find_child("kauf_klinge_%d" % (k + 1), true, false) as Node3D).visible = int(Spiel.stand.stufen.get("klinge", 0)) > k
