@@ -222,7 +222,7 @@ func zur_schicht(nr: int) -> void:
 	Adminwerk.springen(Spiel.bal, s, nr)
 	helfer_ruhen = true
 	await _tauschen(s, {"schicht": nr}, PLATZ)
-	sagen("Schicht %d ist frisch. Die Helfer ruhen, damit alles liegen bleibt." % nr)
+	sagen("Schicht %d ist noch im Bau: Manche Sachen sind nur Platzhalter." % nr if Riese.baustelle(Spiel.bal, nr) else "Schicht %d ist frisch. Die Helfer ruhen, damit alles liegen bleibt." % nr)
 
 func _steht_frei() -> bool:
 	var i := welt().ich
