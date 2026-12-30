@@ -128,6 +128,29 @@ func einholen(ort: Vector3, weit: float, anteil: float, dt: float, wohin := -1.0
 		n += 1
 	return n
 
+func voll() -> bool:
+	return not _platz()
+
+## Überdruck: Loses im ganzen Umkreis, das Nächste zuerst, bis so viel unterwegs ist. Liefert die Zahl der Teile.
+func alles_holen(ort: Vector3, weit: float, hoechstens: float) -> int:
+	var feld := sp.welt.fusselfeld
+	var n := 0
+	var menge := 0.0
+	for i in feld.im_kegel(ort, sp.blick(), weit, -1.0):
+		if menge >= hoechstens or not _platz():
+			break
+		var teil := feld.teil(i)
+		var nr := feld.kennung(i)
+		if _angefragt.has(nr) or (Tank.form_von(teil["art"]) == 5 and Spiel.wert("schluckgroesse") < 2.0):
+			continue
+		menge += teil["menge"]
+		_unterwegs += teil["menge"]
+		_angefragt[nr] = 0.8
+		_wie_viel[nr] = teil["menge"]
+		sp.welt.teil_ansaugen(nr)
+		n += 1
+	return n
+
 ## Der eigene Münzschwarm zieht von selbst in die Düse, sobald man den Sauger in der Hand hat, das nächste Teil zuerst.
 func _schwarm() -> Array:
 	var s := sp.magnet.schwarm()
@@ -341,6 +364,8 @@ func _schiessen(dt: float) -> void:
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
+	if _laden(dt):
+		return
 	if not schiesst:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
@@ -358,7 +383,44 @@ func _schiessen(dt: float) -> void:
 			sp.welt.schichtwelt.mobil.schuss()
 		geschossen.emit()
 
-func flugbahn(ort: Vector3) -> Vector3:
+## Volle Ladung: Ein fast voller Tank ballt sich beim Halten zu einer einzigen Riesenkugel. true = es wird noch geballt.
+var ladung := 0.0                     # 0 bis 1
+var _ladung_vorbei := false           # erst loslassen, dann die nächste
+
+func _laden(dt: float) -> bool:
+	if not sp.steuerung.schiessen:
+		_ladung_vorbei = false
+		ladung = 0.0
+		return false
+	var z: Dictionary = Urnest.zahlen(Spiel.bal)["volle_ladung"]
+	if ladung <= 0.0 and (_ladung_vorbei or not schiesst or sp.werkzeug != "sauger" or not Spiel.frei("volle_ladung") or fuellung() < float(z["ab_fuellung"])):
+		_ladung_vorbei = _ladung_vorbei or schiesst # wer schon mitten im Schießen ist, ballt nicht mehr
+		return false
+	if ladung <= 0.0:
+		Klang.spiele_flach("volle_ladung")
+	schiesst = false
+	ladung += dt / float(z["schuss_s"])
+	sp.wackeln(0.25 * ladung)
+	if ladung < 1.0:
+		return true
+	ladung = 0.0
+	_ladung_vorbei = true
+	var teil := sp.tank.ballen()
+	if teil.is_empty():
+		return false
+	var ort: Vector3 = sp.muendung()["ort"]
+	sp.welt.teil_schiessen(ort, flugbahn(ort, true), teil)
+	sp.welt.effekte.zeigen("staub", ort + sp.blick())
+	sp.ansicht.rueckstoss(Vector3(0.1, 0.4, 3.0), Vector3(2.2, 0, 0))
+	sp.wackeln(0.9)
+	if not sp.sitzt and not sp.schlitten.an: # der Rückstoß schiebt einen ein paar Meter zurück
+		var weg := Vector3(sin(sp.gier), 0, cos(sp.gier))
+		sp.schleudern(weg * 7.0 + Vector3.UP * 2.6)
+	geschossen.emit()
+	return false
+
+## genau = ohne Streuung mitten hinein. Wer den Trichter mit den Hochzeitsglocken wirklich ansieht, trifft auch genauer.
+func flugbahn(ort: Vector3, genau := false) -> Vector3:
 	var g := Fusselfeld.SCHWERKRAFT
 	var weite := Spiel.wert("schussweite")
 	var feld := sp.welt.fusselfeld
@@ -378,7 +440,10 @@ func flugbahn(ort: Vector3) -> Vector3:
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)
 			var t := (vy + sqrt(maxf(vy * vy - 2.0 * g * d.y, 0.0))) / g
-			var in_radius := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * feld.trichter_radius * 0.5
+			var streut := 0.05 if genau else 0.5
+			if not genau and schief < 0.09 and Spiel.frei("hochzeitsglocken"):
+				streut = 0.3
+			var in_radius := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * feld.trichter_radius * streut
 			return Vector3((d.x + in_radius.x) / t, vy, (d.z + in_radius.y) / t)
 	var v := (b + Vector3.UP * 0.28).normalized() * sqrt(weite * g) * randf_range(0.95, 1.05)
 	v += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.35

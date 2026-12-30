@@ -29,6 +29,7 @@ var hoehle: Hoehle                # Schicht 5
 var blase: Riesenblase            # Ende von Schicht 5
 var murmel: Riesenmurmel          # Ende von Schicht 6
 var raum := Nabelraum.new()
+var glocken: Hochzeitsglocken        # ab Schicht 10 über dem ersten Trichter
 var stuerme: Stuerme                  # ab Schicht 10: Wirbel aus dem Glas
 var nest: Urfusselnest                    # Schicht 10
 var ringe := Feuerring.new()
@@ -224,6 +225,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		stuerme.name = "Stuerme"
 		add_child(stuerme)
 		stuerme.aufbauen(w)
+		glocken = Hochzeitsglocken.new()
+		glocken.name = "Hochzeitsglocken"
+		add_child(glocken)
+		glocken.aufbauen(w, d.get("glocken", {}))
 	if thema.urnest:
 		nest = Urfusselnest.new()
 		nest.name = "Urfusselnest"

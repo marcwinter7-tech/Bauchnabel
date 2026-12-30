@@ -299,6 +299,8 @@ static func _klatscht(art: int) -> bool:
 
 static func _groesse_fuer(menge: float, art: int) -> float:
 	var stufe := Tank.stufe_von(art)
+	if stufe == Tank.LADUNG:
+		return 2.3
 	if stufe > 0: # Gepresstes: klein, aber dick
 		return 0.95 + 0.2 * stufe
 	var schicht := Tank.schicht_von(art)

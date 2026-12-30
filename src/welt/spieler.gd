@@ -46,6 +46,8 @@ var blubber: Blubberbombe
 var mineure: Mineure
 var glas: Wirbelglas
 var krusten: Krustenwerk
+var schlitten: Ringschlitten
+var druck: Ueberdruck
 var presse: Presse
 var spuelung: Rueckspuelung
 var tritt := Tritt.new()
@@ -95,6 +97,8 @@ func _ready() -> void:
 	mineure = Mineure.new(self)
 	glas = Wirbelglas.new(self)
 	krusten = Krustenwerk.new(self)
+	schlitten = Ringschlitten.new(self)
+	druck = Ueberdruck.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
 	if lokal:
@@ -193,6 +197,9 @@ func _fuer_schicht_10() -> String:
 	var passt := Urnest.griff(nr) if nr >= 0 else ""
 	return passt if passt != "" and passt != werkzeug else sturm
 
+func _exit_tree() -> void:
+	schlitten.weg()
+
 func im_nabel() -> bool:
 	return welt.schichtwelt != null and Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5
 
@@ -224,6 +231,7 @@ func _process(dt: float) -> void:
 			mineure.schritt(dt)
 			feder.schritt(dt)
 			pfeife.schritt(dt)
+			druck.schritt(dt)
 			angel.schritt(dt)
 			if steuerung.werfen_neu and welt.schichtwelt:
 				welt.schichtwelt.brause.eigene_werfen()
@@ -251,6 +259,8 @@ func _laufen(dt: float) -> void:
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
 	if kleben.schritt(dt) or welt.haken.schritt(self, dt):
+		return
+	if schlitten.schritt(dt):
 		return
 	var schlote := welt.schichtwelt.schlote if welt.schichtwelt else null
 	if schlote and schlote.surfen(self, dt):
@@ -498,7 +508,7 @@ func _kamera_stellen(dt: float) -> void:
 	var w := _wackel * _wackel
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
-	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012)
+	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + (schlitten.neigung if Einstellungen.hole("wackeln") else 0.0))
 	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
 	_schub = maxf(0.0, _schub - dt / 1.6)

@@ -540,7 +540,7 @@ func _process(dt: float) -> void:
 		_lage_uhr += dt
 		if _lage_uhr > 0.06:
 			_lage_uhr = 0.0
-			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()))
+			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()) + 32 * int(ich.schlitten.an))
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -768,7 +768,40 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 	if wer == ich.id:
 		sogklang.treffen(_ort)
 		_salve_merken(teil["wert"], _ort)
-		Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
+		if Tank.stufe_von(teil["art"]) == Tank.LADUNG:
+			_ladung_buchen(teil, _ort)
+		else:
+			Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
+		if schichtwelt and schichtwelt.glocken:
+			schichtwelt.glocken.getroffen(trichter_nr, _ort)
+
+## Volle Ladung: Die Riesenkugel sackt in den Trichter und rieselt in zwölf Schüben durch, damit der Schwung wie sonst mitwächst.
+const LADUNG_TEILE := 12
+
+func _ladung_buchen(teil: Dictionary, ort: Vector3) -> void:
+	var mal := float(Urnest.zahlen(Spiel.bal)["volle_ladung"]["wert_mal"])
+	Klang.spiele("rums", ort, 1.3)
+	effekte.zeigen("staub", ort)
+	effekte.zeigen("muenzen", ort)
+	for k in LADUNG_TEILE:
+		var buchen := Spiel.treffer_melden.bind(float(teil["menge"]) / LADUNG_TEILE, float(teil["wert"]) * mal / LADUNG_TEILE, Tank.schicht_von(teil["art"]))
+		if k == 0:
+			buchen.call()
+		else:
+			get_tree().create_timer(k * 0.07, false).timeout.connect(buchen)
+
+## Überdruck: Alle hören den großen Zug, wer daneben steht, spürt ihn.
+func ueberdruck_melden() -> void:
+	if Netz.verbunden:
+		_ueberdruck.rpc(ich.ort)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _ueberdruck(ort: Vector3) -> void:
+	if ort.is_finite():
+		Klang.spiele("luft_zug", ort)
+		effekte.zeigen("flusen", ort + Vector3.UP)
+		if ort.distance_to(ich.ort) < 10.0:
+			ich.wackeln(0.4)
 
 ## Schlammkugeln: trocken und schwer, sie schlagen ein wie Kanonenkugeln.
 var _kugel_uhr := 0
@@ -1210,6 +1243,7 @@ func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeit
 	(spieler[id] as Spieler).figur.blaest = tut & 4 != 0
 	(spieler[id] as Spieler).figur.raketet = tut & 8 != 0
 	(spieler[id] as Spieler).figur.stuermt = tut & 16 != 0
+	(spieler[id] as Spieler).figur.rodelt = tut & 32 != 0
 
 func _mitspieler_da(id: int) -> void:
 	hinweis.emit("Ein Mitspieler ist da!")
