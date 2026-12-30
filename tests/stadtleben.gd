@@ -58,6 +58,11 @@ func _blick_pruefen() -> void:
 	welt.autospieler = self
 	_wahr(vorn == "basar" and um == "schlitten" and quer == "", "E meint, was man ansieht (vorn %s, umgedreht %s, seitlich %s)" % [vorn, um, quer])
 	_teil -= 1
+	var an := (welt.get_parent() as Node).get("anzeige") as Anzeige
+	an.hinweis("Berta trägt dich: WASD reiten, Leertaste springen. Gegen die Wand reiten, dann klettert ihr hoch. N steigt ab.")
+	var geld := an._geld_kasten.get_global_rect()
+	_wahr(not geld.intersects(an._hinweis_kasten.get_global_rect()), "ein langer Hinweis lässt das Geldfeld frei (%s, %s)" % [geld, an._hinweis_kasten.get_global_rect()])
+	_teil -= 1
 
 func _process(dt: float) -> void:
 	_seit += dt
