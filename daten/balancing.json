@@ -9728,12 +9728,12 @@
    "id": "piercingring",
    "name": "Piercingring",
    "riese": 2,
-   "masse": 27500000000000004,
+   "masse": 24500000000000000,
    "wert": 6.68,
    "fest_anteil": 0.85,
    "haerte": 130000000.0,
    "weg_m": 40,
-   "durchbruch_anteil": 0.55,
+   "durchbruch_anteil": 0.49,
    "soll_minuten": 40.9,
    "flocke_fussel": 2500000000000.0,
    "brocken": [
@@ -9762,7 +9762,7 @@
    "modell_tempo": 0.4,
    "modell_leistung": 0.7,
    "modell_geld": 0.5,
-   "gemessen": "30.12.2026, automatischer Spieler vorher nach 50 min erst 66 %, danach Preise, Menge und Haerte gesenkt"
+   "gemessen": "30.12.2026, automatischer Spieler 41:56 und 39:04, danach Raeumziel von 0,55 auf 0,49 gesenkt"
   },
   {
    "nr": 14,

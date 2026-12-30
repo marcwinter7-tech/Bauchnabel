@@ -12,6 +12,7 @@ const ARTEN := {
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 	11: [["blockfloete", "Blockflöte", "blockfloete"], ["kassette", "Kassette", "kassette"], ["plektrum", "Zerbrochenes Plektrum", "plektrum"], ["spraydeckel", "Haarspraydeckel", "spraydeckel"], ["ohrstoepsel", "Ohrstöpsel", "ohrstoepsel"], ["buehnenpass", "Bühnenpass", "buehnenpass"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
+	13: [["nietenarmband", "Nietenarmband", "nietenarmband"], ["sicherheitsnadel", "Sicherheitsnadel", "sicherheitsnadel"], ["dietrich", "Dietrich", "dietrich"], ["saite", "Gitarrensaite", "saite"], ["lochmuenze", "Münze mit Loch", "lochmuenze"], ["ohrstecker", "Rockos erster Ohrstecker", "ohrstecker"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
 }
 
@@ -77,7 +78,7 @@ func _naechster() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12]) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr > 10) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:

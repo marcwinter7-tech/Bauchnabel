@@ -352,6 +352,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.lager.umschlag.aufforderung()
 	elif welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 		t = welt.lager.zuwachs.friseur.aufforderung()
+	elif welt.lager.zuwachs.turm and welt.lager.zuwachs.turm.nah(welt.ich.ort):
+		t = welt.lager.zuwachs.turm.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
 	elif welt.leine.aufforderung() != "":
@@ -385,6 +387,8 @@ func _aufforderung_zeigen() -> void:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
 			t = sw.moor.aufforderung(welt.ich)
+		elif sw.piercing and sw.piercing.aufforderung(welt.ich) != "":
+			t = sw.piercing.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):

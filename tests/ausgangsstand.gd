@@ -31,7 +31,9 @@ static func setzen(nr: int, geld := -1.0) -> void:
 	if nr >= 11:
 		rocko()
 		if nr >= 12:
-			moor(geld)
+			moor(geld if nr == 12 else -1.0)
+		if nr >= 13:
+			ring(geld)
 		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
@@ -127,3 +129,27 @@ static func moor(geld := -1.0) -> void:
 	st.spielzeit = 7.03 * 3600.0
 	st.letzter_knopf = st.spielzeit
 	st.umschlag = 0.0
+
+## Schicht 12, der sechste Nieser und der schnelle Weg zurück, wie ihn tests/simulation.py rechnet
+const VOR_RING := {"motor": 18, "tank": 18, "klinge": 43, "mahlwerk": 32, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 75, "druckkessel": 29, "robotertakt": 10, "milbenhaeuser": 13}
+
+static func ring(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) == 12 and Kaeufe.ist_einmalig(u): # auch die beiden Knöpfe nach dem sechsten Nieser
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_RING, true)
+	st.umbauten.append("discolaser")
+	st.nieser = 6
+	st.hatschi_gesamt = 466
+	st.nieswurz.append_array(["kitzelgedaechtnis", "zwillingsbrocken"])
+	st.rocko["buehnenkugel"] = true
+	st.lagen[12]["durchbruch"] = true
+	st.schicht_nr = 13
+	st.geschafft = 12
+	st.tiefste = 13
+	st.lage_beginnen(Spiel.bal, 13)
+	st.geld = geld if geld >= 0.0 else 2.9e22
+	st.milben = 265000.0
+	st.spielzeit = 7.76 * 3600.0
+	st.letzter_knopf = st.spielzeit

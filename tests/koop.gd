@@ -128,6 +128,8 @@ func _schreiben(was: String) -> void:
 	var n := 0
 	for k in welt.nester.liste.size(): n += welt.nester.menge(k)
 	print("%s %-9s geld %.2f geräumt %.1f steht %d weg %d nester %d lose %d stufen %d spieler %d preis×%d gebuckelt %.0f" % [was, rolle, s.geld, s.geraeumt, st, s.haare_duenn.count(-1.0), n, welt.fusselfeld.lose, s.stufen.size(), welt.spieler.size(), s.spielerzahl_preis, welt.ich.tank.menge])
+	for q: Spieler in welt.spieler.values():
+		print("%s %-9s Werkzeug von %s: %s%s" % [was, rolle, "Gastgeber" if q.id == 1 else "Gast", q.werkzeug, "" if q.lokal else ", sichtbar %s, Hand %.0f cm daneben" % [q.figur.werkzeug._aktuell, q.figur.werkzeug.daneben * 100.0]])
 	if welt.schichtwelt:
 		var sw := welt.schichtwelt
 		var rest := 0.0
@@ -414,7 +416,7 @@ const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterk
 var _k5: Array[int] = []
 
 var _kram6: KoopKram6
-var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9, 11: KoopKram11, 12: KoopKram12}
+var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9, 11: KoopKram11, 12: KoopKram12, 13: KoopKram13}
 var _kramspiel: RefCounted
 
 func _kramspiel_schritt(dt: float) -> void:
