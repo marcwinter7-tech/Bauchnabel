@@ -7,7 +7,7 @@ case "$1" in
  holen)
   for d in modelle texturen shader; do [ -d $P/assets/$d ] && mkdir -p $H/assets/$d && rsync -rt $P/assets/$d/ $H/assets/$d/; done
   cp -p $P/assets/LIESMICH.md $P/look.gd $H/assets/
-  python3 -c "import json;json.load(open('$P/daten/balancing.json'))" && cp $P/daten/balancing.json $H/daten/
+  # daten/balancing.json wird NICHT geholt: seit Schicht 2 wird sie hier im Spiel nachgestellt
   rsync -rt --exclude IDEEN.md --exclude ENTSCHEIDUNGEN.md $P/docs/ $H/docs/; cp $P/tests/*.py $H/tests/ ;;
  sichern)
   rsync -rt --delete $H/src/ $P/src/; rsync -rt $H/tests/ $P/tests/; rsync -rt $H/werkzeuge/ $P/werkzeuge/

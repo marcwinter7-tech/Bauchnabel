@@ -9321,14 +9321,14 @@
    "id": "fusseltal",
    "name": "Fusseltal",
    "riese": 1,
-   "masse": 46000,
-   "wert": 1.59,
+   "masse": 70000,
+   "wert": 1.15,
    "fest_anteil": 0.45,
    "haerte": 5.0,
    "weg_m": 14,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 28.1,
-   "flocke_fussel": 4.18,
+   "flocke_fussel": 6.36,
    "brocken": [
     {
      "art": "klein",

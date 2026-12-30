@@ -23,11 +23,23 @@ func uebernehmen(daten: Dictionary) -> void:
 	for u: Dictionary in daten.get("upgrades", []):
 		upgrades.append(u)
 		nach_id[u["id"]] = u
+	Tank.flocke.clear()
+	for l: Dictionary in daten.get("schichten", []):
+		Tank.flocke[int(l["nr"])] = float(l.get("flocke_fussel", 1.0))
 
 func grundwerte() -> Dictionary:
 	var w: Dictionary = (roh["grundwerte"] as Dictionary).duplicate()
-	w["schwung_bonus_max"] = roh["muehle"]["schwung_bonus_max"]
+	for name: String in ["schwung_bonus_max", "schwung_haltezeit_s", "schwung_je_fussel"]:
+		w[name] = roh["muehle"][name]
 	return w
+
+## Die Zahlen einer Schicht aus dem Block "schichten", nr ab 1.
+func schicht(nr: int) -> Dictionary:
+	return roh["schichten"][clampi(nr, 1, roh["schichten"].size()) - 1]
+
+## Wie viele Fusseln eine sichtbare Flocke in dieser Schicht zählt.
+func flocke(nr: int) -> float:
+	return float(schicht(nr).get("flocke_fussel", 1.0))
 
 func muehle(name: String) -> float:
 	return float(roh["muehle"][name])

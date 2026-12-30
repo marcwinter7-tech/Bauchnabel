@@ -2,6 +2,9 @@ class_name Tank
 extends RefCounted
 ## Inhalt von Hand oder Sauger. Ein Eintrag: {"menge", "wert", "farbe", "art"}. Zuerst rein, zuerst raus.
 
+## art = Form (0 bis 9) + 10 × (Schicht - 1) + 1000 × Fusionsstufe. So reisen Herkunft und Pressung überall mit.
+static var flocke: Dictionary = {}  # Schicht -> Fusseln je sichtbarer Flocke, gefüllt aus balancing.json
+
 var inhalt: Array[Dictionary] = []
 var menge := 0.0
 
@@ -11,10 +14,67 @@ func platz_frei(groesse: float) -> bool:
 ## Große Teile passen hinein, solange noch mindestens ein Platz frei ist.
 func fuellen(teil: Dictionary) -> void:
 	# Haare und Nester werden im Tank zu einzelnen Knäueln, damit sie sich gut verschießen lassen
-	var n := maxi(1, int(roundf(teil["menge"])))
+	var n := maxi(1, int(roundf(teil["menge"] / float(flocke.get(schicht_von(teil["art"]), 1.0)))))
+	if stufe_von(teil["art"]) > 0:
+		n = 1
 	for i in n:
 		inhalt.append({"menge": teil["menge"] / n, "wert": teil["wert"] / n, "farbe": teil["farbe"], "art": teil["art"]})
 	menge += teil["menge"]
+
+static func art_fuer(form: int, schicht: int, stufe := 0) -> int:
+	return form + 10 * (schicht - 1) + 1000 * stufe
+
+static func form_von(art: int) -> int:
+	return art % 10
+
+static func schicht_von(art: int) -> int:
+	return art % 1000 / 10 + 1
+
+static func stufe_von(art: int) -> int:
+	return art / 1000
+
+## Die höchste Fusionsstufe, für die der Inhalt reicht. 0 = zu wenig zum Pressen.
+func pressbar(hoechste: int, je_stufe: float) -> int:
+	var lose := 0.0
+	for t in inhalt:
+		if stufe_von(t["art"]) < hoechste:
+			lose += t["menge"]
+	return mini(hoechste, int(floorf(log(maxf(lose, 1.0)) / log(je_stufe) + 0.0001)))
+
+## Presst alles, was niedriger ist, zu Stücken der Stufe s. Der Rest darunter wird so weit wie möglich mitgepresst.
+## Nichts geht verloren: Summe der Menge bleibt gleich, der Wert steigt je gewonnener Stufe um den Faktor.
+func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
+	var fertig := 0
+	for s in range(pressbar(hoechste, je_stufe), 0, -1):
+		var stueck := pow(je_stufe, s)
+		var lose: Array[Dictionary] = []
+		var rest: Array[Dictionary] = []
+		var summe := 0.0
+		for t in inhalt:
+			if stufe_von(t["art"]) < s:
+				lose.append(t)
+				summe += t["menge"]
+			else:
+				rest.append(t)
+		var anzahl := int(floorf(summe / stueck + 0.0001))
+		if anzahl == 0:
+			continue
+		var offen := anzahl * stueck
+		var wert := 0.0
+		var neu: Array[Dictionary] = []
+		for t in lose:
+			var nimm := minf(offen, t["menge"])
+			var teil: float = nimm / maxf(t["menge"], 0.000001)
+			wert += t["wert"] * teil * pow(faktor, s - stufe_von(t["art"]))
+			offen -= nimm
+			if teil < 0.9999:
+				neu.append({"menge": t["menge"] * (1.0 - teil), "wert": t["wert"] * (1.0 - teil), "farbe": t["farbe"], "art": t["art"]})
+		var schicht := schicht_von(lose[-1]["art"])
+		for k in anzahl:
+			rest.append({"menge": stueck, "wert": wert / anzahl, "farbe": lose[k * lose.size() / anzahl]["farbe"], "art": art_fuer(0, schicht, s)})
+		fertig += anzahl
+		inhalt.assign(rest + neu)
+	return fertig
 
 func entnehmen() -> Dictionary:
 	if inhalt.is_empty():

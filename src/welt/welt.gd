@@ -21,6 +21,8 @@ var pfropf := Haarpfropf.new()
 var katapulte := Haarkatapult.new()
 var effekte := Effekte.new()
 var kulisse := Kulisse.new()
+var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
+var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
 var spieler: Dictionary = {}       # Kennung -> Spieler
 var ich: Spieler
 var autospieler: Object = null     # gesetzt, wenn ein Test spielt
@@ -52,7 +54,7 @@ func _ready() -> void:
 	for n: Node in [muehle, lager, pfropf, katapulte, kulisse]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
-	fusselfeld.trichter = muehle.ruhe + Vector3.UP * Muehle.HOEHE
+	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
 	fusselfeld.blickpunkt = Vector3(Gelaende.START.x, 0, Gelaende.START.y)
 	fusselfeld.trichter_radius = Spiel.bal.muehle("trichter_radius")
 	fusselfeld.zielhilfe = Spiel.bal.muehle("zielhilfe_m")
@@ -72,6 +74,8 @@ func _ready() -> void:
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
 	_bepflanzen()
+	if Spiel.stand.schicht_nr >= 2:
+		schicht_oeffnen(Spiel.stand.schicht_nr)
 	fusselfeld.getroffen.connect(_getroffen)
 	fusselfeld.angekommen.connect(_angekommen)
 	fusselfeld.aufgekommen.connect(func(o: Vector3, w: float) -> void:
@@ -87,16 +91,26 @@ func _ready() -> void:
 	Spiel.ereignis.connect(_ereignis)
 	Spiel.nachrieseln.connect(func(n: int) -> void: _rieseln(n, "Bruno kratzt sich kurz. Es rieselt."))
 	Spiel.bereit_fuer_durchbruch.connect(func() -> void:
-		hinweis.emit("Geschafft! Zieht am leuchtenden Wurzelhaar.")
+		if Spiel.stand.schicht_nr == 1:
+			hinweis.emit("Geschafft! Zieht am leuchtenden Wurzelhaar.")
 		Klang.spiele_flach("bereit"))
 	Spiel.gekauft.connect(_gekauft)
-	Spiel.lose_zaehlen = func() -> int: return fusselfeld.lose
+	Spiel.lose_zaehlen = func() -> int: return fusselfeld.lose if schichtwelt == null else fusselfeld.lose_von(1)
+	Spiel.lage_abfragen = func() -> Dictionary: return schichtwelt.packen() if schichtwelt else {}
 	Spiel.tank_abfragen = func() -> Array: return ich.tank.als_liste() if ich else []
 	Spiel.flaum_abfragen = flaum.als_text
 	Netz.mitspieler_da.connect(_mitspieler_da)
 	Netz.mitspieler_weg.connect(_mitspieler_weg)
 	_spieler_anlegen(Netz.eigene_id(), true)
 	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
+	ich.presse.fertig.connect(func(n: int, stufe: int) -> void:
+		Klang.spiele_flach("presse_fertig", 1.0 / (1.0 + 0.12 * (stufe - 1)))
+		ich.ansicht.rueckstoss(Vector3(0, 0.6, 1.4), Vector3(0.8, 0, 0))
+		hinweis.emit("%d %s gepresst" % [n, Spiel.bal.roh["fusion"]["namen"][stufe]]))
+	ich.presse.zu_wenig.connect(func() -> void:
+		Klang.spiele_flach("ui_nein")
+		hinweis.emit("Zu wenig zum Pressen: Es braucht mindestens 100 Fusseln."))
+	ich.harke.eingehakt.connect(func(o: Vector3) -> void: Klang.spiele("harke_haken", o))
 
 # ---------- Bepflanzen ----------
 
@@ -131,8 +145,11 @@ func _im_hindernis(p: Vector3) -> bool:
 func _im_lager(p: Vector3, plus: float) -> bool:
 	var q := Vector2(p.x, p.z)
 	var radius := float(Spiel.bal.start()["lager"]["radius_m"])
-	if q.distance_to(Gelaende.LAGER) < radius + plus or q.distance_to(Gelaende.START) < 2.6 + plus:
+	if q.distance_to(Gelaende.LAGER) < radius + plus or q.distance_to(Gelaende.START) < 4.0 + plus:
 		return true
+	for ziel: Vector2 in [Gelaende.LAGER, Gelaende.MUEHLE]: # freie Sicht vom Start auf Lager und Mühle
+		if Geometry2D.get_closest_point_to_segment(q, ziel, Gelaende.START).distance_to(q) < 2.8 + plus:
+			return true
 	return Geometry2D.get_closest_point_to_segment(q, Gelaende.LAGER, Vector2(0.0, 18.0)).distance_to(q) < 4.6 + plus
 
 func _bepflanzen() -> void:
@@ -168,13 +185,8 @@ func _bepflanzen() -> void:
 		p.y = gelaende.hoehe(p.x, p.z)
 		_haar_einsetzen(p, false, k, z, st.haare_duenn[k])
 	haarfeld.fertigstellen()
-	var frei: Array[Vector3] = []
-	for h in _hindernisse:
-		frei.append(Vector3(h.x, h.y + 1.3, h.z))
-	frei.append(Vector3(Gelaende.LAGER.x, 6.4, Gelaende.LAGER.y))
-	frei.append(Vector3(Gelaende.START.x, 2.2, Gelaende.START.y))
-	frei.append(Vector3(1.0, 4.4, 23.0))
-	flaum.aufbauen(45000, frei)
+	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
+	flaum.aufbauen([Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)])
 	flaum.aus_text(st.flaum)
 	_fusseln_verteilen(z)
 
@@ -198,19 +210,17 @@ func _haar_einsetzen(p: Vector3, dick: bool, platz: int, z: RandomNumberGenerato
 
 func _fusseln_verteilen(z: RandomNumberGenerator) -> void:
 	var st := Spiel.stand
-	if st.durchbruch:
-		_tal_fuellen()
 	var n := st.lose
 	var haufen := 0
 	if st.geraeumt <= 0.0:
 		haufen = mini(int(Spiel.bal.start()["haufen_neben_muehle_fussel"]), n)
-		fusselfeld.anlegen(_auf_boden(Vector3(2.0, 0, 33.4), 0.3), Vector3.ZERO, 1, 1, Color("d8492c"))
+		fusselfeld.anlegen(_auf_boden(Vector3(-3.7, 0, 33.6), 0.3), Vector3.ZERO, 1, 1, Color("d8492c"))
 		haufen -= 1
 		n -= 1
 	for k in haufen:
 		var w := k * 2.399
 		var r := 0.32 * sqrt(float(k % 14))
-		fusselfeld.anlegen(_auf_boden(Vector3(-3.6 + cos(w) * r, 0, 30.2 + sin(w) * r), 0.3 + 0.42 * floorf(k / 14.0)), Vector3.ZERO)
+		fusselfeld.anlegen(_auf_boden(Vector3(-5.0 + cos(w) * r, 0, 31.6 + sin(w) * r), 0.3 + 0.42 * floorf(k / 14.0)), Vector3.ZERO)
 	# Fusseln sammeln sich in Haufen, nahe der Mühle dichter. Einzelne liegen dazwischen.
 	var rest := n - haufen
 	while rest > 0:
@@ -228,16 +238,6 @@ func _fusseln_verteilen(z: RandomNumberGenerator) -> void:
 
 func _auf_boden(p: Vector3, plus: float) -> Vector3:
 	return Vector3(p.x, gelaende.hoehe(p.x, p.z) + plus, p.z)
-
-## Kostprobe: der Hang im offenen Nabel liegt voller Fusseln.
-func _tal_fuellen() -> void:
-	var k: Dictionary = Spiel.bal.start()["kostprobe_fusseltal"]
-	var z := RandomNumberGenerator.new()
-	z.seed = SAAT + 1
-	for i in maxi(0, int(k["fussel"]) - Spiel.stand.tal_geraeumt):
-		var r := 17.5 * sqrt(z.randf())
-		var w := z.randf() * TAU
-		fusselfeld.hinlegen(_auf_boden(Vector3(cos(w) * r, 0, sin(w) * r), 0.22 + z.randf() * 0.35), float(k["wert"]))
 
 # ---------- Spieler ----------
 
@@ -289,7 +289,34 @@ func hindernisse_weg(p: Vector3, r: float) -> Vector3:
 	for h in haarfeld.dicke:
 		if h.zustand == Haarfeld.Z.STEHT:
 			p = _raus(p, h.wurzel.x, h.wurzel.z, h.dicke + r)
+	if schichtwelt and p.x * p.x + p.z * p.z < 420.0:
+		p = schichtwelt.brocken.hindernis_weg(schichtwelt.knoten.hindernis_weg(p, r), r)
 	return p
+
+## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
+func standhoehe(x: float, z: float) -> float:
+	var h := gelaende.hoehe(x, z)
+	return schichtwelt.brocken.standhoehe(x, z, h) if schichtwelt and x * x + z * z < 400.0 else h
+
+## Öffnet den Nabel für eine Schicht ab Nummer 2 und baut auf, was darin liegt.
+func schicht_oeffnen(nr: int) -> void:
+	gelaende.nabel_offen = true
+	if schichtwelt:
+		schichtwelt.decke.leeren()
+		fusselfeld.trichter.resize(1)
+		schichtwelt.name = "Alt"
+		schichtwelt.queue_free()
+	schichtwelt = Schichtwelt.new()
+	schichtwelt.name = "Schichtwelt"
+	add_child(schichtwelt)
+	schichtwelt.aufbauen(self, nr)
+	schichtwelt.lose_zurueck()
+
+func knurren(dauer: float) -> void:
+	_knurr_soll = 0.42
+	ich.wackeln(0.8)
+	Klang.spiele_flach("magenknurren")
+	get_tree().create_timer(dauer * 0.6, false).timeout.connect(func() -> void: _knurr_soll = 0.0)
 
 func _raus(p: Vector3, x: float, z: float, r: float) -> Vector3:
 	var dx := p.x - x
@@ -349,14 +376,41 @@ func _dauerklang() -> void:
 	# Beim Knurren und Schnarchen macht die Musik Platz
 	Klang.musik.stimmung(1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
 
-func _benutzen(_dt: float) -> void:
+func _benutzen(dt: float) -> void:
+	vorwarnung = maxf(0.0, vorwarnung - dt)
+	if schichtwelt:
+		_benutzen_im_nabel()
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not _im_katapult():
+	elif ich.gebunden and not _im_katapult() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
+
+var _am_faden := false
+
+func _benutzen_im_nabel() -> void:
+	var st := ich.steuerung
+	var faden := schichtwelt.knoten.ende_nah(ich.ort)
+	_am_faden = faden >= 0 and st.benutzen
+	if _am_faden:
+		ich.gebunden = true
+		schichtwelt.faden_zieht.rpc(faden)
+	elif st.benutzen_neu and not ich.gebunden:
+		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
+		if nr >= 0:
+			schichtwelt.fahren(nr)
+	if st.trichter_neu:
+		if Spiel.wert("fangtrichter") < 2.0:
+			if Spiel.stand.schicht_nr >= 2: hinweis.emit("Dafür braucht ihr den zweiten Fangtrichter.")
+		else:
+			var b := ich.blick()
+			var p := ich.ort + Vector3(b.x, 0, b.z).normalized() * 5.0
+			if Masse.liegt_drin(p.x * 1.15, p.z * 1.15):
+				schichtwelt.trichter_setzen(p.x, p.z)
+			else:
+				hinweis.emit("Der Trichter passt nur in den Nabel.")
 
 func _im_katapult() -> bool:
 	for b in katapulte.liste:
@@ -427,11 +481,13 @@ func teil_schiessen(ort: Vector3, tempo: Vector3, teil: Dictionary) -> void:
 func _schuss(nr: int, ort: Vector3, tempo: Vector3, menge: float, wert: float, farbe: Color, art: int) -> void:
 	fusselfeld.schiessen(multiplayer.get_remote_sender_id(), ort, tempo, {"menge": menge, "wert": wert, "farbe": farbe, "art": art}, nr)
 
-func _getroffen(wer: int, menge: float, wert: float, _ort: Vector3) -> void:
+func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> void:
+	if trichter_nr > 0 and schichtwelt:
+		schichtwelt.trichter.getroffen(trichter_nr - 1, teil["menge"] / Spiel.bal.flocke(Tank.schicht_von(teil["art"])))
+	if Tank.stufe_von(teil["art"]) > 0:
+		Klang.spiele("knaeuel_trifft", _ort)
 	if wer == ich.id:
-		if is_equal_approx(wert, float(Spiel.bal.start()["kostprobe_fusseltal"]["wert"])) and Spiel.stand.durchbruch:
-			Spiel.stand.tal_geraeumt += 1
-		Spiel.treffer_melden(menge, wert)
+		Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
 
 @rpc("authority", "call_local", "reliable")
 func _streuen(ort: Vector3, anzahl: int, wert: float, basis: int, haarig: bool) -> void:
@@ -658,10 +714,7 @@ func _ereignis(id: String) -> void:
 	var f := Spiel.bal.koop_menge(Spiel.stand.spielerzahl_menge)
 	match id:
 		"magenknurren":
-			_knurr_soll = 0.42
-			ich.wackeln(0.8)
-			Klang.spiele_flach("magenknurren")
-			get_tree().create_timer(float(e["dauer_s"]) * 0.6, false).timeout.connect(func() -> void: _knurr_soll = 0.0)
+			knurren(float(e["dauer_s"]))
 		"schnarcher":
 			_schnarch = float(e["dauer_s"])
 			Klang.spiele_flach("schnarchen")
@@ -675,31 +728,44 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Rasierer: linke Maustaste halten und durchs Haar laufen.")
 	elif id == "haarkatapult":
 		hinweis.emit("Spring auf eines der gebogenen Haare und schau, wohin du fliegen willst.")
+	elif id == "fusselharke" and ich.im_nabel():
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Harke: an einen großen Brocken gehen, linke Maustaste halten und rückwärts ziehen.")
+	elif id == "handpresse":
+		hinweis.emit("F halten: Je 100 Fusseln im Tank werden ein Knäuel, 2,5-mal so viel wert.")
+	elif id == "wollsocken":
+		hinweis.emit("Umschalt halten: Hänge hinunterrutschen und dabei weitersaugen.")
+	elif id == "zweiter_fangtrichter":
+		hinweis.emit("T drücken: Der zweite Trichter kommt dorthin, wo du hinschaust.")
 
+## Der Durchbruch der tiefsten Schicht. Der Gastgeber ruft, alle sehen es.
 func durchbruch() -> void:
-	if Spiel.bin_gastgeber() and not Spiel.stand.durchbruch:
+	if Spiel.bin_gastgeber() and not Spiel.stand.unten_offen():
+		var nr := Spiel.stand.schicht_nr
 		Spiel.durchbruch_ausloesen()
-		_plopp_alle.rpc()
+		_durchbruch_zeigen.rpc(nr)
 
 @rpc("authority", "call_local", "reliable")
-func _plopp_alle() -> void:
-	_tal_fuellen()
-	pfropf.plopp()
+func _durchbruch_zeigen(nr: int) -> void:
 	ich.gebunden = false
 	ich.wackeln(1.4)
 	ich.kopfstoss(Vector3(0, 2.0, 0))
-	for k in 5:
-		effekte.zeigen("flusen", Vector3(randf_range(-12, 12), 2, randf_range(4, 20)))
+	if nr == 1:
+		pfropf.plopp()
+		for k in 5:
+			effekte.zeigen("flusen", Vector3(randf_range(-12, 12), 2, randf_range(4, 20)))
+		if Spiel.bin_gastgeber():
+			_regen.rpc(60, randi(), fusselfeld.kennungen_holen(60))
+	elif nr < Spiel.LETZTE_SCHICHT:
+		schicht_oeffnen(nr + 1)
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
-	if Spiel.bin_gastgeber():
-		var z := randi()
-		_regen.rpc(60, z, fusselfeld.kennungen_holen(60))
-	# kurze Zeitlupe, dann der Blick ins Tal
+	# kurze Zeitlupe, dann der Blick in die Tiefe
 	if not Netz.verbunden:
 		Engine.time_scale = 0.3
 		get_tree().create_timer(0.4, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
-	get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
-		einblendung.emit("Schicht 2: Das Fusseltal", "Bis zum Ring: noch 9 Schichten"))
+	if nr < Spiel.LETZTE_SCHICHT:
+		var t := Thema.fuer(nr + 1)
+		get_tree().create_timer(1.6, false).timeout.connect(func() -> void: einblendung.emit(t.titel, t.unter))
 
 # ---------- Mitspieler ----------
 
@@ -747,11 +813,13 @@ func _mitspieler_weg(id: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func welt_anfragen() -> void:
 	if Spiel.bin_gastgeber():
-		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen())
+		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
 
 @rpc("authority", "call_remote", "reliable")
-func _welt_empfangen(d: Dictionary) -> void:
+func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:
 	fusselfeld.auspacken(d)
+	if schichtwelt and not nabel.is_empty():
+		schichtwelt.welt_auspacken(nabel)
 	if not Spiel.stand.durchbruch:
 		beifussel.leeren()
 		beifussel.streuen(fusselfeld.liegende())

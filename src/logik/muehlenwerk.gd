@@ -5,14 +5,21 @@ extends RefCounted
 var schwung := 0.0
 var seit_treffer := 99.0
 
-func treffer(bal: Balancing, werte: Dictionary, menge: float, wert: float) -> float:
+## Bis Schicht 1 füllt jede Fussel gleich viel. Danach ist der Schwung nach 60 % eines Tanks voll, bei jeder Saugergröße.
+static func fuellung(bal: Balancing, werte: Dictionary, menge: float, schicht: int) -> float:
+	var je := float(werte["schwung_je_fussel"])
+	if schicht >= 2:
+		je = je / bal.muehle("schwung_je_fussel") / (float(bal.roh["rechenmodell"]["schwung_tank_anteil"]) * float(werte["tank"]))
+	return menge * je
+
+func treffer(bal: Balancing, werte: Dictionary, menge: float, wert: float, schicht := 1) -> float:
 	var bonus := float(werte["schwung_bonus_max"])
 	var gutschrift := wert * float(werte["preis"]) * (1.0 + schwung * bonus)
-	schwung = minf(1.0, schwung + menge * bal.muehle("schwung_je_fussel"))
+	schwung = minf(1.0, schwung + fuellung(bal, werte, menge, schicht))
 	seit_treffer = 0.0
 	return gutschrift
 
-func vergehen(bal: Balancing, dt: float) -> void:
+func vergehen(bal: Balancing, werte: Dictionary, dt: float) -> void:
 	seit_treffer += dt
-	if seit_treffer > bal.muehle("schwung_haltezeit_s"):
+	if seit_treffer > float(werte["schwung_haltezeit_s"]):
 		schwung = maxf(0.0, schwung - bal.muehle("schwung_verfall_je_s") * dt)

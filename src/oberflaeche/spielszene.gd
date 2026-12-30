@@ -1,7 +1,7 @@
 extends Node
 ## Eine laufende Partie: Welt, Anzeige, Tafel und Pausenmenü.
 
-const ENDE_AB := 600 # so viele Fusseln der Kostprobe, dann kommt der Rückblick
+const ENDE_NACH_S := 6.0 # so lange nach dem letzten Durchbruch kommt der Rückblick
 
 @onready var welt: Welt = $Welt
 var anzeige: Anzeige
@@ -9,6 +9,7 @@ var tafel: Tafel
 var pause: Pausenmenue
 var ende: Endtafel
 var _ende_gezeigt := false
+var _ende_uhr := 0.0
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
@@ -23,7 +24,7 @@ func _ready() -> void:
 	add_child(ende)
 	pause.zum_menue.connect(_zum_menue)
 	ende.zum_menue.connect(_zum_menue)
-	_ende_gezeigt = Spiel.stand.tal_geraeumt >= ENDE_AB
+	_ende_gezeigt = _alles_geschafft()
 	if welt.autospieler == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Netz.getrennt.connect(func(grund: String) -> void:
@@ -42,10 +43,16 @@ func _zum_menue() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred("res://src/oberflaeche/start.tscn")
 
-func _process(_dt: float) -> void:
-	if not _ende_gezeigt and Spiel.stand.tal_geraeumt >= ENDE_AB:
-		_ende_gezeigt = true
-		ende.oeffnen()
+## Die letzte Schicht, die es bisher gibt, ist durchbrochen.
+func _alles_geschafft() -> bool:
+	return Spiel.stand.schicht_nr >= Spiel.LETZTE_SCHICHT and Spiel.stand.unten_offen()
+
+func _process(dt: float) -> void:
+	if not _ende_gezeigt and _alles_geschafft():
+		_ende_uhr += dt
+		if _ende_uhr > ENDE_NACH_S:
+			_ende_gezeigt = true
+			ende.oeffnen()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if ende.visible:

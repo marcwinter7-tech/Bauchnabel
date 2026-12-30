@@ -5,7 +5,7 @@ extends Node
 
 signal kauf(id: String, zeit: float)
 
-enum M { DENKEN, SAMMELN, LEEREN, MAEHEN, PFROPF, PAUSE, KNOPF }
+enum M { DENKEN, SAMMELN, LEEREN, MAEHEN, PFROPF, PAUSE, KNOPF, HARKEN, FADEN, HINUNTER }
 
 var welt: Welt
 var kauft := true
@@ -32,7 +32,7 @@ func schritt(dt: float) -> void:
 	var sp := welt.ich
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
-	st.springen = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0
+	st.springen = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.benutzen_neu = false
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -40,11 +40,21 @@ func schritt(dt: float) -> void:
 		return
 	if kauft and _einkaufen(dt):
 		return
-	if Spiel.ist_bereit():
+	if Spiel.stand.schicht_nr >= 2 and not Spiel.stand.unten_offen():
+		if not sp.im_nabel():
+			modus = M.HINUNTER
+		elif Spiel.ist_bereit():
+			modus = M.FADEN
+		elif modus in [M.HINUNTER, M.MAEHEN, M.PFROPF, M.KNOPF]:
+			_wechsel(M.DENKEN)
+	elif Spiel.ist_bereit():
 		modus = M.PFROPF
 	elif welt._knopf and modus != M.KNOPF:
 		modus = M.KNOPF
 	match modus:
+		M.HINUNTER: _geradeaus(Vector3(0, 0, 12), dt)
+		M.HARKEN: _harken(dt)
+		M.FADEN: _faden(dt)
 		M.DENKEN: _denken()
 		M.SAMMELN: _sammeln(dt)
 		M.LEEREN: _leeren(dt)
@@ -81,7 +91,7 @@ func _einkaufen(dt: float) -> bool:
 	var bp := INF
 	for u in Spiel.bal.upgrades:
 		if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
-			var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * (0.5 if u["art"] != "zahl" else 1.0)
+			var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
 			if p < bp:
 				bp = p; beste = u["id"]
 	if beste == "":
@@ -151,7 +161,129 @@ func _voll() -> float:
 	var sp := welt.ich
 	return (sp.tank.menge + sp.saugen._unterwegs) / maxf(1.0, sp.saugen.tankgroesse())
 
+# ---------- Im Nabel ----------
+
+func _geradeaus(ziel: Vector3, dt: float, bis := 0.5) -> bool:
+	var sp := welt.ich
+	var um := _um_brocken(ziel, bis)
+	var ab := _schau(Vector3(um.x, sp.auge().y - 0.6, um.y), dt)
+	if Vector2(ziel.x - sp.ort.x, ziel.z - sp.ort.z).length() < bis:
+		return true
+	if ab < 1.0:
+		sp.steuerung.laufen = Vector2(0, 1)
+		sp.steuerung.springen = _steht > 0.2
+	return false
+
+## Wegsuche im Nabel: um Bergballen und Knoten herum.
+var _tal: AStarGrid2D
+var _tal_uhr := 0.0
+var _tal_weg := PackedVector2Array()
+var _tal_ziel := Vector2.INF
+
+func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
+	var o := Vector2(welt.ich.ort.x, welt.ich.ort.z)
+	var z := Vector2(ziel.x, ziel.z)
+	_tal_uhr -= 0.034
+	if _tal_uhr <= 0.0 or z.distance_to(_tal_ziel) > 1.0:
+		_tal_uhr = 0.7
+		_tal_ziel = z
+		if _tal == null:
+			_tal = AStarGrid2D.new()
+			_tal.region = Rect2i(-20, -20, 41, 41)
+			_tal.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+			_tal.update()
+		_tal.fill_solid_region(_tal.region, false)
+		var b := welt.schichtwelt.brocken
+		var h: Array[Vector3] = [Vector3(0, 4.6, 0)]
+		for k in b.liste.size():
+			if b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
+				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
+		for x in range(-20, 21):
+			for y in range(-20, 21):
+				var p := Vector2(x, y)
+				var zu := p.length() > 18.5
+				for q in h:
+					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
+				_tal.set_point_solid(Vector2i(x, y), zu and p.distance_to(o) > 0.8)
+		_tal_weg = _tal.get_point_path(Vector2i(clampi(roundi(o.x), -20, 20), clampi(roundi(o.y), -20, 20)), Vector2i(clampi(roundi(z.x), -20, 20), clampi(roundi(z.y), -20, 20)), true)
+	while _tal_weg.size() > 1 and o.distance_to(_tal_weg[0]) < 1.3:
+		_tal_weg.remove_at(0)
+	if _tal_weg.size() <= 1 or o.distance_to(z) < bis + 1.5:
+		return z
+	return _tal_weg[0]
+
+func _denken_im_nabel() -> void:
+	if _voll() > 0.75:
+		_wechsel(M.LEEREN)
+		return
+	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
+	if Spiel.frei("harke") and _runde % 3 == 2:
+		_brocken = _naechster_brocken()
+		if _brocken >= 0:
+			_wechsel(M.HARKEN)
+			return
+	_wechsel(M.SAMMELN)
+
+var _runde := 0
+var _tank_alt := 0.0
+var _leer_uhr := 0.0
+var _brocken := -1
+
+func _naechster_brocken() -> int:
+	var b := welt.schichtwelt.brocken
+	var best := 17.0
+	var k := -1
+	for i in b.liste.size():
+		if b.liste[i].frei:
+			var d := b.ort(i).distance_to(welt.ich.ort)
+			if d < best:
+				best = d; k = i
+	return k
+
+func _harken(dt: float) -> void:
+	var sp := welt.ich
+	var b := welt.schichtwelt.brocken
+	if sp.werkzeug != "harke":
+		sp.steuerung.werkzeug = 2
+	if _brocken < 0 or not b.liste[_brocken].frei or _uhr > 60.0:
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	var o := b.ort(_brocken)
+	if o.distance_to(sp.auge()) - b.groesse(b.liste[_brocken]) > 4.0:
+		_geradeaus(o, dt)
+	else:
+		_schau(o, dt)
+		sp.steuerung.saugen = true
+
+## Der dickste Haufen in der Nähe: dort lohnt sich das Saugen
+func _suchen_im_nabel() -> void:
+	var sp := welt.ich
+	var m := welt.schichtwelt.masse
+	var best := -INF
+	for k in 26:
+		var w := k * 2.4 + _runde
+		var r := 1.5 + 0.42 * k
+		var p := Vector2(sp.ort.x + sin(w) * r, sp.ort.z + cos(w) * r)
+		if p.length() > 18.0:
+			continue
+		var s := m.dicke(p.x, p.y) * 0.5 - r * 0.7 + minf(2.0, m.hoehe(p.x, p.y) - sp.ort.y) * 0.4
+		if s > best:
+			best = s
+			_ziel = Vector3(p.x, m.hoehe(p.x, p.y), p.y)
+
+func _faden(dt: float) -> void:
+	var kn := welt.schichtwelt.knoten
+	for k in 3:
+		if not kn.geloest[k]:
+			if _geradeaus(kn.ende_ort(k), dt, 3.4):
+				welt.ich.steuerung.benutzen = true
+			return
+
 func _denken() -> void:
+	if Spiel.stand.schicht_nr >= 2 and not Spiel.stand.unten_offen():
+		_denken_im_nabel()
+		return
 	if _voll() > 0.8:
 		_wechsel(M.LEEREN)
 	elif _suchen():
@@ -195,10 +327,33 @@ func _suchen() -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
+	if sp.im_nabel():
+		_such_uhr -= dt
+		if _such_uhr <= 0.0 or sp.ort.distance_to(_ziel) < 1.6:
+			_such_uhr = 1.4
+			_suchen_im_nabel()
+		if sp.ort.distance_to(_ziel) > 2.2:
+			_geradeaus(_ziel, dt)
+		else:
+			_schau(_ziel, dt)
+		sp.steuerung.saugen = true
+		if sp.tank.menge > _tank_alt:
+			_leer_uhr = 0.0
+		_tank_alt = sp.tank.menge
+		_leer_uhr += dt
+		if _leer_uhr > 4.0: # hier kommt nichts, woanders weiter
+			_leer_uhr = 0.0
+			_runde += 1
+			_ziel = Vector3(randf_range(-11, 11), 0, randf_range(-11, 11))
+			_ziel.y = welt.gelaende.hoehe(_ziel.x, _ziel.z)
+			_such_uhr = 4.0
+		if _uhr > 40.0:
+			_wechsel(M.LEEREN)
+		return
 	_such_uhr -= dt
 	if _such_uhr <= 0.0:
 		_such_uhr = 0.45
@@ -210,14 +365,25 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
+		_runde += 1
 		_wechsel(M.DENKEN); return
-	var t := welt.fusselfeld.trichter
+	if sp.tank.pressbar(int(Spiel.wert("fusionsstufe")), 100.0) >= 1 and Spiel.frei("fusionsstufe"):
+		sp.steuerung.pressen = true # vor dem Schießen pressen
+		return
+	var t := welt.fusselfeld.trichter[0]
+	for q in welt.fusselfeld.trichter: # der nächste zählt
+		if q.distance_to(sp.ort) < t.distance_to(sp.ort) or (sp.im_nabel() and t == welt.fusselfeld.trichter[0]):
+			t = q
 	var d := Vector2(t.x - sp.ort.x, t.z - sp.ort.z).length()
-	var ab := _schau(t, dt)
+	var ab := 9.0
 	var weit := (Spiel.wert("schussweite") - 1.5) if Spiel.frei("handsauger") else 6.0
+	if d > weit and sp.im_nabel():
+		_geradeaus(t, dt)
+		return
+	ab = _schau(t, dt)
 	if d > weit and ab < 1.0:
 		sp.steuerung.laufen = Vector2(0, 1)
 	sp.steuerung.schiessen = d <= weit + 0.6 and ab < 0.2

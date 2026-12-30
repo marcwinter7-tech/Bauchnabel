@@ -23,6 +23,14 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	auto.drehtempo = float(_arg["dreh"])
 	auto.pause_je_kauf = float(_arg["pause"])
+	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
+		for id: String in ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer", "klinge", "schwung", "grosses_maul", "duese_breit", "haarkatapult", "schwungmasse"]:
+			Spiel.stand.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
+		Spiel.stand.durchbruch = true
+		Spiel.stand.schicht_nr = int(_arg["schicht"])
+		Spiel.stand.geld = float(_arg.get("geld", "5300"))
+		for nr in range(2, Spiel.stand.schicht_nr + 1):
+			Spiel.stand.lage_beginnen(Spiel.bal, nr)
 	_szene_bauen()
 	_echt = Time.get_ticks_msec()
 	auto.kauf.connect(func(id: String, z: float) -> void:
@@ -32,9 +40,10 @@ func _ready() -> void:
 	Spiel.ereignis.connect(func(id: String) -> void: print("%s  Ereignis %s" % [_uhr(Spiel.stand.spielzeit), id]))
 	Spiel.knopf_gefunden.connect(func() -> void: print("%s  Roter Knopf" % _uhr(Spiel.stand.spielzeit)))
 	Spiel.bereit_fuer_durchbruch.connect(func() -> void: print("%s  55 %% geschafft" % _uhr(Spiel.stand.spielzeit)))
-	Spiel.durchbruch_geschafft.connect(func(b: float) -> void:
-		_fertig = Spiel.stand.spielzeit
-		print("%s  DURCHBRUCH, Belohnung %s" % [_uhr(_fertig), Zahlen.geld(b)]))
+	Spiel.durchbruch_geschafft.connect(func(b: float, nr: int) -> void:
+		if nr >= int(_arg.get("bis", "1")):
+			_fertig = Spiel.stand.spielzeit
+		print("%s  DURCHBRUCH Schicht %d, Belohnung %s, längste Kaufpause bis hier %d s" % [_uhr(Spiel.stand.spielzeit), nr, Zahlen.geld(b), _laengste]))
 
 func _szene_bauen() -> void:
 	_szene = load("res://src/oberflaeche/spielszene.tscn").instantiate()
@@ -82,13 +91,13 @@ func _process(dt: float) -> void:
 	var z := Spiel.stand.spielzeit
 	if z >= _naechste_zeile:
 		_naechste_zeile += 60.0
-		print("%s  -- geräumt %d von %d nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), Spiel.stand.geraeumt, Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
-	if z - _haenger_zeit > 45.0 and Spiel.stand.geraeumt == _haenger_menge:
+		print("%s  -- geräumt %d von %d nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), (Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), (Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
+	if z - _haenger_zeit > (45.0 if Spiel.stand.schicht_nr == 1 else 100.0) and Spiel.stand.fussel_gesamt == _haenger_menge:
 		var i := welt.ich
 		print("HÄNGER bei %s: Modus %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
 		get_tree().quit(1)
-	if Spiel.stand.geraeumt != _haenger_menge:
-		_haenger_menge = Spiel.stand.geraeumt; _haenger_zeit = z
+	if Spiel.stand.fussel_gesamt != _haenger_menge:
+		_haenger_menge = Spiel.stand.fussel_gesamt; _haenger_zeit = z
 	if (_fertig > 0.0 and z > _fertig + 8.0) or z > float(_arg["sekunden"]):
 		print("ERGEBNIS Durchbruch %s, längste Kaufpause %d s, Rechenzeit %d s, Käufe %s" % [_uhr(_fertig) if _fertig > 0 else "nie", _laengste, (Time.get_ticks_msec() - _echt) / 1000, Spiel.stand.stufen])
 		get_tree().quit(0 if _fertig > 0.0 else 1)

@@ -88,6 +88,13 @@ func mitreissen(kennung: int, spieler: int) -> void:
 			_flug.append([t.origin, t.basis.get_scale().x, f[4], spieler, -randf() * 0.22, randf_range(0.24, 0.5), bogen, t.basis.orthonormalized()])
 	_liegend.erase(kennung)
 
+## Ein paar zusätzliche Flöckchen, die ein größeres Teil mitreißt.
+func dazu(ort: Vector3, farbe: Color, spieler: int, anzahl: int, weit: float) -> void:
+	for k in anzahl:
+		if _flug.size() < FLUG_MAX:
+			var p := ort + Vector3(randf_range(-1, 1), randf_range(-0.2, 0.6), randf_range(-1, 1)) * weit
+			_flug.append([p, randf_range(0.2, 0.4), farbe, spieler, -randf() * 0.18, randf_range(0.24, 0.46), Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(-0.6, 0.6)), Basis()])
+
 func _process(dt: float) -> void:
 	if _flug.is_empty():
 		return

@@ -30,14 +30,14 @@ static func alles(baum: SceneTree) -> void:
 	Look.licht_aufbauen(bild)
 	await baum.process_frame
 	var stoffe: Array[Material] = [Platzhalter.mat(Color.WHITE)]
-	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel"]:
+	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle"]:
 		stoffe.append(Look.material(name))
 	for d in ResourceLoader.list_directory("res://src/welt/"):
 		if d.ends_with(".gdshader"):
 			var m := ShaderMaterial.new()
 			m.shader = load("res://src/welt/" + d)
 			stoffe.append(m)
-	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe"]:
+	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme"]:
 		stoffe.append(Look.stoff(name))
 		stoffe.append(Look.stoff(name, true))
 	_halten.append_array(stoffe)

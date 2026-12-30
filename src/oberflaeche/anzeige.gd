@@ -165,11 +165,12 @@ func _process(dt: float) -> void:
 	_geld.pivot_offset = Vector2(0, _geld.size.y * 0.5)
 	_geld.scale = Vector2.ONE * (1.0 + _geld_feder.schritt(dt).y * 0.12)
 	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
-	_titel.text = "Schicht 1: Haardschungel" if not st.durchbruch else "Schicht 2: Fusseltal"
-	_band.setzen(st.anteil(Spiel.bal) if not st.durchbruch else float(st.tal_geraeumt) / float(Spiel.bal.start()["kostprobe_fusseltal"]["fussel"]))
+	_titel.text = "Schicht %d: %s" % [st.schicht_nr, Spiel.bal.schicht(st.schicht_nr)["name"]]
+	_band.setzen(st.anteil(Spiel.bal))
+	_titel.rotation = sin(_uhr * 47.0) * 0.012 if welt.vorwarnung > 0.0 else 0.0
 	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
 	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0
-	_band.visible = st.durchbruch or st.anteil(Spiel.bal) >= 0.01
+	_band.visible = st.anteil(Spiel.bal) >= 0.01
 	_ziel_zeigen()
 	_hinweis_uhr -= dt
 	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
@@ -190,7 +191,7 @@ func _process(dt: float) -> void:
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
 	if Spiel.ist_bereit():
-		_ziel.text = "Zieht am leuchtenden Wurzelhaar!"
+		_ziel.text = "Zieht am leuchtenden Wurzelhaar!" if st.schicht_nr == 1 else "Zieht an den leuchtenden Fadenenden!"
 		return
 	var id := Kaeufe.naechstes_ziel(Spiel.bal, st)
 	if id == "":
@@ -206,12 +207,27 @@ func _aufforderung_zeigen() -> void:
 		t = "E halten: Am Wurzelhaar ziehen" if welt.pfropf.zug < 0.02 else "Zieh!  %d %%" % int(welt.pfropf.zug * 100.0)
 	elif welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 		t = "E: Werkstatt öffnen"
+	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):
+		var sw := welt.schichtwelt
+		var faden := sw.knoten.ende_nah(welt.ich.ort)
+		if faden >= 0:
+			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
+		elif welt.ich.presse.fortschritt > 0.02:
+			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
+		elif welt.ich.harke.an and welt.ich.harke.ziel >= 0:
+			t = "Lösen …  %d %%" % int(sw.brocken.liste[welt.ich.harke.ziel].arbeit * 100.0)
+		elif welt.ich.werkzeug == "harke" and welt.ich.harke.ziel >= 0:
+			t = "Linke Maustaste halten und zurücklaufen"
+		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:
+			t = "E: Durch den Halm nach oben"
 	_aufforderung.visible = t != ""
 	if t != "" and t != _aufforderung_text.text:
 		_aufforderung_text.text = t
 		_mittig(_aufforderung, 0.0)
 
 ## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt.
+var _harke_benutzt := false
+
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
 	var s := welt.ich
@@ -231,6 +247,14 @@ func _lehre_zeigen() -> void:
 		t = "2 drücken: Schere nehmen" if not s.werkzeug in ["schere", "rasierer"] else "An ein großes Haar gehen, linke Maustaste: schneiden"
 	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0:
 		t = "1 drücken: Sauger nehmen" if s.werkzeug != "sauger" else "Linke Maustaste halten: die gefallenen Haare einsaugen"
+	elif st.schicht_nr == 2 and float(st.lage()["zeit"]) > 4.0 and not Spiel.stand.unten_offen():
+		if not s.im_nabel() and float(st.lage()["geraeumt"]) <= 0.0:
+			t = "In den Nabel springen! Man landet weich."
+		elif s.im_nabel() and float(st.lage()["geraeumt"]) <= 0.0 and s.saugen.fuellung() > 0.6:
+			t = "In den roten Fangtrichter schießen, der Halm bringt alles zur Mühle"
+		elif Spiel.frei("harke") and s.im_nabel() and s.werkzeug != "harke" and st.lage()["zeit"] < 150.0 and not _harke_benutzt:
+			t = "2 drücken: Fusselharke nehmen und einen großen Brocken lösen"
+	_harke_benutzt = _harke_benutzt or s.harke.an
 	_lehre_kasten.visible = t != ""
 	if t != "" and t != _lehre.text:
 		_lehre.text = t

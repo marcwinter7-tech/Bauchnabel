@@ -83,16 +83,17 @@ func test_duesenwahl() -> void:
 func test_muehle() -> void:
 	var b := Spiel.bal
 	var m := Muehlenwerk.new()
-	var w := {"preis": 1.0, "schwung_bonus_max": 0.5}
+	var w := b.grundwerte()
+	w.merge({"preis": 1.0, "schwung_bonus_max": 0.5}, true)
 	gleich(m.treffer(b, w, 1.0, 1.0), 1.0, "erster treffer ohne schwung")
 	for i in 200:
 		m.treffer(b, w, 1.0, 1.0)
 	gleich(m.schwung, 1.0, "schwung gedeckelt")
 	gleich(m.treffer(b, w, 1.0, 10.0), 15.0, "voller schwung zahlt 50 %")
-	m.vergehen(b, 1.9)
+	m.vergehen(b, Kaeufe.werte(b, _frisch(), "x"), 1.9)
 	gleich(m.schwung, 1.0, "haltezeit")
 	for i in 100:
-		m.vergehen(b, 0.1)
+		m.vergehen(b, Kaeufe.werte(b, _frisch(), "x"), 0.1)
 	gleich(m.schwung, 0.0, "läuft aus")
 
 func test_gutschrift_ist_anzeige() -> void:
@@ -178,3 +179,94 @@ func test_knopftafel() -> void:
 	for u in Spiel.bal.upgrades:
 		wahr(ResourceLoader.exists("res://assets/tafel/knoepfe/%s.png" % u["id"]), "Knopfbild %s" % u["id"])
 		wahr(ResourceLoader.exists("res://assets/tafel/kreide/%s.png" % u["id"]), "Kreidebild %s" % u["id"])
+
+func test_ueberstufen_und_angebot() -> void:
+	var b := Spiel.bal
+	var s := _frisch()
+	s.spielerzahl_preis = 1
+	gleich(Kaeufe.hoechststufe(b, s, "motor"), 4, "Motor in Schicht 1")
+	s.schicht_nr = 2
+	s.lage_beginnen(b, 2)
+	gleich(Kaeufe.hoechststufe(b, s, "motor"), 5, "Motor in Schicht 2")
+	s.stufen = {"handsauger": 1, "motor": 5}
+	var u: Dictionary = b.nach_id["motor"]
+	gleich(Kaeufe.preis(b, s, "motor"), roundf(float(u["preis"]) * pow(float(u["preis_faktor"]), 3) * pow(float(u["preis_faktor_spaet"]), 2) * 4.0), "eine Überstufe kostet das Vierfache")
+	wahr(Kaeufe.status(b, s, "motor") != Kaeufe.Status.FERTIG, "Stufen enden nie")
+	var voll := Kaeufe.preis(b, s, "rucksacksauger")
+	s.spielzeit = 1000.0
+	s.letzter_knopf = 1000.0 - 300.0 - 60.0
+	gleich(Kaeufe.preis(b, s, "rucksacksauger"), voll * 0.5, "Sonderangebot halbiert")
+	gleich(Kaeufe.muerbe(b, s), 1.0, "nicht mürbe, solange es etwas zu kaufen gibt")
+	for x in b.upgrades:
+		if Kaeufe.ist_einmalig(x) and int(x["schicht"]) <= 2:
+			s.stufen[x["id"]] = 1
+	s.letzter_knopf = 1000.0 - 180.0 - 120.0
+	gleich(Kaeufe.muerbe(b, s), 4.0, "mürbe zählt vierfach")
+
+func test_groesse_und_meilensteine() -> void:
+	var b := Spiel.bal
+	var s := _frisch()
+	s.stufen = {"handsauger": 1, "rucksacksauger": 1}
+	var w := Kaeufe.werte(b, s, "x")
+	gleich(w["tank"], 160.0, "Rucksacksauger vervierfacht den Tank")
+	gleich(w["saugkraft"], 40.0, "und die Saugkraft")
+	gleich(w["schussrate"], 104.0, "und das Schusstempo")
+	s.stufen["saugerklasse"] = 10
+	gleich(Kaeufe.werte(b, s, "x")["tank"], 160.0 * pow(1.12, 10) * 1.4, "zehnte Stufe wirkt zusätzlich 1,4-fach")
+	s.stufen = {"handsauger": 1, "tank": 5}
+	gleich(Kaeufe.werte(b, s, "x")["tank"], 40.0 * pow(1.4, 4) * 1.3, "späte Tankstufen")
+
+func test_pressen() -> void:
+	var t := Tank.new()
+	for i in 60:
+		t.fuellen({"menge": 4.18, "wert": 10.0, "farbe": Color.RED, "art": Tank.art_fuer(0, 2)})
+	gleich(t.inhalt.size(), 60, "eine Flocke bleibt ein Stück")
+	var menge := t.menge
+	gleich(t.pressen(1, 100.0, 2.5), 2, "zwei Knäuel aus 250 Fusseln")
+	var m := 0.0
+	var w := 0.0
+	for x in t.inhalt:
+		m += x["menge"]
+		w += x["wert"]
+	gleich(m, menge, "Menge bleibt beim Pressen gleich")
+	gleich(w, 600.0 + 1.5 * 600.0 * 200.0 / 250.8, "nur das Gepresste ist 2,5-mal so viel wert")
+	gleich(Tank.stufe_von(t.inhalt[0]["art"]), 1, "Knäuel ist Stufe 1")
+	gleich(Tank.schicht_von(t.inhalt[0]["art"]), 2, "Knäuel weiß, woher es stammt")
+	gleich(t.pressen(1, 100.0, 2.5), 0, "Rest reicht nicht")
+	var grob := Tank.new()
+	for i in 24:
+		grob.fuellen({"menge": 500.0, "wert": 1.0, "farbe": Color.RED, "art": Tank.art_fuer(0, 3)})
+	gleich(grob.inhalt.size(), 240, "große Teile werden zu Flocken der Schicht")
+	grob.pressen(2, 100.0, 2.5)
+	gleich(Tank.stufe_von(grob.inhalt[0]["art"]), 2, "genug für einen Superfussel")
+
+func test_masse() -> void:
+	var m := Masse.new()
+	m.anlegen(func(_x: float, _z: float) -> float: return -20.0, func(x: float, _z: float) -> float: return -5.0 - 2.5 * signf(x), 5000.0)
+	gleich(roundf(m.flocken()), 5000.0, "so viele Flocken wie bestellt")
+	m.beruhigen()
+	gleich(roundf(m.flocken()), 5000.0, "Rutschen verliert nichts")
+	var weg := 0.0
+	for i in 300:
+		weg += m.nehmen(3.0, 2.0, 2.0)
+		m.schritt(0.03)
+	wahr(absf(m.flocken() + weg - 5000.0) < 0.5, "was weg ist, fehlt genau")
+	m.lockern(0, 0, 8.0, 2.0)
+	for i in 100:
+		m.schritt(0.03)
+	wahr(absf(m.flocken() + weg - 5000.0) < 0.5, "eine Lawine verliert nichts")
+	var t := m.packen()
+	var h := m.hoehe(1.3, 2.7)
+	m.nehmen(1.3, 2.7, 30.0)
+	wahr(m.auspacken(t), "lesbar")
+	wahr(absf(m.hoehe(1.3, 2.7) - h) < 0.02, "gespeicherter Hang kommt genauso zurück")
+
+func test_alter_spielstand() -> void:
+	var d := _frisch().als_daten()
+	d["version"] = 1
+	d["schicht1"]["durchbruch"] = true
+	d["schicht_nr"] = 1
+	d.erase("lagen")
+	var s := Spielstand.aus_daten(Speicher.umwandeln(d))
+	gleich(s.schicht_nr, 2, "wer durch war, steht jetzt in Schicht 2")
+	wahr(s.lage().has("noetig"), "Schicht 2 ist angelegt")

@@ -47,6 +47,20 @@ static func umwandeln(d: Dictionary) -> Dictionary:
 	var v := int(d["version"])
 	if v > Spielstand.VERSION:
 		return {} # aus einem neueren Spiel, lieber nicht anfassen
-	#if v == 1: d = _von_1_auf_2(d); v = 2
+	if v == 1:
+		d = _von_1_auf_2(d)
 	d["version"] = Spielstand.VERSION
+	return d
+
+## Version 2: ab Schicht 2 hat jede Schicht ihren eigenen Block. Wer schon durch den Haarpfropf war, steht jetzt in Schicht 2.
+static func _von_1_auf_2(d: Dictionary) -> Dictionary:
+	var s1: Dictionary = d.get("schicht1", {})
+	d["letzter_knopf"] = d.get("spielzeit", 0.0)
+	if s1.get("durchbruch", false):
+		var s := Spielstand.new()
+		s.spielerzahl_preis = int(d.get("spielerzahl_preis", 1))
+		s.schicht_nr = 2
+		s.lage_beginnen(Spiel.bal, 2)
+		d["schicht_nr"] = 2
+		d["lagen"] = s._lagen_text()
 	return d

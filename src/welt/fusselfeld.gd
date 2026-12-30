@@ -3,12 +3,12 @@ extends Node3D
 ## Alle losen Teile: liegen, rollen, eingesaugt werden, zur Mühle fliegen.
 ## Liegende Teile kosten nichts, nur bewegte werden gerechnet. Haare haben ihre eigene Datei (haarfeld.gd).
 
-signal getroffen(spieler: int, menge: float, wert: float, ort: Vector3)
+signal getroffen(spieler: int, teil: Dictionary, ort: Vector3, trichter_nr: int)
 signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
 signal angesaugt(kennung: int, spieler: int)
 signal aufgekommen(ort: Vector3, wucht: float)
 
-enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS }
+enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS, DECKE } # DECKE gehört zur Oberfläche einer Schicht, siehe decke.gd
 
 const MAX := 6000
 const FORMEN := 5
@@ -18,7 +18,9 @@ const SCHWERKRAFT := 13.0
 const HAARFARBE := Color("a5441a")
 
 var gelaende: Gelaende
-var trichter := Vector3.INF         # Mitte der Mühlenöffnung in Ruhelage
+var trichter: Array[Vector3] = []   # Mitten der Öffnungen in Ruhelage: 0 = Mühle, danach die Fangtrichter
+var decke: Decke
+var _wer_saugt := 0
 var trichter_radius := 2.5
 var zielhilfe := 1.0
 var muendungen: Dictionary = {}     # Spieler -> {"ort": Vector3, "richtung": Vector3} in Ruhelage
@@ -33,7 +35,7 @@ var _groesse := PackedFloat32Array()
 var _farbe := PackedColorArray()
 var _menge := PackedFloat32Array()
 var _wert := PackedFloat32Array()
-var _art := PackedByteArray()
+var _art := PackedInt32Array()     # Form, Schicht und Fusionsstufe, siehe tank.gd
 var _wer := PackedInt32Array()
 var _uhr := PackedFloat32Array()
 var _dauer := PackedFloat32Array()
@@ -61,6 +63,7 @@ var _wuerfel := RandomNumberGenerator.new()
 var _nach_schl: Dictionary = {}
 var _zaehler := 0
 var _bild := 0
+var _sorte: Dictionary = {}               # Schicht -> erster Platz in _mm
 
 func _init() -> void:
 	_z.resize(MAX); _art.resize(MAX)
@@ -79,8 +82,22 @@ func _init() -> void:
 		_frei.append(i)
 
 func _ready() -> void:
-	var mat := Look.material("fussel").duplicate() as ShaderMaterial
-	mat.set_shader_parameter("boden_folgen", true)
+	_sorte_bauen(1)
+
+## Jede Schicht hat ihre eigenen Netze: je Form drei Feinheiten. Die Liste _mm wächst mit jeder neuen Sorte.
+func _sorte_bauen(schicht: int) -> void:
+	var t := Thema.fuer(schicht)
+	if _sorte.has(schicht):
+		return
+	for andere: int in _sorte: # gleiche Netze werden geteilt
+		if Thema.fuer(andere).netz == t.netz:
+			_sorte[schicht] = _sorte[andere]
+			return
+	_sorte[schicht] = _mm.size()
+	var mat := Look.material(t.stoff)
+	if t.stoff == "fussel":
+		mat = mat.duplicate()
+		(mat as ShaderMaterial).set_shader_parameter("boden_folgen", true)
 	var zufall := RandomNumberGenerator.new()
 	zufall.seed = 4
 	for f in FORMEN:
@@ -88,8 +105,9 @@ func _ready() -> void:
 			var m := MultiMesh.new()
 			m.transform_format = MultiMesh.TRANSFORM_3D
 			m.use_colors = true
-			m.mesh = [Look.netz("fussel", "FusselNah%d" % f), Look.netz("fussel", "FusselFern%d" % f), _knubbel(zufall)][stufe]
-			m.instance_count = [60, MAX / FORMEN, MAX / FORMEN][stufe]
+			m.use_custom_data = t.stoff == "kruemel"
+			m.mesh = [Look.netz(t.netz, t.formen[0] % f), Look.netz(t.netz, t.formen[2] % f), _knubbel(zufall) if t.stoff == "fussel" else Look.netz(t.netz, t.formen[2] % f)][stufe]
+			m.instance_count = [90, MAX / FORMEN, MAX / FORMEN][stufe]
 			m.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = m
@@ -100,7 +118,7 @@ func _ready() -> void:
 			_belegt.append(PackedInt32Array())
 
 func _einblenden(i: int, stufe: int) -> void:
-	var k := i % FORMEN * STUFEN + stufe
+	var k: int = _sorte[Tank.schicht_von(_art[i])] + i % FORMEN * STUFEN + stufe
 	if _in[i] == k:
 		return
 	if _belegt[k].size() >= _mm[k].instance_count: # Nah-Plätze sind knapp
@@ -113,6 +131,8 @@ func _einblenden(i: int, stufe: int) -> void:
 	_belegt[k].append(i)
 	_mm[k].visible_instance_count = _belegt[k].size()
 	_mm[k].set_instance_color(_platz[i], _farbe[i])
+	if _mm[k].use_custom_data:
+		_mm[k].set_instance_custom_data(_platz[i], Color(1, 1, 1, fmod(i * 0.618, 1.0)))
 	_mm[k].set_instance_transform(_platz[i], _lage[i])
 
 func _ausblenden(i: int) -> void:
@@ -185,7 +205,9 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	_wert[i] = wert
 	_art[i] = art
 	_farbe[i] = Look.fussel_farbe(_wuerfel) if farbe.a == 0.0 else farbe
-	_groesse[i] = randf_range(0.42, 0.68) * pow(maxf(menge, 0.2), 0.33)
+	_groesse[i] = _groesse_fuer(menge, art)
+	if not _sorte.has(Tank.schicht_von(art)):
+		_sorte_bauen(Tank.schicht_von(art))
 	_dreh[i] = Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
 	_uhr[i] = 0.0
 	_schl[i] = kennung
@@ -197,6 +219,26 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	_einsortieren(i)
 	return i
 
+static func _groesse_fuer(menge: float, art: int) -> float:
+	var stufe := Tank.stufe_von(art)
+	if stufe > 0: # Gepresstes: klein, aber dick
+		return 0.95 + 0.2 * stufe
+	var schicht := Tank.schicht_von(art)
+	var g := randf_range(0.42, 0.68) * pow(maxf(menge / float(Tank.flocke.get(schicht, 1.0)), 0.2), 0.33)
+	return g if schicht == 1 else g * 1.5
+
+## Ein Teil der Schichtdecke: liegt, kostet nichts, bewegt sich nur, wenn decke.gd es sagt.
+func decke_anlegen(ort: Vector3, groesse: float, menge: float, wert: float, farbe: Color, art: int, kennung_nr: int) -> int:
+	var i := anlegen(ort, Vector3.ZERO, menge, wert, farbe, art, kennung_nr)
+	if i < 0:
+		return -1
+	lose -= 1
+	_aktiv.resize(_aktiv.size() - 1)
+	_z[i] = Z.DECKE
+	_groesse[i] = groesse
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * groesse))
+	return i
+
 ## Reserviert zusammenhängende Kennungen, damit alle Mitspieler dieselben Teile meinen.
 func kennungen_holen(n: int) -> int:
 	var erste := Netz.eigene_id() * 10_000_000 + _zaehler + 1
@@ -205,7 +247,7 @@ func kennungen_holen(n: int) -> int:
 
 func ist_lose(kennung_nr: int) -> bool:
 	var i: int = _nach_schl.get(kennung_nr, -1)
-	return i >= 0 and (_z[i] == Z.LIEGT or _z[i] == Z.ROLLT)
+	return i >= 0 and (_z[i] == Z.LIEGT or _z[i] == Z.ROLLT or _z[i] == Z.DECKE)
 
 ## Legt ein Teil fertig ab, ohne dass es noch rollt. Für große Mengen auf einmal.
 func hinlegen(ort: Vector3, wert: float) -> void:
@@ -215,6 +257,14 @@ func hinlegen(ort: Vector3, wert: float) -> void:
 	_z[i] = Z.LIEGT
 	_aktiv.resize(_aktiv.size() - 1)
 	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+
+## Lose Teile, die aus einer bestimmten Schicht stammen.
+func lose_von(schicht: int) -> int:
+	var n := 0
+	for i in MAX:
+		if (_z[i] == Z.LIEGT or _z[i] == Z.ROLLT) and Tank.schicht_von(_art[i]) == schicht:
+			n += 1
+	return n
 
 ## Alles Liegende als [Kennung, Ort, Farbe], für die kleinen Flocken drumherum.
 func liegende() -> Array:
@@ -226,15 +276,16 @@ func liegende() -> Array:
 
 func packen() -> Dictionary:
 	var o := PackedVector3Array(); var w := PackedFloat32Array(); var f := PackedColorArray(); var k := PackedInt64Array()
+	var m := PackedFloat32Array(); var a := PackedInt32Array()
 	for i in MAX:
 		if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT:
-			o.append(_ort[i]); w.append(_wert[i]); f.append(_farbe[i]); k.append(_schl[i])
-	return {"o": o, "w": w, "f": f, "k": k}
+			o.append(_ort[i]); w.append(_wert[i]); f.append(_farbe[i]); k.append(_schl[i]); m.append(_menge[i]); a.append(_art[i])
+	return {"o": o, "w": w, "f": f, "k": k, "m": m, "a": a}
 
 func auspacken(d: Dictionary) -> void:
 	leeren()
 	for j in (d["o"] as PackedVector3Array).size():
-		var i := anlegen(d["o"][j], Vector3.ZERO, 1.0, d["w"][j], d["f"][j], 0, d["k"][j])
+		var i := anlegen(d["o"][j], Vector3.ZERO, d["m"][j], d["w"][j], d["f"][j], d["a"][j], d["k"][j])
 		if i >= 0:
 			_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
 
@@ -249,7 +300,7 @@ func _entfernen(i: int) -> void:
 
 func leeren() -> void:
 	for i in MAX:
-		if _z[i] != Z.FREI:
+		if _z[i] != Z.FREI and _z[i] != Z.DECKE: # die Decke räumt sich selbst auf
 			_entfernen(i)
 	_aktiv.clear()
 	lose = 0
@@ -297,7 +348,7 @@ func im_kegel(ort: Vector3, richtung: Vector3, weite: float, cos_winkel: float, 
 		for cx in range(x0, x1 + 1):
 			var i := _kopf[cz * RASTER + cx]
 			while i >= 0:
-				if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT:
+				if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT or _z[i] == Z.DECKE:
 					var d := _ort[i] - ort
 					var l := d.length()
 					if l < weite and (l < nah or d.dot(richtung) > l * cos_winkel):
@@ -326,6 +377,9 @@ func teil(i: int) -> Dictionary:
 
 ## Der Sog zupft an allem im Kegel, bevor es abhebt.
 func zupfen(i: int, zug: Vector3) -> void:
+	if _z[i] == Z.DECKE:
+		decke.zupfen(i, minf(0.5, zug.length()))
+		return
 	if _z[i] == Z.LIEGT:
 		_z[i] = Z.ROLLT
 		_uhr[i] = 0.0
@@ -339,12 +393,16 @@ func stossen(ort: Vector3, radius: float, tempo: Vector3) -> void:
 
 func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 	var i: int = _nach_schl.get(kennung_nr, -1)
-	if i < 0 or (_z[i] != Z.LIEGT and _z[i] != Z.ROLLT):
+	if i < 0 or not ist_lose(kennung_nr):
 		return false
-	if _z[i] == Z.LIEGT:
+	if _z[i] != Z.ROLLT:
 		_aktiv.append(i)
+	if _z[i] == Z.DECKE:
+		_wer_saugt = spieler
+		decke.genommen(i)
+	else:
+		lose -= 1
 	_z[i] = Z.SOG
-	lose -= 1
 	angesaugt.emit(kennung_nr, spieler)
 	_austragen(i)
 	_wer[i] = spieler
@@ -367,23 +425,22 @@ func schiessen(spieler: int, ort: Vector3, tempo: Vector3, t: Dictionary, kennun
 	_wer[i] = spieler
 	return _schl[i]
 
-## Lenkt eine Flugbahn, die knapp danebengehen würde, in den Trichter.
+## Lenkt eine Flugbahn, die knapp danebengehen würde, in den nächsten Trichter.
 func zielen(ort: Vector3, tempo: Vector3) -> Vector3:
-	if trichter == Vector3.INF:
-		return tempo
-	var h := trichter.y - ort.y
-	var wurzel := tempo.y * tempo.y - 2.0 * SCHWERKRAFT * h
-	var ziel := Vector2(trichter.x - ort.x, trichter.z - ort.z)
 	var flach := Vector2(tempo.x, tempo.z)
-	if wurzel < 0.0:
-		return tempo
-	var t := (tempo.y + sqrt(wurzel)) / SCHWERKRAFT
-	var daneben := (flach * t).distance_to(ziel)
-	if daneben > trichter_radius + zielhilfe or t < 0.05:
-		return tempo
-	var innen := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * trichter_radius * 0.55
-	var neu := (ziel + innen) / t
-	return Vector3(neu.x, tempo.y, neu.y)
+	for tr in trichter:
+		var h := tr.y - ort.y
+		var wurzel := tempo.y * tempo.y - 2.0 * SCHWERKRAFT * h
+		if wurzel < 0.0:
+			continue
+		var ziel := Vector2(tr.x - ort.x, tr.z - ort.z)
+		var t := (tempo.y + sqrt(wurzel)) / SCHWERKRAFT
+		if t < 0.05 or (flach * t).distance_to(ziel) > trichter_radius + zielhilfe:
+			continue
+		var innen := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * trichter_radius * 0.55
+		var neu := (ziel + innen) / t
+		return Vector3(neu.x, tempo.y, neu.y)
+	return tempo
 
 func _process(dt: float) -> void:
 	schritt(minf(dt, 0.05))
@@ -514,13 +571,16 @@ func _fliegen(i: int, dt: float) -> bool:
 	_uhr[i] += dt
 	v.y -= SCHWERKRAFT * dt
 	var q := p + v * dt
-	if trichter != Vector3.INF and v.y < 0.0 and p.y >= trichter.y and q.y <= trichter.y:
-		var f := (p.y - trichter.y) / maxf(p.y - q.y, 0.0001)
-		var s := p.lerp(q, f)
-		if Vector2(s.x - trichter.x, s.z - trichter.z).length() <= trichter_radius:
-			getroffen.emit(_wer[i], _menge[i], _wert[i], s)
-			_entfernen(i)
-			return false
+	if v.y < 0.0:
+		for k in trichter.size():
+			var tr := trichter[k]
+			if p.y < tr.y or q.y > tr.y:
+				continue
+			var s := p.lerp(q, (p.y - tr.y) / maxf(p.y - q.y, 0.0001))
+			if Vector2(s.x - tr.x, s.z - tr.z).length() <= trichter_radius:
+				getroffen.emit(_wer[i], teil(i), s, k)
+				_entfernen(i)
+				return false
 	_ort[i] = q
 	_tempo[i] = v
 	var l := v.length()

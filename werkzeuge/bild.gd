@@ -29,6 +29,13 @@ func _ready() -> void:
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
+	if _arg.has("schicht"):
+		for id: String in ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer", "klinge", "schwung", "grosses_maul", "duese_breit", "haarkatapult", "schwungmasse"]:
+			Spiel.stand.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
+		Spiel.stand.durchbruch = true
+		Spiel.stand.schicht_nr = int(_arg["schicht"])
+		for nr in range(2, Spiel.stand.schicht_nr + 1):
+			Spiel.stand.lage_beginnen(Spiel.bal, nr)
 	await Aufwaermen.alles(get_tree())
 	print("Aufgewärmt: %d ms" % (Time.get_ticks_msec() - t0))
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
@@ -204,4 +211,55 @@ func szene_menue() -> void:
 func szene_lager() -> void:
 	stelle(1.0, 37.5, Vector3(7.5, 1.0, 30))
 	await warte(4.6) # bis die Einblendung weg ist
+	await knips()
+
+# ---------- Schichten ab Nummer 2, Aufruf mit schicht=2 ----------
+
+## Blick vom Rand hinunter in die Schicht
+func szene_tal() -> void:
+	stelle(1.0, 21.5, Vector3(0, -8, 2))
+	await warte(5.0)
+	await knips()
+
+func szene_talsaugen() -> void:
+	kaufen(["rucksacksauger", "fusselharke"])
+	stelle(5.0, 12.5, Vector3(9, -5.5, 6))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(1.0)
+	welt.ich.steuerung.saugen = true
+	await warte(float(_arg.get("dauer", "2.2")))
+	await reihe("talsaugen")
+
+func szene_harke() -> void:
+	kaufen(["rucksacksauger", "fusselharke"])
+	stelle(0.0, 12.0, Vector3(0, -5, 0))
+	await warte(0.4)
+	var b := welt.schichtwelt.brocken
+	var k := -1
+	for i in b.liste.size():
+		if b.liste[i].frei and (k < 0 or b.ort(i).z > b.ort(k).z):
+			k = i
+	var o := b.ort(k)
+	var von := o + (Vector3(0, 0, 0) - o).normalized() * 5.4
+	stelle(von.x, von.z, o)
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(1.0)
+	b.arbeiten(k, 460.0 * 5.0 * 0.8, 200.0, welt.ich.ort)
+	await warte(0.5)
+	await knips("harke_a")
+	b.arbeiten(k, 460.0 * 5.0, 200.0, welt.ich.ort)
+	await warte(0.35)
+	await reihe("harke_b")
+
+func szene_knoten() -> void:
+	Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+	stelle(3.0, 14.0, Vector3(0, -6, 0))
+	await warte(1.0)
+	await knips()
+
+func szene_halm() -> void:
+	stelle(0.0, 13.5, Vector3(5.2, -4, 9.6))
+	await warte(1.0)
 	await knips()

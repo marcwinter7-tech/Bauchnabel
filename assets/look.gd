@@ -1,17 +1,19 @@
 class_name Look
 # ZENTRALE STELLE FÜR DAS AUSSEHEN: Farben, Licht, Oberflächen. Nur hier ändern.
-const SONNE_FARBE := "#ffd49c"
-const SONNE_STAERKE := 3.18
+const SONNE_FARBE := "#ffe0bb"
+const SONNE_STAERKE := 3.1
 const SONNE_RICHTUNG := Vector3(0.74, -0.62, 0.42)
-const BELICHTUNG := 1.0
+const BELICHTUNG := 0.78
 const KONTRAST := 1.25
 const UMGEBUNG := 1.0
-const LICHT_OBEN := Color(0.74, 0.76, 0.78)
-const LICHT_UNTEN := Color(0.52, 0.33, 0.26)
-const HAUT := {"dunkel": "#c98563", "mitte": "#dfa17f", "hell": "#eebf9f", "tief": "#8c3c38", "fleck": "#a9552f", "ader": "#a9788c"}
-const HAUT_STRUKTUR := 0.75        # wie stark man Hautlinien und Poren sieht
-const HAAR := {"wurzel": "#3a140a", "mitte": "#a5441a", "spitze": "#eb9a4c"}
+const LICHT_OBEN := Color(0.68, 0.76, 0.84)
+const LICHT_UNTEN := Color(0.42, 0.31, 0.28)
+const HAUT := {"dunkel": "#bd8068", "mitte": "#d69d83", "hell": "#e9bfa6", "tief": "#8c3c38", "fleck": "#a9552f", "ader": "#a9788c"}
+const HAUT_STRUKTUR := 0.55        # wie stark man Hautlinien und Poren sieht
+const HAAR := {"wurzel": "#26100a", "mitte": "#7d3216", "spitze": "#d08a4c"}
 const HAAR_DICHTE := 1.0           # 0..1, dichtes Haar ringsum; kleiner = schneller
+# Grafikstufen fürs Fell: Raster in m (größer = weniger Büschel), nah = ab hier die sparsamen Netze, schatten = Fell wirft Schatten, wald = Anteil HAAR_DICHTE ringsum
+const FELL_STUFEN := {"niedrig": {"deck": 0.58, "unter": 0.80, "nah": 8.0, "schatten": false, "wald": 0.45}, "mittel": {"deck": 0.44, "unter": 0.55, "nah": 12.0, "schatten": true, "wald": 0.7}, "hoch": {"deck": 0.34, "unter": 0.40, "nah": 17.0, "schatten": true, "wald": 1.0}}
 const WIND_STAERKE := 0.35
 const FUSSEL := [["#2b7fb5", 5.0], ["#4fa3c9", 4.0], ["#2a5a94", 3.0], ["#8fc7cf", 2.4], ["#f0e4cd", 2.0], ["#f0683f", 1.1], ["#f5b93e", 0.8]]
 const KEKS := ["#8a4a1e", "#c98a45", "#e2b06c", "#f1d6a0"]
@@ -26,6 +28,10 @@ const STOFFE := {
 	"Overall": ["#d9502f", 0.86, 0.0, 0.0, "#f08a62", 0.35, {"weben": 1.0}], "OverallPetrol": ["#17616a", 0.86, 0.0, 0.0, "#5aa0a2", 0.35, {"weben": 1.0}],
 	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "HolzHell": ["#dcbd8a", 0.66, 0.0, 0.0, "#f6e3bd", 0.5, {"maser": 0.55}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
 	"Kork": ["#b98a58", 0.95, 0.0, 0.0, "#d9b285", 0.5, {"poren": 1.0}], "Pappe": ["#c9a273", 0.92, 0.0, 0.0, "#ead1ac", 0.6, {"weben": 0.3}], "Kohle": ["#2a2220", 0.95, 0.0, 0.0, "#5b4a42", 0.4, {"poren": 0.6}], "Kupfer": ["#b8633a", 0.26, 1.0, 0.0, "#f0ab80", 0.7, {}],
+	"PappeRot": ["#cf4a2c", 0.88, 0.0, 0.0, "#f0b48e", 0.7, {}], "PappeBlau": ["#1d6b78", 0.88, 0.0, 0.0, "#b9cfc4", 0.6, {}], "Filz": ["#4a2c3c", 0.97, 0.0, 0.0, "#6a5057", 0.3, {"weben": 0.5}], "Pflaster": ["#cf8a5a", 0.80, 0.0, 0.0, "#f6cfa9", 0.5, {"poren": 0.35}], "Mull": ["#f3ece0", 0.95, 0.0, 0.0, "#ffffff", 0.3, {"weben": 1.0, "durchschein": 0.35}], "StoffRot": ["#d9502f", 0.90, 0.0, 0.0, "#f0916a", 0.3, {"weben": 1.0, "durchschein": 0.35}], "StoffCreme": ["#f1e5cd", 0.90, 0.0, 0.0, "#ffffff", 0.3, {"weben": 1.0, "durchschein": 0.35}], "StoffPetrol": ["#1f6c74", 0.90, 0.0, 0.0, "#6cb0ae", 0.3, {"weben": 1.0, "durchschein": 0.25}], "Blau": ["#3f7fb5", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Gruen": ["#5fa35a", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Lila": ["#8a63b0", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Rosa": ["#e88f8f", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Senf": ["#d9a03a", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}],
+	"Glut": ["#ff6a1e", 0.8, 0.0, 0.0, "#ffd08a", 0.6, {"leuchten": 2.2}],
+	"BKoralle": ["#ff5a2c", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BSenf": ["#ffb02a", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BCreme": ["#ffecc0", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BBlau": ["#4fc0d8", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.4}],
+	"Handschuh": ["#e8d9b8", 0.9, 0.0, 0.0, "#fff6e0", 0.25, {"weben": 0.8}], "Griffgummi": ["#1b6a70", 0.5, 0.0, 0.15, "#6fb0ad", 0.35, {}],
 	"Visier": ["#0b1c26", 0.08, 0.0, 1.0, "#26414d", 0.2, {}], "Seil": ["#e9d3a2", 0.8, 0.0, 0.0, "#fff0cc", 0.4, {"weben": 1.0}], "Diamant": ["#f4fbff", 0.02, 0.6, 1.0, "#ffffff", 0.0, {}],
 }
 const WERKZEUG_SICHTFELD := 55.0
@@ -60,6 +66,8 @@ static func material(name: String) -> Material:
 		"haar": m = shader_material("haar", _licht_werte())
 		"haar_dick": m = shader_material("haar", _licht_werte().merged({"steif": 0.45}))
 		"flaum": m = shader_material("flaum", _licht_werte())
+		"fell": m = shader_material("fell", _licht_werte())
+		"unterwolle": m = shader_material("fell", _licht_werte().merged({"dunkel": 0.62, "breite": 0.0105, "glanz": 0.25}))
 	_mat[name] = m; return m
 
 static func netze(n: Node, erg: Array = []) -> Array:
@@ -185,6 +193,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name.begins_with("Fussel"):
 		if not werkzeug: return material("fussel")
 		var fm := material("fussel").duplicate() as ShaderMaterial; fm.set_shader_parameter("boden_folgen", false); fm.set_shader_parameter("werkzeug", true); fm.set_shader_parameter("dicke", 0.0026); fm.set_shader_parameter("kachel", 26.0); fm.set_shader_parameter("satt", 0.55); fm.set_shader_parameter("sichtfeld", WERKZEUG_SICHTFELD); _mat[k] = fm; return fm
+	if name == "Flamme": var fl := shader_material("flamme", {"rausch": load(T + "rausch3d.res")}); _mat[k] = fl; return fl
 	if name == "Glas" or name == "Lampe":
 		var g := StandardMaterial3D.new(); g.resource_name = name
 		if name == "Glas": g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.albedo_color = Color(0.85, 0.97, 0.97, 0.12); g.roughness = 0.04; g.metallic_specular = 0.9; g.rim_enabled = true; g.rim = 0.6; g.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -213,3 +222,29 @@ static func fussel_in_hand(haende: Node3D, sorte: int, farbe: Color, groesse := 
 	mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * groesse))); mm.set_instance_color(0, farbe)
 	var x := MultiMeshInstance3D.new(); x.name = "Getragen"; x.multimesh = mm; x.material_override = _mat["fussel_hand"]; x.layers = 3; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	haende.find_child("Halt", true, false).add_child(x); return x
+
+# Warme Lampen an allen Markern, deren Name mit Licht beginnt (Hütte, Lagerfeuer, Lichterkette)
+static func lampen(t: Node, kraft := 1.0) -> void:
+	for n in t.find_children("Licht*", "Node3D", true, false):
+		if n is MeshInstance3D: continue
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc074"); l.light_energy = 2.4 * kraft; l.omni_range = 6.5; l.omni_attenuation = 1.4; l.shadow_enabled = false; n.add_child(l)
+
+# Dichtes Fell. Ein Netz ist ein ganzes Büschel, das zusammen wächst und zusammen gemäht wird.
+# art: "deck" (langes Haar), "unter" (kurze Unterwolle), jeweils auch mit "_fern" (halb so viele, breitere Halme)
+static var _bueschel := {}
+static func bueschel(art: String) -> ArrayMesh:
+	if _bueschel.has(art): return _bueschel[art]
+	var fern := art.ends_with("_fern"); var unter := art.begins_with("unter"); var n := (22 if unter else 11) / (2 if fern else 1); var teile := (3 if unter else 7) - (0 if not fern else (1 if unter else 4)); var radius := 0.44 if unter else 0.30
+	var z := RandomNumberGenerator.new(); z.seed = 7; var v := PackedVector3Array(); var nn := PackedVector3Array(); var c0 := PackedFloat32Array(); var c1 := PackedFloat32Array(); var ix := PackedInt32Array()
+	for h in n:
+		var w := z.randf() * TAU; var r := sqrt((h + 0.5) / n) * radius; var lang := z.randf_range(0.45, 1.0) if z.randf() < 0.8 else z.randf_range(1.0, 1.35); var dreh := z.randfn(0, 0.34); var b := z.randf_range(0.65, 1.4); var br := z.randf_range(0.8, 1.25) * (1.7 if fern else 1.0); var q := z.randf(); var i0 := v.size()
+		for k in teile + 1:
+			for e in ([-0.5, 0.5] if k < teile else [0.0]):
+				v.append(Vector3(e, float(k) / teile, 0)); nn.append(Vector3.BACK); c0.append_array([cos(w) * r, sin(w) * r, lang, q]); c1.append_array([cos(dreh), sin(dreh), b, br])
+		for k in teile - 1: var a := i0 + k * 2; ix.append_array([a, a + 1, a + 3, a, a + 3, a + 2])
+		var l := i0 + (teile - 1) * 2; ix.append_array([l, l + 1, l + 2])
+	var f := []; f.resize(Mesh.ARRAY_MAX); f[Mesh.ARRAY_VERTEX] = v; f[Mesh.ARRAY_NORMAL] = nn; f[Mesh.ARRAY_CUSTOM0] = c0; f[Mesh.ARRAY_CUSTOM1] = c1; f[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f, [], {}, (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)); m.custom_aabb = AABB(Vector3(-1, -0.2, -1), Vector3(2, 1.6, 2)); _bueschel[art] = m; return m
+
+# Wo Fell steht, ist die Haut darunter dunkler und stoppelig. maske: 1 Bildpunkt = 0,25 m, Rot = 1 dicht, 0 frei; Fläche 100 x 100 m um den Nabel
+static func fell_maske_setzen(maske: Texture2D) -> void: material("haut").set_shader_parameter("fell_maske", maske)

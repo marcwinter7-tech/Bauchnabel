@@ -68,6 +68,13 @@ static func werkzeug(name: String) -> Node3D:
 			m.name = "Muendung"
 			m.position = Vector3(0, 0, -0.35)
 			g.add_child(m)
+		"harke":
+			var g := Node3D.new(); g.name = "A"; g.position = Vector3(0.2, -0.24, -0.4); n.add_child(g)
+			teil(g, zylinder(0.016, 0.02, 1.1), Look.stoff("HolzHell"), Vector3(0, 0, -0.2), r90)
+			teil(g, zylinder(0.024, 0.024, 0.1), Look.stoff("Messing"), Vector3(0, 0, -0.72), r90)
+			teil(g, kiste(0.34, 0.025, 0.03), Look.stoff("Messing"), Vector3(0, 0, -0.78))
+			for k in 7:
+				teil(g, zylinder(0.009, 0.004, 0.16, 8), Look.stoff("Stahl"), Vector3(-0.15 + 0.05 * k, -0.07, -0.8), Vector3(0.35, 0, 0))
 		"schere", "rasierer":
 			var a := Node3D.new(); a.name = "A"; a.position = Vector3(0.12, -0.2, -0.4); n.add_child(a)
 			var b := Node3D.new(); b.name = "B"; b.position = a.position; n.add_child(b)

@@ -5,9 +5,9 @@ extends RefCounted
 
 const NAMEN := ["Niedrig", "Mittel", "Hoch"]
 const STUFEN := [
-	{"aufloesung": 0.62, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "schatten": 2048, "weich": 1, "ssao": false, "haarwald": 0.35, "haar_nah": 9.0, "flaum": 0.3, "flocken": 2, "leuchten": false},
-	{"aufloesung": 0.85, "msaa": Viewport.MSAA_2X, "fxaa": false, "schatten": 3072, "weich": 2, "ssao": true, "haarwald": 0.7, "haar_nah": 16.0, "flaum": 0.65, "flocken": 4, "leuchten": true},
-	{"aufloesung": 1.0, "msaa": Viewport.MSAA_4X, "fxaa": false, "schatten": 4096, "weich": 4, "ssao": true, "haarwald": 1.0, "haar_nah": 24.0, "flaum": 1.0, "flocken": 6, "leuchten": true},
+	{"aufloesung": 0.62, "msaa": Viewport.MSAA_DISABLED, "fxaa": true, "schatten": 2048, "weich": 1, "ssao": false, "haarwald": 0.45, "haar_nah": 9.0, "fell": "niedrig", "flocken": 2, "leuchten": false},
+	{"aufloesung": 0.85, "msaa": Viewport.MSAA_2X, "fxaa": false, "schatten": 3072, "weich": 2, "ssao": true, "haarwald": 0.7, "haar_nah": 16.0, "fell": "mittel", "flocken": 4, "leuchten": true},
+	{"aufloesung": 1.0, "msaa": Viewport.MSAA_4X, "fxaa": false, "schatten": 4096, "weich": 4, "ssao": true, "haarwald": 1.0, "haar_nah": 24.0, "fell": "hoch", "flocken": 6, "leuchten": true},
 ]
 
 static func stufe() -> int:

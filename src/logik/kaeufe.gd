@@ -7,9 +7,47 @@ enum Status { VERSTECKT, RAETSEL, GESPERRT, ZU_TEUER, KAUFBAR, FERTIG }
 static func stufe(stand: Spielstand, id: String) -> int:
 	return int(stand.stufen.get(id, 0))
 
+## Knöpfe, die man nur einmal annäht (neues Können, andere Spielweise). Alles andere hat Stufen.
+static func ist_einmalig(u: Dictionary) -> bool:
+	return int(u["stufen"]) == 1 and not u.has("stufen_je_schicht")
+
+## Bis hierher gilt der normale Preis. Mit jeder Schicht und jedem Nieser wächst die Grenze.
+static func hoechststufe(bal: Balancing, stand: Spielstand, id: String) -> int:
+	var u: Dictionary = bal.nach_id[id]
+	return int(u["stufen"]) + int(u.get("stufen_je_schicht", 0)) * maxi(0, stand.schicht_nr - int(u["schicht"])) + int(u.get("stufen_je_nieser", 0)) * stand.nieser
+
 static func preis(bal: Balancing, stand: Spielstand, id: String) -> float:
 	var u: Dictionary = bal.nach_id[id]
-	return roundf(float(u["preis"]) * pow(float(u["preis_faktor"]), stufe(stand, id)) * bal.koop_preis(stand.spielerzahl_preis))
+	var n := stufe(stand, id)
+	var p := float(u["preis"]) * bal.koop_preis(stand.spielerzahl_preis)
+	if u.has("preis_faktor_spaet"):
+		var grenze := int(u["stufen"]) - 1
+		p *= pow(float(u["preis_faktor"]), mini(n, grenze)) * pow(float(u["preis_faktor_spaet"]), maxi(0, n - grenze))
+	else:
+		p *= pow(float(u["preis_faktor"]), n)
+	if int(u.get("stufen_je_schicht", 0)) > 0:
+		p *= pow(float(bal.roh["ueberstufen"]["preis_faktor"]), maxi(0, n + 1 - hoechststufe(bal, stand, id)))
+	if ist_einmalig(u):
+		p *= angebot(bal, stand)
+	return maxf(1.0, roundf(p))
+
+## Sonderangebot: Dauert der nächste neue Knopf zu lange, wird er immer billiger. 1 = normaler Preis.
+static func angebot(bal: Balancing, stand: Spielstand) -> float:
+	if stand.stufen.is_empty():
+		return 1.0
+	var a: Dictionary = bal.roh["angebot"]
+	return pow(0.5, maxf(0.0, (stand.spielzeit - stand.letzter_knopf - float(a["wartezeit_s"])) / float(a["halbierung_s"])))
+
+## Mürbe Schicht: Gibt es nichts Neues mehr zu kaufen, zählt das Geräumte immer mehr. 1 = normal.
+static func muerbe(bal: Balancing, stand: Spielstand) -> float:
+	var m: Dictionary = bal.roh["muerbe"]
+	var x := (stand.spielzeit - stand.letzter_knopf - float(m["wartezeit_s"])) / float(m["verdopplung_s"])
+	if x <= 0.0 or stand.schicht_nr < 2:
+		return 1.0
+	for u in bal.upgrades:
+		if ist_einmalig(u) and status(bal, stand, u["id"]) in [Status.KAUFBAR, Status.ZU_TEUER]:
+			return 1.0
+	return pow(2.0, minf(12.0, x))
 
 static func voraussetzung_ok(stand: Spielstand, u: Dictionary) -> bool:
 	for b: String in u.get("braucht", []):
@@ -28,7 +66,9 @@ static func status(bal: Balancing, stand: Spielstand, id: String) -> Status:
 	var u: Dictionary = bal.nach_id[id]
 	if int(u.get("schicht", 1)) > stand.schicht_nr:
 		return Status.VERSTECKT
-	if stufe(stand, id) >= int(u["stufen"]):
+	if int(u.get("nach_nieser", 0)) > stand.nieser:
+		return Status.VERSTECKT
+	if stufe(stand, id) >= int(u["stufen"]) and int(u.get("stufen_je_schicht", 0)) == 0:
 		return Status.FERTIG
 	var gruppe: String = u.get("wahlgruppe", "")
 	if gruppe != "" and gruppe_gekauft(bal, stand, gruppe):
@@ -46,6 +86,8 @@ static func kaufen(bal: Balancing, stand: Spielstand, id: String) -> bool:
 		return false
 	stand.geld -= preis(bal, stand, id)
 	stand.stufen[id] = stufe(stand, id) + 1
+	if ist_einmalig(bal.nach_id[id]):
+		stand.letzter_knopf = stand.spielzeit
 	return true
 
 ## Welche Variante einer Wahlgruppe benutzt dieser Spieler?
@@ -64,6 +106,7 @@ static func gewaehlt(bal: Balancing, stand: Spielstand, profil: String, gruppe: 
 static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictionary:
 	var w := bal.grundwerte()
 	var mal: Dictionary = {}
+	var meilen: Dictionary = bal.roh["meilensteine"]
 	for u in bal.upgrades:
 		var id: String = u["id"]
 		var s := stufe(stand, id)
@@ -72,15 +115,27 @@ static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictiona
 			s = 1 if gewaehlt(bal, stand, profil, gruppe) == id else 0
 		if s <= 0:
 			continue
+		var erste := true
 		for e: Dictionary in u["wirkung"]:
 			var name: String = e["wert"]
 			var x := float(e["je_stufe"])
 			match e["op"]:
 				"plus": w[name] = float(w.get(name, 0.0)) + x * s
-				"mal": mal[name] = float(mal.get(name, 1.0)) * pow(x, s)
+				"mal":
+					var f := pow(x, s)
+					if erste and u.has("je_stufe_spaet"):
+						f = pow(x, mini(s, int(u["stufen"]))) * pow(float(u["je_stufe_spaet"]), maxi(0, s - int(u["stufen"])))
+					if erste and id in meilen["fuer"]:
+						f *= pow(float(meilen["mal"]), s / int(meilen["alle"]))
+					mal[name] = float(mal.get(name, 1.0)) * f
 				"frei": w[name] = float(w.get(name, 0.0)) + s
+			erste = false
 	for name: String in mal:
 		w[name] = float(w.get(name, 1.0)) * float(mal[name])
+	# "groesse" ist die Bauart des Saugers: Kraft, Tank und Schusstempo wachsen zusammen
+	for name: String in ["saugkraft", "tank", "schussrate"]:
+		w[name] *= float(w["groesse"])
+	w["schussweite"] = minf(float(w["schussweite_max"]), float(w["schussweite"]) + float(w.get("schussweite_je_druckkessel", 0.0)) * stufe(stand, "druckkessel"))
 	if stand.knopf_rot:
 		w["preis"] *= 1.0 + float(bal.start()["knopf_rot"]["bonus_preis"])
 	return w

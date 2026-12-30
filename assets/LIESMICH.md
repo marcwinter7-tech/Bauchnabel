@@ -47,3 +47,22 @@ Fussel in der Hand: `var f := Look.fussel_in_hand(haende, sorte, farbe)`, beim W
 - Marker: `Einwurf` (Mitte der Trichteröffnung), `Muenzauswurf`, `Anzeige` (Mitte der Emailletafel 2,3 x 0,7 m, dort die Zahl hinschreiben, Blickrichtung +Z, leicht geneigt).
 - Animation `treffer` 0,7 s: Trichter staucht sich und federt nach, Münzen hüpfen, Wimpel wackelt.
 - Einzelne Münze zum Fliegen: muenze.glb, Radius 0,17 m.
+
+## Dichtes Fell (ersetzt HaarBand mit Look.material("flaum") im Spielfeld)
+Ein Netz ist ein ganzes Büschel, das zusammen gemäht wird. Netze per Code: `Look.bueschel("deck")` (11 lange Halme), `"deck_fern"` (5 breitere), `"unter"` (22 kurze, dunkle Unterwolle), `"unter_fern"`. Material: `Look.material("fell")` für deck, `Look.material("unterwolle")` für unter.
+- MultiMesh mit use_colors und use_custom_data. Instanz: Basis entlang der Bodennormale mal Größe, keine Drehung um Y. Farbe (1,1,1,1). Custom = Biegung x, Biegung z (Länge 0,85 bis 1,5), Zufall 0..1, Länge nach dem Schnitt (1 = ganz, 0,06 = Stoppel).
+- Richtwerte: Raster 0,34 m für deck (Größe 0,85 bis 1,35, mit großen Wirbeln), 0,40 m für unter (Größe 0,38 bis 0,62). Bis 17 m das nahe Netz, dahinter "_fern". Nur deck nah wirft Schatten.
+- `Look.fell_maske_setzen(ImageTexture)`: L8, 400 x 400, 0,25 m je Bildpunkt, Mitte = Nabel, weiß = Fell. Darunter wird die Haut dunkel und stoppelig. Beim Mähen den Bildpunkt auf 0 setzen und die Textur aktualisieren.
+- Frei bleiben: Mühle (Radius 4,4), Hütte 5,2, Tafel und Feuer 5,2 um (6,8 32,2), Zelt 3,4 um (12,2 34,8), Weg vom Start. Beispiel mit Übergang: schau.gd, Funktionen dichte und _wiese.
+
+## Basislager
+Je Datei Ursprung am Boden, Front +Z: huette.glb (11, 29), tafel.glb (6,5 30), feuer.glb (7, 34), zelt.glb (12,2 34,6), jeweils um y so drehen, dass die Front zum Start (-4, 36) zeigt, 0,12 m einsinken. lager.glb (Lichterkette, Wäscheleine, Knopfpfad, Kisten) hat Weltlage: ohne Versatz an den Ursprung.
+- `Look.einkleiden(x)` und `Look.lampen(x)` (warme Lampen an allen Markern Licht_...). Flammen bewegen sich von selbst (Material Flamme).
+- Käufe in der Hütte: kauf_tank_1..4, kauf_motor_1..4, kauf_rasierer, kauf_klinge_1..3, kauf_schuhe_1..2, kauf_duese_breit, kauf_duese_lang, kauf_grosses_maul, kauf_haarkatapult. Auf der Tafel näht jeder Kauf einen Knopf an: kauf_<id> oder kauf_<id>_<stufe> für alle 13 Käufe.
+- Marker: Theke (Kaufort), Rauch, Funken, Mitte (Tafelmitte).
+
+## Zum Vorwärmen (aufwaermen.gd)
+Materialnamen: haut, tal, fussel, nest, schlamm, honig, kruemel, haar, haar_dick, flaum, fell, unterwolle. Dazu alle Look.stoff-Namen aus STOFFE sowie Flamme, Glas, Lampe.
+
+## Grafikstufen
+`Look.FELL_STUFEN[stufe]` mit niedrig, mittel, hoch: Raster für deck und unter, Grenze nah/fern, Schatten ja oder nein, Anteil des Haarwalds ringsum (HAAR_DICHTE). Bei niedrig bleibt das Fell geschlossen, weil die Haut darunter über die Fellmaske dunkel ist. Wenn das nicht reicht: Glow und SSAO in licht_aufbauen, dann Schattenweite 110 auf 60 m.

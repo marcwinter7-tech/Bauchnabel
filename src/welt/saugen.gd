@@ -12,6 +12,7 @@ var sp: Spieler
 var an := false                 # Sauger läuft gerade
 var anlauf := 0.0               # 0 aus, 1 volle Drehzahl
 var schiesst := false
+var _schweif_vorrat := 0.0
 var _vorrat := 0.0              # angesammelte Saugkraft in Fusseln
 var _schuss_uhr := 0.0
 var _griff_uhr := 0.0
@@ -39,7 +40,8 @@ func schritt(dt: float) -> void:
 	an = st.saugen and sp.werkzeug == "sauger"
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
 	_schiessen(dt)
-	if schiesst:
+	_schweif(dt)
+	if schiesst and not Spiel.frei("gegenstrom"):
 		_nest_loslassen()
 		return
 	if sp.werkzeug == "sauger":
@@ -49,6 +51,25 @@ func schritt(dt: float) -> void:
 			_nest_loslassen()
 	elif sp.werkzeug == "hand":
 		_greifen(dt)
+
+## Sogschweif: Im Laufen zieht man alles Lose in 3 m Umkreis hinter sich her, es wandert von selbst in den Tank.
+func _schweif(dt: float) -> void:
+	if not Spiel.frei("sogschweif") or Vector2(sp.tempo.x, sp.tempo.z).length() < 2.0 or an or sp.werkzeug == "hand" or not _platz():
+		return
+	var kraft := Spiel.wert("saugkraft") * 0.35
+	_schweif_vorrat = minf(_schweif_vorrat + kraft * dt, maxf(1.0, kraft * 0.15))
+	var feld := sp.welt.fusselfeld
+	for i in feld.im_kegel(sp.ort + Vector3.UP * 0.6, -sp.blick(), 3.0, -0.2):
+		var teil := feld.teil(i)
+		var nr := feld.kennung(i)
+		if _schweif_vorrat < minf(teil["menge"], maxf(1.0, kraft * 0.1)) or not _platz():
+			return
+		if _angefragt.has(nr) or (Tank.form_von(teil["art"]) == 5 and Spiel.wert("schluckgroesse") < 2.0):
+			continue
+		_schweif_vorrat -= teil["menge"]
+		_unterwegs += teil["menge"]
+		_angefragt[nr] = 0.8
+		sp.welt.teil_ansaugen(nr)
 
 func _platz() -> bool:
 	return sp.tank.menge + _unterwegs < tankgroesse() - 0.001
@@ -73,14 +94,17 @@ func _sog(dt: float) -> void:
 		return
 	_voll_gemeldet = false
 	_vorrat = minf(_vorrat + kraft * dt, maxf(1.0, kraft * 0.12))
+	var maul := Spiel.wert("schluckgroesse")
 	for k in mini(funde.size(), 60):
 		var i := funde[k]
-		if _vorrat >= 1.0 and _platz():
+		var teil := feld.teil(i)
+		# Große Teile machen Schulden: danach dauert es entsprechend länger bis zum nächsten
+		if _vorrat >= minf(teil["menge"], maxf(1.0, kraft * 0.1)) and _platz() and (Tank.form_von(teil["art"]) != 5 or maul >= 2.0):
 			var nr := feld.kennung(i)
 			if _angefragt.has(nr):
 				continue
-			_vorrat -= 1.0
-			_unterwegs += feld.teil(i)["menge"]
+			_vorrat -= teil["menge"]
+			_unterwegs += teil["menge"]
 			_angefragt[nr] = 0.6
 			sp.welt.teil_ansaugen(nr)
 		else:
@@ -174,8 +198,10 @@ func _schiessen(dt: float) -> void:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
 	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
-		_schuss_uhr += 1.0 / rate
 		var teil := sp.tank.entnehmen()
+		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
+		var stufe := Tank.stufe_von(teil["art"])
+		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
 		var ort: Vector3 = sp.muendung()["ort"]
 		sp.welt.teil_schiessen(ort, flugbahn(ort), teil)
 		geschossen.emit()
@@ -185,12 +211,12 @@ func flugbahn(ort: Vector3) -> Vector3:
 	var weite := Spiel.wert("schussweite")
 	var feld := sp.welt.fusselfeld
 	var b := sp.blick()
-	if feld.trichter != Vector3.INF:
-		var d := feld.trichter - ort
+	for tr in feld.trichter:
+		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()
 		var schief := absf(wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI))
-		if l < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
-			# Blick zur Mühle genügt: schöner Bogen genau in den Trichter
+		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
+			# Blick zum Trichter genügt: schöner Bogen genau hinein
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)
 			var t := (vy + sqrt(maxf(vy * vy - 2.0 * g * d.y, 0.0))) / g

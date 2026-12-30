@@ -49,7 +49,7 @@ func _los() -> void:
 	await bis(func() -> bool: return welt.spieler.size() == 2)
 	await get_tree().create_timer(1.0).timeout
 	if rolle == "gastgeber":
-		Spiel._gutschrift.rpc(100.0, 1.0, 0.0, 100.0)
+		Spiel._gutschrift.rpc(100.0, 1.0, 0.0, 1, 0.0, Spiel.stand.geld + 100.0)
 	pruefe("Geld ist da", await bis(func() -> bool: return Spiel.stand.geld >= 100.0))
 	var k: TafelKnopf = tafel._brett.knoepfe["handsauger"]
 	var preis := Kaeufe.preis(Spiel.bal, Spiel.stand, "handsauger")

@@ -1,7 +1,7 @@
 class_name Gelaende
 extends RefCounted
 ## Höhe des Bauchs an jeder Stelle, in Ruhelage. Mitte des Nabels = Ursprung, Gesicht Richtung -Z.
-## Die Höhen sind aus den Blender-Netzen gebacken: die Haut und, nach dem Durchbruch, das Fusseltal darüber.
+## Die Höhen der Haut sind aus dem Blender-Netz gebacken. Im offenen Nabel liegt die Masse der Schicht darüber.
 
 const KARTE := "res://assets/modelle/hoehenkarte.bin" # gebacken von werkzeuge/hoehenkarte.py
 const NABEL_RADIUS := 20.0
@@ -11,8 +11,9 @@ const AUSSEN := 45.0
 const HALBWINKEL := deg_to_rad(50.0) # links und rechts der +Z-Achse
 const MUEHLE := Vector2(0.0, 27.0)
 const LAGER := Vector2(4.0, 30.0)   # Mitte der haarfreien Lichtung, 7 m Radius
-const START := Vector2(2.5, 35.5)
+const START := Vector2(-4.0, 36.0)
 
+var masse: Masse              # Füllung der Schicht, sobald der Nabel offen ist
 var nabel_offen := false     # vor dem Durchbruch schließt der Haarpfropf den Nabel
 var atem_hub := 0.3
 var atem_phase := 0.0
@@ -20,7 +21,6 @@ var knurr_hub := 0.0
 var knurr_phase := 0.0
 
 var _haut: PackedFloat32Array
-var _tal: PackedFloat32Array
 var _n := 0
 var _halb := 0.0
 
@@ -30,9 +30,14 @@ func _init() -> void:
 	_halb = b.decode_float(4)
 	var l := _n * _n * 4
 	_haut = b.slice(8, 8 + l).to_float32_array()
-	_tal = b.slice(8 + l, 8 + 2 * l).to_float32_array()
 
+## Oberkante, auf der man steht: Haut oder, im offenen Nabel, die Masse der Schicht.
 func hoehe(x: float, z: float) -> float:
+	if nabel_offen and masse and Masse.liegt_drin(x, z):
+		return maxf(haut(x, z), masse.hoehe(x, z))
+	return haut(x, z)
+
+func haut(x: float, z: float) -> float:
 	var u := (x + _halb) / (2.0 * _halb) * (_n - 1)
 	var v := (z + _halb) / (2.0 * _halb) * (_n - 1)
 	var i := clampi(int(u), 0, _n - 2)
@@ -40,7 +45,7 @@ func hoehe(x: float, z: float) -> float:
 	var fu := clampf(u - i, 0.0, 1.0)
 	var fv := clampf(v - j, 0.0, 1.0)
 	var k := j * _n + i
-	var karte := _tal if nabel_offen else _haut
+	var karte := _haut
 	return lerpf(lerpf(karte[k], karte[k + 1], fu), lerpf(karte[k + _n], karte[k + _n + 1], fu), fv)
 
 func normale(x: float, z: float) -> Vector3:

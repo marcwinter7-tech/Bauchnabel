@@ -13,8 +13,7 @@ var _wald: Array[MultiMeshInstance3D] = []
 
 func aufbauen() -> void:
 	_licht = Look.licht_aufbauen(self)
-	_landschaft = Look.landschaft_bauen(self, true)
-	tal_zeigen(Spiel.stand.durchbruch)
+	_landschaft = Look.landschaft_bauen(self, false)
 	_haarwald_sparen()
 
 ## Der Haarwald ist mit Abstand das Teuerste im Bild. Nahe Haare werfen ihren Schatten über ein einfaches
@@ -46,11 +45,8 @@ func _grafik() -> void:
 		if m.visibility_range_end > 0.0:
 			m.visibility_range_end = nah
 
-## Was unter dem Haarpfropf liegt, wird erst nach dem Durchbruch gebraucht und kostet vorher nichts.
-func tal_zeigen(ja: bool) -> void:
-	for muster: String in ["Tal*", "Berg*", "Grund*", "Honig*", "Kruemel*"]:
-		for n in _landschaft.find_children(muster, "Node3D", true, false):
-			(n as Node3D).visible = ja
+func sonne() -> DirectionalLight3D:
+	return get_node("Sonne")
 
 ## staerke 1 = normale Brise, 6 = Bruno schnarcht.
 func wind(dt: float, staerke: float) -> void:

@@ -25,10 +25,14 @@ var kamera: Camera3D
 var ansicht: Ansicht
 var saugen: Saugen
 var schneiden: Schneiden
+var harke: Harke
+var presse: Presse
 var tank := Tank.new()
 var werkzeug := "hand"
 var figur: Mitspieler
 
+var rutscht := false              # gleitet gerade auf Wollsocken
+var _rutsch_tempo := 0.0
 var _maus := Vector2.ZERO
 var _luftzeit := 0.0
 var _sprungwunsch := 0.0
@@ -46,6 +50,8 @@ var _dickicht_soll := 0.0
 func _ready() -> void:
 	saugen = Saugen.new(self)
 	schneiden = Schneiden.new(self)
+	harke = Harke.new(self)
+	presse = Presse.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -80,18 +86,23 @@ func blicke_zu(ziel: Vector3) -> void:
 
 func werkzeug_waehlen(platz: int) -> void:
 	if platz == 3:
-		platz = 1 if werkzeug in ["schere", "rasierer"] else 2
+		platz = 1 if werkzeug in ["schere", "rasierer", "harke"] else 2
 	var neu := werkzeug
 	if platz == 1:
 		neu = "sauger" if Spiel.frei("handsauger") else "hand"
 	elif platz == 2:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
+		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
+			neu = "harke"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
 			ansicht.wechseln(neu)
 		if lokal and welt:
 			welt.werkzeug_melden(neu)
+
+func im_nabel() -> bool:
+	return welt.schichtwelt != null and Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -106,6 +117,8 @@ func _process(dt: float) -> void:
 		if not gebunden:
 			saugen.schritt(dt)
 			schneiden.schritt(dt)
+			harke.schritt(dt)
+			presse.schritt(dt)
 		_kamera_stellen(dt)
 		RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(ort.x, ort.y, ort.z, 1.0))
 	else:
@@ -132,7 +145,9 @@ func _laufen(dt: float) -> void:
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
 	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht)
 	var flach := Vector3(tempo.x, 0, tempo.z)
-	if am_boden:
+	if rutscht:
+		pass # die Wollsocken bestimmen das Tempo
+	elif am_boden:
 		flach = flach.lerp(wunsch, 1.0 - exp(-dt * (13.0 if wunsch.length_squared() > 0.1 else 11.0)))
 	elif geschleudert:
 		flach += wunsch * 0.7 * dt
@@ -151,7 +166,7 @@ func _laufen(dt: float) -> void:
 	var neu := ort + tempo * dt
 	neu = g.begrenzen(neu, 0.7)
 	neu = welt.hindernisse_weg(neu, 0.4)
-	var boden := g.hoehe(neu.x, neu.z)
+	var boden := welt.standhoehe(neu.x, neu.z)
 	var war_am_boden := am_boden
 	if neu.y <= boden or (war_am_boden and tempo.y <= 0.0 and neu.y - boden < 0.45):
 		if not war_am_boden:
@@ -165,12 +180,17 @@ func _laufen(dt: float) -> void:
 		geschleudert = false
 		_luftzeit = 0.0
 		var n := g.normale(neu.x, neu.z)
+		if steuerung.rutschen and Spiel.frei("rutschen") and im_nabel():
+			_rutschen(n, dt)
+		else:
+			rutscht = false
 		if n.y < 0.58: # zu steil: abrutschen
 			var hang := Vector3(n.x, 0, n.z).normalized()
 			tempo += hang * 26.0 * dt
 			neu += hang * 2.0 * dt
 	else:
 		am_boden = false
+		rutscht = false
 		_luftzeit += dt
 	var weg := Vector2(neu.x - ort.x, neu.z - ort.z).length()
 	ort = neu
@@ -183,6 +203,20 @@ func _laufen(dt: float) -> void:
 	if _stoss_uhr <= 0.0 and weg / maxf(dt, 0.001) > 1.0:
 		_stoss_uhr = 0.09
 		welt.fusselfeld.stossen(ort + Vector3.UP * 0.25, 0.75, tempo)
+
+## Wollsocken: auf dem Hang gleiten wie auf Skiern, der Blick lenkt. Auf flachem Boden schlittert man aus.
+func _rutschen(n: Vector3, dt: float) -> void:
+	if not rutscht:
+		rutscht = true
+		_rutsch_tempo = maxf(Vector2(tempo.x, tempo.z).length(), 3.0)
+	var vorn := Vector3(-sin(gier), 0, -cos(gier))
+	var hang := Vector3(n.x, 0, n.z)
+	_rutsch_tempo = clampf(_rutsch_tempo + (hang.dot(vorn) * 24.0 - 2.4) * dt, 0.0, 14.0)
+	var hin := (vorn + hang * 0.6).normalized() * _rutsch_tempo
+	tempo.x = hin.x
+	tempo.z = hin.z
+	if _rutsch_tempo > 4.0 and randf() < dt * 12.0:
+		welt.effekte.zeigen("flusen", ort)
 
 func schleudern(v: Vector3) -> void:
 	tempo = v

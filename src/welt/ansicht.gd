@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke"} # wenn das Modell anders heißt als das Werkzeug
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
 
 var spieler: Spieler
@@ -20,6 +20,7 @@ var _naechstes := ""
 var _uhr := 0.0
 var _griff := 0.0
 var _schere := -1.0
+var _harke := 0.0
 var _sauger: SaugerTeile
 var _halter: Node3D
 var _getragen: Node3D              # Fussel in der leeren Hand
@@ -176,6 +177,14 @@ func _platzhalter_bewegen(dt: float) -> void:
 	if aktuell == "hand":
 		var g := sin(clampf(_griff / 0.45, 0.0, 1.0) * PI)
 		m.position = Vector3(0, -0.05 * g, -0.28 * g)
+	elif aktuell == "harke":
+		# einhaken, dann in Zügen nach hinten, mit Zittern unter der Last
+		var zug := 1.0 if spieler.harke.an else 0.0
+		_harke = lerpf(_harke, zug, 1.0 - exp(-dt * 9.0))
+		var takt := fmod(_uhr * 0.9, 1.0)
+		var hub := (smoothstep(0.0, 0.7, takt) - smoothstep(0.75, 1.0, takt)) * _harke
+		m.position = Vector3(-0.1 * _harke, 0.05 * _harke, -0.32 * _harke + 0.26 * hub) + Vector3(sin(_uhr * 90.0), cos(_uhr * 77.0), 0) * 0.002 * hub
+		m.rotation = Vector3(-0.28 * _harke + 0.2 * hub, 0.06 * _harke, 0)
 	elif aktuell == "schere" and _schere >= 0.0:
 		_schere += dt
 		var t := _schere / Spiel.wert("schnitt_dauer_s")

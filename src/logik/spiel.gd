@@ -9,13 +9,15 @@ signal werte_geaendert
 signal fortschritt_geaendert(anteil: float)
 signal ereignis(id: String)
 signal bereit_fuer_durchbruch
-signal durchbruch_geschafft(belohnung: float)
+signal durchbruch_geschafft(belohnung: float, schicht: int)   # Nummer der Schicht, die offen ist
 signal knopf_gefunden
+signal fund_gemacht(id: String, betrag: float)
 signal kaufbar_geworden(id: String)
 signal stand_ersetzt
 signal nachrieseln(anzahl: int)
 
 const SPEICHERN_ALLE_S := 30.0
+const LETZTE_SCHICHT := 2           # so weit ist das Spiel gebaut
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -27,14 +29,14 @@ var speichern_erlaubt := true
 var lose_zaehlen: Callable          # die Welt sagt, wie viele Fusseln gerade lose herumliegen
 var tank_abfragen: Callable         # Inhalt des eigenen Tanks fürs Speichern
 var flaum_abfragen: Callable        # gemähte Stellen fürs Speichern
+var lage_abfragen: Callable         # Masse und Brocken der tiefsten Schicht fürs Speichern
 
 var _werte_puffer: Dictionary = {}
 var _seit_speichern := 0.0
 var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
 var _war_kaufbar: Dictionary = {}
 var _bereit_gemeldet := false
-var _menge_sendepuffer := 0.0
-var _wert_sendepuffer := 0.0
+var _sendepuffer: Dictionary = {}   # Schicht -> [Menge, Wert]
 var _sende_uhr := 0.0
 
 func _ready() -> void:
@@ -74,7 +76,7 @@ func _zuruecksetzen() -> void:
 	_einnahmen.clear()
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
-	_bereit_gemeldet = stand.durchbruch
+	_bereit_gemeldet = stand.unten_offen()
 	laeuft = true
 	stand_ersetzt.emit()
 	werte_geaendert.emit()
@@ -88,8 +90,13 @@ func sichern() -> void:
 		stand.spieler_daten(profil)["tank"] = tank_abfragen.call()
 	if flaum_abfragen.is_valid():
 		stand.flaum = flaum_abfragen.call()
+	_lage_holen()
 	Speicher.sichern(stand, platz)
 	_seit_speichern = 0.0
+
+func _lage_holen() -> void:
+	if lage_abfragen.is_valid() and stand.schicht_nr >= 2:
+		stand.lage()["welt"] = lage_abfragen.call()
 
 func _notification(was: int) -> void:
 	if was == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -121,7 +128,9 @@ func _process(dt: float) -> void:
 	if not laeuft:
 		return
 	stand.spielzeit += dt
-	muehlenwerk.vergehen(bal, dt)
+	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
+	if stand.schicht_nr >= 2:
+		stand.lage()["zeit"] += dt
 	while not _einnahmen.is_empty() and _einnahmen[0].x < stand.spielzeit - 60.0:
 		_einnahmen.pop_front()
 	_treffer_senden(dt)
@@ -159,36 +168,40 @@ func _nachrieseln(anzahl: int) -> void:
 
 # ---------- Mühle ----------
 
-## Ein Fussel dieses Spielers ist in der Mühle gelandet.
-func treffer_melden(menge: float, wert_roh: float) -> void:
+## Ein Fussel dieses Spielers ist in der Mühle gelandet. schicht = woher er stammt
+func treffer_melden(menge: float, wert_roh: float, schicht := 1) -> void:
 	if bin_gastgeber():
-		_treffer_buchen(menge, wert_roh)
+		_treffer_buchen(menge, wert_roh, schicht)
 	else:
-		_menge_sendepuffer += menge
-		_wert_sendepuffer += wert_roh
+		var p: Array = _sendepuffer.get(schicht, [0.0, 0.0])
+		_sendepuffer[schicht] = [p[0] + menge, p[1] + wert_roh]
 
 func _treffer_senden(dt: float) -> void:
 	_sende_uhr += dt
-	if _menge_sendepuffer > 0.0 and _sende_uhr > 0.1:
-		_treffer_anfragen.rpc_id(1, _menge_sendepuffer, _wert_sendepuffer)
-		_menge_sendepuffer = 0.0
-		_wert_sendepuffer = 0.0
+	if not _sendepuffer.is_empty() and _sende_uhr > 0.1:
+		for schicht: int in _sendepuffer:
+			_treffer_anfragen.rpc_id(1, _sendepuffer[schicht][0], _sendepuffer[schicht][1], schicht)
+		_sendepuffer.clear()
 		_sende_uhr = 0.0
 
 @rpc("any_peer", "call_remote", "reliable")
-func _treffer_anfragen(menge: float, wert_roh: float) -> void:
-	if bin_gastgeber() and menge > 0.0 and wert_roh >= 0.0 and is_finite(menge) and is_finite(wert_roh):
-		_treffer_buchen(menge, wert_roh)
+func _treffer_anfragen(menge: float, wert_roh: float, schicht: int) -> void:
+	if bin_gastgeber() and menge > 0.0 and wert_roh >= 0.0 and is_finite(menge) and is_finite(wert_roh) and schicht >= 1 and schicht <= stand.schicht_nr:
+		_treffer_buchen(menge, wert_roh, schicht)
 
-func _treffer_buchen(menge: float, wert_roh: float) -> void:
-	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh)
-	_gutschrift.rpc(betrag, menge, muehlenwerk.schwung, stand.geld + betrag)
+func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
+	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh, stand.schicht_nr)
+	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
+	var zaehlt := menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0)
+	_gutschrift.rpc(betrag, menge, zaehlt, schicht, muehlenwerk.schwung, stand.geld + betrag)
 
 @rpc("authority", "call_local", "reliable")
-func _gutschrift(betrag: float, menge: float, schwung: float, geld_neu: float) -> void:
+func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwung: float, geld_neu: float) -> void:
 	stand.geld = geld_neu
 	stand.verdient += betrag
-	stand.geraeumt += menge
+	if stand.schicht_nr >= 2:
+		stand.lage()["verdient"] += betrag
+	stand.geraeumt_buchen(schicht, zaehlt)
 	stand.fussel_gesamt += int(roundf(menge))
 	muehlenwerk.schwung = schwung
 	muehlenwerk.seit_treffer = 0.0
@@ -199,13 +212,28 @@ func _gutschrift(betrag: float, menge: float, schwung: float, geld_neu: float) -
 	_kaufbar_pruefen()
 	_bereit_pruefen()
 
+## Geld, das nicht aus der Mühle kommt (Fundstücke). Der Gastgeber rechnet den Betrag aus.
+func bonus_geben(betrag: float, fund := "") -> void:
+	if bin_gastgeber() and betrag > 0.0:
+		_bonus.rpc(roundf(betrag), fund)
+
+@rpc("authority", "call_local", "reliable")
+func _bonus(betrag: float, fund: String) -> void:
+	stand.geld += betrag
+	stand.verdient += betrag
+	if fund != "":
+		stand.funde[fund] = int(stand.funde.get(fund, 0)) + 1
+		fund_gemacht.emit(fund, betrag)
+	geld_geaendert.emit(stand.geld, betrag)
+	_kaufbar_pruefen()
+
 func _bereit_pruefen() -> void:
 	if not _bereit_gemeldet and stand.anteil(bal) >= 1.0:
 		_bereit_gemeldet = true
 		bereit_fuer_durchbruch.emit()
 
 func ist_bereit() -> bool:
-	return stand.anteil(bal) >= 1.0 and not stand.durchbruch
+	return stand.anteil(bal) >= 1.0 and not stand.unten_offen()
 
 func _kaufbar_pruefen() -> void:
 	for u in bal.upgrades:
@@ -234,6 +262,8 @@ func _kauf_gebucht(id: String, stufe: int, geld_neu: float) -> void:
 	var vorher := stand.geld
 	stand.geld = geld_neu
 	stand.stufen[id] = stufe
+	if Kaeufe.ist_einmalig(bal.nach_id[id]):
+		stand.letzter_knopf = stand.spielzeit
 	if id == "handsauger" and stand.zeit_seit_sauger < 0.0:
 		stand.zeit_seit_sauger = 0.0
 	_werte_puffer.clear()
@@ -269,21 +299,32 @@ func _knopf() -> void:
 	werte_geaendert.emit()
 	knopf_gefunden.emit()
 
+## Die tiefste Schicht bricht durch: Belohnung, und die nächste Schicht ist erreicht.
 func durchbruch_ausloesen() -> void:
-	if not bin_gastgeber() or stand.durchbruch:
+	if not bin_gastgeber() or stand.unten_offen():
 		return
 	var p: Dictionary = bal.start()["haarpfropf"]
-	var belohnung := roundf(maxf(float(p["belohnung_min"]), stand.verdient * float(p["belohnung_geld_anteil"])))
-	_durchbruch.rpc(belohnung)
+	var verdient: float = stand.verdient if stand.schicht_nr == 1 else float(stand.lage()["verdient"])
+	_durchbruch.rpc(stand.schicht_nr, roundf(maxf(float(p["belohnung_min"]), verdient * float(p["belohnung_geld_anteil"]))))
 	sichern()
 
 @rpc("authority", "call_local", "reliable")
-func _durchbruch(belohnung: float) -> void:
-	stand.durchbruch = true
+func _durchbruch(nr: int, belohnung: float) -> void:
+	if nr == 1:
+		stand.durchbruch = true
+	else:
+		stand.lagen[nr]["durchbruch"] = true
+		stand.perlmutt += int(bal.roh["knoepfe_waehrung"]["je_schicht_erstmals"])
 	stand.geld += belohnung
 	stand.verdient += belohnung
+	if nr < LETZTE_SCHICHT:
+		stand.schicht_nr = nr + 1
+		stand.lage_beginnen(bal, nr + 1)
+		_bereit_gemeldet = false
+	_werte_puffer.clear()
 	geld_geaendert.emit(stand.geld, belohnung)
-	durchbruch_geschafft.emit(belohnung)
+	werte_geaendert.emit()
+	durchbruch_geschafft.emit(belohnung, nr)
 
 # ---------- Beitritt eines Mitspielers ----------
 
@@ -295,6 +336,7 @@ func _stand_anfragen() -> void:
 	if bin_gastgeber() and laeuft:
 		if flaum_abfragen.is_valid():
 			stand.flaum = flaum_abfragen.call()
+		_lage_holen()
 		stand_senden(multiplayer.get_remote_sender_id())
 
 ## Der Gastgeber schickt einem neuen Mitspieler den ganzen Stand.
