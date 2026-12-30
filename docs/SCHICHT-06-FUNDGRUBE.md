@@ -1,7 +1,7 @@
 # Schicht 6: Die Fundgrube
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 6, Upgrades mit `"schicht": 6`, Blöcke `fundgrube`, `beifussel` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **42 Minuten**, Beginn bei etwa **2:40 Stunden**, Ende bei **3:21 Stunden**. Nach dieser Schicht gibt es keinen Großen Nieser.
+Gerechnete Dauer: **36 Minuten**, Beginn bei etwa **2:38 Stunden**, Ende bei **3:14 Stunden**. Nach dieser Schicht gibt es keinen Großen Nieser.
 
 **Was der Spieler sagen soll:** "Ich hab mit der Pappbrille durch den ganzen Berg geguckt, und als ich den Magneten angemacht hab, sind tausend Münzen aufgestanden und mir hinterhergeflogen!"
 
@@ -38,7 +38,7 @@ Drei Regeln, die das tragen:
 | Nest aus Kleinkram | 400 | 12 Teile | Lose, meist an einer Kette aufgefädelt, kommt als Schnur in die Düse |
 | Gerümpelhaufen | 109 | 110 Teile | Fest. Mit dem Magneten herausziehen |
 
-Ein Teil zählt hier 455.000 Fusseln. Nötig sind 5 Mrd. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 209.000 Fusseln. Nötig sind 2,3 Mrd. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **Kein Haufen wie der andere.** Jeder hat einen Inhalt, festgelegt durch den Zufallswert der Schicht:
 
@@ -54,7 +54,7 @@ Im Schnitt ist die Arbeit genau gleich wie ohne Inhalte.
 ## 5. Magnet und Schwarm (die Tätigkeit dieser Schicht)
 **Magnet:** linke Taste halten, bis 10 m weit.
 1. **Aufstehen** (0,4 s): Alle Metallteile im Haufen und ringsum richten sich zum Magneten auf, wie Nackenhaare. Summen.
-2. **Zittern:** Die Arbeit läuft. Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: Mit dem neuen Magneten dauert ein Haufen gut 2½ min, nach drei Minuten und den ersten Stufen 24 s, ab der zwanzigsten Minute 16 s. Nach spätestens 1,5 s fliegt das erste Teil, dann in Schüben.
+2. **Zittern:** Die Arbeit läuft. Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: Mit dem neuen Magneten dauert ein Haufen erst gut 1 min, nach drei Minuten und den ersten Stufen 23 s, ab der fünfzehnten Minute 7 s. Nach spätestens 1,5 s fliegt das erste Teil, dann in Schüben.
 3. **Schwarm:** Was sich löst, fliegt zum Magneten und kreist 2,5 m davor, höchstens 60 Teile. Jedes Ankommen ein Ton. Was nicht aus Metall ist (30 %), kullert den Hang hinunter.
 4. **Mitnehmen:** Der Schwarm folgt einem beim Laufen, Rutschen und Fliegen. Auch lose Metallteile auf dem Weg schließen sich an. Nach 45 s werden die Arme müde und er fällt sanft zu Boden.
 5. **Einsaugen:** Wechselt man zum Sauger, zieht der Schwarm von selbst in einer langen Schlange in die Düse, ohne Zielen. Es dauert so lange wie sonst auch, nur sucht man nichts mehr zusammen.
@@ -110,50 +110,52 @@ Im Schnitt ist die Arbeit genau gleich wie ohne Inhalte.
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Magnet | Werkzeuge | Neues Können | 12 Mrd. € | 1 | Zieht Münzen, Nadeln und Schrauben als klirrenden Schwarm hinter sich her. |
-| Röntgenbrille | Werkzeuge | Neues Können | 240 Mrd. € | 1 | Schaut durch den Haufen und zeigt, wo sich das Graben lohnt. |
-| Angelhaken | Bewegung | Neues Können | 470 Mrd. € | 1 | Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch. |
-| Münzkanone | Mühle und Fusion | Neues Können | 540 Mrd. € | 1 | Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus. |
-| Walfischmaul | Sauger | Neues Können | 750 Mrd. € | 1 | Ganze Spielzeugautos verschwinden am Stück im Sauger. |
-| Greifstrahl (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,4 Bio. € | 1 | Der Magnet hält ein einzelnes Riesending und schwingt es als Abrissbirne. |
-| Magnetsturm (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,4 Bio. € | 1 | Metallteile kreisen um euch und schmirgeln alles ab. |
-| Schatzkarte | Glück und Funde | Neues Können | 1,6 Bio. € | 1 | Drei Kartenstücke zeigen einen Großfund, den nur alle zusammen bergen. |
-| Deo-Rakete | Bewegung | Neues Können | 1,8 Bio. € | 1 | Eine Deodose auf dem Rücken: kurze Flüge mit Blütenduft. |
-| Schwungspeicher | Mühle und Fusion | Andere Spielweise | 1,9 Bio. € | 1 | Speichert vollen Schwung und gibt ihn auf Knopfdruck frei. |
-| Doppelter Boden | Glück und Funde | Andere Spielweise | 2,1 Bio. € | 1 | Jeder fünfte Fund enthält noch einen Fund, und der vielleicht noch einen. |
-| Bauchtrommel | Der Riese | Neues Können | 2,3 Bio. € | 1 | Trommelt im Takt auf den Bauch und löst Magenknurren selbst aus. |
-| Versteigerung | Glück und Funde | Neues Können | 2,4 Bio. € | 1 | Funde im Lager versteigern: sofort nehmen oder auf ein höheres Gebot warten. |
-| Schrubbis Spürnase | Helfer und Milben | Andere Spielweise | 2,5 Bio. € | 1 | Roboter bringen gefundene Kisten ins Lager. |
+| Röntgenbrille | Werkzeuge | Neues Können | 120 Mrd. € | 1 | Schaut durch den Haufen und zeigt, wo sich das Graben lohnt. |
+| Angelhaken | Bewegung | Neues Können | 240 Mrd. € | 1 | Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch. |
+| Münzkanone | Mühle und Fusion | Neues Können | 270 Mrd. € | 1 | Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus. |
+| Walfischmaul | Sauger | Neues Können | 380 Mrd. € | 1 | Ganze Spielzeugautos verschwinden am Stück im Sauger. |
+| Greifstrahl (Entweder-oder) | Werkzeuge | Andere Spielweise | 700 Mrd. € | 1 | Der Magnet hält ein einzelnes Riesending und schwingt es als Abrissbirne. |
+| Magnetsturm (Entweder-oder) | Werkzeuge | Andere Spielweise | 700 Mrd. € | 1 | Metallteile kreisen um euch und schmirgeln alles ab. |
+| Schatzkarte | Glück und Funde | Neues Können | 800 Mrd. € | 1 | Drei Kartenstücke zeigen einen Großfund, den nur alle zusammen bergen. |
+| Deo-Rakete | Bewegung | Neues Können | 900 Mrd. € | 1 | Eine Deodose auf dem Rücken: kurze Flüge mit Blütenduft. |
+| Schwungspeicher | Mühle und Fusion | Andere Spielweise | 950 Mrd. € | 1 | Speichert vollen Schwung und gibt ihn auf Knopfdruck frei. |
+| Doppelter Boden | Glück und Funde | Andere Spielweise | 1 Bio. € | 1 | Jeder fünfte Fund enthält noch einen Fund, und der vielleicht noch einen. |
+| Bauchtrommel | Der Riese | Neues Können | 1,2 Bio. € | 1 | Trommelt im Takt auf den Bauch und löst Magenknurren selbst aus. |
+| Versteigerung | Glück und Funde | Neues Können | 1,2 Bio. € | 1 | Funde im Lager versteigern: sofort nehmen oder auf ein höheres Gebot warten. |
+| Schrubbis Spürnase | Helfer und Milben | Andere Spielweise | 1,2 Bio. € | 1 | Roboter bringen gefundene Kisten ins Lager. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
+**Nachgestellt am 30.12.:** Der automatische Spieler brauchte mit den alten Werten 58:33 min, weil er zum Leeren doppelt so lange braucht wie gerechnet. Seitdem kosten die Knöpfe hier die Hälfte, und die nötige Menge ist halbiert. Vorhersage für ihn: 32 bis 35 min.
+
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war in Schicht 1 bis 3 rund ein Viertel schneller, das ist hier eingerechnet.
 
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
-| Magnet | 0:40 | unter 1 min |
-| Röntgenbrille | 3:55 | 2 bis 4 min |
-| Angelhaken | 6:15 | 3 bis 6 min |
-| Münzkanone | 8:55 | 5 bis 9 min |
-| Walfischmaul | 11:45 | 7 bis 12 min |
-| Greifstrahl oder Magnetsturm | 14:40 | 9 bis 15 min |
-| Schatzkarte | 17:45 | 11 bis 18 min |
-| Deo-Rakete | 21:00 | 14 bis 21 min |
-| Schwungspeicher | 24:20 | 16 bis 25 min |
-| Doppelter Boden | 27:40 | 19 bis 28 min |
-| Bauchtrommel | 31:10 | 21 bis 31 min |
-| Versteigerung | 34:40 | 24 bis 35 min |
-| Schrubbis Spürnase | 38:10 | 26 bis 38 min |
-| **Durchbruch** | **41:40** | **28 bis 36 min, längste Pause ohne Kauf unter 5 min** |
+| Magnet | 0:20 | unter 1 min |
+| Röntgenbrille | 3:05 | 2 bis 4 min |
+| Angelhaken | 6:10 | 3 bis 6 min |
+| Münzkanone | 8:50 | 5 bis 9 min |
+| Walfischmaul | 12:00 | 7 bis 12 min |
+| Greifstrahl oder Magnetsturm | 14:35 | 9 bis 15 min |
+| Schatzkarte | 17:20 | 11 bis 18 min |
+| Deo-Rakete | 20:10 | 14 bis 21 min |
+| Schwungspeicher | 23:05 | 16 bis 25 min |
+| Doppelter Boden | 26:05 | 19 bis 28 min |
+| Bauchtrommel | 29:30 | 21 bis 31 min |
+| Versteigerung | 32:45 | 24 bis 35 min |
+| Schrubbis Spürnase | 35:50 | 26 bis 38 min |
+| **Durchbruch** | **36:25** | **28 bis 36 min, längste Pause ohne Kauf unter 5 min** |
 
-Dazu 17 Stufenkäufe. Außerdem messen und melden:
+Dazu 15 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
-| Eine Runde (ziehen, saugen, pressen, schießen) | 9 bis 13 s, in der ersten Minute bis 30 s |
-| Zeit für einen Haufen | gut 2½ min neu, 21 s nach 4 min, 14 s ab 20 min |
+| Eine Runde (ziehen, saugen, pressen, schießen) | 25 bis 35 s, in der ersten Minute bis 50 s (davon rund 9 s Leeren) |
+| Zeit für einen Haufen | erst über 1 min, 23 s nach 4 min, 7 s ab 15 min |
 | Teile im Schwarm beim Einsaugen | im Schnitt mindestens 15 |
 | Sichtbare Fusseln im Sog | mindestens 60 je Sekunde (siehe Abschnitt 15) |
-| Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
-| Geld je Minute | etwa 220 Mrd. nach 4 min, 610 Mrd. nach 20 min, 800 Mrd. am Ende |
+| Helfer | bitte messen: Die Rechnung sagt bis zwei Drittel der Menge und das halbe Geld. Ist es im Spiel wirklich mehr als die Hälfte der Menge, melden, dann senke ich die Roboter |
+| Geld je Minute | etwa 90 Mrd. nach 4 min, 330 Mrd. nach 18 min, 400 Mrd. am Ende |
 | Tempo im Mittel | nach der Deo-Rakete über 8 m/s |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.

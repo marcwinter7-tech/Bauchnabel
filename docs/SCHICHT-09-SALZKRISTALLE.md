@@ -1,7 +1,7 @@
 # Schicht 9: Die Salzkristalle, mit dem vierten Großen Nieser
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 9, Upgrades mit `"schicht": 9`, Blöcke `salzkristalle`, `beifussel` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **41 Minuten**, Beginn bei etwa **4:53 Stunden**, danach der vierte Große Nieser bei etwa **5:35 Stunden**.
+Gerechnete Dauer: **41 Minuten**, Beginn bei etwa **4:48 Stunden**, danach der vierte Große Nieser bei etwa **5:30 Stunden**.
 
 **Was der Spieler sagen soll:** "Ich hab einen einzigen Spiegel gedreht, und plötzlich war die ganze Kathedrale voller Licht. Und sie hat gesungen!"
 
@@ -37,13 +37,13 @@ Drei Regeln, die das tragen:
 | Splitterhaufen | 150 | 12 Teile | Lose, glitzern, klirren im Sauger |
 | Kristall | 155 | 110 Teile | Fest, 2 bis 11 m hoch, sieben Farben. Nur Licht schneidet ihn |
 
-Ein Teil zählt hier 1,55 Mrd. Fusseln. Nötig sind 17 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 391 Mio. Fusseln. Nötig sind 4,3 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **So fällt ein Kristall:** Eine helle Linie wandert hindurch. Er beginnt zu summen, erst leise. Dann ein Schnitt, der obere Teil rutscht langsam und lautlos schräg ab, berührt den Boden und zerspringt in seinen Ton. In Schüben: vier Stücke von oben nach unten.
 
 ## 5. Licht legen (die Tätigkeit dieser Schicht)
 **Laserpointer:** linke Taste halten, bis 45 m weit. Der Strahl folgt der Hand mit etwas Trägheit (0,25 s), wie ein Pinsel.
-- Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: ein Kristall anfangs mehrere Minuten in vielen kleinen Schnitten, nach vier Minuten 25 s, nach zehn 17 s, ab zwanzig unter 7 s.
+- Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: ein Kristall anfangs mehrere Minuten in vielen kleinen Schnitten, nach vier Minuten 22 s, nach zehn 14 s, ab zwanzig gut 8 s.
 - **Teilen:** Trifft der Strahl einen Kristall, treten auf der anderen Seite zwei neue aus, leicht gefärbt. Ohne Spiegel zweimal hintereinander, mit dem Knopf Taschenspiegel sechsmal, dann werden aus einem Strahl bis zu 64. **Die Kraft bleibt dabei immer dieselbe**, sie verteilt sich auf alle getroffenen Kristalle. Viele Strahlen lösen also viele auf einmal an, wenige lösen einen schnell.
 - **Ständer:** E stellt den Pointer dort ab, wo man steht. Er leuchtet mit halber Kraft weiter, man saugt und schießt derweil. Aufheben mit E. Jeder Spieler hat einen.
 
@@ -85,51 +85,51 @@ Ein Teil zählt hier 1,55 Mrd. Fusseln. Nötig sind 17 Bio. Fusseln (55 %), rund
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Laserpointer | Werkzeuge | Neues Können | 16 Brd. € | 1 | Ein Lichtstrahl, der Salz schneidet wie Butter. |
-| Taschenspiegel | Werkzeuge | Neues Können | 24 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
-| Kristallsegel | Bewegung | Neues Können | 40 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
-| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 47 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
-| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 47 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
-| Schlund | Sauger | Neues Können | 51 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
-| Lichtmühle | Mühle und Fusion | Neues Können | 110 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
-| Gläserner Ton | Werkzeuge | Andere Spielweise | 160 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
-| Regenbogenfussel | Glück und Funde | Neues Können | 170 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
-| Kristalltank | Sauger | Andere Spielweise | 190 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
-| Leuchtmilben | Helfer und Milben | Neues Können | 220 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
-| Lachtränen | Der Riese | Neues Können | 240 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
-| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 250 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
-| Niesmühle (nach dem 4. Nieser) | Mühle und Fusion | Neues Können | 690 Mrd. € | 1 | Der Riese schnieft beim Atmen. Im richtigen Moment dreht sein Atem die Mühle ganz allein. |
-| Nasenhaar-Peitsche (nach dem 4. Nieser) | Werkzeuge | Neues Können | 290 Brd. € | 1 | Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie. |
+| Laserpointer | Werkzeuge | Neues Können | 5,8 Brd. € | 1 | Ein Lichtstrahl, der Salz schneidet wie Butter. |
+| Taschenspiegel | Werkzeuge | Neues Können | 8,8 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
+| Kristallsegel | Bewegung | Neues Können | 15 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
+| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 17 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
+| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 17 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
+| Schlund | Sauger | Neues Können | 19 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
+| Lichtmühle | Mühle und Fusion | Neues Können | 40 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
+| Gläserner Ton | Werkzeuge | Andere Spielweise | 58 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
+| Regenbogenfussel | Glück und Funde | Neues Können | 62 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
+| Kristalltank | Sauger | Andere Spielweise | 69 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
+| Leuchtmilben | Helfer und Milben | Neues Können | 80 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
+| Lachtränen | Der Riese | Neues Können | 88 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
+| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 91 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
+| Niesmühle (nach dem 4. Nieser) | Mühle und Fusion | Neues Können | 250 Mrd. € | 1 | Der Riese schnieft beim Atmen. Im richtigen Moment dreht sein Atem die Mühle ganz allein. |
+| Nasenhaar-Peitsche (nach dem 4. Nieser) | Werkzeuge | Neues Können | 110 Brd. € | 1 | Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war bisher rund ein Viertel schneller, das ist hier eingerechnet.
 
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
-| Laserpointer | 0:20 | unter 1 min |
-| Taschenspiegel | 3:25 | 2 bis 5 min |
+| Laserpointer | 1:00 | unter 1 min |
+| Taschenspiegel | 3:30 | 2 bis 5 min |
 | Kristallsegel | 6:00 | 4 bis 7 min |
-| Prisma oder Brennglas | 8:55 | 6 bis 10 min |
-| Schlund | 12:05 | 8 bis 14 min |
-| Lichtmühle | 15:15 | 11 bis 17 min |
-| Gläserner Ton | 18:50 | 13 bis 20 min |
-| Regenbogenfussel | 22:20 | 16 bis 24 min |
-| Kristalltank | 26:00 | 18 bis 28 min |
-| Leuchtmilben | 29:40 | 21 bis 32 min |
+| Prisma oder Brennglas | 8:50 | 6 bis 10 min |
+| Schlund | 11:55 | 8 bis 14 min |
+| Lichtmühle | 15:35 | 11 bis 17 min |
+| Gläserner Ton | 19:20 | 13 bis 20 min |
+| Regenbogenfussel | 23:15 | 16 bis 24 min |
+| Kristalltank | 26:50 | 18 bis 28 min |
+| Leuchtmilben | 30:05 | 21 bis 32 min |
 | Lachtränen | 33:30 | 24 bis 36 min |
-| Kristallspieluhr | 37:15 | 27 bis 39 min |
-| **Durchbruch** | **41:20** | **29 bis 37 min, längste Pause ohne Kauf unter 5 min** |
+| Kristallspieluhr | 36:55 | 27 bis 39 min |
+| **Durchbruch** | **41:10** | **29 bis 37 min, längste Pause ohne Kauf unter 5 min** |
 
 Dazu 18 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
-| Eine Runde | 9 bis 13 s, in der ersten Minute bis 25 s |
-| Zeit für einen Kristall | 25 s nach 4 min, 17 s nach 10 min, unter 7 s ab 20 min |
+| Eine Runde | 21 bis 29 s, in der ersten Minute bis 50 s |
+| Zeit für einen Kristall | 22 s nach 4 min, 14 s nach 10 min, gut 8 s ab 20 min |
 | Kristalle gleichzeitig im Licht | nach dem Taschenspiegel im Schnitt mindestens 4 |
 | Zeit, in der der Ständer leuchtet | mehr als die Hälfte. Verkürzt der Ständer die Schicht um mehr als 4 min, bitte melden |
-| Helfer | rund die Hälfte der Menge, 20 bis 30 % des Geldes |
-| Geld je Minute | etwa 16 Brd. nach 4 min, 49 Brd. nach 20 min, 98 Brd. am Ende |
+| Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
+| Geld je Minute | etwa 6 Brd. nach 4 min, 17 Brd. nach 20 min, 35 Brd. am Ende |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
 
@@ -155,7 +155,7 @@ Nie zwei zugleich, immer 5 bis 10 s vorher angekündigt, hier besonders leise.
 
 ## 12. Der vierte Große Nieser
 Ablauf und Regeln wie in `SCHICHT-03-KRUEMELBRUCH.md`, Abschnitt 9. Neu ist:
-- Er bringt etwa 86 Hatschis, zusammen rund 139. Damit werden **Zweite Tasche** (Werkzeuge ohne Pause wechseln, Tankinhalt bleibt) und **Goldener Staub** (eine zufällige alte Schicht ist vergoldet) möglich.
+- Er bringt etwa 84 Hatschis, zusammen rund 135. Damit werden **Zweite Tasche** (Werkzeuge ohne Pause wechseln, Tankinhalt bleibt) und **Goldener Staub** (eine zufällige alte Schicht ist vergoldet) möglich.
 - Bruno wacht beinahe auf. Er murmelt "... der Ring ...", tastet auf dem Nachttisch, findet nichts, schläft weiter. Zum ersten Mal wissen alle, worum es geht.
 - Zwei neue Nieserknöpfe:
   - **Niesmühle:** Nach dem Nieser schnieft Bruno beim Atmen. Alle 9 s streicht ein Luftzug durch alle Schichten. Steht eine Klappe am Trichter offen (E im richtigen Moment, 0,8 s), dreht er die Mühle allein. 20 Prozentpunkte mehr Schwung gelten immer.
