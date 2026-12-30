@@ -4,7 +4,7 @@ extends Node3D
 ## dann geben sie Schub für Schub nach. Jeder Schub größer als der vorige, der letzte ist die Lawine.
 
 const ABSTAND := 1.04             # so nah kommt man heran, bezogen auf die Größe
-const KAMERA_LUFT := 0.55         # wer ihn mit der Nase berührt, drückt ihn ein, statt hineinzusehen
+const KAMERA_LUFT := 0.95         # wer ihn mit der Nase berührt, drückt ihn ein, statt hineinzusehen
 const FREIE_MITTE := 6.5          # dort liegt der Große Knoten
 
 class Berg:
@@ -108,7 +108,7 @@ func _stellen(b: Berg) -> void:
 	if b.bild.visible:
 		b.bild.position = Vector3(b.x, b.y + welt.gelaende.versatz(b.x, b.z), b.z) + b.neig.x
 		var weg := (b.bild.position.distance_to(welt.ich.kamera.global_position) if welt.ich else INF) - KAMERA_LUFT
-		b.bild.scale = Vector3.ONE * minf(g, maxf(weg / 1.15, g * 0.35)) * 2.0
+		b.bild.scale = Vector3.ONE * minf(g, maxf(weg / 1.2, g * 0.3)) * 2.0
 
 func _process(dt: float) -> void:
 	_uhr += dt

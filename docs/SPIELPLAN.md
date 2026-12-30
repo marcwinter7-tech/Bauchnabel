@@ -6,7 +6,7 @@ Stand 30.12.2026, Phase 2. Bestätigt von Marc: Plan 2 (15 Stunden, 10 Schichten
 |---|---|
 | `daten/balancing.json` | Alle Zahlen. Gilt immer, wenn ein Text etwas anderes sagt |
 | `docs/UPGRADES.md` | Alle 263 Upgrades mit Preis und Wirkung |
-| `docs/ERSTE-10-MINUTEN.md`, `docs/SCHICHT-02…`, `docs/SCHICHT-03…` | Bauvorlagen. Jede weitere Schicht bekommt vor dem Bau ihre eigene |
+| `docs/ERSTE-10-MINUTEN.md`, `docs/SCHICHT-02…` bis `docs/SCHICHT-05…` | Bauvorlagen für Schicht 1 bis 5. Jede weitere Schicht bekommt vor dem Bau ihre eigene |
 | `tests/simulation.py` | Rechnet das ganze Spiel durch |
 | `tests/kalibrieren.py` | Stimmt Preise und Mengen neu ab, wenn sich etwas ändert |
 | `docs/IDEEN.md`, `docs/ENTSCHEIDUNGEN.md` | Ideen für später, Entscheidungen mit Grund |

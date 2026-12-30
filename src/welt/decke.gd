@@ -215,7 +215,7 @@ func _bewegen(dt: float) -> void:
 		if heimweg > 1.3 and b[2] >= WACHSEN_S: # zu weit gerutscht: hier verschwinden, oben am Hang neu auftauchen
 			b[2] = -WACHSEN_S
 			liegt = false
-		gr = clampf(2.0 * (o.distance_to(auge) - 0.6), minf(0.12, gr), gr) # nichts füllt die Sicht
+		gr = clampf(1.5 * (o.distance_to(auge) - 0.8), minf(0.12, gr), gr) # nichts füllt die Sicht
 		_feld._ort[i] = o + versatz
 		_feld._zeigen(i, _feld._dreh[i].scaled(Vector3.ONE * gr))
 		_feld._ort[i] = o
