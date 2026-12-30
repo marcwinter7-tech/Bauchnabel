@@ -12,6 +12,7 @@ Start: `godot --path .` · Tests: `godot --headless --path . res://tests/alle.ts
 - `tests` Regel-Tests, automatischer Spieler, Rechenmodell
 - `docs` SPIELPLAN.md, Bauvorlagen je Schicht, IDEEN.md, ENTSCHEIDUNGEN.md
 - `werkzeuge` Hilfsskripte (Abgleich mit dem Projektordner, Bilder, Bauen)
+- Skilltree („Knopftafel“): `src/oberflaeche/tafel*.gd`, Bilder in `assets/tafel` aus `werkzeuge/tafel` (Blender). Neues Upgrade: Eintrag in balancing.json, Symbol in `symbole.py`, dann `knopf_rechnen.py was=knoepfe ids=<id> gr=288 spp=32 aus=assets/tafel/` und `kreide.py <id>`. Ansehen: `werkzeuge/tafelbild.sh lage=anfang,mitte,spaet`
 
 Stolperfallen
 - `main` nur nach Marcs „A“, sonst auf `entwicklung` arbeiten.

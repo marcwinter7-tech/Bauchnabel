@@ -7,7 +7,7 @@ const NAMEN: PackedStringArray = ["", "Tsd.", "Mio.", "Mrd.", "Bio.", "Brd.", "T
 static func kurz(x: float) -> String:
 	if x < 0.0:
 		return "-" + kurz(-x)
-	if x < 10000.0:
+	if x < 1e6:   # bis 999.999 ausgeschrieben
 		return mit_punkten(floorf(x + 1e-6))
 	var stufe := 0
 	var y := x

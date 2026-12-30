@@ -8,7 +8,7 @@ signal geschlossen
 
 const ZWEIGE: Array[String] = ["sauger", "werkzeuge", "muehle", "bewegung", "milben", "riese", "funde"]
 const E := TafelBrett.E
-const LEISTE := 150.0          # Breite der Garnrollen links
+const LEISTE := 176.0          # Breite der Garnrollen links
 const ZOOM_MAX := 150.0
 const ZOOM_NAH := 56.0
 
@@ -22,6 +22,7 @@ var _schilder: Control
 var _zettel: TafelZettel
 var _zettel_seite := Vector2.ZERO   # auf welcher Seite des Knopfes er liegt
 var _zettel_neu := 0
+var _dunkles_schild := StyleBoxFlat.new()
 var _geld: Label
 var _titel: Label
 var _untertitel: Label
@@ -69,6 +70,8 @@ func _ready() -> void:
 	_schilder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_schilder.draw.connect(_schilder_malen)
 	_wurzel.add_child(_schilder)
+	_dunkles_schild.bg_color = Color("2b1220")
+	_dunkles_schild.set_corner_radius_all(9)
 	_rahmen_bauen()
 	_zettel = TafelZettel.bauen()
 	_zettel.visible = false
@@ -90,7 +93,7 @@ func _rahmen_bauen() -> void:
 	links.add_child(v)
 	_titel = Stil.schrift("", 38, Stil.CREME, true)
 	v.add_child(_titel)
-	_untertitel = Stil.schrift("", 21, Color("f2c79a"))
+	_untertitel = Stil.schrift("", 24, Color("f2c79a"))
 	v.add_child(_untertitel)
 	_riesen = HBoxContainer.new()
 	_riesen.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -117,13 +120,14 @@ func _rahmen_bauen() -> void:
 		s.zweig = z
 		s.pressed.connect(func() -> void: zum_zweig(z))
 		_spulen.add_child(s)
-	var unten := Filzstueck.neu(Color("123f47"), 18.0, Vector4(22, 7, 22, 10))
-	unten.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	var unten := Filzstueck.neu(Color("123f47"), 18.0, Vector4(24, 14, 26, 16))
+	unten.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	unten.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	unten.offset_left = 34; unten.offset_bottom = -20; unten.offset_top = -20
+	unten.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	unten.offset_right = -34; unten.offset_left = -34; unten.offset_bottom = -20; unten.offset_top = -20
 	unten.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wurzel.add_child(unten)
-	_hilfe = Stil.schrift("Halten: annähen   ·   Ziehen: verschieben   ·   Mausrad: Zoom   ·   Tab: zurück", 17, Color(Stil.CREME, 0.9))
+	_hilfe = Stil.schrift("Halten: annähen\nZiehen: verschieben\nMausrad: Zoom\nTab: zurück", 23, Color(Stil.CREME, 0.9))
 	unten.add_child(_hilfe)
 
 # ---------- Öffnen und Schließen ----------
@@ -516,32 +520,32 @@ func _zettel_legen() -> void:
 
 func _zettel_ort(p: Vector2, r: float, g: Vector2, seite: Vector2) -> Vector2:
 	var o := p - g * 0.5 + Vector2(seite.x * (r + g.x * 0.5), seite.y * (g.y * 0.5 if seite.x != 0.0 else r + g.y * 0.5))
-	return Vector2(clampf(o.x, 190.0, _wurzel.size.x - g.x - 24.0), clampf(o.y, 24.0, _wurzel.size.y - g.y - 24.0)).round()
+	return Vector2(clampf(o.x, 216.0, _wurzel.size.x - g.x - 24.0), clampf(o.y, 24.0, _wurzel.size.y - g.y - 24.0)).round()
 
+## Preise in Bildgröße, damit sie bei jedem Zoom scharf und lesbar bleiben.
+## Bezahlbares zuerst; was herausgezoomt ein anderes Schild treffen würde, bleibt weg.
 func _schilder_malen() -> void:
-	## Preise in Bildgröße, damit sie bei jedem Zoom scharf bleiben
 	var schrift := Stil.anzeige()
 	var mass := _wurzel.size.y / 1080.0
-	if _zoom < 34.0 * mass:
-		return
-	var gr := int(clampf(_zoom * 0.33, 15.0 * mass, 25.0 * mass))
-	for k: TafelKnopf in _brett.knoepfe.values():
-		if not k.visible or k.da < 0.9 or k.naht > 0.0:
-			continue
-		var p := _zum_bild(k.position / E) + Vector2(0, k.radius() * 0.78 * _zoom)
-		if p.x < -100 or p.y < -40 or p.x > _wurzel.size.x + 100 or p.y > _wurzel.size.y + 40:
-			continue
-		match k.status:
-			Kaeufe.Status.KAUFBAR:
-				var b := schrift.get_string_size(k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
-				var r := Rect2(p + Vector2(-b * 0.5 - gr * 0.5, -gr * 0.36), Vector2(b + gr, gr * 1.42))
+	var gr := int(clampf(_zoom * 0.42, 21.0 * mass, 32.0 * mass))
+	var belegt: Array[Rect2] = []
+	for status: int in [Kaeufe.Status.KAUFBAR, Kaeufe.Status.ZU_TEUER]:
+		for k: TafelKnopf in _brett.knoepfe.values():
+			if k.status != status or not k.visible or k.da < 0.9 or k.naht > 0.0:
+				continue
+			var p := _zum_bild(k.position / E) + Vector2(0, k.radius() * 0.8 * _zoom)
+			if p.x < -100 or p.y < -40 or p.x > _wurzel.size.x + 100 or p.y > _wurzel.size.y + 40:
+				continue
+			var b := schrift.get_string_size(k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
+			var r := Rect2(p + Vector2(-b * 0.5 - gr * 0.62, -gr * 0.4), Vector2(b + gr * 1.24, gr * 1.34))
+			if belegt.any(func(x: Rect2) -> bool: return x.intersects(r)):
+				continue
+			belegt.append(r)
+			if status == Kaeufe.Status.KAUFBAR:
 				_etikett(r)
-				_schilder.draw_string(schrift, p + Vector2(-b * 0.5, gr * 0.73), k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("7c2c14"))
-			Kaeufe.Status.ZU_TEUER:
-				var b := schrift.get_string_size(k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
-				var q := p + Vector2(-b * 0.5, gr * 0.73)
-				_schilder.draw_string_outline(schrift, q, k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, int(gr * 0.42), Color(0.12, 0.05, 0.06, 0.6))
-				_schilder.draw_string(schrift, q, k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("f3e6cd"))
+			else:
+				_schilder.draw_style_box(_dunkles_schild, r)
+			_schilder.draw_string(schrift, p + Vector2(-b * 0.5, gr * 0.62), k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("7c2c14") if status == Kaeufe.Status.KAUFBAR else Color("e9d9bd"))
 
 ## Kleines Webetikett, wie es in Kleidung eingenäht ist
 func _etikett(r: Rect2) -> void:

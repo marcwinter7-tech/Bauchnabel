@@ -135,6 +135,8 @@ func _draw() -> void:
 		return
 	var r := radius() * E
 	var ein := smoothstep(0.0, 1.0, da)
+	if ist_kaufbar():
+		r *= 1.08
 	var schub := Vector2(sin(_schuettel * 26.0) * 7.0 * _schuettel, 0.0)
 	var gekauft := stufe > 0
 	var gr := r * (1.0 + 0.07 * auswahl) * lerpf(0.8, 1.0, ein)
@@ -169,12 +171,11 @@ func _draw() -> void:
 	var kipp := lose * 0.05 * sin(_uhr * 1.7 + _saat * 20.0)
 	var ort := schub + Vector2(-0.45, -0.7) * hoehe
 	if ist_kaufbar():
-		var puls := 0.5 + 0.5 * sin(_uhr * 3.4 + _saat * 6.0)
-		_bild_malen(bild("schein"), schub, gr * (1.95 + 0.12 * puls), 0.0, Color(1.0, 0.82, 0.45, (0.8 + 0.2 * puls) * ein), Vector2.ONE)
+		draw_arc(schub, gr * 1.1, 0.0, TAU, 56, Color(1.0, 0.86, 0.45, (0.55 + 0.45 * _puls()) * ein), 9.0, true)
 	if blitz > 0.0:
 		_bild_malen(bild("schein"), schub, gr * (2.0 + 0.9 * _fest), 0.0, Color(1.2, 1.0, 0.6, blitz * ein), Vector2.ONE)
 	_bild_malen(bild("schatten_" + art), schub + Vector2(5, 9) + Vector2(0.7, 1.0) * hoehe * 0.9, gr * 1.44, 0.0, Color(0.02, 0.0, 0.02, 0.8 * ein), quetsch)
-	var toene := Color(1, 1, 1, ein)
+	var toene := Color(1.1, 1.08, 1.04, ein) if ist_kaufbar() else Color(0.84, 0.82, 0.84, ein)
 	if getauscht:
 		toene = Color(0.62, 0.6, 0.62, ein)
 	toene = toene.lerp(Color(1.9, 1.75, 1.45, ein), blitz * 0.7)
@@ -194,6 +195,16 @@ func _draw() -> void:
 		var weit := gr * (1.02 + 0.7 * ease(_fest, 0.35))
 		draw_arc(schub, weit, 0.0, TAU, 64, Color(1.0, 0.86, 0.55, a * a * 0.22), 26.0 * a + 2.0, true)
 		draw_arc(schub, weit, 0.0, TAU, 64, Color(1.0, 0.95, 0.78, a * 0.75), 3.5 * a + 0.8, true)
+
+func _puls() -> float:
+	return 0.5 + 0.5 * sin(_uhr * 3.4 + _saat * 6.0)
+
+## Goldener Schein, vom Brett unter alle Knöpfe gelegt, damit er keinen Nachbarn überstrahlt.
+func glanz_malen(auf: Node2D) -> void:
+	if not visible or not ist_kaufbar() or da <= 0.0:
+		return
+	var halb := radius() * E * (2.45 + 0.2 * _puls()) * da
+	auf.draw_texture_rect(bild("schein"), Rect2(position - Vector2(halb, halb), Vector2(halb, halb) * 2.0), false, Color(1.7, 1.35, 0.7, (0.8 + 0.2 * _puls()) * da))
 
 func _garnfarbe() -> Color:
 	return Color(1.5, 1.15, 0.45) if stufe >= 10 and stufe % 10 == 0 else Color(1.42, 1.3, 1.08)

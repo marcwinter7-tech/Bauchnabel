@@ -29,9 +29,11 @@ func _frisch(spieler := 1) -> Spielstand:
 func test_zahlen() -> void:
 	gleich(Zahlen.kurz(0), "0", "null")
 	gleich(Zahlen.kurz(9999.9), "9.999", "abrunden")
-	gleich(Zahlen.kurz(12345), "12,3 Tsd.", "tausend")
+	gleich(Zahlen.kurz(12345), "12.345", "ausgeschrieben")
 	gleich(Zahlen.kurz(1000000), "1,00 Mio.", "million genau")
-	gleich(Zahlen.kurz(999999), "999 Tsd.", "nie aufrunden")
+	gleich(Zahlen.kurz(999999), "999.999", "bis zur Million ausgeschrieben")
+	gleich(Zahlen.kurz(1999999), "1,99 Mio.", "nie aufrunden")
+	gleich(Zahlen.kurz(4.69e38), "469 Sext.", "spät")
 	gleich(Zahlen.kurz(2.5e12), "2,50 Bio.", "billion")
 	gleich(Zahlen.kurz(1e60), "1,00e60", "riesig")
 	gleich(Zahlen.zeit(3725), "1:02:05", "zeit")

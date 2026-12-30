@@ -22,6 +22,7 @@ var _fussel: MultiMeshInstance2D
 var _faeden: Node2D
 var _knopfebene: Node2D
 var _namen: Node2D
+var _glanz: Node2D            # Leuchten unter allem Bezahlbaren
 var _ring_bild: Sprite2D
 var _faden_da: Dictionary = {}   # id -> 0..1 angenähter Faden
 var _kreide_da: Dictionary = {}  # id -> 0..1 Kreidelinie
@@ -42,7 +43,7 @@ func _ready() -> void:
 	_ring_bild = Sprite2D.new()
 	_ring_bild.texture = TafelKnopf.bild("ring")
 	_ring_bild.scale = Vector2.ONE * 0.95
-	_ring_bild.visible = lage.brett == 1
+	_ring_bild.visible = false
 	add_child(_ring_bild)
 	_beiwerk_legen()
 	_faeden = Node2D.new()
@@ -58,6 +59,9 @@ func _ready() -> void:
 	m.shader = load("res://src/oberflaeche/tafel_fussel.gdshader")
 	_fussel.material = m
 	_knopfebene = Node2D.new()
+	_glanz = Node2D.new()
+	_glanz.draw.connect(_glanz_malen)
+	add_child(_glanz)
 	add_child(_knopfebene)
 	for u in lage.knoepfe:
 		var k := TafelKnopf.new()
@@ -68,7 +72,7 @@ func _ready() -> void:
 		_dellen.append(Vector4.ZERO)
 
 ## Nähzeug, das neben dem Nabel auf dem Stoff liegt. Rückt mit, wenn der Nabel wächst.
-const BEIWERK := [["schere", 0.42, 3.5, 3.4, -0.5], ["massband", -0.36, 3.3, 2.7, 0.3], ["nadelkissen", 3.55, 3.6, 2.6, 0.0], ["fingerhut", 0.02, 2.6, 1.3, 0.2], ["restknoepfe", 2.72, 3.4, 2.4, 0.0]]
+const BEIWERK := [["schere", 0.3, 3.7, 3.4, -0.5], ["massband", -0.36, 3.3, 2.7, 0.3], ["nadelkissen", 3.55, 3.6, 2.6, 0.0], ["fingerhut", -0.02, 2.5, 1.3, 0.2], ["restknoepfe", 2.72, 3.4, 2.4, 0.0]]
 var _beiwerk: Array[Sprite2D] = []
 func _beiwerk_legen() -> void:
 	for b: Array in BEIWERK:
@@ -120,6 +124,8 @@ func auffrischen(neu_zeigen := false) -> void:
 
 func schicht_setzen(schicht: float) -> void:
 	auf = schicht
+	# Der Ring liegt erst da, wenn die letzte Schicht offen ist
+	_ring_bild.visible = lage.brett == 1 and int(ceilf(auf)) >= lage.schichten[-1]
 	_orte()
 	_kanten_an_grund()
 	_naehte_legen()
@@ -346,7 +352,12 @@ func _namen_malen() -> void:
 
 # ---------- Bewegung ----------
 
+func _glanz_malen() -> void:
+	for id: String in knoepfe:
+		(knoepfe[id] as TafelKnopf).glanz_malen(_glanz)
+
 func _process(dt: float) -> void:
+	_glanz.queue_redraw()
 	var neu := false
 	for id: String in _faden_da:
 		if _faden_da[id] < 1.0:
