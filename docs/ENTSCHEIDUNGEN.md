@@ -32,3 +32,6 @@
 - 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
 - 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.
 - 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.
+- 30.12.2026 Der Admin-Modus läuft immer auf einer Kopie des Spielstands (Platz 91). Der echte Stand wird vorher gesichert und erst beim Zurückgehen wieder gelesen, so kann nichts Ausprobiertes hineingeraten.
+- 30.12.2026 Zu zweit schaltet nur der Gastgeber den Admin-Modus ein und verändert den Stand, das gilt für alle. Fliegen und Anzeige hat jeder für sich, die Zeit lässt sich nur allein verstellen.
+- 30.12.2026 Gäste führen den Stand des Gastgebers auf Platz 92. Vorher konnte er den eigenen ersten Spielstand überschreiben, wenn der Gastgeber ging.

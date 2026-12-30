@@ -15,6 +15,7 @@ var an := false
 var fliegt := false
 var anzeige_weg := false
 var haende_weg := false
+var helfer_ruhen := false               # sonst räumen späte Helfer eine frühe Schicht in Sekunden leer
 var zeit := 1.0
 var aufgedeckt := false                # Marc will das Ende wirklich sehen
 var baut := false                      # die Welt wird gerade ausgetauscht
@@ -119,6 +120,7 @@ func vergessen() -> void:
 	fliegt = false
 	anzeige_weg = false
 	haende_weg = false
+	helfer_ruhen = false
 	aufgedeckt = false
 	zeit = 1.0
 	if war:
@@ -218,8 +220,9 @@ func zur_schicht(nr: int) -> void:
 		return
 	var s := Spiel.stand_kopieren()
 	Adminwerk.springen(Spiel.bal, s, nr)
+	helfer_ruhen = true
 	await _tauschen(s, {"schicht": nr}, PLATZ)
-	sagen("Du bist in Schicht %d, frisch und unberührt." % nr)
+	sagen("Schicht %d ist frisch. Die Helfer ruhen, damit alles liegen bleibt." % nr)
 
 func _steht_frei() -> bool:
 	var i := welt().ich
@@ -356,6 +359,12 @@ func flug_setzen(ja: bool) -> void:
 func anzeige_setzen(weg: bool) -> void:
 	if an:
 		anzeige_weg = weg
+		geaendert.emit()
+
+func helfer_setzen(ruhen: bool) -> void:
+	if _darf_oder_sagen():
+		helfer_ruhen = ruhen
+		sagen("Die Helfer machen Pause." if ruhen else "Die Helfer räumen wieder.")
 		geaendert.emit()
 
 func haende_setzen(weg: bool) -> void:

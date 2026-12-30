@@ -1,6 +1,6 @@
 extends Node
 ## Admin-Modus im laufenden Spiel: Der echte Stand bleibt unberührt, Fliegen, Freischalten, jede Schicht, Finale, Nieser, Ereignisse, Rückweg.
-## godot --headless --fixed-fps 30 --path . res://tests/admin.tscn -- teil=stand|schichten|ende [von=1 bis=7]
+## godot --headless --fixed-fps 30 --path . res://tests/admin.tscn -- teil=stand|schichten|ende|helfer [von=1 bis=7]
 ## Zu zweit: werkzeuge/koop.sh admin
 
 const ECHT := 95
@@ -201,6 +201,22 @@ func teil_ende() -> void:
 	wahr(not Admin.aufgedeckt and Admin.braucht_ja(21), "danach ist es wieder ein Geheimnis")
 	for nr: int in [1, 4, 6, 8, 10, 11, 17, 21]:
 		print("       Schicht %d: Nieser %s" % [nr, Adminwerk.nieser_bei(Spiel.bal, nr)])
+
+## Mit vollem Skilltree bleibt eine frühe Schicht liegen, bis man die Helfer wieder loslässt.
+func teil_helfer() -> void:
+	Admin.einschalten()
+	await Admin.skilltree_voll()
+	await Admin.zur_schicht(3)
+	await bilder(30 * 25)
+	var a := Spiel.stand.anteil(Spiel.bal)
+	print("       nach 25 s geräumt: %.4f" % a)
+	wahr(Admin.helfer_ruhen and a < 0.02, "Helfer ruhen, Schicht 3 bleibt liegen")
+	Admin.helfer_setzen(false)
+	await bilder(30 * 25)
+	print("       25 s mit Helfern: %.4f" % Spiel.stand.anteil(Spiel.bal))
+	wahr(Spiel.stand.anteil(Spiel.bal) > a + 0.1, "Helfer räumen wieder")
+	await Admin.zurueck()
+	wahr(not Admin.helfer_ruhen, "im echten Spiel ruht niemand")
 
 # ---------- Zu zweit ----------
 

@@ -89,8 +89,8 @@ func _knopf(t: String, tun: Callable, farbe := Stil.FILZ_HELL, chef := true) -> 
 func _faerben(b: Button, farbe: Color) -> void:
 	for z: Array in [["normal", farbe], ["hover", farbe.lightened(0.12)], ["pressed", farbe.darkened(0.15)], ["disabled", Stil.FILZ.darkened(0.15)]]:
 		var s := Filzkasten.neu(z[1], 14.0)
-		s.content_margin_left = 14.0
-		s.content_margin_right = 14.0
+		s.content_margin_left = 6.0 if b.has_meta("eng") else 14.0
+		s.content_margin_right = s.content_margin_left
 		s.content_margin_top = 7.0
 		s.content_margin_bottom = 10.0
 		s.naht_abstand = 5.0
@@ -99,7 +99,7 @@ func _faerben(b: Button, farbe: Color) -> void:
 func _zeile(v: Container, knoepfe: Array) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
-	for b: Button in knoepfe:
+	for b: Control in knoepfe:
 		h.add_child(b)
 	v.add_child(h)
 
@@ -142,20 +142,21 @@ func _seite_an() -> Control:
 	v.add_child(_absatz("Fliegen: WASD, Leertaste hoch, Umschalt runter, Mausrad Tempo", 18, Color(Stil.CREME, 0.75)))
 	var zeiten := []
 	for z: float in Admin.ZEITEN:
-		var t: String = {0.0: "Halt", 0.25: "¼", 0.5: "½", 1.0: "Normal", 2.0: "2-fach", 4.0: "4-fach"}[z]
+		var t: String = {0.0: "Halt", 0.25: "¼", 0.5: "½", 1.0: "Normal", 2.0: "2×", 4.0: "4×"}[z]
 		zeiten.append(_schalt(t, func() -> bool: return Admin.zeit == z, func() -> void: Admin.zeit_setzen(z)))
-	v.add_child(Stil.schrift("Zeit", 19, Color(Stil.CREME, 0.85)))
-	_zeile(v, zeiten)
+	_zeile(v, [Stil.schrift("Zeit", 19, Color(Stil.CREME, 0.85))] + zeiten)
 
 	_titel(v, "Hinkommen")
 	_schichtname = _absatz("", 19, Color(Stil.CREME, 0.85))
 	v.add_child(_schichtname)
 	_schichten = HFlowContainer.new()
-	_schichten.add_theme_constant_override("h_separation", 8)
+	_schichten.add_theme_constant_override("h_separation", 6)
 	_schichten.add_theme_constant_override("v_separation", 6)
 	v.add_child(_schichten)
 	schichten_zeigen(Adminwerk.gebaute())
-	_zeile(v, [_knopf("Zum Lager", Admin.zum_lager, Stil.FILZ_HELL, false), _knopf("In den Nabel", Admin.hinunter, Stil.FILZ_HELL, false)])
+	var ruhe := _schalt("Helfer ruhen", func() -> bool: return Admin.helfer_ruhen, func() -> void: Admin.helfer_setzen(not Admin.helfer_ruhen))
+	_nur_chef.append(ruhe)
+	_zeile(v, [_knopf("Zum Lager", Admin.zum_lager, Stil.FILZ_HELL, false), _knopf("In den Nabel", Admin.hinunter, Stil.FILZ_HELL, false), ruhe])
 	var fertig := _knopf("Schicht fertig räumen", func() -> void: pass)
 	fertig.pressed.connect(func() -> void: _mit_frage(fertig, Spiel.stand.schicht_nr + 1, Admin.fertig_raeumen))
 	var durch := _knopf("Gleich durchbrechen", func() -> void: pass)
@@ -189,7 +190,8 @@ func schichten_zeigen(liste: Array[int]) -> void:
 		b.queue_free()
 	for nr in liste:
 		var b := _knopf(str(nr), func() -> void: pass)
-		b.custom_minimum_size.x = 74.0
+		b.set_meta("eng", true)
+		b.custom_minimum_size.x = 48.0 # elf in einer Reihe, damit später alle 21 passen
 		b.size_flags_horizontal = Control.SIZE_FILL
 		b.set_meta("nr", nr)
 		b.pressed.connect(func() -> void: _mit_frage(b, nr, Admin.zur_schicht.bind(nr)))
@@ -222,7 +224,7 @@ func _mit_frage(b: Button, nr: int, tun: Callable) -> void:
 		_frage_text = b.text
 		_frage_uhr = JA_S
 		b.text = "Ende verraten?"
-		Admin.sagen("Das zeigt das Ende des Spiels. Noch ein Klick, wenn du es wirklich sehen willst.")
+		Admin.sagen("Das zeigt das Ende des Spiels. Noch ein Klick zum Verraten.")
 
 func _frage_weg() -> void:
 	if is_instance_valid(_frage):
@@ -242,7 +244,7 @@ func _auffrischen() -> void:
 	if not chef and not Admin.an:
 		_meldung.text = "Einschalten kann ihn nur, wer das Spiel geöffnet hat."
 	_echt.visible = chef
-	_echt.text = "Du spielst auf einer Kopie. Dein echtes Spiel liegt sicher: %s." % Admin.echt_text
+	_echt.text = "Das ist eine Kopie. Dein echtes Spiel liegt sicher: %s" % Admin.echt_text
 	for b in _nur_chef:
 		b.disabled = not chef
 	for s: Array in _schalter:
