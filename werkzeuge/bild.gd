@@ -1029,3 +1029,40 @@ func szene_verdeckt() -> void:
 		print("Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], halme[1], halme[0], ms[1], ms[0]])
 		if _arg.has("bilder"):
 			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i])
+
+## Was kostet wie viel? Blendet bei angehaltener Zeit einen Teil nach dem anderen aus und misst das Bild (ohne Grafikkarte, vor allem Dreiecke).
+func szene_anteile() -> void:
+	for o: Array in VERGLEICH[int(_arg.get("schicht", "1"))]:
+		if _arg.has("nur") and o[0] != _arg["nur"]: continue
+		get_tree().paused = false
+		stelle(o[1], o[2], o[3])
+		await warte(3.0)
+		get_tree().paused = true
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE
+		get_viewport().disable_3d = false
+		await RenderingServer.frame_post_draw
+		var alles := await _bildzeit()
+		print("Anteil %s alles %d ms" % [o[0], alles])
+		var u: Environment = welt.kulisse._licht["umgebung"]
+		var sonne: DirectionalLight3D = welt.kulisse.sonne()
+		var msaa := get_viewport().msaa_3d
+		for was: Array in [["Sonnenschatten", func(an: bool) -> void: sonne.shadow_enabled = an], ["Kantenglättung", func(an: bool) -> void: get_viewport().msaa_3d = msaa if an else Viewport.MSAA_DISABLED],
+				["SSAO", func(an: bool) -> void: u.ssao_enabled = an], ["Leuchten", func(an: bool) -> void: u.glow_enabled = an]]:
+			was[1].call(false)
+			await RenderingServer.frame_post_draw
+			print("Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
+			was[1].call(true)
+		for n: Node in welt.get_children():
+			if n is Node3D and n.visible:
+				n.visible = false
+				await RenderingServer.frame_post_draw
+				var t := alles - await _bildzeit()
+				if absi(t) > alles * 0.01: print("Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
+				n.visible = true
+		get_viewport().disable_3d = true
+
+func _bildzeit() -> int:
+	var t := Time.get_ticks_msec()
+	for i in 2: await RenderingServer.frame_post_draw
+	return (Time.get_ticks_msec() - t) / 2
