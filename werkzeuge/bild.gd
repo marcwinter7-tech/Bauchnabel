@@ -1506,6 +1506,7 @@ func szene_verdeckt() -> void:
 		get_viewport().disable_3d = false
 		for art in 3: # alles, aussortiert, noch einmal alles (zeigt, ob das Bild von selbst flimmert)
 			welt.kulisse.alles_zeigen = art != 1
+			for q in 120: welt.kulisse._tief_sortieren() # geht reihum
 			welt.kulisse.aussortieren()
 			await RenderingServer.frame_post_draw
 			var t := Time.get_ticks_msec()
@@ -1526,7 +1527,7 @@ func szene_verdeckt() -> void:
 				var e := b[2].get_pixel(x, y)
 				aus[2] += int(c != e)
 				aus[3] = maxi(aus[3], maxi(maxi(absi(c.r8 - e.r8), absi(c.g8 - e.g8)), absi(c.b8 - e.b8)))
-		print("Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d, höchstens %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], aus[3], halme[1], halme[0], ms[1], ms[0]])
+		print("Bild Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d, höchstens %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], aus[3], halme[1], halme[0], ms[1], ms[0]])
 		if _arg.has("bilder"):
 			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i]); b[2].save_png("%s/weg%d_gegenprobe.png" % [_arg["aus"], i])
 
@@ -1543,7 +1544,7 @@ func szene_anteile() -> void:
 		get_viewport().disable_3d = false
 		await RenderingServer.frame_post_draw
 		var alles := await _bildzeit()
-		print("Anteil %s alles %d ms" % [o[0], alles])
+		print("Bild Anteil %s alles %d ms" % [o[0], alles])
 		var u: Environment = welt.kulisse._licht["umgebung"]
 		var sonne: DirectionalLight3D = welt.kulisse.sonne()
 		var msaa := get_viewport().msaa_3d
@@ -1551,14 +1552,14 @@ func szene_anteile() -> void:
 				["SSAO", func(an: bool) -> void: u.ssao_enabled = an], ["Leuchten", func(an: bool) -> void: u.glow_enabled = an]]:
 			was[1].call(false)
 			await RenderingServer.frame_post_draw
-			print("Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
+			print("Bild Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
 			was[1].call(true)
 		for n: Node in welt.get_children():
 			if n is Node3D and n.visible:
 				n.visible = false
 				await RenderingServer.frame_post_draw
 				var t := alles - await _bildzeit()
-				if absi(t) > alles * 0.01: print("Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
+				if absi(t) > alles * 0.01: print("Bild Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
 				n.visible = true
 		get_viewport().disable_3d = true
 
