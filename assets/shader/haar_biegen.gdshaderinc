@@ -12,8 +12,8 @@ vec2 wind_biegung(vec2 ort, float zufall, float s) {
 	return wind_staerke * (wind_richtung * (.18 + boe * 1.05 + klein * .22) + q * (.20 * sin(t * .9 + zufall * 6.3 + dot(ort, q) * .1) + .07 * zitter * (.3 + boe)));
 }
 // v, n im Haarraum; grund = eigene Kruemmung (xz), ab = Laenge nach dem Schnitt (1 = ganz), steif = 1 duenn .. 0.4 dick
-void haar_biegen(inout vec3 v, inout vec3 n, vec2 ort, vec2 grund, float zufall, float ab, float steif) {
-	float s = min(v.y, ab); vec3 p = vec3(0.); vec2 b = vec2(0.); float w = 0.; const int K = 6;
+void haar_biegen(inout vec3 v, inout vec3 n, vec2 ort, vec2 grund, float zufall, float ab, float steif, int K) { // K = Rechenschritte entlang des Haars: 4 reichen fürs Bild, 3 für den Schatten
+	float s = min(v.y, ab); vec3 p = vec3(0.); vec2 b = vec2(0.); float w = 0.;
 	vec2 w0 = wind_biegung(ort, zufall, s) * steif;
 	for (int i = 0; i < K; i++) { float x = s * (float(i) + .5) / float(K); b = grund * (.38 + .5 * x + .42 * x * x) + w0 * (x * .55 + x * x * .75); w = length(b); vec2 d = b / max(w, 1e-5); p += vec3(d.x * sin(w), cos(w), d.y * sin(w)) * s / float(K); }
 	b = grund * (.38 + .5 * s + .42 * s * s) + w0 * (s * .55 + s * s * .75); w = length(b); vec2 d = b / max(w, 1e-5); float c = cos(w), si = sin(w);
