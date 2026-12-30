@@ -13,19 +13,26 @@ python3 werkzeuge/packen.py # Modelle verlustfrei dichter packen, halbiert ihren
 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json} xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-driver vulkan --audio-driver Dummy --export-release Windows bau/Nabelschau/Nabelschau.exe > bau/export.txt 2>&1 || true
 grep -E "ERROR|SCRIPT" bau/export.txt | grep -v "p_pass\|p_name.is_empty" || true # die beiden meldet Godot selbst beim Durchsehen der Partikel, harmlos
 [ -z "$TEILE" ] || python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe $Z
-ANFANG=; [ -z "$TEILE" ] || ANFANG="Das Spiel besteht aus einer kleinen ZIP-Datei und $(ls $Z/Nabelschau-Inhalt-*.pck | wc -l) großen Datei(en):
+N=$(ls $Z/Nabelschau-Inhalt-*.pck 2> /dev/null | wc -l)
+ANFANG=; [ -z "$TEILE" ] || ANFANG="Das Spiel besteht jetzt aus $((N + 1)) Dateien: der kleinen ZIP-Datei und $N großen Dateien mit Modellen und Klängen.
+Die großen lädst du nur EINMAL. Beim nächsten Stand brauchst du meistens nur die kleine ZIP-Datei neu.
+
+1. Alle $((N + 1)) Dateien laden und im Ordner Downloads liegen lassen:
+      Nabelschau-Windows.zip
 $(cd $Z; ls Nabelschau-Inhalt-*.pck | sed 's/^/      /')
-Die großen Dateien lädst du nur EINMAL. Lass sie danach einfach im Ordner Downloads liegen, das Spiel findet sie dort.
-Kommt ein neuer Stand, brauchst du meist nur die ZIP-Datei neu. Fehlt doch etwas, sagt dir das Spiel beim Start, was.
+2. Nabelschau-Windows.zip mit Rechtsklick entpacken (\"Alle extrahieren\"). Die großen Dateien NICHT anfassen, das Spiel findet sie in Downloads.
 "
+[ -z "$TEILE" ] && ANFANG='1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
+2. Am besten in einen neuen Ordner.
+'
 cat > bau/Nabelschau/LIES-MICH.txt <<T
 NABELSCHAU  -  Stand $(date +%d.%m.%Y), $(git rev-parse --short HEAD)
 
 STARTEN
-${ANFANG}1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
-2. Nabelschau.exe doppelklicken.
-3. Zeigt Windows "Der Computer wurde geschützt": auf "Weitere Informationen", dann "Trotzdem ausführen".
+${ANFANG}3. Im entpackten Ordner Nabelschau.exe doppelklicken.
+4. Zeigt Windows "Der Computer wurde geschützt": auf "Weitere Informationen", dann "Trotzdem ausführen".
    Das kommt, weil das Programm nicht gekauft signiert ist.
+Fehlt eine Datei, sagt dir das Spiel beim Start genau, welche. Dein alter Spielstand läuft weiter.
 Die Grafik steht auf "Hoch". Umstellen kannst nur du, in den Einstellungen.
 
 STEUERUNG
@@ -40,14 +47,19 @@ V Tauchpumpe setzen, C kitzeln, 3 Kitzelfeder, 4 Fusselangel (alles ab dem Schla
 C halten: Luft in Klumpen pusten, Umschalt halten: klettern, Umschalt und T: Schleimrutsche, 5 Eislawine (ab der Kaugummihöhle)
 X Röntgenbrille, Y halten: Angelhaken, B Schwungfeder, H Fund versteigern (ab der Fundgrube)
 6 Milbenpfeife, N Reitmilbe rufen und aufsteigen, K beim Feilschen einschlagen (ab der Milbenstadt)
+2 Gasballon, rechte Maustaste Funken werfen, E Laufsauger und Bohnenkanone am Trichter (ab den Pupsschloten)
+2 Laserpointer, noch einmal 2 Taschenspiegel, E Laser auf den Ständer stellen, Leertaste in der Luft halten: segeln (ab dem Kristallsalz)
 5 umgebautes Werkzeug (Umbaubank im Lager), mittlere Maustaste: Überdruck am Sauger
 Alles nach und nach: Das Spiel sagt dir, wenn etwas Neues dazukommt.
+
 DEN GROSSEN NIESER GLEICH ANSEHEN
 Grosser-Nieser-ausprobieren.bat doppelklicken. Das Spiel startet kurz davor, dein eigener Spielstand bleibt unberührt.
 Die Pfefferkanone steht am Nabelrand: E laden, E zielen, linke Maustaste auf Brunos Nase. Dann E festhalten!
 
-Alles ausprobieren: Esc, dann Admin-Modus. Dort kannst du fliegen, in jede Schicht springen und den Skilltree freischalten.
+ALLES AUSPROBIEREN (ADMIN-MODUS)
+Esc, dann Admin-Modus. Dort kannst du fliegen, in jede Schicht springen und den Skilltree freischalten.
 F1 Admin-Menü, F2 fliegen, F4 Anzeige weg. Dein echter Spielstand bleibt dabei unberührt.
+Ab Schicht 11 wartet Rocko. Er ist noch im Bau, darum geht es dort nur im Admin-Modus hin, manche Sachen sind Platzhalter.
 
 F3 zeigt, wie flüssig es läuft: Bilder je Sekunde, Ruckler, Grafikkarte und Prozessor
 
@@ -56,7 +68,7 @@ Einer startet das Spiel, öffnet mit Esc das Menü und gibt die Partie frei. Die
 
 RUCKELT ES?
 Bitte F3 drücken und ein Bildschirmfoto davon schicken.
-Wer möchte, stellt in den Einstellungen die Grafik auf "Mittel" oder "Niedrig".
+In den Einstellungen gibt es fertige Stufen, viele Einzelregler und eine Begrenzung der Bilder je Sekunde.
 T
 printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" Nabelschau.exe -- probe=nieser\r\n' > bau/Nabelschau/Grosser-Nieser-ausprobieren.bat
 cp bau/Nabelschau/LIES-MICH.txt $Z/

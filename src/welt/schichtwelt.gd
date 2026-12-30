@@ -375,10 +375,8 @@ func sogquelle(id: int) -> Dictionary:
 		return {"ort": pumpen.quelle(id), "richtung": Vector3.UP, "weite": Tauchpumpe.SOG, "cos": -1.0}
 	return {}
 
-## Korken, Zündschnur und die fertige Bohne gehen vor: Dann steigt E nirgends ein.
+## Beim Orgelakkord gehen Korken und Zündschnur vor: Dann steigt E nirgends ein.
 func e_vergeben(p: Vector3) -> bool:
-	if bohnen and bohnen.bereit() and bohnen.nah(p):
-		return true
 	if licht and (licht.staender_nah(p) or schnitt.kino() or schnitt.phase == Regenbogenschnitt.P.SPIEGEL and schnitt.nah(p) >= 0):
 		return true
 	if muehlen.nah(p):

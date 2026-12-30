@@ -206,6 +206,8 @@ const KRUEMELTON := {"keks": Color("e3b87c"), "zwieback": Color("dba862"), "chip
 ## Woraus das ist, was der Hammer gerade trifft
 func _gehaemmert() -> String:
 	var h := ich.hammer
+	if schichtwelt.thema.schlote:
+		return "kruste"
 	return "chips" if h.riss >= 0 else schichtwelt.brocken.liste[h.ziel].sorte.art if h.ziel >= 0 else "keks"
 
 # ---------- Bepflanzen ----------
@@ -744,9 +746,8 @@ func _benutzen_im_nabel() -> void:
 		pass # E lässt die Böe los
 	elif st.benutzen_neu and schichtwelt.orgel and not ich.sitzt and (schichtwelt.orgel.nah(ich.ort) or schichtwelt.orgel.traegt(ich.id) >= 0):
 		schichtwelt.orgel.benutzen()
-	elif st.benutzen_neu and schichtwelt.bohnen and not ich.sitzt and schichtwelt.bohnen.nah(ich.ort) and schichtwelt.fahrzeug_nah(ich.ort) == null:
-		if schichtwelt.bohnen.bereit():
-			schichtwelt.bohnen.benutzen()
+	elif st.benutzen_neu and blickwahl.ist("bohne"):
+		schichtwelt.bohnen.benutzen()
 	elif st.benutzen_neu and not ich.sitzt and schichtwelt.muehlen.nah(ich.ort):
 		schichtwelt.muehlen.benutzen()
 	elif st.benutzen_neu and schichtwelt.licht and not ich.sitzt and (schichtwelt.licht.staender_nah(ich.ort) or ich.werkzeug == "laserpointer" and blickwahl.ist("")) and schichtwelt.licht.benutzen():
@@ -1369,9 +1370,10 @@ func werkzeug_melden(name: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _werkzeug(name: String) -> void:
-	var s: Spieler = spieler.get(multiplayer.get_remote_sender_id())
-	if s:
-		s.werkzeug = name
+	var id := multiplayer.get_remote_sender_id()
+	if not spieler.has(id):
+		_spieler_anlegen(id, false)
+	(spieler[id] as Spieler).werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm, 32 Kristallsegel, 64 gleitet
@@ -1394,8 +1396,6 @@ func _ringlage(wo: Vector3, lage: Quaternion, gier: float, nick: float, tut: int
 		s.figur.empfangen_ring(wo, lage.normalized(), gier, nick, tut & 1 != 0)
 
 func _mitspieler_da(id: int) -> void:
-	if ich: # er soll gleich sehen, was man schon in der Hand hat
-		_werkzeug.rpc_id(id, ich.werkzeug)
 	hinweis.emit("Ein Mitspieler ist da!")
 	if Spiel.bin_gastgeber():
 		Spiel.spielerzahl_setzen(Netz.mitspieler.size())
@@ -1426,6 +1426,9 @@ func _mitspieler_weg(id: int) -> void:
 ## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
 @rpc("any_peer", "call_remote", "reliable")
 func welt_anfragen() -> void:
+	Netz.welt_steht(multiplayer.get_remote_sender_id())
+	if ich: # er soll gleich sehen, was man schon in der Hand hat
+		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
 	if Spiel.bin_gastgeber():
 		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
 

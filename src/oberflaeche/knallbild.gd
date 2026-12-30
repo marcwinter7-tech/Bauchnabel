@@ -33,6 +33,10 @@ static func welle(ort: Vector3, staerke: float) -> void:
 			_da._ringe.pop_front()
 		_da._ringe.append([ort, clampf(staerke, 0.0, 1.6), 0.0])
 
+## Solange es kracht, hat außer dem Knall nichts im Bild zu suchen.
+static func kracht() -> bool:
+	return is_instance_valid(_da) and (not _da._ringe.is_empty() or _da._uhr < 1.2)
+
 static func russig(menge: float) -> void:
 	if is_instance_valid(_da):
 		_da._menge = maxf(menge, _da._menge * (1.0 - _da._uhr / RUSS_S))

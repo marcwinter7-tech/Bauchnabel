@@ -8,7 +8,7 @@ const KARTE_N := 384
 const FELD := 9.0            # Kachelgröße, damit unsichtbare Teile nicht gezeichnet werden
 const MASKE_N := 400         # Fellmaske für die Haut darunter: 0,25 m je Bildpunkt
 const STOPPEL := {"deck": 0.07, "unter": 0.3}
-const RASTER_M := {"deck": 0.34, "unter": 0.40}     # wie Look.FELL_STUFEN["hoch"], gröbere Stufen lassen Büschel weg
+const RASTER_M := {"deck": 0.34, "unter": 0.40}     # volle Dichte, sparsamere Grafik lässt Büschel weg
 const FALL_S := 0.16
 
 var gelaende: Gelaende
@@ -46,7 +46,7 @@ func aufbauen(freie_orte: Array[Vector3]) -> void:
 		_art_pflanzen(art, freie_orte, zufall)
 	_geaendert = true
 	_grafik()
-	Einstellungen.geaendert.connect(_grafik)
+	Einstellungen.grafik_geaendert.connect(_grafik)
 
 func _im_feld(x: float, z: float) -> bool:
 	var r := sqrt(x * x + z * z)
@@ -121,13 +121,14 @@ func _kachel(netz: String, l: Array, c: Vector2i, fern: bool) -> MultiMesh:
 	return m
 
 func _grafik() -> void:
-	var stufe: Dictionary = Look.FELL_STUFEN[Grafik.wert("fell")]
+	var stufe: Dictionary = Grafik.wert("fell")
+	var schatten := int(Grafik.wert("haarschatten")) >= 3
 	var grenze: float = float(stufe["nah"]) + FELD * 0.5
 	for f in _felder:
 		var art: String = f.get_meta("art")
-		f.multimesh.visible_instance_count = int(f.multimesh.instance_count * minf(1.0, pow(RASTER_M[art] / float(stufe[art]), 2.0)))
+		f.multimesh.visible_instance_count = int(f.multimesh.instance_count * float(stufe[art]))
 		if art == "deck" and not f.get_meta("fern"):
-			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe["schatten"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if schatten else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if f.get_meta("fern"):
 			f.visibility_range_begin = grenze
 		else:
