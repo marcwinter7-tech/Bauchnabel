@@ -69,9 +69,14 @@ func _ready() -> void:
 			for w in worte.slice(1):
 				_arg[w.get_slice(":", 0)] = w.get_slice(":", 1)
 			welt.ich.steuerung = Steuerung.new()
-			var karte := welt.get_parent().get("basarkarte") as Basarkarte
-			if karte:
-				karte.schliessen()
+			for karte: String in ["basarkarte", "milbenkarte"]:
+				if welt.get_parent().get(karte):
+					welt.get_parent().get(karte).call("schliessen")
+			if welt.seilbahn and welt.seilbahn.faehrt >= 0:
+				welt.seilbahn.aussteigen()
+			if welt.reitmilbe.reitet:
+				welt.reitmilbe.absteigen(false)
+			Einstellungen.werte["sichtfeld"] = float(_arg.get("fov", "80"))
 			await call("szene_" + worte[0])
 	else:
 		await call("szene_" + _arg["szene"])
@@ -1194,6 +1199,9 @@ func szene_stadt() -> void:
 	for s: String in str(_arg.get("zeiten", "0.3")).split(","):
 		await warte(float(s) - t0)
 		t0 = float(s)
+		if _arg.get("sicht") == "bahnfahrt": # über die Dächer schauen
+			ich.blicke_zu(Vector3(0, -88, 0))
+			await warte(0.2)
 		await knips("%s_%05.1f" % [_arg.get("name", "stadt_" + was), t0])
 
 func stadt_freilegen(n: int) -> void:
@@ -1810,3 +1818,19 @@ func szene_schlote() -> void:
 		await _gaskosten(was)
 	print("Schlote %s: ort %s, Wolken %d, Ballons %d, Werkzeug %s, Orgel %d bei %.1f" % [was, ich.ort.snappedf(0.1), s.wolken.size(), sw.gas.ballons.size(), ich.werkzeug, sw.orgel.phase, sw.orgel.uhr])
 	await knips(str(_arg.get("name", "schlote_" + was)))
+
+## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
+func szene_bauch() -> void:
+	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
+	var von: PackedFloat64Array = zahlen.call("von", "-2,37")
+	var hin: PackedFloat64Array = zahlen.call("hin", "-9,28")
+	welt.haare_gesaugt = 1
+	if _arg.has("gemaeht"):
+		var m: PackedFloat64Array = zahlen.call("gemaeht", "")
+		welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
+		for k in 500:
+			var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
+			welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
+	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
+	await warte(0.8)
+	await knips("bauch_" + str(_arg.get("name", "1")))

@@ -295,10 +295,8 @@ func sogquelle(id: int) -> Dictionary:
 		return {"ort": pumpen.quelle(id), "richtung": Vector3.UP, "weite": Tauchpumpe.SOG, "cos": -1.0}
 	return {}
 
-## Korken, Zündschnur und die fertige Bohne gehen vor: Dann steigt E nirgends ein.
+## Beim Orgelakkord gehen Korken und Zündschnur vor: Dann steigt E nirgends ein.
 func e_vergeben(p: Vector3) -> bool:
-	if bohnen and bohnen.bereit() and bohnen.nah(p):
-		return true
 	return orgel != null and orgel.laeuft() and (orgel.kino() or orgel.traegt(welt.ich.id) >= 0 or orgel.nah(p))
 
 ## Das Fahrzeug, in das man von hier aus einsteigen kann

@@ -57,7 +57,7 @@ func besetzt() -> bool:
 	return sitze.max() > 0
 
 func nah(p: Vector3) -> bool:
-	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0) and not welt.seilbahn.naeher(p, ort) and _strudel <= 0.0
+	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0) and _strudel <= 0.0
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -69,7 +69,7 @@ func _process(dt: float) -> void:
 		_im_strudel(dt)
 		return
 	var platz := mein_platz()
-	if welt.ich.steuerung.benutzen_neu and platz < 0 and nah(welt.ich.ort) and not welt.schichtwelt.e_vergeben(welt.ich.ort) and not welt.ich.gebunden and not welt.ich.sitzt and welt.schrubbi.nah(welt.ich) < 0:
+	if welt.ich.steuerung.benutzen_neu and platz < 0 and nah(welt.ich.ort) and welt.blickwahl.ist("fahrzeug") and welt.schrubbi.nah(welt.ich) < 0:
 		_platz_bitte.rpc_id(1, true)
 	elif platz >= 0 and (welt.ich.steuerung.benutzen_neu or welt.ich.steuerung.springen):
 		_platz_bitte.rpc_id(1, false)
@@ -149,15 +149,26 @@ func _gebaut() -> void:
 func _platz_suchen(a: float) -> Vector3:
 	for k in 24:
 		var w := a + (k / 2) * 0.22 * (1.0 if k % 2 == 0 else -1.0)
-		var r := 10.5 - (k % 5) * 1.3
-		var p := Vector3(sin(w) * r, 0, cos(w) * r)
+		var p := _auf_kreis(w, 10.5 - (k % 5) * 1.3)
 		if _frei(p):
 			gier = w
 			return p
-	return Vector3(sin(a) * 8.0, 0, cos(a) * 8.0)
+	# Zwischen Klumpen ist es eng: ganz herum suchen, zur Not mit weniger Luft ringsum
+	for luft: float in [0.4, 0.0, -0.3, -0.6, -0.9]:
+		for k in 58:
+			var w := a + (k / 2) * 0.11 * (1.0 if k % 2 == 0 else -1.0)
+			for r: float in [9.2, 7.9, 10.5, 6.6, 5.3]:
+				if _frei(_auf_kreis(w, r), luft):
+					gier = w
+					return _auf_kreis(w, r)
+	return _auf_kreis(a, 8.0)
 
-func _frei(p: Vector3) -> bool:
-	return welt.schichtwelt.hindernis_weg(Vector3(p.x, _hoehe(p), p.z), breite() + 0.4).distance_to(Vector3(p.x, _hoehe(p), p.z)) < 0.05
+func _auf_kreis(w: float, r: float) -> Vector3:
+	return Vector3(sin(w) * r, 0, cos(w) * r)
+
+func _frei(p: Vector3, luft := 0.4) -> bool:
+	p.y = _hoehe(p)
+	return welt.schichtwelt.hindernis_weg(p, breite() + luft).distance_to(p) < 0.05
 
 func packen() -> Array:
 	return [snappedf(ort.x, 0.1), snappedf(ort.z, 0.1), snappedf(gier, 0.01)] if da else gesichert

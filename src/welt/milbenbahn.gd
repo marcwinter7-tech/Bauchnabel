@@ -308,8 +308,9 @@ func _korb_zeigen(nr: int, dt: float) -> void:
 			Klang.spiele("staubsalve", kippt, 1.3, 0.35)
 	k.voll = move_toward(k.voll, soll, dt * (1.6 if soll == 0.0 else 0.9))
 	k.fuellung.visible = k.voll > 0.02
-	k.fuellung.scale = Vector3.ONE * maxf(0.05, smoothstep(0.0, 1.0, k.voll))
-	k.fuellung.position.y = -0.5 * (1.0 - k.voll)
+	var platz := 0.5 if nr == faehrt else 1.0 # wer mitfährt, soll über die Fusseln hinausschauen
+	k.fuellung.scale = Vector3(1.0, platz, 1.0) * maxf(0.05, smoothstep(0.0, 1.0, k.voll) * lerpf(platz, 1.0, 0.5))
+	k.fuellung.position.y = -0.5 * (1.0 - k.voll) - 0.35 * (1.0 - platz)
 
 # ---------- Mitfahren ----------
 
@@ -319,19 +320,12 @@ func _masten() -> Array[Vector3]:
 func nah(p: Vector3, plus := 0.0) -> bool:
 	return steht and _baut >= 1.0 and faehrt < 0 and _masten().any(func(m: Vector3) -> bool: return m.distance_to(p) < NAH + plus)
 
-## Steht noch etwas anderes zum Einsteigen herum, gilt das, was näher ist.
-func naeher(p: Vector3, als: Vector3) -> bool:
-	return nah(p) and _mast_weit(p) <= p.distance_to(als)
-
-func _mast_weit(p: Vector3) -> float:
-	return _masten().reduce(func(d: float, m: Vector3) -> float: return minf(d, m.distance_to(p)), INF)
+## Der Mast, der am nächsten steht
+func mast(p: Vector3) -> Vector3:
+	return _masten().reduce(func(a: Vector3, m: Vector3) -> Vector3: return m if m.distance_to(p) < a.distance_to(p) else a)
 
 func _frei_fuer_mich() -> bool:
-	var ich := welt.ich
-	if not nah(ich.ort) or ich.sitzt or ich.gebunden or welt.schichtwelt.e_vergeben(ich.ort):
-		return false
-	var s := welt.schichtwelt.schlitten
-	return not s.nah(ich.ort) and welt.schichtwelt.fahrzeug_nah(ich.ort) == null
+	return welt.blickwahl.ist("bahn")
 
 func aufforderung() -> String:
 	if not _frei_fuer_mich():
