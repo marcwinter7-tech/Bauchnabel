@@ -156,6 +156,7 @@ static func material(name: String) -> Material:
 		"metallstachel", "kette": m = shader_material(name, _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
 		"milbenhaus": m = shader_material("milbenhaus", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "waende": PackedVector3Array(MILBENSTADT.waende.map(_v3)), "staub": Color(MILBENSTADT.staub), "fensterlicht": Color(MILBENSTADT.fenster)}))
 		"milbe": m = stoff("Milbe")
+		"milbe_nah": m = shader_material("milbe_nah", _licht_werte().merged({"fnormal": load(T + "faser_normal.png"), "fhoehe": load(T + "faser_hoehe.png")}))
 		"milben_gewusel": m = shader_material("milben_gewusel", _licht_werte())
 		"salz", "salz_fern", "salzkorn", "salzkorn_fern":
 			var eb: Array = load(M + "salz_ebenen.gd").EBENEN; var ep := PackedVector4Array(); for i in range(0, eb.size(), 4): ep.append(Vector4(eb[i], eb[i + 1], eb[i + 2], eb[i + 3]))
