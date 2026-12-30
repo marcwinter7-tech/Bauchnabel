@@ -11,7 +11,9 @@ const ARTEN := {
 	"schnipsel": {"n": 16, "zeit": 0.8, "tempo": 4.5, "streu": 55.0, "schwere": 11.0, "gross": 0.16, "farbe": Color("a5441a"), "vorrat": 8, "form": "span"},
 	"muenzen": {"n": 5, "zeit": 0.75, "tempo": 5.0, "streu": 32.0, "schwere": 13.0, "gross": 0.2, "farbe": Color("f7b84a"), "vorrat": 10, "form": "muenze"},
 	"flusen": {"n": 10, "zeit": 1.2, "tempo": 2.6, "streu": 90.0, "schwere": 1.6, "gross": 0.12, "farbe": Color("6fa09a"), "vorrat": 8, "form": "span"},
-	"kruemel": {"n": 18, "zeit": 0.9, "tempo": 6.0, "streu": 70.0, "schwere": 14.0, "gross": 0.2, "farbe": Color("c98a45"), "vorrat": 10, "form": "broesel"},
+	"meisselkruemel": {"n": 3, "zeit": 0.5, "tempo": 2.6, "streu": 65.0, "schwere": 12.0, "gross": 0.05, "farbe": Color("dcae72"), "vorrat": 6, "form": "broesel", "herkunft": 0.04},
+	"meisselstaub": {"n": 2, "zeit": 0.6, "tempo": 0.7, "streu": 60.0, "schwere": -0.4, "gross": 0.3, "farbe": Color(0.96, 0.87, 0.74, 0.22), "vorrat": 4, "form": "wolke", "herkunft": 0.04},
+	"kruemel": {"n": 10, "zeit": 0.8, "tempo": 5.0, "streu": 70.0, "schwere": 14.0, "gross": 0.13, "farbe": Color("dcae72"), "vorrat": 10, "form": "broesel"},
 	"schlammspritzer": {"n": 16, "zeit": 0.9, "tempo": 5.5, "streu": 60.0, "schwere": 13.0, "gross": 0.3, "farbe": Color("4a2f1c"), "vorrat": 12, "form": "klecks"},
 	"fontaene": {"n": 34, "zeit": 1.6, "tempo": 12.0, "streu": 14.0, "schwere": 15.0, "gross": 0.42, "farbe": Color("4a2f1c"), "vorrat": 6, "form": "klecks"},
 	"seife": {"n": 14, "zeit": 0.7, "tempo": 3.4, "streu": 180.0, "schwere": 5.0, "gross": 0.12, "farbe": Color("d8f0f5"), "vorrat": 10, "form": "klecks"},
@@ -57,7 +59,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 	m.scale_min = 0.6
 	m.scale_max = 1.4
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	m.emission_sphere_radius = 0.22
+	m.emission_sphere_radius = a.get("herkunft", 0.22)
 	m.particle_flag_rotate_y = false
 	m.angle_min = 0.0
 	m.angle_max = 360.0
@@ -91,13 +93,12 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			fertig = Look.stoff("Gold")
 			m.particle_flag_align_y = true
 		"broesel":
+			# hell wie eine frische Bruchstelle; der Stoff der großen Felsen wird auf so kleinen Teilen fast schwarz
 			netz = Thema._netz("gestein_keks", "KeksFern1", 1.0)
-			fertig = Look.material("keks_fern")
-			m.scale_min = g * 0.5
-			m.scale_max = g * 1.6
-			m.hue_variation_min = -0.03
-			m.hue_variation_max = 0.03
-			m.color = a["farbe"]
+			var masse := netz.get_aabb().get_longest_axis_size()
+			mat.roughness = 0.95
+			m.scale_min = g * 0.6 / masse
+			m.scale_max = g * 1.5 / masse
 		"klecks":
 			var k := SphereMesh.new()
 			k.radius = g * 0.3; k.height = g * 0.75; k.radial_segments = 8; k.rings = 4
@@ -160,7 +161,7 @@ func zeigen(art: String, ort: Vector3, farbe := Color.TRANSPARENT) -> void:
 	_dran[art] = (int(_dran[art]) + 1) % liste.size()
 	p.position = ort + Vector3.UP * gelaende.versatz(ort.x, ort.z)
 	if farbe.a > 0.0:
-		((p.draw_pass_1 as PrimitiveMesh).material as StandardMaterial3D).albedo_color = farbe
+		(p.material_override as StandardMaterial3D).albedo_color = farbe
 	p.restart()
 
 ## Eine Säule aus Luft oder Wasser, die senkrecht aus dem Boden schießt. Läuft, bis man sie wegnimmt.

@@ -22,6 +22,7 @@ const BODEN := {"schlot_decke": {"bilder": "schlot", "hoehenfeld": false, "kache
 const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}, 6: {"boden": -84.0, "glut": "#ffcf6a", "glut_kraft": 0.36, "rest": 0.34, "ton": "#8fd0d4", "strahl": "#fff4d8", "laterne": "#ffd27a", "wand": Vector3(0.74, 1, 0.40)}, 7: {"boden": -98.0, "glut": "#5d6fa8", "glut_kraft": 0.15, "rest": 0.18, "ton": "#8f9fd0", "strahl": "#cfd8ee", "laterne": "#7f93c8", "wand": Vector3(0.66, 1, 0.70)}, 8: {"boden": -112.0, "glut": "#b9a184", "glut_kraft": 0.24, "rest": 0.40, "ton": "#a2a6c8", "strahl": "#ffe2b4", "laterne": "#c2f08e", "wand": Vector3(0.78, 1, 0.30)}, 9: {"boden": -126.0, "glut": "#a9c2ea", "glut_kraft": 0.24, "rest": 0.62, "ton": "#c6d6f2", "strahl": "#fbf4ff", "laterne": "#dcd2ff", "wand": Vector3(1.02, 1, 0.12)}}
 const WIND_STAERKE := 0.35
 # Salzkristalle, Farbe 0..6: Rosa, Bernstein, Blassgelb, Mint, Eisblau, Flieder, Klar. Der Ton ist, was nach etwa zwei Metern Salz vom Licht uebrig bleibt
+const SALZ_WANDTON := "#9a94b4" # Ton 7: hoch an der Wand, wo niemand hinkommt, blass wie die Salzhaut ringsum
 const SALZ_TOENE := ["#f4a0ad", "#f4c05e", "#fbeea6", "#a5e3c4", "#93c9f0", "#c2a8ee", "#e6eef2"]
 const FUSSEL := [["#2b7fb5", 5.0], ["#4fa3c9", 4.0], ["#2a5a94", 3.0], ["#8fc7cf", 2.4], ["#f0e4cd", 2.0], ["#f0683f", 1.1], ["#f5b93e", 0.8]]
 const KEKS := ["#8a4a1e", "#c98a45", "#e2b06c", "#f1d6a0"]
@@ -115,7 +116,7 @@ static func material(name: String) -> Material:
 		"milben_gewusel": m = shader_material("milben_gewusel", _licht_werte())
 		"salz", "salz_fern", "salzkorn", "salzkorn_fern":
 			var eb: Array = load(M + "salz_ebenen.gd").EBENEN; var ep := PackedVector4Array(); for i in range(0, eb.size(), 4): ep.append(Vector4(eb[i], eb[i + 1], eb[i + 2], eb[i + 3]))
-			m = shader_material("salz", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "ebenen": ep, "toene": PackedVector3Array(SALZ_TOENE.map(_v3)), "einfach": name.ends_with("_fern"), "boden_folgen": name.begins_with("salzkorn")}))
+			m = shader_material("salz", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "ebenen": ep, "toene": PackedVector3Array((SALZ_TOENE + [SALZ_WANDTON]).map(_v3)), "einfach": name.ends_with("_fern"), "boden_folgen": name.begins_with("salzkorn")}))
 		"laserstrahl", "laserpunkt": m = shader_material("laserstrahl", {"rausch": load(T + "rausch3d.res"), "punkt": name == "laserpunkt"}); m.render_priority = 3
 		"lichtfleck", "regenbogen": m = shader_material(name, {"rausch": load(T + "rausch3d.res")}); m.render_priority = 1 if name == "lichtfleck" else 2
 		"salz_boden": m = shader_material("salzboden", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
@@ -538,11 +539,12 @@ static func salzdrusen(w: Node3D, d: PackedFloat32Array, y_oben: float, y_unten:
 	while n < 60 * ringe and v < 4000:
 		v += 1; var i := z.randi_range(0, d.size() / 8 - 1) * 8; var o := Vector3(d[i], d[i + 1] + y_oben - 14.0 * (1 + z.randi_range(0, ringe - 1)), d[i + 2]); var nr := Vector3(d[i + 3], d[i + 4], d[i + 5]); var h := o.y - y_unten
 		if h < 0.4 or h > 7.5 or nr.y < -0.1 or z.randf() < smoothstep(1.5, 7.5, h) * 0.9: continue
-		n += 1; var fa := posmod(int(floorf(atan2(o.z, o.x) / TAU * 7.0 + z.randf_range(-0.6, 0.6))), 7); var gr := lerpf(2.3, 0.7, smoothstep(1.0, 8.0, h)) * z.randf_range(0.6, 1.3)
+		n += 1; var fa := posmod(int(floorf(atan2(o.z, o.x) / TAU * 7.0 + z.randf_range(-0.6, 0.6))), 7); var gr := lerpf(2.3, 0.7, smoothstep(1.0, 8.0, h)) * z.randf_range(0.6, 1.3); var fest := o.y >= TIEFEN[9].boden + 4.0; gr *= 0.7 if fest else 1.0 # die unteren sind einsaugbar, die oberen fest: klein, blass und tief in der Haut
 		for k in z.randi_range(6, 11):
 			var ri := (nr + Vector3(z.randfn(), z.randfn() + 0.5, z.randfn()) * (0.10 + 0.22 * minf(k, 3) / 3.0)).normalized(); var g := gr * z.randf_range(0.35, 1.0) * (1.0 if k else 1.3); var x := ri.cross(Vector3(0.3, 0.8, 0.5)).normalized(); var f: int = [3, 3, 0, 4][z.randi_range(0, 3)]; var br: float = g * [0.9, 1.0, 1.0, 1.5, 0.6][f]
-			var fach: int = f + (10 if o.y < TIEFEN[9].boden + 4.0 else 0); if not tr.has(fach): tr[fach] = [] # die unteren sind einsaugbar, die oberen fest
-			tr[fach].append([Transform3D(Basis(x, ri, x.cross(ri)) * Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(br, g, br)), o - nr * 0.30 * gr + (Vector3(z.randfn(), z.randfn() * 0.5, z.randfn()) * 0.16 * gr).slide(nr)), salz_wert(0, 0, fa, z.randf())])
+			if fest: f = 3 if f != 0 else 0; br = g * 0.9
+			var fach: int = f + (0 if fest else 10); if not tr.has(fach): tr[fach] = []
+			tr[fach].append([Transform3D(Basis(x, ri, x.cross(ri)) * Basis(Vector3.UP, z.randf() * TAU) * Basis.from_scale(Vector3(br, g, br)), o - nr * (0.62 if fest else 0.50) * gr + (Vector3(z.randfn(), z.randfn() * 0.5, z.randfn()) * 0.13 * gr).slide(nr)), salz_wert(0, 0, 7 if fest else fa, z.randf())])
 	for f in tr:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("gestein_salz", "SalzFern%d" % (f % 10)); mm.instance_count = tr[f].size()
 		for i in tr[f].size(): mm.set_instance_transform(i, tr[f][i][0]); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, tr[f][i][1])

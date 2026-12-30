@@ -139,6 +139,7 @@ func los(k: int) -> void:
 
 func rollen() -> void:
 	_roll = 0.0
+	Klang.schleife("ziehen", 0.0)
 	Klang.spiele_flach("knoten_rollt")
 
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
@@ -184,6 +185,8 @@ func _process(dt: float) -> void:
 			_strang_uhr[k] = 1.0
 			_strang_legen(k, _faeden[k].position, clampf(zug[k] * 5.0, 0.0, 1.0) if zieher.has(k) else 0.0)
 		_lichter[k].light_energy = 3.5 * glimmen
+	if _roll >= 0.0: # eben riss der letzte Faden
+		return
 	Klang.schleife("ziehen", ruck * 0.9, 0.6 + ruck * 0.8)
 	_ball.position = Vector3(sin(_uhr * 55.0) * 0.05 * ruck, _y + welt.gelaende.versatz(0, 0), cos(_uhr * 49.0) * 0.05 * ruck)
 

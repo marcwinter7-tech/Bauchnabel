@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled;
 #include "gemeinsam.gdshaderinc"
 #include "salzraum.gdshaderinc"
-uniform vec4 ebenen[960]; uniform vec3 toene[7] : source_color; uniform bool einfach = false; uniform float tiefe_ab = .80; uniform bool boden_folgen = false;
+uniform vec4 ebenen[960]; uniform vec3 toene[8] : source_color; uniform bool einfach = false; uniform float tiefe_ab = .80; uniform bool boden_folgen = false;
 varying vec3 op; varying vec3 wp; varying flat vec4 cu; varying flat mat3 hin; varying flat mat3 nm; varying flat vec3 gr; varying flat ivec2 pf; varying flat float fa; varying flat vec2 stueck;
 void vertex() {
 	op = VERTEX; cu = INSTANCE_CUSTOM; mat3 m = mat3(MODEL_MATRIX); gr = vec3(length(m[0]), length(m[1]), length(m[2])); hin = inverse(m); nm = transpose(hin); pf = ivec2(int(UV.x + .5), int(UV.y + .5)); float c = floor(cu.b + .5); fa = mod(c, 8.); c = floor(c / 8.); stueck = vec2(mod(c, 5.) * .25, 1. - floor(c / 5.) * .25);
@@ -23,7 +23,7 @@ void fragment() {
 	vec3 mp = o * gr + seed * 13.; vec3 wn = normalize(nm * fn); float px = max(fwidth(nah), .004); float brei = min(.014 + .014 * seed, .045 * min(gr.x, gr.z)); float kr = texture(rausch, mp * vec3(.9, .5, .9)).r; brei *= .30 + 1.1 * smoothstep(.35, .7, kr); float fase = 1. - smoothstep(brei - px, brei + px, nah); float licht_da = .25 + .9 * pow(clamp(dot(normalize(wn + normalize(nm * na)), normalize(vec3(.35, .85, .30))) * .5 + .5, 0., 1.), 2.);
 	vec3 n = normalize(mix(wn, normalize(wn + normalize(nm * na)), fase * .85));
 	{ float e = .06; vec3 q = mp * vec3(.55, .34, .55); float r0 = texture(rausch, q).r; vec3 g = vec3(texture(rausch, q + vec3(e, 0., 0.)).r, texture(rausch, q + vec3(0., e, 0.)).r, texture(rausch, q + vec3(0., 0., e)).r) - r0; float st = mp.y * 3.1 + r0 * 5.; float stufe = smoothstep(.0, .06, fract(st)) * smoothstep(.16, .06, fract(st)) * step(.62, fract(sin(floor(st) * 12.98 + seed * 40.) * 437.5)); n = normalize(n + (g - wn * dot(g, wn)) * .55 + vec3(0., stufe * .16, 0.)); } // leicht gewachsen, mit feinen Stufen
-	float nv = clamp(dot(n, vw), 0., 1.); float fre = .04 + .96 * pow(1. - nv, 5.); vec3 ton = toene[clamp(int(fa), 0, 6)]; float an = clamp(cu.r, 0., 1.), li = clamp(cu.g, 0., 1.);
+	float nv = clamp(dot(n, vw), 0., 1.); float fre = .04 + .96 * pow(1. - nv, 5.); vec3 ton = toene[clamp(int(fa), 0, 7)]; float an = clamp(cu.r, 0., 1.), li = clamp(cu.g, 0., 1.);
 	vec3 r = refract(-vw, n, 1. / 1.42); vec3 innen = vec3(0.); float weg = 0.; vec3 durch = vec3(1.); vec3 truebe = vec3(0.); vec3 abs_ = -log(clamp(ton, vec3(.03), vec3(.985))) * tiefe_ab;
 	vec3 po = o, d = r; int spr = einfach ? 1 : 3; float wolke = 0.; float hinten = 0.;
 	for (int s = 0; s < spr; s++) { vec3 dl = hin * d; vec3 en; float ka; float t = hinaus(b, po + dl * 1e-3, dl, en, ka); float l = min(t, 14.); vec3 p2 = po + dl * t;

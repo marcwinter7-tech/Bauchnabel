@@ -520,6 +520,24 @@ func szene_hammer() -> void:
 	await warte(0.4)
 	await knips("hammer_c")
 
+## Presslufthammer im Dauerlauf, Bild für Bild: was=keks|kristall|zwieback|chips (art=)
+func szene_hammerfolge() -> void:
+	kaufen(["presslufthammer", "breitmeissel"])
+	await warte(6.0) # bis die Begrüßung verschwunden ist
+	var b := welt.schichtwelt.brocken
+	var k := -1
+	for i in b.liste.size():
+		if b.liste[i].frei and b.liste[i].sorte.art == _arg.get("art", "keks") and (k < 0 or b.liste[i].x * 0.3 + b.liste[i].z < b.liste[k].x * 0.3 + b.liste[k].z):
+			k = i
+	var o := b.ort(k)
+	var von := o + (Vector3(0, 0, 0) - o * Vector3(1, 0, 1)).normalized() * (b.groesse(b.liste[k]) + 2.2)
+	stelle(von.x, von.z, o)
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(3.0)
+	await reihe("hammerfolge_" + str(_arg.get("art", "keks")))
+
 ## Feuerring, Glückskeks mit Wahl, Schlitten
 func szene_kram() -> void:
 	kaufen(["presslufthammer", "feuerring", "glueckskeks", "chips_schlitten", "sprengbrause", "doppelsprung"])
@@ -1879,6 +1897,20 @@ func szene_salz() -> void:
 			await warte(float(_arg.get("danach", "1.2")))
 		"finger":
 			sw.finger.starten()
+			if not _arg.has("von"): # von der Seite, wo am wenigsten davorsteht
+				var fk: int = sw.finger._saeulen[0]
+				var fo: Vector3 = sw.finger._neben(fk)
+				var bester := 999
+				for q in 48:
+					var p := fo + Vector3(sin(q * 0.785), 0, cos(q * 0.785)) * (8.0 + 1.6 * (q / 8))
+					p.y = welt.gelaende.hoehe(p.x, p.z)
+					var davor := int(8.0 * absf((p - fo).normalized().dot((sw.brocken.raum.mitte[fk] - fo).normalized())))
+					for s in 9:
+						var w := p.lerp(fo, s / 10.0)
+						davor += 0 if sw.hindernis_weg(w, 0.7).distance_to(w) < 0.05 else (99 if s == 0 else 3)
+					if davor < bester and Vector2(p.x, p.z).length() < 17.0:
+						bester = davor
+						stelle(p.x, p.z, fo + Vector3.UP * float(_arg.get("hoch", "3")))
 			await warte(float(_arg.get("danach", "7.7")))
 		"sonne":
 			sw.kathedrale._los(Kathedrale.E.SONNE, int(_arg.get("saat", "3")))
