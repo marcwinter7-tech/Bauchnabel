@@ -214,15 +214,24 @@ func _neue_welt() -> void:
 	for t in welt.schichtwelt.trichter.liste:
 		_sperren.append([Vector3(t.x, _boden(), t.z), 2.5, 3.0])
 	for nr in _sperren.size():
-		var o: Vector3 = _sperren[nr][0]
-		var r: float = _sperren[nr][1]
-		var ci := roundi((o.x + 20.0) / RASTER_M)
-		var cj := roundi((o.z + 20.0) / RASTER_M)
-		for j in range(maxi(0, cj - 6), mini(RASTER, cj + 7)):
-			for i in range(maxi(0, ci - 6), mini(RASTER, ci + 7)):
-				var hier := Vector2(i * RASTER_M - 20.0 - o.x, j * RASTER_M - 20.0 - o.z).length()
-				if hier < r + 0.4:
-					_raster[j * RASTER + i] = nr
+		_ins_raster(nr)
+
+func _ins_raster(nr: int) -> void:
+	var o: Vector3 = _sperren[nr][0]
+	var r: float = _sperren[nr][1]
+	var ci := roundi((o.x + 20.0) / RASTER_M)
+	var cj := roundi((o.z + 20.0) / RASTER_M)
+	for j in range(maxi(0, cj - 6), mini(RASTER, cj + 7)):
+		for i in range(maxi(0, ci - 6), mini(RASTER, ci + 7)):
+			var hier := Vector2(i * RASTER_M - 20.0 - o.x, j * RASTER_M - 20.0 - o.z).length()
+			if hier < r + 0.4:
+				_raster[j * RASTER + i] = nr
+
+## Etwas Neues steht auf dem Platz, die Milben gehen darum herum.
+func sperre_dazu(o: Vector3, r: float, hoch: float) -> void:
+	if not _raster.is_empty():
+		_sperren.append([o, r, hoch])
+		_ins_raster(_sperren.size() - 1)
 
 func _anpassen() -> void:
 	if welt.schichtwelt != _welt_von:

@@ -69,6 +69,9 @@ func _ready() -> void:
 			for w in worte.slice(1):
 				_arg[w.get_slice(":", 0)] = w.get_slice(":", 1)
 			welt.ich.steuerung = Steuerung.new()
+			var karte := welt.get_parent().get("basarkarte") as Basarkarte
+			if karte:
+				karte.schliessen()
 			await call("szene_" + worte[0])
 	else:
 		await call("szene_" + _arg["szene"])
@@ -1066,7 +1069,7 @@ func szene_stadt() -> void:
 			if sicht == "chor":
 				var c := welt.volk.chor
 				var ziel := c.global_position + c._sitz(1, 0.5)
-				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "7")) / 17.0)
+				var ab := ziel * Vector3(1, 0, 1) * (1.0 - float(_arg.get("weit", "25")) / 17.0)
 				stelle(ab.x, ab.z, ziel)
 			elif sicht == "kinder":
 				for i in welt.volk.kinder._kinder:

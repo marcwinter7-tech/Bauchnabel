@@ -16,7 +16,7 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	Ausgangsstand.setzen(7)
 	Spiel.stand.tiefste = 6 # die Ankunft wird gezeigt
-	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler"]:
+	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler", "bauchtrommel"]:
 		Spiel.stand.stufen[id] = 1
 	Spiel.stand.milben = 60.0
 	Spiel.stand.umbauten.append("milben_mineure")
@@ -143,6 +143,13 @@ func _process(dt: float) -> void:
 				karte._kaufen.pressed.emit()
 				var nah := welt.volk.basar.nah(ich.ort)
 				karte.schliessen()
+				var tr := welt.schichtwelt.trommel
+				if tr._bild:
+					var eng := 99.0
+					for h: Array in welt.schichtwelt.stadt.sperren:
+						eng = minf(eng, Vector2(tr._ort.x - h[0].x, tr._ort.z - h[0].z).length() - float(h[1]) - 1.15)
+					_wahr(eng > 0.25, "die Bauchtrommel steht frei, %.1f m Luft, bei %s" % [eng, tr._ort.snappedf(0.1)])
+					_teil -= 1
 				_wahr(nah and Spiel.stand.perlmutt == vorher + 1 and Spiel.stand.basar.get("hut", "") == "zylinder" and Basar.doppelte(Spiel.stand) == 8, "Basar: ein Knopf getauscht, Zylinder gekauft (nah %s, übrig %d)" % [nah, Basar.doppelte(Spiel.stand)])
 		12: # im Lager steht er noch einmal, Schrubbi trägt den Hut
 			if _seit < 0.1:

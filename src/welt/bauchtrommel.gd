@@ -31,11 +31,32 @@ func _ready() -> void:
 			_sprung.x = Vector3.ONE * -0.95)
 	_aufstellen()
 
+## Gleich neben dem Trichter. In der Milbenstadt der nächste Fleck, an dem weder Haus noch Marktstand, Mast oder Brunnen steht.
+func _freier_platz(t: Vector2) -> Vector2:
+	var st := welt.schichtwelt.stadt
+	if st == null:
+		return (t + NEBEN).limit_length(Gelaende.WAND - 3.0)
+	var best := t + NEBEN
+	var beste := -INF
+	for i in 11:
+		for k in 24:
+			var p := t + Vector2.from_angle(k * TAU / 24.0) * (4.0 + i * 0.8)
+			if p.length() > 9.4:
+				continue
+			var luft := p.distance_to(Milbenbahn.UNTEN) - 2.4
+			for h: Array in st.sperren:
+				luft = minf(luft, p.distance_to(Vector2(h[0].x, h[0].z)) - float(h[1]) - 1.9)
+			var gut := minf(luft, 0.0) * 10.0 - i * 0.5 # erst Platz, dann Nähe
+			if gut > beste:
+				beste = gut
+				best = p
+	return best
+
 func _aufstellen() -> void:
 	if not Spiel.frei("bauchtrommel") or welt.schichtwelt == null or welt.schichtwelt.trichter.liste.is_empty():
 		return
 	var t := welt.schichtwelt.trichter.liste[0]
-	var p := (Vector2(t.x, t.z) + NEBEN).limit_length(Gelaende.WAND - 3.0)
+	var p := _freier_platz(Vector2(t.x, t.z))
 	_bild = Modelle.laden("bauchtrommel")
 	add_child(_bild)
 	_ap = _bild.find_child("AnimationPlayer", true, false)
@@ -44,6 +65,8 @@ func _aufstellen() -> void:
 	_fell = _bild.find_child("Fell", true, false)
 	_ort = Vector3(p.x, 0, p.y)
 	_bild.rotation.y = atan2(-p.x, -p.y)
+	if welt.schichtwelt.stadt:
+		welt.volk.sperre_dazu(Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y), 1.35, 1.6)
 	_licht = OmniLight3D.new()
 	_licht.light_color = GOLD
 	_licht.omni_range = 5.0
