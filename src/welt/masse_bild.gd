@@ -6,6 +6,7 @@ var masse: Masse
 var _hoch: PackedFloat32Array
 var _neu := false
 var mithoerer := Callable()       # will wissen, wo sich etwas geändert hat (Milbenstadt: gekehrtes Pflaster)
+var _glatt := false               # Salz: der Grund ist überall glatt zu sehen und taucht nirgends weg
 var _kante := PackedFloat32Array() # Milbenstadt: an hohen Stufen taucht der leere Grund tiefer weg, sonst sticht er heraus
 var _wand := false                # senkrechte Wände: der Grund läuft bis unter sie durch
 var _aussen: Dictionary = {}      # Punkt am Rand der Masse -> Punkte dahinter, die seine Höhe zeigen
@@ -15,6 +16,7 @@ var _textur: ImageTexture
 func aufbauen(m: Masse, t: Thema) -> void:
 	masse = m
 	_wand = t.nr >= 3
+	_glatt = t.salz
 	if t.milben:
 		_kanten_messen()
 	_hoch = m.hoch.duplicate()
@@ -66,6 +68,8 @@ func _rand_zuordnen() -> void:
 
 ## Wo nichts mehr liegt, taucht der Grund unter Haut oder Boden, damit beide nicht flimmern.
 func _sichtbar(k: int) -> float:
+	if _glatt:
+		return masse.hoch[k]
 	return masse.hoch[k] - (0.7 if _kante.is_empty() else 0.7 + _kante[k]) * (1.0 - smoothstep(0.05, 0.55, masse.hoch[k] - masse.boden[k]))
 
 func _kanten_messen() -> void:

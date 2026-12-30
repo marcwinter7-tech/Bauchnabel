@@ -85,6 +85,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		Stadt.staub_stoff()
 	elif thema.schlote:
 		brocken = Platten.new()
+	elif thema.salz:
+		brocken = Kristalle.new()
 	masse = SeeMasse.new() if thema.schlamm else StadtMasse.new() if thema.milben else Masse.new()
 	if thema.schlamm:
 		(masse as SeeMasse).grund_anlegen(thema.oberflaeche, lose * menge)
@@ -96,6 +98,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		(masse as StadtMasse).stadt_anlegen(lose * menge, stadt.plan)
 	elif thema.schlote:
 		masse.anlegen(Thema.schlothaut, thema.oberflaeche, lose * menge)
+	elif thema.salz:
+		masse.anlegen(Look.salz_hoehe, thema.oberflaeche, lose * menge)
 	elif nr >= 5:
 		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
 	else:
@@ -324,7 +328,7 @@ func laeufer_rufbar() -> bool:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or thema.salz: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	if schlote:

@@ -1,5 +1,5 @@
 extends Node
-## Alle Regel-Tests. Aufruf: godot --headless --path . res://tests/alle.tscn
+## Alle Regel-Tests. Aufruf: godot --headless --path . res://tests/alle.tscn, nur einen Teil: -- nur=salz
 
 var _fehler := 0
 var _geprueft := 0
@@ -15,8 +15,11 @@ func wahr(x: bool, was: String) -> void:
 	gleich(x, true, was)
 
 func _ready() -> void:
+	var nur := ""
+	for a in OS.get_cmdline_user_args():
+		nur = a.trim_prefix("nur=") if a.begins_with("nur=") else nur
 	for m in get_method_list():
-		if (m["name"] as String).begins_with("test_"):
+		if (m["name"] as String).begins_with("test_") and (nur == "" or nur in m["name"]):
 			await call(m["name"])
 	print("%d Prüfungen, %d Fehler" % [_geprueft, _fehler])
 	get_tree().quit(1 if _fehler else 0)
@@ -1022,3 +1025,89 @@ func test_modelle_bereit() -> void:
 				if Modelle.da(n) and n not in Aufwaermen.WERKZEUGE + Aufwaermen.UNTERWEGS + ["muehle"]:
 					fehlt.append(n)
 	gleich(fehlt, [] as Array[String], "alle Modelle beim Aufwärmen dabei")
+
+# ---------- Schicht 9: Salzkristalle ----------
+
+func _salzraum(steht := 1.0) -> Salzkristalle.Raum:
+	var rest := PackedFloat32Array()
+	var plan := Look.salzplan()
+	for k in plan.size():
+		rest.append(1.0 if fmod(k * 0.618, 1.0) < steht else 0.0)
+	return Salzkristalle.raum(plan, rest)
+
+func test_salz_strahlen() -> void:
+	var r := _salzraum()
+	var meist := 0
+	var getroffen := 0
+	var gezielt := 0
+	var falsch := 0
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var ab := Time.get_ticks_usec()
+	for i in 120:
+		var w := z.randf() * TAU
+		var o := Vector3(sin(w), 0, cos(w)) * z.randf_range(0.0, 15.0) + Vector3.UP * (Salzkristalle.BODEN + 1.7)
+		var d := Vector3(z.randfn(), z.randf_range(-0.6, 0.9), z.randfn()).normalized()
+		for teilt: int in [0, 2, 6]:
+			var l := Salzkristalle.strahlen(r, Salzkristalle.faecher(o, d, 7) if i % 3 == 0 else [[o, d, -1]], 45.0, teilt)
+			meist = maxi(meist, l.stuecke.size())
+			gezielt += 1
+			getroffen += int(not l.treffer.is_empty())
+			var summe := 0.0
+			var arbeit := Salzkristalle.verteilen(1000.0, l.treffer.keys())
+			for k: int in arbeit:
+				summe += arbeit[k]
+			falsch += int(absf(summe - 1000.0) > 0.01)
+			var mit := Salzkristalle.mitschwingen(arbeit, PackedByteArray([1, 1, 1, 0, 0, 1, 1]), r, 0.7)
+			summe = 0.0
+			for k: int in mit:
+				summe += mit[k]
+				falsch += int(r.hoch[k] <= 0.0)
+			falsch += int(absf(summe - 1000.0) > 0.01)
+			for s: Array in l.stuecke:
+				falsch += int(not (s[0] as Vector3).is_finite() or not (s[1] as Vector3).is_finite() or Vector2(s[1].x, s[1].z).length() > 19.5)
+	print("        Strahlen: %.2f ms je Pointer, höchstens %d Teilstücke" % [(Time.get_ticks_usec() - ab) / 360000.0, meist])
+	gleich(getroffen, gezielt, "kein Strahl geht verloren")
+	gleich(falsch, 0, "die Kraft bleibt mit jeder Zahl Strahlen genau gleich")
+	wahr(meist > 40 and meist <= Salzkristalle.JE_POINTER, "aus einem Strahl werden viele, höchstens 64 (%d)" % meist)
+	var wenig := _salzraum(0.02)
+	var l := Salzkristalle.strahlen(wenig, [[Vector3(0, Salzkristalle.BODEN + 1.7, 0), Vector3(0.1, 0.9, 0.2).normalized(), -1]], 45.0, 6)
+	wahr(not l.treffer.is_empty(), "auch fast allein findet der Strahl einen Kristall")
+	gleich(Salzkristalle.strahlen(_salzraum(0.0), [[Vector3.UP * -123.0, Vector3.RIGHT, -1]], 45.0, 6).treffer.size(), 0, "im leeren Raum trifft er nichts")
+
+func test_salz_spiegel() -> void:
+	var r := _salzraum(0.0)
+	var y := Salzkristalle.BODEN + 2.0
+	var s := Salzkristalle.Spiegel.new()
+	s.id = 7
+	s.mitte = Vector3(0, y, -6)
+	s.normale = Vector3(1, 0, 1).normalized()
+	r.spiegel = [s]
+	var l := Salzkristalle.strahlen(r, [[Vector3(0, y, 0), Vector3.FORWARD, -1]], 45.0, 2)
+	gleich(l.stuecke.size(), 2, "ein Spiegel, ein Knick")
+	wahr((l.stuecke[1][1] - l.stuecke[1][0]).normalized().dot(Vector3.RIGHT) > 0.999, "um die Ecke gelenkt")
+	var g := Salzkristalle.Spiegel.new()
+	g.id = 8
+	g.mitte = Vector3(0, y, 6)
+	g.normale = Vector3.FORWARD
+	s.normale = Vector3.BACK
+	r.spiegel = [s, g]
+	l = Salzkristalle.strahlen(r, [[Vector3(0, y, 0), Vector3.FORWARD, -1]], 45.0, 2)
+	wahr(l.stuecke.size() <= Salzkristalle.SPIEGELN + 2, "Spiegel gegen Spiegel hört auf (%d)" % l.stuecke.size())
+	var m := Salzkristalle.Spiegel.new()
+	m.muehle = true
+	m.mitte = Vector3(0, y, -3)
+	r.spiegel = [m]
+	wahr(Salzkristalle.strahlen(r, [[Vector3(0, y, 0), Vector3.FORWARD, -1]], 45.0, 2).muehle, "die Lichtmühle fängt den Strahl")
+
+func test_salz_ton_und_tank() -> void:
+	var b := Salzkristalle.Tonbuch.new()
+	wahr(not b.klang(1.0, 4, 2) and not b.klang(2.0, 5, 2) and not b.klang(2.5, 5, 2), "zweimal derselbe zählt nicht doppelt")
+	wahr(b.klang(4.0, 6, 2), "drei derselben Farbe in fünf Sekunden")
+	gleich(b.klingt(5.0)[2], 1, "die Farbe schwingt mit")
+	gleich(b.klingt(9.5)[2], 0, "und klingt wieder aus")
+	wahr(not b.klang(20.0, 1, 3) and not b.klang(26.0, 2, 3) and not b.klang(32.0, 3, 3), "zu langsam ist kein Dreiklang")
+	var z := Salzkristalle.zahlen(Spiel.bal)
+	gleich([Salzkristalle.tank_mal(z, 0), snappedf(Salzkristalle.tank_mal(z, 10), 0.001), Salzkristalle.tank_mal(z, 500)], [1.0, 1.1, 1.4], "der Kristalltank wächst bis zum 1,4-Fachen")
+	wahr(Salzkristalle.niesen_gefangen(z, 18.2) and Salzkristalle.niesen_gefangen(z, 26.8) and not Salzkristalle.niesen_gefangen(z, 22.0), "die Klappe fängt nur im richtigen Moment")
+	wahr(Salzkristalle.im_streifen(Vector3(2, 0, -5), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0) and not Salzkristalle.im_streifen(Vector3(4, 0, -5), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0) and not Salzkristalle.im_streifen(Vector3(0, 0, 3), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0), "der Streifen liegt vor einem")

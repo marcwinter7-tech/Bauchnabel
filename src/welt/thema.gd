@@ -27,6 +27,7 @@ var fundgrube := false             # Metall und Spielzeug: Magnet statt Hammer, 
 var kaugummi := false              # klebt und friert: Klumpen hängen auch an Wand und Fäden, siehe klumpen.gd
 var milben := false                # die Stadt: Häuser bleiben stehen, nur die Kruste geht, siehe stadt.gd und kruste.gd
 var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote.gd und platten.gd
+var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -166,6 +167,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -110.8
 			t.trichter = Vector2(3.0, 2.4)
+		9:
+			t.titel = "Schicht 9: Die Salzkristalle"
+			t.unter = "Ganz still. Nur Licht, Farben und ein Ton."
+			t.stein = true
+			t.salz = true
+			for k in 5:
+				t.sorten.append(_sorte("gestein_salzkorn", ["SalzkornNah%d" % k, "SalzkornFern%d" % k, "SalzkornFern%d" % k], "salzkorn", "salzkorn_fern", 1.0))
+			for k in 5:
+				t.grosse.append(_sorte("gestein_salz", ["SalzNah%d" % k, "SalzMittel%d" % k, "SalzFern%d" % k], "salz", "salz_fern", 1.0))
+			t.stoff_boden = "salz_boden"
+			t.je_m2 = 1.35
+			t.groesse = Vector2(0.24, 0.5)
+			t.groesse_mittel = Vector2(0.62, 0.86)
+			t.klang_weg = "salz_ton_6"
+			t.klang_rutsch = "salz_rutscht"
+			t.klang_bruch = "salz_zerspringt"
+			t.tiefe = 126.0
+			t.rand = 17.0
+			t.frisch = -125.0
+			t.trichter = Vector2(3.0, 2.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -224,6 +245,8 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return MUENZEN[mini(2, int(z.randf() * 3.0))]
 	if milben:
 		return STAUB[mini(3, int(z.randf() * 4.0))]
+	if salz:
+		return Color(Look.SALZ_TOENE[mini(6, int(z.randf() * 7.0))])
 	if schlote:
 		return Color("4a403c").lerp(Color("2c2624"), z.randf())
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
@@ -240,6 +263,8 @@ static func muenzton(f: Color) -> Color:
 
 ## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
+	if nr == 9: # eine dünne Schicht Körner auf glattem Grund
+		return Look.salz_hoehe(x, z) + 0.5
 	if nr == 8:
 		return _krater(x, z)
 	if nr == 6:

@@ -1748,3 +1748,39 @@ func szene_schlote() -> void:
 			await warte(2.0)
 	print("Schlote %s: ort %s, Wolken %d, Ballons %d, Werkzeug %s, Orgel %d bei %.1f" % [was, ich.ort.snappedf(0.1), s.wolken.size(), sw.gas.ballons.size(), ich.werkzeug, sw.orgel.phase, sw.orgel.uhr])
 	await knips(str(_arg.get("name", "schlote_" + was)))
+
+## Schicht 9: was=blick|... von=x,z zu=x,z hoch= zeit= frei=0..1 (Anteil gefallener Kristalle)
+func szene_salz() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var kr := sw.brocken as Kristalle
+	for k in kr.liste.size():
+		if float(_arg.get("frei", "0")) > fmod(k * 0.618, 1.0):
+			kr.liste[k].rest = 0.0
+			kr.liste[k].arbeit = 1.0
+			kr.liste[k].frei = false
+	kr._raum_alt = true
+	kr.strahlraum()
+	for b in kr.liste:
+		kr._stellen(b)
+	var von: PackedStringArray = str(_arg.get("von", "1,6")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-1,-9")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3.5")), float(zu[1]))
+	stelle(float(von[0]), float(von[1]), ziel)
+	welt.ich.werkzeug_waehlen(int(_arg.get("werkzeug", "1")))
+	for o: String in str(_arg.get("ohne", "")).split(","):
+		match o:
+			"strahl": sw.raum.lichter()["strahl"].visible = false
+			"kegel": sw.raum.lichter()["kegel"].visible = false
+			"sonne": welt.kulisse.sonne().visible = false
+	await warte(float(_arg.get("zeit", "2")))
+	match was:
+		"faellt": # ein Kristall verliert sein oberstes Viertel
+			var k := kr.im_blick(welt.ich.auge(), welt.ich.blick(), 30.0)
+			kr.belichten(k, kr.noetig() * float(_arg.get("bis", "0.26")), welt.ich.ort)
+	if _arg.has("werte"):
+		for q: String in ["roentgen", "nabel_rest", "nabel_glut", "nabel_ton", "nabel_wand", "nabel_boden", "salzreif", "licht_oben", "licht_unten", "nacht", "reif_licht"]:
+			print("Bild ", q, " ", (Look.material("wand") as ShaderMaterial).get_shader_parameter(q))
+		var u := welt.kulisse.umgebung()
+		print("Bild ", u.ambient_light_energy, " ", u.tonemap_exposure, " ", u.adjustment_enabled, " ", (Look.material("lichtstrahl") as ShaderMaterial).get_shader_parameter("kraft"), " ", (Look.material("lichtstrahl") as ShaderMaterial).get_shader_parameter("farbe"))
+	await knips(str(_arg.get("name", "salz_" + was)))
