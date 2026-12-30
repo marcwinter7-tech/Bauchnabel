@@ -274,6 +274,7 @@ func fuehren(wer: Callable) -> void:
 
 func loslassen() -> void:
 	gefuehrt = Callable()
+	kamera.near = 0.04
 	ansicht.visible = true
 	_kopf.stoss(Vector3(0, -0.5, 0))
 

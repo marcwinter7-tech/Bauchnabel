@@ -559,7 +559,7 @@ func szene_kanone() -> void:
 	stelle(-4.0, 36.0, Vector3(-3, 4, 20))
 	await warte(1.6)
 	await knips("kanone_start")
-	stelle(-9.0, 30.4, Vector3(-5.0, 2.2, 24))
+	stelle(-2.6, 31.2, Vector3(-6.6, 2.6, 22))
 	await warte(0.5)
 	await knips("kanone_nah")
 	stelle(-6.4, 28.6, Vector3(-6, 1, 20))

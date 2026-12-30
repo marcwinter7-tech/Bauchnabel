@@ -257,6 +257,7 @@ func _fernrohr(dt: float, k: Camera3D) -> void:
 	var ziel := Transform3D(Basis.from_euler(Vector3(nick + wiegen.y + _rueck.x.z * 0.02, gier + wiegen.x, 0.0)), _auge.global_position)
 	k.global_transform = k.global_transform.interpolate_with(ziel, auf) if _drin < 1.0 else ziel
 	k.fov = lerpf(k.fov, SICHT, auf)
+	k.near = 30.0 if _drin >= 0.9 else 0.04 # Haare kurz vor der Linse wären nur im Weg
 
 ## 0 = frei, 1 = ganz im Fernrohr. Daraus macht die Anzeige den runden Ausschnitt.
 func fernrohr_anteil() -> float:
