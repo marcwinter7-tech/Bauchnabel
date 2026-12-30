@@ -1257,3 +1257,36 @@ func szene_grube() -> void:
 		ich.steuerung.brille_neu = true
 		await get_tree().process_frame
 		ich.steuerung.brille_neu = false
+
+## Glattrasur oben auf dem Bauch. teil=halten|hobel|trocken|schaum|bahn|roellchen|welle nick=-0.2 vorher=1.0 von=-16,33 gier=2.2
+func szene_rasur() -> void:
+	Spiel.wunsch_setzen({"glattrasur": 1.0}, 1e9)
+	kaufen(["schaumkanone"])
+	Spiel.stand.glattrasur["beste"] = 1e6
+	var ich := welt.ich
+	var st := ich.steuerung
+	var haut := welt.glatthaut
+	var teil := str(_arg.get("teil", "hobel"))
+	var von: PackedStringArray = str(_arg.get("von", "-22,28")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3.ZERO)
+	ich.gier = float(_arg.get("gier", "-2.4"))
+	ich.nick = float(_arg.get("nick", "-0.22"))
+	var vorn := Vector2(-sin(ich.gier), -cos(ich.gier))
+	var quer := Vector2(-vorn.y, vorn.x)
+	var ort := Vector2(ich.ort.x, ich.ort.z)
+	if teil in ["hobel", "bahn", "roellchen", "schaum"]:
+		haut.einschaeumen(ort + vorn * 2.0, ort + vorn * 8.0, 3.5)
+		haut.einschaeumen(ort + vorn * 8.0, ort + vorn * 15.0, 3.5)
+	if teil in ["bahn", "roellchen"]: # schon zwei Bahnen gezogen
+		for s: float in [-3.0, 0.0]:
+			for k in 24:
+				var a := ort + vorn * (k * 0.5 - 1.0) + quer * s
+				haut.hobeln(a - quer * 1.5, a + quer * 1.5, a + vorn * 0.5 - quer * 1.5, a + vorn * 0.5 + quer * 1.5)
+	ich.werkzeug_waehlen({"schaum": 9, "roellchen": 1}.get(teil, 10))
+	await warte(1.0)
+	st.saugen = teil in ["hobel", "trocken", "schaum"]
+	st.laufen = Vector2(0, 1.0 if teil in ["hobel", "trocken"] else 0.0)
+	if teil == "welle":
+		haut._ganz_glatt(1e8)
+	await warte(float(_arg.get("vorher", "1.0")))
+	await reihe("rasur_" + teil)
