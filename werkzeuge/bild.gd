@@ -2217,6 +2217,47 @@ func szene_ring() -> void:
 				ich.steuerung.saugen = true
 		await knips("ring_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 
+## Boxengraben. was=ankunft|schuss|fall..., von=x,z oder von=x,y,z, zu3=x,y,z, blank=0..1 Anteil freier Türme, weg=0..1 Anteil Staub weg,
+## hand=2, zeiten=0.5,1, halb=1 zeigt Türme mitten im Mantel
+func szene_graben() -> void:
+	var sw := welt.schichtwelt
+	var g := sw.graben
+	var ich := welt.ich
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(Array(str(_arg.get("kauf", "basskanone")).split(",")))
+	var blank := float(_arg.get("blank", "0"))
+	for k in g.tuerme.liste.size():
+		if fmod(k * 0.618, 1.0) < blank and not _arg.has("steht"):
+			g.tuerme.liste[k].rest = 0.0
+			g.tuerme.liste[k].arbeit = 1.0
+			g.tuerme._hinstellen(k)
+		elif _arg.has("halb"):
+			g.tuerme.liste[k].arbeit = fmod(k * 0.381, 1.0)
+	if blank > 0.0:
+		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * blank
+	var weg := float(_arg.get("weg", "0"))
+	if weg > 0.0:
+		for k in sw.masse.hoch.size():
+			sw.masse.hoch[k] = lerpf(sw.masse.hoch[k], sw.masse.boden[k], weg)
+		sw.bild.alles_neu()
+		sw.decke.leeren()
+		sw.decke.fuellen()
+	var von: PackedStringArray = str(_arg.get("von", "0,-9")).split(",")
+	ich.ort = Vector3(float(von[0]), 0, float(von[von.size() - 1]))
+	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z) if von.size() == 2 else float(von[1])
+	ich.werkzeug_waehlen(int(_arg.get("hand", "2")))
+	var a: PackedStringArray = str(_arg.get("zu3", "0,-71,4")).split(",")
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			if von.size() == 3:
+				ich.ort = Vector3(float(von[0]), float(von[1]), float(von[2]))
+				ich.tempo = Vector3.ZERO
+			ich.blicke_zu(Vector3(float(a[0]), float(a[1]), float(a[2])))
+		await knips("graben_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
 
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:

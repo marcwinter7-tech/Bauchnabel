@@ -58,6 +58,7 @@ var spieler: Dictionary = {}       # Kennung -> Spieler
 var ich: Spieler
 var autospieler: Object = null     # gesetzt, wenn ein Test spielt
 
+var lichtshow := Lichtshow.new()
 var _hindernisse: Array[Vector3] = [] # x, Radius, z
 var _plan_hart: Array[Vector3] = []  # dasselbe, wie es beim ersten Pflanzen der Runde war
 var _plan_frei: Array[Vector3] = []
@@ -85,7 +86,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, lichtshow]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -97,7 +98,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; glocke.name = "Glocke" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, lichtshow]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -520,6 +521,8 @@ func standhoehe(x: float, z: float) -> float:
 	if schichtwelt.moor and Masse.liegt_drin(x, z):
 		return schichtwelt.moor.standhoehe(x, z)
 	var h := schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
+	if schichtwelt.graben:
+		return maxf(h, schichtwelt.graben.standhoehe(x, z))
 	if schichtwelt.piercing and ich:
 		return maxf(h, Ringlauf.standhoehe(x, z, ich.ort.y))
 	return schichtwelt.blase.standhoehe(x, z, h) if schichtwelt.blase else h
@@ -705,6 +708,8 @@ func _benutzen_im_nabel() -> void:
 		ich.gebunden = false # man steht auf der Blase und wird mit ihr gehoben
 		schichtwelt.blase_pusten.rpc()
 	elif schichtwelt.piercing and schichtwelt.piercing.benutzen(st):
+		pass
+	elif schichtwelt.graben and schichtwelt.graben.benutzen(st):
 		pass
 	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ball.benutzen():
 		_am_faden = true
@@ -1349,6 +1354,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.moor.ball.von_selbst()
 	elif nr == 13 and schichtwelt.piercing:
 		schichtwelt.piercing.laeuten.von_selbst()
+	elif nr == 14 and schichtwelt.graben:
+		schichtwelt.graben.aufelf.von_selbst()
 
 # ---------- Mitspieler ----------
 

@@ -248,6 +248,8 @@ func _process(dt: float) -> void:
 	var unten := 1.0 if welt.ich.im_nabel() else 0.45
 	if stumm:
 		Klang.takt.spuren([0.0, 0.0, 0.0, 0.0])
+	elif welt.schichtwelt and welt.schichtwelt.graben:
+		Klang.takt.spuren(welt.schichtwelt.graben.spuren(1.0 if welt.ich.im_nabel() else 0.45))
 	else:
 		Klang.takt.spuren([1.0, (0.25 + 0.75 * schwung) * unten * (1.0 - leer), smoothstep(2.0, 6.0, serie) * (1.0 - leer), maxf(leer, 1.0 if _klatscht > 0.0 else 0.0)])
 	Klang.takt.klar(LAGER_KLAR if not welt.ich.im_nabel() else welt.schichtwelt.moor.klar() if welt.schichtwelt.moor else 1.0)

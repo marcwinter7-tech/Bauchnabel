@@ -31,6 +31,7 @@ var salz := false                  # Kristalle, die nur Licht schneidet, siehe k
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var rost := false                  # Rockos Piercingring: Platten sitzen am Ring, siehe piercingring.gd
+var boxen := false                 # Rockos Boxengraben: Türme im Staubmantel, siehe boxentuerme.gd und graben.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -251,6 +252,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -54.0
 			t.trichter = Vector2(1.6, 11.4)
+		14:
+			t.titel = "Schicht 14: Der Boxengraben"
+			t.unter = "Vierzig Fans und keine Musik. Noch nicht."
+			t.stein = true
+			t.boxen = true
+			BoxenPlatzhalter.boxstoff("kram") # legt den Stoff an, unter dem ihn Look.material findet
+			for k in 5: # Plektrum, Flocke, Kabelbinder, zweimal Kabelsalat
+				t.sorten.append(_sorte("boxen_platzhalter", ["%d0" % k, "%d1" % k, "%d2" % k], "boxkram_kram", "boxkram_kram", 1.0))
+			t.grosse.append(t.sorten[1])
+			t.stoff_boden = BoxenPlatzhalter.staubboden()
+			t.je_m2 = 1.9
+			t.groesse = Vector2(0.4, 0.75)
+			t.groesse_mittel = Vector2(1.1, 1.5)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "mantel_womp_0"
+			t.tiefe = 76.0
+			t.rand = 17.0
+			t.frisch = -72.65
+			t.trichter = Vector2(2.6, 8.5)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -283,7 +304,9 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	if _netze.has(k):
 		return _netze[k]
 	var m: Mesh
-	if name.begins_with("Knubbel"):
+	if datei == "boxen_platzhalter":
+		m = BoxenPlatzhalter.kram(int(name[0]), int(name[1]))
+	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
 	else:
 		m = Look.netz(datei, name)
@@ -319,11 +342,13 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	if rost:
 		return RingPlatzhalter.ROSTTOENE[mini(RingPlatzhalter.ROSTTOENE.size() - 1, int(z.randf() * RingPlatzhalter.ROSTTOENE.size()))]
+	if boxen:
+		return (BoxenPlatzhalter.PLEKTREN[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear()
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor or rost else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or rost or boxen else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -345,6 +370,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if boxen:
+		return Boxengraben.staub(x, z)
 	if rost:
 		return _staubkringel(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))

@@ -389,6 +389,8 @@ func _aufforderung_zeigen() -> void:
 			t = sw.moor.aufforderung(welt.ich)
 		elif sw.piercing and sw.piercing.aufforderung(welt.ich) != "":
 			t = sw.piercing.aufforderung(welt.ich)
+		elif sw.graben and sw.graben.aufforderung(welt.ich) != "":
+			t = sw.graben.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):

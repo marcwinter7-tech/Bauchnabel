@@ -150,6 +150,14 @@ func ausduennen(r: float) -> void:
 		_bewegt.erase(i)
 		_feld.losmachen(i, Vector3(weg.x, 0.25, weg.y) * randf_range(4.0, 9.0))
 
+## Ein Bass rückt es ein Stück weiter. Wer zu weit von seinem Platz weg ist, verschwindet und taucht dort wieder auf.
+func schieben(i: int, weg: Vector2) -> void:
+	var o := _feld._ort[i]
+	if _platz_von.has(i) and Masse.liegt_drin(o.x + weg.x, o.z + weg.y):
+		_feld._ort[i] = o + Vector3(weg.x, 0, weg.y)
+		if not _bewegt.has(i):
+			_bewegt[i] = [0.0, 0.0, WACHSEN_S]
+
 func zupfen(i: int, staerke: float) -> void:
 	if not _bewegt.has(i):
 		_bewegt[i] = [0.0, 0.0, 9.0]

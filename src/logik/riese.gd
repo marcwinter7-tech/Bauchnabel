@@ -5,7 +5,7 @@ extends RefCounted
 
 const BRUNO := 1
 const ROCKO := 2
-const GEBAUT_BIS := {ROCKO: 13}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
+const GEBAUT_BIS := {ROCKO: 14}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
 
 static func von_schicht(bal: Balancing, nr: int) -> int:
 	return int(bal.schicht(nr)["riese"])

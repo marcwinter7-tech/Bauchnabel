@@ -82,6 +82,7 @@ var _sorte: Dictionary = {}               # Schicht -> erster Platz in _mm
 var _kugel: Dictionary = {}               # fliegt als getrocknete Schlammkugel
 var _kugel_mm: MultiMesh
 var _glut := PackedFloat32Array()         # Teil -> glüht (Feuerring)
+var _bogen: Dictionary = {}               # Teil -> [von, nach, Uhr, Dauer, Höhe]: fliegt im Bogen, ohne dass jemand rechnet
 
 func _init() -> void:
 	_z.resize(MAX); _art.resize(MAX)
@@ -144,6 +145,8 @@ func _toenung(i: int) -> Color:
 		if i % FORMEN == 2: # Glasperlen von einer gerissenen Kette
 			return PERLEN[i / FORMEN % PERLEN.size()]
 		return (Color(1.7, 1.25, 0.5) if Tank.form_von(a) == 4 else Thema.muenzton(_farbe[i])) if i % FORMEN == 0 else Color.WHITE
+	if Tank.schicht_von(a) == 14 and Tank.stufe_von(a) == 0 and Tank.form_von(a) != 4:
+		return BoxenPlatzhalter.kramton(_form(i), i, _farbe[i])
 	return _farbe[i] if not Tank.schicht_von(a) in [3, 4, 8] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
 
 func _nachfaerben(i: int) -> void:
@@ -180,7 +183,7 @@ static func _spitzenton(c: Color) -> float: # 0 Pink, 0,33 Petrol, 0,66 Gelb
 
 ## Welches der fünf Netze dieses Teil hat. In der Milbenstadt sind nur die mittleren Teile Müllbündel mit Schleife.
 func _form(i: int) -> int:
-	if Tank.schicht_von(_art[i]) != 7:
+	if not Tank.schicht_von(_art[i]) in [7, 14]: # im Boxengraben sind die mittleren Teile Kabelsalat
 		return i % FORMEN
 	return 3 + i % 2 if Tank.form_von(_art[i]) == 5 else i % 3
 
@@ -397,6 +400,7 @@ func in_den_schwarm(kennung_nr: int, wer: int) -> int:
 		decke.genommen(i)
 	else:
 		lose -= 1
+	_bogen.erase(i)
 	_austragen(i)
 	_z[i] = Z.SCHWARM
 	_wer[i] = wer
@@ -462,6 +466,7 @@ func _entfernen(i: int) -> void:
 	if _nach_schl.get(_schl[i], -1) == i:
 		_nach_schl.erase(_schl[i])
 	_kugel.erase(i)
+	_bogen.erase(i)
 	_ausblenden(i)
 	_frei.append(i)
 
@@ -594,6 +599,7 @@ func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 		decke.genommen(i)
 	elif _z[i] != Z.SCHWARM:
 		lose -= 1
+	_bogen.erase(i)
 	_z[i] = Z.SOG
 	angesaugt.emit(kennung_nr, spieler)
 	_austragen(i)
@@ -775,7 +781,53 @@ func _zeigen(i: int, b: Basis) -> void:
 	if _in[i] >= 0:
 		_mm[_in[i]].set_instance_transform(_platz[i], _lage[i])
 
+## Wirft ein loses Teil im Bogen an einen Ort, der schon feststeht: bei allen Mitspielern derselbe.
+func werfen(kennung_nr: int, nach: Vector3, hoch: float, dauer: float) -> void:
+	var i: int = _nach_schl.get(kennung_nr, -1)
+	if i < 0 or not _z[i] in [Z.LIEGT, Z.ROLLT]:
+		return
+	if _z[i] == Z.LIEGT:
+		_z[i] = Z.ROLLT
+		_aktiv.append(i)
+	_uhr[i] = 0.0
+	_rollt_seit[i] = 0.0
+	_bogen[i] = [_ort[i], nach, 0.0, maxf(0.1, dauer), hoch]
+
+func _im_bogen(i: int, dt: float) -> bool:
+	var b: Array = _bogen[i]
+	b[2] += dt
+	var t := minf(1.0, b[2] / b[3])
+	var p := (b[0] as Vector3).lerp(b[1], 1.0 - pow(1.0 - t, 1.5)) # schnell los, weich aus
+	p.y += 4.0 * b[4] * t * (1.0 - t)
+	p.y = maxf(p.y, gelaende.ablage(p) + _groesse[i] * 0.42)
+	var weg := p - _ort[i]
+	_ort[i] = p
+	_einsortieren(i)
+	var flach := Vector3(weg.z, 0.0, -weg.x)
+	if flach.length_squared() > 0.00001:
+		_dreh[i] = _dreh[i].rotated(flach.normalized(), flach.length() * 1.5)
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+	if t >= 1.0:
+		_bogen.erase(i)
+		_tempo[i] = Vector3.ZERO
+	return true
+
+## Verschiebt ein ruhendes Teil, ohne es zu wecken (Boxengraben: jeder Bass rückt es ein Stück).
+func versetzen(i: int, nach: Vector3) -> void:
+	_ort[i] = nach
+	_einsortieren(i)
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+
+## Hebt alle Teile einer Schicht an, je Form anders hoch. Gerechnet wird weiter am Boden.
+func huepfen(schicht: int, hoehen: PackedFloat32Array) -> void:
+	if _sorte.has(schicht):
+		for f in FORMEN:
+			for stufe in STUFEN:
+				_knoten[_sorte[schicht] + f * STUFEN + stufe].position.y = hoehen[f]
+
 func _rollen(i: int, dt: float) -> bool:
+	if _bogen.has(i):
+		return _im_bogen(i, dt)
 	var v := _tempo[i]
 	var p := _ort[i]
 	var r := _groesse[i] * 0.42
