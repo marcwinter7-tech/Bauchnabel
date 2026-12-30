@@ -49,7 +49,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 		_ringe.append(Vector4.ZERO)
 
 func packen() -> Dictionary:
-	return {"ladungen": ladungen, "phase": phase, "uhr": uhr}
+	return {"ladungen": ladungen, "phase": phase, "uhr": uhr if laeuft() else 0.0}
 
 func auspacken(d: Dictionary) -> void:
 	ladungen = int(d["ladungen"])
@@ -116,7 +116,7 @@ func _process(dt: float) -> void:
 		P.WEG:
 			if uhr < 3.0 and _dreh > 0.0:
 				welt.ich.schunkeln = 0.0
-	if _bild and _bild.visible:
+	if _bild and phase in [P.SAMMELN, P.PAUSE, P.REGEN]:
 		_bild_zeigen(dt)
 	if _wasser:
 		_wasser_zeigen(dt)
@@ -163,6 +163,10 @@ func _bild_bauen() -> void:
 		_bild.add_child(m)
 		m.position = d[0] * GROSS
 		m.scale = d[1] * GROSS
+		WolkenPlatzhalter.laune_setzen(m, 0.02)
+		(m.material_override as ShaderMaterial).set_shader_parameter("ader_mass", 0.022) # großes, weiches Leuchten, keine Flecken
+		(m.material_override as ShaderMaterial).set_shader_parameter("ader_weich", 0.22)
+		(m.material_override as ShaderMaterial).set_shader_parameter("dunst", 0.35) # schwarzblau, auch auf die Entfernung
 		_teile.append(m)
 	_bild.scale = Vector3.ONE * 0.02
 
@@ -182,7 +186,7 @@ func _bild_zeigen(dt: float) -> void:
 	_hell = lerpf(_hell, float(zusammen()) / Wolken.amboss_voll(Spiel.bal), 1.0 - exp(-dt * 1.2))
 	var laune := 0.02 + 0.22 * _hell + (0.7 * smoothstep(0.0, 0.6, uhr / REGEN_S) if phase == P.REGEN else 0.0)
 	for m in _teile:
-		WolkenPlatzhalter.laune_setzen(m, laune, 0.12 + 0.55 * _hell + 0.1 * sin(uhr * 1.7 + m.position.x))
+		WolkenPlatzhalter.laune_setzen(m, laune, 0.05 + 0.62 * _hell + 0.04 * sin(uhr * 1.7 + m.position.x))
 	var dunkel := 0.0
 	if phase in [P.SAMMELN, P.PAUSE]:
 		dunkel = KETTE_DUNKEL * da * (1.0 - 0.25 * _hell)

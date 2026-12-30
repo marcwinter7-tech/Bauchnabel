@@ -10,7 +10,10 @@ static var _netze: Dictionary = {}
 static func modell(name: String) -> Node3D:
 	if ResourceLoader.exists(Look.M + name + ".glb"):
 		return Modelle.laden(name)
-	var n: Node3D = (new() as RockoPlatzhalter).call("_" + name)
+	var bauer := new() as RockoPlatzhalter
+	if not bauer.has_method("_" + name): # Schicht 15 hat eine eigene Datei
+		return FestivalPlatzhalter.bau(name)
+	var n: Node3D = bauer.call("_" + name)
 	n.name = name
 	return n
 
@@ -267,3 +270,33 @@ static func moorschlamm() -> StandardMaterial3D:
 		m.clearcoat_enabled = true
 		_stoffe["moorschlamm"] = m
 	return _stoffe["moorschlamm"]
+
+# ---------- Schicht 17 ----------
+
+func _funde_17() -> Node3D:
+	var alle := Node3D.new()
+	var f := {}
+	for n: String in ["zahnbuerste", "pantoffel", "schluessel", "ringschachtel", "tasse", "fernbedienung"]:
+		f[n] = Node3D.new()
+		f[n].name = "Fund_" + n
+		alle.add_child(f[n])
+	teil(f["zahnbuerste"], kasten(0.12, 1.3, 0.07), "Petrol", Vector3.ZERO, Vector3(0, 0, 0.5))
+	teil(f["zahnbuerste"], kasten(0.12, 0.34, 0.2), "Weiss", Vector3(-0.27, 0.48, 0.11), Vector3(0, 0, 0.5))
+	teil(f["pantoffel"], kugel(0.5), "Filz", Vector3(0, -0.12, 0), Vector3.ZERO, Vector3(0.62, 0.22, 1.2))
+	teil(f["pantoffel"], kugel(0.5), "Koralle", Vector3(0, 0.04, 0.24), Vector3.ZERO, Vector3(0.64, 0.48, 0.72))
+	teil(f["pantoffel"], kugel(0.13), "Daune", Vector3(0, 0.3, 0.3))
+	teil(f["schluessel"], reif(0.22, 0.05), "Messing", Vector3(0, 0.36, 0), Vector3(PI * 0.5, 0, 0))
+	teil(f["schluessel"], rolle(0.05, 0.05, 0.85, 12), "Messing", Vector3(0, -0.25, 0))
+	for k in 2:
+		teil(f["schluessel"], kasten(0.22, 0.1, 0.07), "Messing", Vector3(0.13, -0.45 - 0.17 * k, 0))
+	teil(f["ringschachtel"], kasten(0.62, 0.3, 0.62), "Weinrot", Vector3(0, -0.15, 0))
+	teil(f["ringschachtel"], kasten(0.52, 0.04, 0.52), "Creme", Vector3(0, 0.01, 0))
+	teil(f["ringschachtel"], kasten(0.62, 0.22, 0.62), "Weinrot", Vector3(0, 0.27, -0.33), Vector3(-1.35, 0, 0))
+	teil(f["tasse"], rolle(0.36, 0.40, 0.8, 28), "Creme")
+	teil(f["tasse"], rolle(0.34, 0.34, 0.02, 28), "Schokolade", Vector3(0, 0.395, 0))
+	teil(f["tasse"], reif(0.2, 0.05), "Creme", Vector3(0.44, 0, 0), Vector3(PI * 0.5, 0, 0))
+	teil(f["tasse"], rolle(0.385, 0.40, 0.22, 28), "Koralle", Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(1.01, 1, 1.01))
+	teil(f["fernbedienung"], kasten(0.36, 1.1, 0.14), "Kohle", Vector3.ZERO, Vector3(-0.3, 0, 0))
+	for k in 12:
+		teil(f["fernbedienung"], kugel(0.045), "GummiRot" if k == 0 else "Weiss", Vector3((k % 3 - 1) * 0.1, 0.36 - 0.17 * (k / 3), 0.09 + 0.05 * (k / 3) - 0.10), Vector3.ZERO, Vector3.ONE)
+	return alle

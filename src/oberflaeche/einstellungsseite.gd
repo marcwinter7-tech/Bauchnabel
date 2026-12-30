@@ -11,7 +11,7 @@ const SCHLUESSEL := [ # was "Zurücksetzen" auf jeder Seite anfasst
 	["qualitaet", "grafik_eigen", "helligkeit", "kontrast", "farbkraft"],
 	["fensterart", "fenstergroesse", "bildschirm", "bildsperre", "fps_grenze", "fps_hintergrund", "zaehler"],
 	["taktring", "taktkreis", "klang_versatz_ms"], # dazu alles mit laut_ und ton_
-	["maus", "maus_umkehren", "sichtfeld", "wackeln", "atmen", "ruhiger_flug", "dichter_boden"],
+	["maus", "maus_umkehren", "sichtfeld", "wackeln", "atmen", "ruhiger_horizont", "ruhiger_flug", "dichter_boden"],
 ]
 const FPS := [0, 30, 40, 50, 60, 75, 90, 100, 120, 144, 165, 200, 240]
 const FPS_HINTEN := [0, 15, 30, 60]
@@ -387,5 +387,7 @@ func _seite_maus() -> void:
 	_regler("sichtfeld", "Blickwinkel", "Wie viel du zur Seite siehst. Ein großer Winkel kostet etwas Leistung. Hilft auch, wenn dir beim Spielen schwindlig wird.", 65.0, 105.0, 1.0, func(x: float) -> String: return "%d°" % roundi(x))
 	_schalter("wackeln", "Kamera wackelt mit", "Bei Stößen und beim Nieser wackelt das Bild. Aus ist ruhiger.")
 	_schalter("atmen", "Bauch atmet", "Der Boden hebt und senkt sich langsam. Aus, wenn dir davon schwindlig wird.")
+	if Spiel.stand != null and Spiel.stand.tiefste >= 13:
+		_schalter("ruhiger_horizont", "Ruhiger Horizont", "Am Piercingring läufst du auch kopfüber. Mit diesem Schalter bleibt das Bild dabei aufrecht. An, wenn dir davon schwindlig wird.")
 	_schalter("ruhiger_flug", "Ruhiger Flug", "Beim Fliegen legt sich das Bild nicht in die Kurve.")
 	_schalter("dichter_boden", "Dichter Boden", "Legt in großer Höhe einen Dunst unter dich. Hilft bei Höhenangst.")

@@ -313,7 +313,7 @@ func _aufgehen() -> void:
 	var sw := welt.schichtwelt
 	sw.brocken.abstuerzen()
 	sw.decke.leeren()
-	sw.masse.mulde(17.5, TIEFER)
+	sw.masse.mulde(40.0, TIEFER)
 	sw.raum.tiefer(TIEFER - 4.0)
 	sw.bild.alles_neu()
 	_lichter_unten()

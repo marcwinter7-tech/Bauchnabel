@@ -56,5 +56,29 @@ func spannen(a: Vector3, b: Vector3, spannung: float, dt := 0.0) -> void:
 	_netz.clear_surfaces()
 	_netz.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f)
 
+## Ein straffes Seil aus drei gedrehten Litzen, hängt vom Ursprung nach unten. Fertiges Netz für Seile, die nie durchhängen.
+static func gedreht(lang: float, radius: float) -> ArrayMesh:
+	const RINGS := 24
+	var schlag := radius * 7.0 # so lang ist eine Windung
+	var hoch := ceili(lang / schlag * 14.0)
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in hoch + 1:
+		var y := lang * i / hoch
+		for k in RINGS + 1:
+			var w := k * TAU / RINGS
+			var neben := absf(wrapf(3.0 * (w - y / schlag * TAU), -PI, PI)) / 3.0 # Winkel zur Mitte der nächsten Litze
+			var weit := 0.52 * cos(neben) + sqrt(maxf(0.0, 0.24 - pow(0.52 * sin(neben), 2.0)))
+			s.set_color(Color(clampf(weit * 1.8 - 0.8, 0.2, 1.0), 0.5, 0.3)) # Schatten in den Rillen, siehe stoff.gdshader
+			s.set_uv(Vector2(float(k) / RINGS, y * 2.0))
+			s.add_vertex(Vector3(cos(w), 0, sin(w)) * radius * weit + Vector3.DOWN * y)
+	for i in hoch:
+		for k in RINGS:
+			var q := i * (RINGS + 1) + k
+			for e: int in [q, q + RINGS + 1, q + 1, q + 1, q + RINGS + 1, q + RINGS + 2]:
+				s.add_index(e)
+	s.generate_normals()
+	return s.commit()
+
 static func _punkt(a: Vector3, b: Vector3, t: float, bauch: float, zittert: float) -> Vector3:
 	return a.lerp(b, t) + Vector3.DOWN * (bauch * 4.0 * t * (1.0 - t)) + Vector3.UP * zittert * sin(t * PI)

@@ -38,10 +38,15 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		if geld >= 0.0:
 			st.geld = geld
 		return
+	if nr >= 15:
+		festival(geld)
+		return
 	if nr >= 11:
 		rocko()
 		if nr >= 12:
-			moor(geld)
+			moor(geld if nr == 12 else -1.0)
+		if nr >= 13:
+			ring(geld)
 		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
@@ -138,6 +143,30 @@ static func moor(geld := -1.0) -> void:
 	st.letzter_knopf = st.spielzeit
 	st.umschlag = 0.0
 
+## Schicht 12, der sechste Nieser und der schnelle Weg zurück, wie ihn tests/simulation.py rechnet
+const VOR_RING := {"motor": 18, "tank": 18, "klinge": 43, "mahlwerk": 32, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 75, "druckkessel": 29, "robotertakt": 10, "milbenhaeuser": 13}
+
+static func ring(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) == 12 and Kaeufe.ist_einmalig(u): # auch die beiden Knöpfe nach dem sechsten Nieser
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_RING, true)
+	st.umbauten.append("discolaser")
+	st.nieser = 6
+	st.hatschi_gesamt = 466
+	st.nieswurz.append_array(["kitzelgedaechtnis", "zwillingsbrocken"])
+	st.rocko["buehnenkugel"] = true
+	st.lagen[12]["durchbruch"] = true
+	st.schicht_nr = 13
+	st.geschafft = 12
+	st.tiefste = 13
+	st.lage_beginnen(Spiel.bal, 13)
+	st.geld = geld if geld >= 0.0 else 2.9e22
+	st.milben = 265000.0
+	st.spielzeit = 7.76 * 3600.0
+	st.letzter_knopf = st.spielzeit
+
 ## Stufenknöpfe vor dem achten Nieser, wie sie tests/simulation.py nach Schicht 16 rechnet
 const VOR_GROESSTEM := {"motor": 23, "tank": 23, "mahlwerk": 41, "schuhe": 2, "klinge": 57, "schwungmasse": 2, "saugerklasse": 101, "druckkessel": 38, "robotertakt": 15, "milbenhaeuser": 22}
 const NICHT_GEKAUFT_2 := ["duese_lang", "spitzmeissel", "flutschaum", "eislanze", "magnetsturm", "knallfroesche", "brennglas", "riesenruessel", "hoher_ton", "duett", "abschiedstour", "autogramm"]
@@ -157,8 +186,8 @@ static func groesster(mit_nieswurz := true) -> void:
 	st.tiefste = 16
 	st.schicht_nr = 16
 	st.lage_beginnen(Spiel.bal, 16)
-	st.hatschi_gesamt = 2740
-	st.milben = 4.07e7
+	st.hatschi_gesamt = 1938
+	st.milben = 2.7e7
 	st.nieswurz.clear()
 	if mit_nieswurz:
 		st.nieswurz.assign(NIESWURZ_2)
@@ -189,6 +218,7 @@ static func wolken(nr := 19) -> void:
 		st.nieswurz.append("dritter_slot")
 	st.milben = vor[1]
 	st.geld = vor[0]
+	st.umschlag = 0.0 # das Umzugsgeld ist längst ausgegeben
 	st.spielzeit = 12.01 * 3600.0
 	st.durchbruch = true
 	st.geschafft = nr - 1
@@ -197,3 +227,50 @@ static func wolken(nr := 19) -> void:
 	for k in range(17, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr
+
+## Danach: Umschlag genommen, Loch und alle bekannten Stufen gekauft, wie nach den ersten zwei Minuten
+static func eingerichtet() -> void:
+	var b := Spiel.bal
+	var st := Spiel.stand
+	Spiel._umschlag_anfragen()
+	st.tiefste = 17
+	st.stufen["schwarzes_loch_im_beutel"] = 1
+	for r: Array in Nieser.bezahlbar(b, st):
+		st.geld -= float(r[1])
+		st.stufen[r[0]] = Kaeufe.stufe(st, r[0]) + 1
+	Spiel._werte_puffer.clear()
+
+const VOR_FESTIVAL := {"motor": 20, "tank": 20, "klinge": 50, "mahlwerk": 37, "saugerklasse": 89, "druckkessel": 33, "robotertakt": 13, "milbenhaeuser": 18, "schwungmasse": 2, "schuhe": 2}
+const NIESWURZ_7 := ["kitzelgedaechtnis", "zwillingsbrocken", "treue_milben"]
+
+## Schicht 13 und 14 sind geschafft, der siebte Nieser ist vorbei und der Weg zurück auch. Zahlen aus tests/simulation.py.
+static func festival(geld := -1.0) -> void:
+	rocko()
+	moor()
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) in [12, 13, 14] and Kaeufe.ist_einmalig(u) and u["id"] not in ["hoher_ton", "backgroundchor"]:
+			st.stufen[u["id"]] = 1
+	for id: String in ["schalldaempfer", "buehnennebel", "tourkoffer"]: # die Knöpfe nach dem sechsten und siebten Nieser
+		st.stufen[id] = 1
+	st.stufen.merge(VOR_FESTIVAL, true)
+	for id: String in NIESWURZ_7:
+		if id not in st.nieswurz:
+			st.nieswurz.append(id)
+	if "discolaser" not in st.umbauten:
+		st.umbauten.append("discolaser")
+	st.nieser = 7
+	st.hatschi_gesamt = 1001
+	st.hatschi_frei = 0
+	st.milben = 2.0e6
+	for k in range(12, 16):
+		st.lage_beginnen(Spiel.bal, k)
+		st.lagen[k]["durchbruch"] = k < 15
+	st.schicht_nr = 15
+	st.geschafft = 14
+	st.tiefste = 15
+	st.geld = geld if geld >= 0.0 else 3.0e25
+	st.spielzeit = 8.98 * 3600.0
+	st.letzter_knopf = st.spielzeit
+	st.umschlag = 0.0
+	st.rocko["buehnenkugel"] = true

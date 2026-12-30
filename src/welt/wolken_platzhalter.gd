@@ -63,12 +63,16 @@ static func pfuetzenstoff() -> ShaderMaterial:
 	return _stoffe["sternenpfuetze"]
 
 ## tag 0 Mittag bis 1 Abend, dunkel 0 bis 1 vor dem großen Regen. himmel = der Himmel des Riesen, damit er unten dazu passt.
+static var _eigene: Array = []         # WeakRef auf die Stoffe einzelner Wolken (laune_setzen)
+
 static func wetter(tag: float, dunkel: float, himmel: ShaderMaterial = null) -> void:
 	_wetter = [tag, dunkel]
 	var l: Array = STOFFE.keys().map(func(n: String) -> ShaderMaterial: return stoff(n))
 	l.append_array([deckenstoff(), pfuetzenstoff(), dunststoff()])
 	if himmel:
 		l.append(himmel)
+	_eigene = _eigene.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
+	l.append_array(_eigene.map(func(w: WeakRef) -> ShaderMaterial: return w.get_ref())) # Amboss und Schafe werden mit dunkel
 	for m: ShaderMaterial in l:
 		m.set_shader_parameter("tag", tag)
 		m.set_shader_parameter("dunkel", dunkel)
@@ -104,25 +108,28 @@ static func netz(name: String) -> ArrayMesh:
 	elif name.begins_with("Bank"): # breit und flach wie eine Schäfchenwolke
 		z.seed = 290 + nr
 		stufe = 2 + fein
-		for k in 13:
-			var a := k * 2.4
-			var weit := 0.40 * sqrt((k + 0.4) / 13.0)
-			kugeln.append([Vector3(sin(a) * weit, z.randf_range(-0.03, 0.05) + 0.07 * (1.0 - weit * 2.0), cos(a) * weit * 0.7), z.randf_range(0.10, 0.16)])
+		kugeln.append([Vector3.ZERO, 0.32])
+		for ring in 2: # dicht an dicht, sonst reißt das Netz zwischen zwei Buckeln auf
+			for k in [6, 10][ring]:
+				var a: float = (k + z.randf_range(-0.22, 0.22)) * TAU / [6, 10][ring] + ring
+				var weit: float = [0.19, 0.37][ring] * z.randf_range(0.9, 1.1)
+				kugeln.append([Vector3(sin(a) * weit, z.randf_range(-0.04, 0.05), cos(a) * weit * 0.78), [0.25, 0.185][ring] * z.randf_range(0.88, 1.14)])
 	else:
 		z.seed = (390 if name.begins_with("Watte") else 490) + nr
 		stufe = 1 + fein + int(name.begins_with("Ballen") and fein == 1)
 		for k in 7 if name.begins_with("Watte") else 11:
 			var d := Vector3(z.randf_range(-1, 1), z.randf_range(-0.7, 0.7), z.randf_range(-1, 1)).normalized()
 			kugeln.append([d * z.randf_range(0.14, 0.24), z.randf_range(0.19, 0.29)])
-	_netze[name] = _quellen(kugeln, stufe, name.begins_with("Gewitter"))
+	_netze[name] = _quellen(kugeln, stufe, name.begins_with("Gewitter"), 0.62 if name.begins_with("Bank") else 1.0)
 	return _netze[name]
 
 ## Von der Mitte aus in jede Richtung bis zur äußersten Kugel. In den Fugen zwischen zwei Kugeln liegt Schatten.
-static func _quellen(kugeln: Array, stufe: int, flach: bool) -> ArrayMesh:
+static func _quellen(kugeln: Array, stufe: int, flach: bool, platt := 1.0) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var ix := PackedInt32Array()
 	_ikosaeder(stufe, v, ix)
 	var farbe := PackedColorArray()
+	var rr := PackedFloat32Array()
 	for i in v.size():
 		var d := v[i]
 		var weit := 0.0
@@ -142,11 +149,29 @@ static func _quellen(kugeln: Array, stufe: int, flach: bool) -> ArrayMesh:
 			elif r > zweit:
 				zweit = r
 		var r := maxf(0.05, log(maxf(summe, 1.0)) / 34.0)
-		v[i] = d * r
-		if flach and v[i].y < -0.36:
-			v[i].y = lerpf(v[i].y, -0.36, 0.8)
+		rr.append(r)
 		var f := lerpf(0.35, 1.0, smoothstep(0.0, 0.05, weit - zweit))
 		farbe.append(Color(f, f, f))
+	for mal in 9: # hinter einem Buckel fiele das Netz senkrecht ab und risse in Zacken: dort steigt es sanfter an
+		var ruhig := true
+		for t in range(0, ix.size(), 3):
+			for e in 3:
+				var i := ix[t + e]
+				var j := ix[t + (e + 1) % 3]
+				var steil := 1.0 - 1.5 * v[i].distance_to(v[j])
+				if rr[j] < rr[i] * steil - 0.0005:
+					rr[j] = rr[i] * steil
+					ruhig = false
+				elif rr[i] < rr[j] * steil - 0.0005:
+					rr[i] = rr[j] * steil
+					ruhig = false
+		if ruhig:
+			break
+	for i in v.size():
+		v[i] *= rr[i]
+		if flach and v[i].y < -0.36:
+			v[i].y = lerpf(v[i].y, -0.36, 0.8)
+		v[i].y *= platt
 	var n := PackedVector3Array()
 	n.resize(v.size())
 	for t in range(0, ix.size(), 3):
@@ -342,7 +367,7 @@ static func schaf(schwarz := false) -> Node3D:
 
 ## Laune eines Schafs oder einer kleinen Wolke: Jedes bekommt seinen eigenen Stoff.
 static func laune_setzen(n: Node3D, laune: float, leuchten := 0.0) -> void:
-	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
 		var s := m.material_override as ShaderMaterial
 		if s == null or not s.shader == stoff("wolkenwolle").shader:
 			continue
@@ -351,6 +376,9 @@ static func laune_setzen(n: Node3D, laune: float, leuchten := 0.0) -> void:
 			m.set_meta("eigen", true)
 			s = m.material_override
 			s.set_shader_parameter("instanz", false)
+			_eigene.append(weakref(s))
+			s.set_shader_parameter("tag", _wetter[0])
+			s.set_shader_parameter("dunkel", _wetter[1])
 		s.set_shader_parameter("laune", laune)
 		s.set_shader_parameter("leuchten", leuchten)
 

@@ -6,7 +6,7 @@ extends Node3D
 const LAMPE := Vector2(13.0, 45.6)
 const SCHNUR := Vector2(10.9, 43.9)     # hier hängt der Zugschalter
 const FOTO := Vector2(3.4, 49.0)
-const KLINGEL := Vector2(-4.4, 25.2)
+const KLINGEL := Vector2(-11.5, 22.6)
 const NAH := 2.4
 const DUNKEL := 0.72                    # so viel vom Tag nimmt der Schalter weg
 

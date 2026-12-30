@@ -78,7 +78,7 @@ func _wirbel_zeigen(dt: float) -> void:
 	if _bild == null:
 		_bild = MeshInstance3D.new()
 		_bild.mesh = _spirale()
-		_stoff = WolkenPlatzhalter.flugstoff(Color(0.92, 0.96, 1.0, 0.16))
+		_stoff = WolkenPlatzhalter.flugstoff(Color(0.92, 0.96, 1.0, 0.34))
 		_bild.material_override = _stoff
 		_bild.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sp.welt.add_child(_bild)

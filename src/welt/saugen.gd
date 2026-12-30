@@ -81,7 +81,7 @@ func schritt(dt: float) -> void:
 	if _still > VERLOREN_S:
 		_unterwegs = 0.0
 	var eigene := _schwarm()
-	an = (st.saugen or not eigene.is_empty()) and sp.werkzeug == "sauger" and not sp.spuelung.an and (st.saugen or _platz())
+	an = (st.saugen or not eigene.is_empty()) and (sp.werkzeug == "sauger" or sp.beutel.aussen and st.saugen) and not sp.spuelung.an and (st.saugen or _platz())
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
 	stopfen.schritt(dt, an and anlauf > 0.35 and _platz())
 	_schiessen(dt)
@@ -92,7 +92,7 @@ func schritt(dt: float) -> void:
 	if schiesst and not Spiel.frei("gegenstrom"):
 		_nest_loslassen()
 		return
-	if sp.werkzeug == "sauger":
+	if sp.werkzeug == "sauger" or sp.beutel.aussen:
 		if anlauf > 0.35 and an:
 			_sog(dt)
 		else:
@@ -161,6 +161,8 @@ func _sog(dt: float) -> void:
 	var hin := sp.blick()
 	var andere := sp.welt.schichtwelt.sogquelle(sp.id) if sp.welt.schichtwelt else {}
 	var taucht := not andere.is_empty()
+	if sp.beutel.aussen: # dort ist jetzt die Düse, auch für das Zappeln
+		m = andere
 	if taucht: # der Sog kommt aus der Tauchpumpe oder dem Rüssel des Saugmobils
 		von = andere["ort"]
 		hin = andere["richtung"]
@@ -186,6 +188,8 @@ func _sog(dt: float) -> void:
 	var alle := PackedInt32Array(_schwarm())
 	var schwarm := alle.size()
 	alle.append_array(funde)
+	if Spiel.frei("baendchen"):
+		alle = _einlass(alle, schwarm)
 	for k in mini(alle.size(), 60):
 		var i := alle[k]
 		var teil := feld.teil(i)
@@ -221,6 +225,22 @@ func _sog(dt: float) -> void:
 		_unterwegs += sp.welt.glatthaut.ansaugen(von, hin, weite + 1.2, c, _platz_rest(), dt)
 	if not taucht:
 		_nest_ziehen(dt, von, weite, c, kraft)
+
+## Bändchenkontrolle: Goldenes und Großes darf vor, Staub stellt sich hinten an. Der eigene Schwarm kommt trotzdem zuerst.
+var _kontrolle := 0.0
+
+func _einlass(alle: PackedInt32Array, schwarm: int) -> PackedInt32Array:
+	var feld := sp.welt.fusselfeld
+	var schlange := Array(alle.slice(schwarm, schwarm + 160))
+	if schlange.size() < 2:
+		return alle
+	schlange.sort_custom(func(a: int, b: int) -> bool: return feld._wert[a] > feld._wert[b])
+	if feld._wert[schlange[0]] > feld._wert[schlange[-1]] * 6.0 and Time.get_ticks_msec() * 0.001 > _kontrolle:
+		_kontrolle = Time.get_ticks_msec() * 0.001 + 14.0
+		Klang.spiele_flach("bitte_sehr", 1.0, 0.6)
+	var aus := alle.slice(0, schwarm)
+	aus.append_array(PackedInt32Array(schlange))
+	return aus
 
 ## Trockener Schlamm bleibt im Hals stecken: "Blörb". Kostet nichts, erklärt aber, wozu man Schaum braucht.
 var _bloerb := 0.0
@@ -335,7 +355,10 @@ func _schiessen(dt: float) -> void:
 	if stopfen.sperrt():
 		schiesst = false
 		return
-	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
+	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and (sp.werkzeug in ["hand", "sauger"] or sp.beutel.in_der_hand())
+	if schiesst and sp.im_nabel() and sp.welt.schichtwelt.zimmer and sp.welt.schichtwelt.zimmer.kissen.haelt():
+		schiesst = false # erst fliegt das Kissen
+		return
 	if sp.werkzeug == "magnet" and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
 		return # die rechte Taste wirft jetzt den Schwarm
 	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
@@ -351,7 +374,7 @@ func _schiessen(dt: float) -> void:
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
 	if not schiesst:
 		return
-	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
+	var rate := Spiel.wert("schussrate") if sp.werkzeug != "hand" else 5.0
 	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
 		var am_stueck := sp.windhose.am_stueck()
 		var teil := sp.tank.bausch() if am_stueck else sp.tank.entnehmen(rate / STROM_JE_S)
@@ -389,8 +412,8 @@ func flugbahn(ort: Vector3) -> Vector3:
 	for tr in feld.trichter:
 		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()
-		var schief := absf(wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI))
-		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
+		var schief := absf(wrapf(atan2(-d.x, -d.z) - atan2(-b.x, -b.z), -PI, PI))
+		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and b.y > sin(-0.75):
 			# Blick zum Trichter genügt: schöner Bogen genau hinein
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)

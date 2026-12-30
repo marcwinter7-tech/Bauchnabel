@@ -400,6 +400,16 @@ func im_blick(auge: Vector3, blick: Vector3, weite: float) -> int:
 			bestes = k
 	return bestes
 
+## Der nächste Brocken rund um einen Ort, gemessen bis zu seiner Oberfläche. -1 = keiner
+func im_umkreis(o: Vector3, r: float) -> int:
+	var aus := -1
+	for k in liste.size():
+		var d := ort(k).distance_to(o) - groesse(liste[k]) if liste[k].frei else INF
+		if d <= r:
+			r = d
+			aus = k
+	return aus
+
 func ort(k: int) -> Vector3:
 	return Vector3(liste[k].x, liste[k].y, liste[k].z)
 

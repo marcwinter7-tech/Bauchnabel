@@ -172,7 +172,7 @@ func _abschicken(h: Wolkenwolle) -> void:
 func _mitspieler() -> int:
 	for id: int in sp.welt.spieler:
 		var s: Spieler = sp.welt.spieler[id]
-		if s != sp:
+		if s != sp and s.werkzeug == "blitzgabel": # wer gerade saugt, bekommt keinen an den Kopf
 			var d := s.auge() - Vector3.UP * 0.6 - sp.auge()
 			if d.length() < WURF_WEIT and d.angle_to(sp.blick()) < 0.03 + 0.6 / maxf(d.length(), 1.0):
 				return id

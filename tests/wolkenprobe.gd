@@ -144,7 +144,7 @@ func _flug() -> void:
 			ich.nick = z.randf_range(-0.8, 0.8)
 		var v := ich.ort
 		await get_tree().process_frame
-		if not ich.ort.is_finite() or ich.ort.y < Gelaende.LIPPE - 120.0:
+		if not ich.ort.is_finite() or ich.ort.y < Gelaende.LIPPE - 134.0:
 			print("   tief ", ich.ort)
 			schlecht += 1
 		if ich.ort.y < Gelaende.LIPPE and Vector2(ich.ort.x, ich.ort.z).length() > Gelaende.HIMMEL_WEIT + 0.1:
@@ -202,9 +202,23 @@ func _himmel() -> void:
 	var e := welt.schichtwelt.wolken.ereignisse
 	print("  nach einer Minute: himmel ", Spiel.stand.himmel)
 	wahr(e != null, "Ereignisse laufen")
+	var t: Script = e.get_script()
+	print("  ", t.get_script_method_list().map(func(m: Dictionary) -> String: return m["name"]))
 	welt.schnuppen.schicken(true)
-	await warte(8.0)
+	for i in 60 * 8:
+		hin(welt.schnuppen.ort)
+		await get_tree().process_frame
+		if not welt.schnuppen.wahl.is_empty(): break
 	print("  Schnuppe ", welt.schnuppen.wahl)
+	wahr(welt.schnuppen.wahl.size() == 3, "drei Wünsche zur Wahl")
+	welt.ich.steuerung.zahl = 1
+	await warte(0.2)
+	welt.ich.steuerung.zahl = 0
+	wahr(Sternschnuppen.wuensche(Spiel.profil).size() == 1, "Wunsch erfüllt: %s" % [Sternschnuppen.wuensche(Spiel.profil)])
+	Spiel.stand.himmel["wuensche"] = {Spiel.profil: Wolken.WUENSCHE.keys()}
+	welt.ich.steuerung.laufen = Vector2(0, 1)
+	await warte(5.0)
+	_still()
 
 func _lager() -> void:
 	kaufen(["regenmuehle", "wettermacher"])
@@ -218,6 +232,19 @@ func _lager() -> void:
 		await warte(5.0)
 	print("  ", Himmelslager.regenzeile().replace("\n", " "))
 	wahr(Himmelslager.regenzeile() != "", "Regenzeile da")
+	# Der Anleger steht nach dem Durchbruch da, das Boot bringt einen heil hinunter
+	Spiel.stand.geschafft = 19
+	welt.lager_wachsen()
+	await warte(1.0)
+	var o: Vector3 = welt.himmelslager.boote.position
+	hin(Vector3(o.x + 2.0, welt.gelaende.hoehe(o.x + 2.0, o.z + 1.0), o.z + 1.0))
+	await warte(0.5)
+	wahr(welt.himmelslager.aufforderung().contains("Wolkenboot"), "am Anleger: " + welt.himmelslager.aufforderung())
+	wahr(welt.himmelslager.benutzen(), "Boot legt ab")
+	await warte(3.0)
+	wahr(welt.ich.sitzt, "sitzt im Boot, Höhe %.1f" % welt.ich.ort.y)
+	await warte(Himmelslager.FAHRT_S + 1.0)
+	wahr(not welt.ich.sitzt and welt.ich.im_nabel() and welt.ich.ort.y < Gelaende.DECKE, "unten ausgestiegen, Höhe %.1f über dem Boden" % (welt.ich.ort.y - welt.gelaende.hoehe(welt.ich.ort.x, welt.ich.ort.z)))
 
 func _laden() -> void:
 	var w := welt.schichtwelt.wolken
@@ -234,7 +261,7 @@ func _laden() -> void:
 	var danach := JSON.stringify(welt.schichtwelt.wolken.packen(), "", true)
 	wahr(danach == vorher, "nach dem Laden gleich")
 	if danach != vorher: print(str(vorher).left(700), "\n", danach.left(700))
-	wahr(JSON.stringify(Spiel.stand.himmel, "", true) == himmel, "Himmel gleich")
+	wahr(JSON.stringify(JSON.parse_string(JSON.stringify(Spiel.stand.himmel)), "", true) == JSON.stringify(JSON.parse_string(himmel), "", true), "Himmel gleich")
 	await warte(1.0)
 
 func _amboss() -> void:

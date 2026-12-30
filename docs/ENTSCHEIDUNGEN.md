@@ -46,7 +46,26 @@
 - 30.12.2026 Schicht 9: Die Kraft eines Lasers bleibt immer gleich, aber 40 % gehen an den Kristall, auf den man zielt, und angeschnittene Kristalle ziehen mehr Licht an. Gleichmäßig verteilt fiel elf Minuten lang kein Stück.
 - 30.12.2026 Schicht 9: Kristalle fallen in vier Stücken von oben nach unten, jedes kippt als Ganzes und zerspringt erst am Boden. Gerechnet wird nur beim Gastgeber, die Strahlen zeichnet jeder Rechner für sich aus Ort und Richtung der Pointer.
 - 30.12.2026 Sternwarte: Der Wecker zeigt 6 Uhr plus die gespielte Zeit. Durchs Fernrohr schaut jeder für sich, übers Netz geht nichts.
+- Werkzeuge der Mitspieler (`handwerkzeug.gd`): Das Modell bestimmt die Griffe, die Arme rechnen sich dorthin. So braucht kein Werkzeug eigene Körperanimationen, neue nur einen Eintrag in `GRIFFE`, wenn es eine `_fern`-Fassung hat.
 - 30.12.2026 Welcher Riese dran ist, rechnet `riese.gd` aus der Zahl der Nieser und dem Feld "riese" je Schicht, nichts davon wird extra gespeichert. Texte sagen immer "Bruno", `Riese.beim_namen` tauscht den Namen beim Anzeigen.
 - 30.12.2026 Rockos Schlag im Takt: Der Rechner dessen, der schlägt, entscheidet, ob er getroffen hat. Eine schlechte Leitung macht so nie einen guten Schlag kaputt. Der Gastgeber deckelt nur, wie viel Arbeit eine Meldung wert sein darf.
 - 30.12.2026 Jeder Riese hat im Museum ein eigenes Regal, weil eines nur 40 Fächer hat.
 - 30.12.2026 Der Stachelschlucker ersetzt als Düse das Walfischmaul, beide zugleich passten nicht vorn an den Sauger.
+- 30.12.2026 Nabelrand: Die Haut endet genau an der Naht zur Wand, dahinter steht ein Kragen aus Wand. Vorher sah man nach dem großen Knoten durch Löcher ins Freie. `tests/nabelrand.tscn` prüft das mit Strahlen, `bild.sh szene=wand loch=1` in Bildern.
+- 30.12.2026 Schicht 13: Am Ring läuft man ohne Physik in zwei Winkeln (um den Ring, um das Rohr). Die Kamera dreht weich mit, höchstens 3 Grad je Bild, damit kopfüber niemandem schlecht wird.
+- 30.12.2026 Schicht 13: Helfer nehmen einen Teil ihrer Menge sichtbar von den Platten am Ring, sonst bliebe er rostig, bis die Menge der Schicht schon voll ist.
+- 30.12.2026 Der Glockenturm im Lager läutet dreimal bei einem Durchbruch, siebenmal bei neuer Bestzeit und einmal bei jedem neuen einmaligen Knopf.
+- 30.12.2026 Die Sonne steht so schräg, dass sie höchstens 28 m tief in den Nabel scheint. Teile, die ganz unter -40 m liegen, kommen in die Lage `Kulisse.TIEF` und fehlen beim Sonnenschatten. Das Bild bleibt gleich (`bild.sh szene=verdeckt schicht=9`), Lampen werfen ihren Schatten weiter.
+- 30.12.2026 Schicht 17: Wo ein Möbel steht, rechnet jeder Rechner selbst aus einer festen Zufallszahl (`hausplan.gd`). Übers Netz und in den Spielstand geht nur, wie weit es gefaltet ist.
+- 30.12.2026 Der Teebeutel leistet genau so viel wie die Hand. Er spart Wege, keine Zeit am Möbel, sonst wäre alles andere überflüssig. Zwei Beutel an einem Möbel zählen zusammen.
+- 30.12.2026 Der Fangtrichter von Schicht 17 steht vor dem Haus, damit das Schlafzimmer ein Zimmer bleibt.
+- 30.12.2026 Umdrehen in Schicht 17 liegt auf C gedrückt halten, kurzes C bleibt Kitzeln. Solange der Beutel draußen hängt, stellt das Mausrad die Schnur.
+- 30.12.2026 Schicht 19: Unter dem Bauch ist wirklich Himmel. Der Schacht endet in 32 m Tiefe, darunter gilt ein weiter Kreis von 58 m. Wer danebenfliegt, fällt durch Dunst und kommt auf der höchsten Wolke wieder heraus, verlieren kann man dabei nichts.
+- 30.12.2026 Schicht 19: Losgelassene Blitze arbeiten allein weiter, auch mit dem Sauger in der Hand. Ihre Ketten merkt sich der Rechner des Werfers, die Arbeit am Gewitterberg rechnet der Gastgeber. Zuwerfen geht nur zu jemandem mit Blitzgabel, sonst fährt der Blitz in die nächste Wolke.
+- 30.12.2026 Regenmühle: Ob es regnet, folgt aus der gespielten Zeit, nichts davon wird gespeichert oder verschickt. Die eigene Leistung wird ohne Regen gemerkt, sonst zählte er bei den Helfern doppelt.
+- 30.12.2026 Fliegen gilt überall, die Leertaste zweimal. In engen Schichten ist es unten langsamer. Beim allerersten Flug schweigt die Zielanzeige, danach beginnt die Musik von Schicht 19.
+- 30.12.2026 Sternschnuppen erfüllen Wünsche, die man nur sieht. Jeder Spieler hat eigene, sie hängen am Spieler und bleiben für immer.
+- 30.12.2026 Schicht 13: In späteren Runden liegt nur dünner Flugrost auf dem Ring. Ein Glockenschlag nimmt ihn mit der Welle ab, was danach auftaucht, fällt von selbst.
+- 30.12.2026 Schicht 13: Beim großen Schlag fallen höchstens 6 Stücke je Platte. Mit allen 2500 gab es Hänger, zu sehen war kein Unterschied.
+- 30.12.2026 Schicht 13: Nach dem großen Schlag dreht sich der Ring in seine Ausgangslage zurück, sonst stünde die Gravur schräg.
+- 30.12.2026 Taste E am Chips-Schlitten erscheint nur, wenn man ihn wirklich ansieht. Er steht oft im Weg, und der Hinweis stand mitten im Bild.

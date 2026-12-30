@@ -104,7 +104,7 @@ static func regenzeile() -> String:
 	if not Spiel.frei("regenmuehle"):
 		return ""
 	var rest := ceili(Wolken.regen_rest(Spiel.bal, Spiel.stand.spielzeit))
-	return "Regen über der Mühle: alles zählt doppelt, noch %d s" % rest if Wolken.regnet(Spiel.bal, Spiel.stand.spielzeit) else "Nächster Regen in %d s" % rest
+	return "Regen: doppelt, noch %d s" % rest if Wolken.regnet(Spiel.bal, Spiel.stand.spielzeit) else "Regen in %d s" % rest
 
 func _am_barometer() -> bool:
 	return _baro != null and not welt.ich.sitzt and welt.ich.ort.distance_to(_baro_ort) < NAH

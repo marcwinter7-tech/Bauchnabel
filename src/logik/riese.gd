@@ -7,7 +7,7 @@ const BRUNO := 1
 const ROCKO := 2
 const GROESSTER := 3
 const BAUSTELLE := [ROCKO, GROESSTER]  # Riesen mit Platzhaltern. Sobald die echten Modelle da sind, hier streichen
-const GEBAUT_BIS := {ROCKO: 12, GROESSTER: 20}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
+const GEBAUT_BIS := {ROCKO: 13, GROESSTER: 20}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
 
 static func von_schicht(bal: Balancing, nr: int) -> int:
 	return int(bal.schicht(nr)["riese"])
@@ -63,7 +63,7 @@ static func beim_namen(text: String) -> String:
 const OHNE_NAMEN := [["Bruno hat Hunger", "Der Riese hat Hunger"], ["Brunos Magen", "Sein Magen"], ["Bruno lacht", "Der Riese lacht"], ["Bruno ist noch", "Der Riese ist noch"],
 	["Bruno schnappt", "Der Riese schnappt"], ["Bruno kitzeln!", "Den Riesen kitzeln!"], ["Bruno in der Nase", "Den Riesen in der Nase"], ["Auf Brunos Bauch trommeln", "Auf den Bauch trommeln"],
 	["Bruno hat nichts gespürt", "Er hat nichts gespürt"], ["Bruno zieht sein Shirt", "Der Riese zieht sein Hemd"], ["Bruno kratzt sich", "Der Riese kratzt sich"], ["Brunos Nase", "seine Nase"],
-	["niest Bruno", "niest der Riese"], ["Bruno brummt", "Er brummt"], ["Bruno holt", "Der Riese holt"]]
+	["niest Bruno", "niest der Riese"], ["Bruno brummt", "Er brummt"], ["Bruno holt", "Der Riese holt"], ["wenn Bruno schnieft", "wenn der Riese schnieft"]]
 
 static func bei_rocko() -> bool:
 	return Spiel.stand != null and nummer(Spiel.bal, Spiel.stand) == ROCKO
