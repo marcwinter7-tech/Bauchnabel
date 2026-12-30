@@ -84,11 +84,14 @@ func _buero(n: Node3D) -> void:
 		_zettel.append(l)
 
 ## Welches Fach gehört diesem Fund? Reihenfolge wie in den Schichten, damit Lücken zeigen, was noch fehlt.
-static func fach(id: String) -> int:
+## Jeder Riese hat sein eigenes Regal, -1 = gehört nicht in dieses.
+static func fach(id: String, riese := Riese.BRUNO) -> int:
 	var k := 0
 	var nummern := Fundstuecke.ARTEN.keys()
 	nummern.sort()
 	for nr: int in nummern:
+		if Riese.von_schicht(Spiel.bal, nr) != riese:
+			continue
 		for a: Array in Fundstuecke.ARTEN[nr]:
 			if a[0] == id:
 				return k
@@ -99,7 +102,7 @@ func regal_fuellen() -> void:
 	if _regal == null:
 		return
 	for id: String in Spiel.stand.funde:
-		var k := fach(id)
+		var k := fach(id, Riese.von_schicht(Spiel.bal, Spiel.stand.schicht_nr))
 		if k < 0 or k >= 40 or _im_regal.has(id):
 			continue
 		var n := Fundstuecke.modell(id)
