@@ -9,6 +9,7 @@ const FRAGE := 17.0
 const JA := 21.5
 const REIS := 25.5
 const KOERNER := 46
+const RAND := 22.3                     # näher kommt man der Nabelmitte nicht, solange es Reis regnet
 const SAUG_WEIT := 12.0
 const DANKE_NACH := 2.5
 const REIHE := 23.4                    # vorn am Nabelrand, dort ist der Blick zum Spalt frei
@@ -117,6 +118,7 @@ func _reis(dt: float) -> void:
 		_neues_korn(_kommt)
 		_kommt += 1
 	var ich := welt.ich
+	_auffangen(ich)
 	var saugt := ich.steuerung.saugen
 	var m := ich.muendung()
 	var duese: Vector3 = m["ort"]
@@ -149,6 +151,17 @@ func _reis(dt: float) -> void:
 				i.sog = 0.0
 				i.wer = ich.id
 				f.sagen("korn", k)
+
+## Beim Reissammeln rutscht niemand in den Nabel: Die Lichterkette am Rand federt einen zurück auf den Bauch.
+func _auffangen(ich: Spieler) -> void:
+	var weg := Vector2(ich.ort.x, ich.ort.z)
+	if weg.length() > RAND:
+		return
+	var hin := weg.normalized() if weg.length() > 1.0 else Vector2(0, 1)
+	var auf := hin * (RAND + 0.4)
+	ich.ort = Vector3(auf.x, welt.gelaende.hoehe(auf.x, auf.y) + 0.3, auf.y)
+	ich.schleudern(Vector3(hin.x * 5.0, 5.0, hin.y * 5.0))
+	Klang.spiele("springfeder", ich.ort, 1.1, 0.7)
 
 func _neues_korn(k: int) -> void:
 	var z := RandomNumberGenerator.new()

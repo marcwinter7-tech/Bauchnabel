@@ -27,7 +27,7 @@ func _ready() -> void:
 	welt = s.get_node("Welt")
 	welt.autospieler = self
 	add_child(s)
-	Spiel.gutgeschrieben.connect(func(_b: float, m: float, _s: float) -> void: _kam += m)
+	Spiel.gutgeschrieben.connect(func(_b: float, m: float, _s: float) -> void: _kam += m if _merk is Array and m > float(_merk[1]) * 0.02 else 0.0) # ohne das Tröpfeln der Helfer
 
 func _wahr(b: bool, was: String) -> void:
 	print("%s  %s (%.1f s)" % ["ok    " if b else "FEHLER", was, _seit])
