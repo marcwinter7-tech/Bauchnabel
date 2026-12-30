@@ -39,7 +39,7 @@ func _modell(name: String) -> Node3D:
 		return _modelle[name]
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	m = RockoPlatzhalter.werkzeug(datei) if name == "discokugel" else Look.werkzeug_laden(datei)
+	m = RockoPlatzhalter.werkzeug(datei) if name in ["discokugel", "juckstreuer", "fingerfarben"] else Look.werkzeug_laden(datei)
 	_halter.add_child(m)
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein
@@ -323,7 +323,7 @@ func _animieren(dt: float) -> void:
 		_hobeln(dt)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "juckstreuer": spieler.streuer.an, "fingerfarben": spieler.streuer.an}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun

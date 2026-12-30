@@ -30,6 +30,7 @@ var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote
 var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
+var kleinstadt := false            # Brunos Stadt zieht um: Häuser gehen in vier Schüben, siehe kleinstadtwelt.gd und haeuser.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -48,6 +49,7 @@ const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Sil
 
 const LACK := [Color("ff4fa0"), Color("1fb5bd"), Color("ffc93c"), Color("4a3a66"), Color("4a3a66")] # Spitzen in Pink, Petrol und Gelb, dazwischen Schwarz
 const GLITZER := [Color("b04fe0"), Color("ff5fc0"), Color("6f7bff"), Color("e8c1ff"), Color("ffd76a")] # Pailletten im Moor
+const DAECHER := [Color("c2502f"), Color("d98a4a"), Color("3f8a8c"), Color("e2b04c"), Color("cfc3ae"), Color("7f9d5e")] # Ziegel, Zäune, Autos der Kleinstadt
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
 
 static var _netze: Dictionary = {}
@@ -230,6 +232,29 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -38.0
 			t.trichter = Vector2(4.6, 11.4)
+		18:
+			t.titel = "Schicht 18: Die Kleinstadt"
+			t.unter = "Alle ziehen heute um. Ihr räumt hinter ihnen auf."
+			t.stein = true
+			t.kleinstadt = true
+			Stadtnetz.stoff()
+			for n: String in Stadtnetz.KRAM:
+				t.sorten.append(_sorte("stadtnetz", [n, n + "Fern", n + "Fern"], "stadtkram", "stadtkram", 1.0))
+				t.sorten[-1].dicke = 0.6
+			for k in Stadtnetz.FORMEN:
+				t.grosse.append(_sorte("stadtnetz", ["Haus%d" % k, "HausFern%d" % k, "HausFern%d" % k], "stadthaus", "stadthaus", 1.0))
+				t.grosse[-1].dicke = Stadtnetz.HOEHE
+			t.stoff_boden = "fussel_boden"
+			t.je_m2 = 1.35
+			t.groesse = Vector2(0.4, 0.75)
+			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.klang_weg = "geroell"
+			t.klang_rutsch = "geroell"
+			t.klang_bruch = "haus_schub_1"
+			t.tiefe = 50.0
+			t.rand = 17.0
+			t.frisch = -46.4
+			t.trichter = Vector2(4.6, 11.0)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -262,7 +287,9 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	if _netze.has(k):
 		return _netze[k]
 	var m: Mesh
-	if name.begins_with("Knubbel"):
+	if datei == "stadtnetz":
+		m = Stadtnetz.netz(name)
+	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
 	else:
 		m = Look.netz(datei, name)
@@ -296,11 +323,13 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
+	if kleinstadt:
+		return (DAECHER[mini(5, int(z.randf() * 6.0))] as Color).srgb_to_linear() * z.randf_range(1.0, 1.35)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or kleinstadt else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -322,6 +351,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if kleinstadt:
+		return _senke(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -408,3 +439,10 @@ func _gekaemmt(x: float, z: float) -> float:
 func _wackelpudding(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
 	return frisch - 0.3 + 0.35 * sin(x * 0.42 + 0.7) * cos(z * 0.38) + 0.2 * sin(x * 0.9 - z * 0.7) + 0.7 * smoothstep(12.0, 17.0, r)
+
+## Kleinstadt: eine flache Senke voller Flaum, in der Mitte der Marktplatz, hinten links ein Hügel
+func _senke(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	var h := frisch + 0.3 * sin(x * 0.33 + 0.4) * cos(z * 0.29) + 0.15 * sin(x * 0.8 + z * 0.6) + 0.9 * smoothstep(11.0, 17.0, r)
+	h += 1.3 * exp(-Vector2(x + 9.0, z + 8.0).length_squared() / 14.0)
+	return h - 1.7 * smoothstep(5.2, 3.0, r) # rund ums Rathaus ist schon gefegt

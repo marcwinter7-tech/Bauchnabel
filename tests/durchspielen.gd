@@ -117,6 +117,11 @@ func _abdruck() -> Dictionary:
 		var mo := sw.moor.packen()
 		for k: String in mo:
 			z["moor_" + k] = JSON.stringify(mo[k], "", true) if k != "karte" else "%d %% trocken, %s" % [roundi(sw.moor.karte.anteil() * 100.0), str(mo[k]).sha1_text().left(8)]
+	if sw and sw.kleinstadt:
+		var ks := sw.kleinstadt.packen()
+		for k: String in ks:
+			z["stadt_" + k] = JSON.stringify(ks[k], "", true)
+		z["groesster"] = JSON.stringify(Spiel.stand.groesster, "", true).sha1_text().left(8)
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:

@@ -370,6 +370,10 @@ func _aufforderung_zeigen() -> void:
 		t = "Linke Maustaste: über nackte Haut streichen"
 	elif welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 		t = "E: Werkstatt öffnen"
+	elif welt.suedhang.nah(welt.ich.ort):
+		t = "E: Mit der Achterbahn hinunterfahren"
+	elif welt.nachhall.aufforderung() != "":
+		t = welt.nachhall.aufforderung()
 	elif welt.schrubbi.nah(welt.ich) >= 0:
 		t = welt.schrubbi.aufforderung(welt.schrubbi.nah(welt.ich))
 	elif welt.lager.zuwachs.museum.kreisel_nah(welt.ich.ort):
@@ -387,6 +391,8 @@ func _aufforderung_zeigen() -> void:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
 			t = sw.moor.aufforderung(welt.ich)
+		elif sw.kleinstadt and sw.kleinstadt.aufforderung(welt.ich) != "":
+			t = sw.kleinstadt.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):

@@ -23,6 +23,29 @@ const MIT_6 := {"angelhaken": 1, "bauchtrommel": 1, "deo_rakete": 1, "doppelter_
 ## nach dem dritten Großen Nieser und noch einmal hinunter bis durch die Milbenstadt (Stufen aus tests/simulation.py)
 const MIT_7 := {"auftraege": 1, "basar": 1, "druckkessel": 15, "flugpost": 1, "kitzelchor": 1, "klinge": 23, "laufrad_motor": 1, "mahlwerk": 19, "milbenarche": 1, "milbenbahn": 1, "milbenhaeuser": 2, "milbenkinder": 1, "milbenmuehle": 1, "milbenpfeife": 1, "motor": 11, "nachtschicht": 1, "reitmilbe": 1, "robotertakt": 4, "saugerklasse": 40, "tank": 11, "zunft_der_graeber": 1, "zunft_der_haendler": 1, "zunft_der_traeger": 1}
 
+## Stufenknöpfe nach Brunos Schlafzimmer, aus tests/simulation.py
+const VOR_KLEINSTADT := {"motor": 25, "tank": 25, "klinge": 61, "mahlwerk": 45, "saugerklasse": 110, "druckkessel": 42, "robotertakt": 17, "milbenhaeuser": 26, "schwungmasse": 2, "schuhe": 2}
+
+## Schicht 17 ist durchquert, das Rasenstück landet in der Baulücke.
+static func kleinstadt(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) == 17 and Kaeufe.ist_einmalig(u) and not u.has("nach_nieser"):
+			st.stufen[u["id"]] = 1
+	for id: String in ["abschiedstour", "autogramm"]:
+		st.stufen[id] = 1
+	st.stufen.merge(VOR_KLEINSTADT, true)
+	st.lagen[17]["durchbruch"] = true
+	st.schicht_nr = 18
+	st.geschafft = 17
+	st.tiefste = 18
+	st.lage_beginnen(Spiel.bal, 18)
+	st.geld = geld if geld >= 0.0 else 1.74e32
+	st.milben = 4.12e8
+	st.spielzeit = 11.16 * 3600.0
+	st.letzter_knopf = st.spielzeit
+	st.umschlag = 0.0
+
 ## nach den Pupsschloten, wie der automatische Spieler zwischen die Salzkristalle fällt (Stufen aus tests/simulation.py)
 const MIT_8 := {"bohnenkanone": 1, "der_grosse_rums": 1, "druckkessel": 18, "gasballon": 1, "gasmasken": 1, "glutpresse": 1, "kettenreaktion": 1, "klinge": 28, "lachgas": 1, "laufsauger": 1, "mahlwerk": 21, "milbenhaeuser": 4, "motor": 13, "nachbrenner": 1, "robotertakt": 6, "russdiamanten": 1, "saugerklasse": 47, "schlotsurfen": 1, "tank": 13, "zuender": 1}
 
@@ -30,6 +53,8 @@ static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
 	if nr >= 17:
 		groesster()
+		if nr >= 18:
+			kleinstadt(geld)
 		if geld >= 0.0:
 			st.geld = geld
 		return

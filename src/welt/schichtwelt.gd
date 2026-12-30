@@ -45,6 +45,7 @@ var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
 var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
+var kleinstadt: Kleinstadtwelt    # Schicht 18
 var brett: Brett                  # Wünsche der Milben
 var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
 var gas: Gas                      # Ballons, Funken, Knalle
@@ -91,6 +92,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Stachelwald.new()
 	elif thema.moor:
 		brocken = Moorklumpen.new()
+	elif thema.kleinstadt:
+		brocken = Haeuser.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -229,6 +232,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		moor = Moor.new()
 		add_child(moor)
 		moor.aufbauen(w, d.get("moor", {}))
+	if thema.kleinstadt:
+		kleinstadt = Kleinstadtwelt.new()
+		add_child(kleinstadt)
+		kleinstadt.aufbauen(w, d.get("kleinstadt", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -323,6 +330,8 @@ func packen() -> Dictionary:
 		d["haarspray"] = haarspray.packen()
 	if moor:
 		d["moor"] = moor.packen()
+	if kleinstadt:
+		d["kleinstadt"] = kleinstadt.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -389,7 +398,7 @@ func laeufer_rufbar() -> bool:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt or thema.salz or haarspray: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or thema.salz or haarspray or kleinstadt: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	p = muehlen.hindernis_weg(p, r)
@@ -403,6 +412,8 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
 	if haarspray:
 		p = haarspray.tolle.hindernis_weg(p, r)
+	if kleinstadt:
+		p = kleinstadt.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -454,7 +465,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or welt.takt.droppt())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or kleinstadt and kleinstadt.laeuft() or welt.takt.droppt())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:

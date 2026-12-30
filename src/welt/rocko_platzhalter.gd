@@ -77,6 +77,18 @@ static func werkzeug(datei: String) -> Node3D:
 		n.visible = false
 	for n: String in ["kauf_riesenruessel", "kauf_zwillingssturm"]:
 		(w.find_child(n, true, false) as Node3D).visible = false
+	if datei in ["juckstreuer", "fingerfarben"]:
+		(weg as MeshInstance3D).mesh = rolle(0.075, 0.055, 0.17, 24)
+		(weg as MeshInstance3D).position.y += 0.05
+		(weg as MeshInstance3D).material_override = Look.stoff("Creme" if datei == "juckstreuer" else "Petrol", true)
+		_hand(weg, rolle(0.062, 0.045, 0.05, 24), "Messing", Vector3(0, 0.105, 0))
+		for k in 7: # Löcher im Deckel
+			_hand(weg, rolle(0.006, 0.006, 0.004, 8), "Kohle", Vector3(0, 0.131, 0) + (Vector3(sin(k * 1.047), 0, cos(k * 1.047)) * 0.024 if k else Vector3.ZERO))
+		_hand(weg, reif(0.071, 0.008), "Koralle", Vector3(0, -0.045, 0))
+		for s: float in [-1.0, 1.0]: # Totenkopf, der sich kratzt
+			_hand(weg, kugel(0.009), "Kohle", Vector3(0.016 * s, 0.022, 0.066))
+		_hand(weg, kasten(0.03, 0.005, 0.006), "Kohle", Vector3(0, -0.004, 0.07))
+		return w
 	(weg as MeshInstance3D).mesh = spiegelkugel(0.105, 11)
 	(weg as MeshInstance3D).position.y += 0.05
 	(weg as MeshInstance3D).material_override = Look.stoff("Spiegel", true)
@@ -215,6 +227,42 @@ func _funde_12() -> Node3D:
 	teil(f, kasten(0.3, 0.12, 0.1), "Stahl", Vector3(0, 0.5, 0))
 	for k in 6:
 		teil(f, kasten(0.5, 0.025, 0.065), "Koralle" if k == 3 else "Kohle", Vector3(0, 0.26 - 0.12 * k, 0))
+	return n
+
+func _funde_18() -> Node3D:
+	var n := Node3D.new()
+	var neu := func(name: String) -> Node3D:
+		var f := Node3D.new()
+		f.name = "Fund_" + name
+		n.add_child(f)
+		return f
+	var f: Node3D = neu.call("ortsschild")
+	teil(f, rolle(0.04, 0.04, 1.2), "Stahl", Vector3(0, -0.1, 0))
+	teil(f, kasten(1.1, 0.5, 0.05), "Senf", Vector3(0, 0.35, 0.03))
+	teil(f, kasten(0.7, 0.05, 0.06), "Kohle", Vector3(0, 0.42, 0.04))
+	teil(f, kasten(0.45, 0.04, 0.06), "Kohle", Vector3(0, 0.28, 0.04))
+	f = neu.call("postkasten")
+	teil(f, kasten(0.7, 0.8, 0.4), "Senf")
+	teil(f, rolle(0.2, 0.2, 0.7), "Senf", Vector3(0, 0.4, 0), Vector3(0, 0, PI * 0.5))
+	teil(f, kasten(0.5, 0.05, 0.42), "Kohle", Vector3(0, 0.25, 0.01))
+	f = neu.call("huetchen")
+	teil(f, kasten(0.8, 0.08, 0.8), "Koralle", Vector3(0, -0.45, 0))
+	teil(f, rolle(0.32, 0.05, 0.9, 28), "Koralle")
+	teil(f, rolle(0.235, 0.165, 0.22, 28), "Creme", Vector3(0, 0.02, 0))
+	f = neu.call("ranzen")
+	teil(f, kasten(0.85, 0.75, 0.4), "Leder")
+	teil(f, kasten(0.88, 0.4, 0.44), "Koralle", Vector3(0, 0.2, 0.01))
+	for s: float in [-0.25, 0.25]:
+		teil(f, kasten(0.1, 0.14, 0.05), "Messing", Vector3(s, 0.0, 0.24))
+	f = neu.call("kette")
+	for k in 14:
+		var a := k * TAU / 14.0
+		teil(f, kugel(0.08), "Messing", Vector3(sin(a) * 0.45, cos(a) * 0.55 + 0.1, 0))
+	teil(f, rolle(0.2, 0.2, 0.05, 24), "Gold", Vector3(0, -0.62, 0.02), Vector3(PI * 0.5, 0, 0))
+	f = neu.call("schirm")
+	teil(f, rolle(0.02, 0.02, 1.2, 8), "HolzDunkel")
+	teil(f, rolle(0.62, 0.02, 0.34, 8), "Petrol", Vector3(0, 0.45, 0))
+	teil(f, reif(0.09, 0.02), "HolzDunkel", Vector3(0.09, -0.6, 0), Vector3(PI * 0.5, 0, 0))
 	return n
 
 ## Flacher Hügel aus Pailletten mit einem Schimmer darüber (Schatzglanz)

@@ -2146,6 +2146,82 @@ func szene_groesster() -> void:
 		await warte(1.0)
 		await knips("groesster_" + was)
 
+## Kleinstadt. was=ankunft,hand,schnips,strasse,uhr,bahn,umzug,strick,bau,seile,steigt,klaps,loch, rest=0..1 so viele Häuser stehen noch, von=x,z zu=x,z hoch=<m>
+func szene_kleinstadt() -> void:
+	var sw := welt.schichtwelt
+	var ks := sw.kleinstadt
+	var br := sw.brocken as Haeuser
+	if _arg.get("kasse", "0") == "1":
+		kaufen(["riesenhand", "postmilben", "strassenspaghetti", "kirchturmuhr", "fusselstern", "fensterputzer", "milbenstaat", "achterbahn"])
+	var weg := 1.0 - float(_arg.get("rest", "1"))
+	for k in br.liste.size():
+		if fmod(k * 0.618, 1.0) < weg:
+			br.liste[k].rest = 0.0
+			br.liste[k].arbeit = 1.0
+			br.liste[k].schuebe = 4
+	if weg > 0.0:
+		for i in sw.masse.hoch.size():
+			sw.masse.hoch[i] = lerpf(sw.masse.hoch[i], sw.masse.boden[i], weg * 0.8)
+		sw.bild.alles_neu()
+	for was: String in str(_arg.get("was", "ankunft")).split(","):
+		var von: PackedStringArray = str(_arg.get("von", "6,12.5")).split(",")
+		var zu: PackedStringArray = str(_arg.get("zu", "0,0")).split(",")
+		var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "2.5")), float(zu[1]))
+		stelle(float(von[0]), float(von[1]), ziel)
+		welt.ich.werkzeug_waehlen(1)
+		await warte(0.8)
+		match was:
+			"hand", "schnips":
+				kaufen(["riesenhand", "schnipsen" if was == "schnips" else "kratzen"])
+				welt.ich.werkzeug_waehlen(2)
+				var k := br.naechstes(Vector3(1.0, 0, 5.5))
+				var o := Vector3(br.liste[k].x, br.oben(br.liste[k]), br.liste[k].z)
+				welt.ich.blicke_zu(o)
+				ks.streuen(o, o + Vector3(-3.0, 0, 1.0))
+				await warte(float(_arg.get("nach", "2.2")))
+			"strasse":
+				var nr := 0
+				for k in br.liste.size():
+					if br.strasse[k] == nr:
+						br.liste[k].rest = 0.0
+				ks.strassen._frei(nr)
+				await warte(1.0)
+				var e := ks.strassen.ende(ks.strassen.liste[nr], true)
+				var hin := (ks.strassen.ende(ks.strassen.liste[nr], false) - e).normalized()
+				stelle(e.x - hin.x * 2.5, e.z - hin.z * 2.5, e + hin * 4.0)
+				await warte(0.4)
+				ks.strassen._schluerfen(nr, true, false)
+				await warte(float(_arg.get("nach", "0.7")))
+			"bahn":
+				for k in 40:
+					var a := k * 0.22
+					ks.bahn.punkte.append(Vector3(sin(a) * (7.0 + 0.1 * k), -44.0 + 3.0 * sin(a * 1.7), cos(a) * (7.0 + 0.1 * k)))
+				ks.bahn._neu()
+				if _arg.get("fahrt", "0") == "1":
+					ks.bahn.einsteigen()
+				await warte(1.4)
+			"umzug":
+				ks.ereignisse._starten("umzug")
+				ks.ereignisse._umzug = float(_arg.get("nach", "14"))
+				await warte(0.5)
+			"strick", "bau":
+				ks.ereignisse._starten("strick" if was == "strick" else "umleitung")
+				await warte(0.4)
+				var p := ks.ereignisse._strickt.position if was == "strick" else ks.ereignisse._bau_ort()
+				var raus := Vector3(sin(ks.ereignisse._strickt.rotation.y), 0, cos(ks.ereignisse._strickt.rotation.y)) * 4.0 if was == "strick" else Vector3(-2.0, 0, 4.5)
+				stelle(p.x + raus.x, p.z + raus.z, p + Vector3.UP * 0.9)
+				await warte(0.4)
+			"seile", "sinkt", "schiebt", "steigt", "klaps", "loch":
+				ks.flug._seile_bauen()
+				ks.flug.gebunden.fill(1 if was != "seile" else 0)
+				if was != "loch":
+					ks.flug._weiter({"seile": 1, "sinkt": 2, "schiebt": 4, "steigt": 5, "klaps": 6}[was])
+				else:
+					ks.flug._oeffnen()
+				await warte(float(_arg.get("nach", "3")))
+		await warte(0.3)
+		await knips("kleinstadt_" + was)
+
 ## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
 func szene_moor() -> void:
 	var sw := welt.schichtwelt

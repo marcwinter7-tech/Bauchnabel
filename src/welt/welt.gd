@@ -50,6 +50,8 @@ var dive := Stagedive.new()
 var foen := Foenwind.new()
 var kreisel := Wicklerkreisel.new()
 var box := Verstaerkerbox.new()
+var suedhang := Suedhang.new()     # nur beim dritten Riesen: die neue Kleinstadt neben dem Lager
+var nachhall := Nachhall.new()     # Dachlawine und Echoantwort
 var traeume := Traeume.new()       # nur beim dritten Riesen, statt Takt und Finger
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
@@ -85,7 +87,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume, suedhang, nachhall]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -96,8 +98,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; traeume.name = "Traeume" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; traeume.name = "Traeume"; suedhang.name = "Suedhang"; nachhall.name = "Nachhall" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box, traeume, suedhang, nachhall]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -119,6 +121,8 @@ func _ready() -> void:
 	_hindernisse.append_array(lager.hindernisse())
 	box.aufbauen()
 	traeume.aufbauen()
+	suedhang.aufbauen()
+	nachhall.aufbauen()
 	fusselfeld.daneben.connect(func(menge: float, _wer: int) -> void: Spiel.daneben_zaehlen(menge))
 	if kanone.visible:
 		_hindernisse.append(kanone.hindernis())
@@ -522,6 +526,8 @@ func standhoehe(x: float, z: float) -> float:
 	if schichtwelt.moor and Masse.liegt_drin(x, z):
 		return schichtwelt.moor.standhoehe(x, z)
 	var h := schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
+	if schichtwelt.kleinstadt:
+		return schichtwelt.kleinstadt.standhoehe(x, z, h)
 	return schichtwelt.blase.standhoehe(x, z, h) if schichtwelt.blase else h
 
 ## Öffnet den Nabel für eine Schicht ab Nummer 2 und baut auf, was darin liegt.
@@ -667,6 +673,8 @@ func _benutzen(dt: float) -> void:
 		lager.zuwachs.sternwarte.benutzen()
 	elif ich.steuerung.benutzen_neu and not ich.gebunden and lager.nachttisch and lager.nachttisch.nah(ich.ort):
 		lager.nachttisch.ziehen()
+	elif ich.steuerung.benutzen_neu and not ich.gebunden and suedhang.nah(ich.ort):
+		suedhang.einsteigen()
 	elif ich.steuerung.benutzen_neu and seilbahn.benutzen():
 		pass
 	elif schichtwelt:
@@ -676,7 +684,7 @@ func _benutzen(dt: float) -> void:
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
+	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (suedhang.faehrt() or schichtwelt.trichter.faehrt(ich.id) or _am_faden or schichtwelt.kleinstadt and schichtwelt.kleinstadt.bahn.faehrt())):
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
@@ -706,6 +714,8 @@ func _benutzen_im_nabel() -> void:
 		_am_faden = true
 		ich.gebunden = false # man steht auf der Blase und wird mit ihr gehoben
 		schichtwelt.blase_pusten.rpc()
+	elif schichtwelt.kleinstadt and (st.benutzen or st.benutzen_neu) and schichtwelt.kleinstadt.benutzen(st.benutzen_neu):
+		pass
 	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ball.benutzen():
 		_am_faden = true
 		ich.gebunden = true
@@ -819,6 +829,7 @@ func _plopp(teil: Dictionary) -> void:
 
 func teil_schiessen(ort: Vector3, tempo: Vector3, teil: Dictionary) -> void:
 	var nr := fusselfeld.schiessen(ich.id, ort, tempo, teil)
+	nachhall.geschossen(ort, tempo)
 	if schichtwelt and schichtwelt.licht and ich.im_nabel():
 		schichtwelt.licht.geschossen(ort, tempo)
 		schichtwelt.kathedrale.laut(ort)
@@ -1197,6 +1208,32 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Gepresster Glitzer wird in der Mühle zu Konfetti und lädt die Kitzelanzeige.")
 	elif id == "schatzglanz":
 		hinweis.emit("Funde ziehen jetzt Glitzer an. Haltet Ausschau nach funkelnden Hügeln.")
+	elif id == "riesenhand":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Juckpulver! Linke Maustaste: streuen, gehalten ein ganzer Streifen. Die Hand kratzt, wo es juckt.")
+	elif id == "schnipsen":
+		hinweis.emit("Ein Klecks genügt: Die Hand schnipst, und der halbe Block fliegt zum Trichter.")
+	elif id == "kratzen":
+		hinweis.emit("Zieht lange Streifen: Vier Finger kratzen Furchen, und alles rollt darin hinunter.")
+	elif id == "postmilben":
+		hinweis.emit("Die alte Straßenbahn fährt wieder. Auf die Minute pünktlich!")
+	elif id == "strassenspaghetti":
+		hinweis.emit("Straßen schlürft ihr jetzt schon von Weitem, auch zwei zugleich.")
+	elif id == "kirchturmuhr":
+		hinweis.emit("Alle vier Minuten schlägt es. Oder dreht selbst am Zeiger: E am Rathaus halten.")
+	elif id == "fusselstern":
+		hinweis.emit("F halten: 100 Glutkerne werden ein Stern.")
+	elif id == "fensterputzer":
+		hinweis.emit("Zwölf Fenster sind blind vor Staub. E halten und putzen!")
+	elif id == "milbenstaat":
+		hinweis.emit("Die Milben wählen gleich ein Gesetz. Die Urne steht vor dem Rathaus.")
+	elif id == "achterbahn":
+		hinweis.emit("Juckstreuer in der Hand, rechte Maustaste halten und laufen: Ihr legt Schienen in die Luft.")
+	elif id == "dachlawine":
+		hinweis.emit("Der Nieser hat die Dächer gelockert. Schießt auf einen First, und die ganze Straße rutscht.")
+	elif id == "echoantwort":
+		hinweis.emit("C lange halten, während er noch außer Atem ist: Ruft in die Falten!")
 	elif id == "schalldaempfer":
 		hinweis.emit("Ein Strumpf über dem Auspuff: Der Sauger flüstert. Fast voll brüllt er und zieht kräftiger.")
 	elif id == "buehnennebel":
@@ -1324,6 +1361,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.schnitt.von_selbst = true
 	elif nr == 12 and schichtwelt.moor:
 		schichtwelt.moor.ball.von_selbst()
+	elif nr == 18 and schichtwelt.kleinstadt:
+		schichtwelt.kleinstadt.flug.von_selbst()
 
 # ---------- Mitspieler ----------
 

@@ -1,0 +1,182 @@
+class_name Suedhang
+extends Node3D
+## Die neue Kleinstadt oben am Südhang: winzig, frisch gestrichen, mit denselben Straßen wie unten. Was unten fehlt, steht hier.
+## Steht im Spielstand für immer, auch wenn die Schicht längst wieder zu ist. Ein Fenster brennt immer.
+## Dazu der Bahnhof der Achterbahn: Von hier fährt man ohne Halt bis zur tiefsten offenen Schicht.
+
+const WINKEL := [-88.0, -55.0]          # Grad links und rechts der Blickrichtung
+const R := [27.0, 45.5]
+const GROSS := 0.62                    # halbe Breite eines Hauses
+const WAECHST_S := 1.4
+const BAHNHOF := Vector2(-9.0, 33.0)
+const NAH := 3.0
+const FAHRT_M_S := 24.0
+
+var welt: Welt
+var _haeuser: Array[MultiMesh] = []
+var _platz: Array = []                 # je Haus [Form, Nummer im Netz, Ort, Drehung, Straße, Reihenfolge]
+var _da := PackedFloat32Array()        # je Haus gezeigte Größe
+var _soll := PackedFloat32Array()
+var _strassen: MeshInstance3D
+var _licht: OmniLight3D
+var _uhr := 0.0
+var _plan := 0
+var _bahnhof: Node3D
+var _fahrt := -1.0
+var _weg: Curve3D
+var _nacht := -1.0
+
+func aufbauen() -> void:
+	name = "Suedhang"
+	_neu()
+
+static func platz_von(x: float, z: float) -> Vector2:
+	var a := deg_to_rad(lerpf(WINKEL[0], WINKEL[1], clampf((x + 16.0) / 32.0, 0.0, 1.0)))
+	var r := lerpf(R[0], R[1], clampf((z + 16.0) / 32.0, 0.0, 1.0))
+	return Vector2(sin(a) * r, cos(a) * r)
+
+func _neu() -> void:
+	var plan: Array = Spiel.stand.groesster.get("suedhang_plan", [])
+	if plan.is_empty() or plan.size() == _plan:
+		return
+	_plan = plan.size()
+	for m in get_children():
+		m.queue_free()
+	_haeuser.clear()
+	_platz.clear()
+	var je := {}
+	for k in plan.size():
+		je[k % Stadtnetz.FORMEN] = int(je.get(k % Stadtnetz.FORMEN, 0)) + 1
+	for f in Stadtnetz.FORMEN:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = Stadtnetz.netz("HausFern%d" % f)
+		mm.instance_count = int(je.get(f, 0))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Stadtnetz.stoff()
+		mi.custom_aabb = AABB(Vector3(-70, -10, 10), Vector3(100, 40, 70))
+		add_child(mi)
+		_haeuser.append(mm)
+	var nummer := {}
+	_da.resize(plan.size())
+	_soll.resize(plan.size())
+	for k in plan.size():
+		var f := k % Stadtnetz.FORMEN
+		var nr := int(nummer.get(f, 0))
+		nummer[f] = nr + 1
+		var p := platz_von(plan[k][0], plan[k][1])
+		var str := int(plan[k][3])
+		var reihe := _platz.filter(func(q: Array) -> bool: return q[4] == str).size()
+		_platz.append([f, nr, Vector3(p.x, welt.gelaende.haut(p.x, p.y), p.y), atan2(-p.x, -p.y) + (0.0 if k % 2 else PI), str, reihe])
+		_da[k] = 0.0
+	_ziele()
+	for k in _da.size(): # beim Laden steht schon alles
+		_da[k] = _soll[k]
+		_setzen(k)
+	_licht = OmniLight3D.new()
+	_licht.light_color = Color("ffc070")
+	_licht.omni_range = 6.0
+	add_child(_licht)
+
+func _ziele() -> void:
+	var gebaut: Array = Spiel.stand.groesster.get("suedhang", [])
+	var zahl := {}
+	for q: Array in _platz:
+		zahl[q[4]] = int(zahl.get(q[4], 0)) + 1
+	for k in _platz.size():
+		var q: Array = _platz[k]
+		var g := float(gebaut[q[4]]) if q[4] < gebaut.size() else 0.0
+		_soll[k] = clampf(g * int(zahl[q[4]]) - q[5], 0.0, 1.0) # Haus für Haus die Straße entlang
+
+func _setzen(k: int) -> void:
+	var q: Array = _platz[k]
+	var g := maxf(0.001, _da[k])
+	var feder := 1.0 + 0.18 * sin(g * PI)
+	var mm := _haeuser[q[0]]
+	var h := GROSS * Stadtnetz.HOEHE
+	mm.set_instance_transform(q[1], Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3(GROSS * 2.0 * feder, GROSS * 2.0 * g, GROSS * 2.0 * feder) if g > 0.01 else Vector3.ONE * 0.001), q[2] + Vector3.UP * (h * g - 0.12)))
+	mm.set_instance_color(q[1], Color.WHITE)
+	mm.set_instance_custom_data(q[1], Color(0, 0, 1.0 if g > 0.95 and (k * 7) % 5 < 3 else 0.0, fmod(k * 0.618, 1.0)))
+
+func gebaut() -> int:
+	var n := 0
+	for s in _soll:
+		n += int(s >= 0.99)
+	return n
+
+func _process(dt: float) -> void:
+	_uhr += dt
+	if _uhr > 1.0:
+		_uhr = 0.0
+		_neu()
+		if not _platz.is_empty():
+			_ziele()
+	if _platz.is_empty():
+		return
+	for k in _da.size():
+		if absf(_da[k] - _soll[k]) > 0.001:
+			_da[k] = move_toward(_da[k], _soll[k], dt / WAECHST_S)
+			_setzen(k)
+	# Das Fenster der Strickmilbe brennt immer
+	_licht.visible = Spiel.stand.groesster.get("strickmilbe", false)
+	if _licht.visible and not _platz.is_empty():
+		_licht.position = (_platz[0][2] as Vector3) + Vector3(0, 1.0, 0) - Vector3(_platz[0][2].x, 0, _platz[0][2].z).normalized() * 1.2
+		_licht.light_energy = 1.6 + 0.1 * sin(Time.get_ticks_msec() * 0.004)
+	_bahnhof_schritt(dt)
+
+# ---------- Bahnhof ----------
+
+func _bahn() -> Achterbahn:
+	var sw := welt.schichtwelt
+	return sw.kleinstadt.bahn if sw and sw.kleinstadt and sw.kleinstadt.bahn._lang > Achterbahn.MIN_M else null
+
+func nah(p: Vector3) -> bool:
+	return _bahnhof != null and _bahnhof.visible and _fahrt < 0.0 and Vector2(p.x, p.z).distance_to(BAHNHOF) < NAH
+
+func faehrt() -> bool:
+	return _fahrt >= 0.0
+
+func einsteigen() -> void:
+	var o := Vector3(BAHNHOF.x, welt.gelaende.hoehe(BAHNHOF.x, BAHNHOF.y) + 1.0, BAHNHOF.y)
+	var unten := welt.gelaende.hoehe(0.0, 9.0) + 6.0
+	_weg = Curve3D.new()
+	_weg.add_point(o, Vector3.ZERO, Vector3(1.0, 3.0, -4.0))
+	_weg.add_point(Vector3(-5.0, o.y + 3.0, 21.0), Vector3(-1.0, 1.0, 4.0), Vector3(1.0, -1.0, -4.0))
+	_weg.add_point(Vector3(-4.0, lerpf(o.y, unten, 0.35), 12.0), Vector3(-2.0, 5.0, 3.0), Vector3(2.0, -6.0, -2.0))
+	_weg.add_point(Vector3(5.0, lerpf(o.y, unten, 0.75), 10.5), Vector3(-3.0, 5.0, 2.0), Vector3(2.0, -4.0, -2.0))
+	_weg.add_point(Vector3(2.0, unten, 6.0), Vector3(3.0, 3.0, 2.0), Vector3.ZERO)
+	_fahrt = 0.0
+	welt.ich.gebunden = true
+	Klang.spiele_flach("bahn_juhu")
+
+func _bahnhof_schritt(dt: float) -> void:
+	var da := _bahn() != null or _fahrt >= 0.0
+	if _bahnhof == null:
+		if not da:
+			return
+		_bahnhof = Node3D.new()
+		add_child(_bahnhof)
+		_bahnhof.position = Vector3(BAHNHOF.x, welt.gelaende.hoehe(BAHNHOF.x, BAHNHOF.y), BAHNHOF.y)
+		var P := RockoPlatzhalter
+		P.teil(_bahnhof, P.kasten(3.0, 0.3, 2.0), "Creme", Vector3(0, 0.1, 0))
+		for s: float in [-1.3, 1.3]:
+			P.teil(_bahnhof, P.rolle(0.07, 0.07, 2.4), "Petrol", Vector3(s, 1.4, 0.7))
+		P.teil(_bahnhof, P.kasten(3.3, 0.14, 2.2), "Koralle", Vector3(0, 2.6, 0.1), Vector3(0.12, 0, 0))
+		var w := Achterbahn.wagen()
+		w.position = Vector3(0, 0.25, -1.5)
+		w.rotation.y = PI * 0.5
+		_bahnhof.add_child(w)
+	_bahnhof.visible = da
+	if _fahrt < 0.0:
+		return
+	_fahrt += dt * FAHRT_M_S * smoothstep(-6.0, 10.0, _fahrt)
+	var ich := welt.ich
+	ich.ort = _weg.sample_baked(_fahrt)
+	Klang.schleife("bahn_faehrt", 1.0)
+	if _fahrt >= _weg.get_baked_length():
+		_fahrt = -1.0
+		ich.gebunden = false
+		ich.schleudern(Vector3(0, 1.0, -4.0))

@@ -9,6 +9,7 @@ const GESETZE := ["arbeit", "kinder", "feste"]
 const STUNDEN := 12
 const SCHLAG_KITZEL := 2.0               # so viel füllt ein selbst gedrehter Glockenschlag die Anzeige
 const DREHT_STUNDEN_JE_S := 1.0          # eine Person am Zeiger, zu zweit doppelt so schnell
+const MALEN_MAL := 1.4                   # Umbau Fingerfarben
 const LANDET_VOR_TRICHTER_M := 5.5       # hierhin fliegt ein geschnipster Block, mindestens 5 m davor
 
 static func zahlen(bal: Balancing) -> Dictionary:

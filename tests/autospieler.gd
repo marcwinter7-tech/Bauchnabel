@@ -363,7 +363,7 @@ func _denken_im_nabel() -> void:
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	_gedacht += 1
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
-	if Spiel.frei("laser" if _loeser() == "laserpointer" else _loeser()) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
+	if Spiel.frei({"laserpointer": "laser", "juckstreuer": "riesenhand"}.get(_loeser(), _loeser())) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -406,7 +406,34 @@ func _loeser() -> String:
 		return "discolaser"
 	if welt.schichtwelt.thema.moor and Spiel.frei("discokugel"):
 		return "discokugel"
+	if welt.schichtwelt.kleinstadt and Spiel.frei("riesenhand"):
+		return "juckstreuer"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
+
+## Juckpulver: dahin zielen, wo ein Haus steht, und streuen. Danach geht man saugen, die Hand macht weiter. So führt ein
+## geübter Mensch sie: Etwa alle vier Sekunden zieht er im Vorbeigehen einen neuen Streifen.
+var _streu_uhr := 0.0
+
+func _streuen(dt: float) -> void:
+	var sp := welt.ich
+	if sp.werkzeug != "juckstreuer":
+		sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.3) < dt else 0
+		return
+	var br := welt.schichtwelt.brocken as Haeuser
+	if _brocken < 0 or not br.liste[_brocken].frei:
+		_brocken = _naechster_brocken()
+	if _brocken < 0 or _uhr > 24.0 or welt.fusselfeld.lose > 420 and _uhr > 3.0:
+		_runde += 1
+		_streu_uhr = 0.0
+		_wechsel(M.DENKEN)
+		return
+	var o := br.ort(_brocken)
+	o.y = br.oben(br.liste[_brocken]) - 0.3
+	if Vector2(o.x - sp.ort.x, o.z - sp.ort.z).length() > 15.0:
+		_geradeaus(o, dt, 12.0)
+		return
+	if _schau(o + Vector3(sin(_uhr) * 1.5, 0, cos(_uhr) * 1.5), dt) < 0.25:
+		sp.steuerung.saugen = fmod(_uhr, 4.0) < 3.2
 
 ## Laserpointer: Kristall aussuchen, hinleuchten, das nächste angeschnittene Stück zuerst. Danach auf den Ständer damit,
 ## er schneidet mit halber Kraft weiter, während gesaugt wird. Zweimal stellt er einen Spiegel in den Strahl.
@@ -791,6 +818,9 @@ func _harken(dt: float) -> void:
 	if _loeser() in ["discokugel", "discolaser"]:
 		_discoleuchten(dt)
 		return
+	if _loeser() == "juckstreuer":
+		_streuen(dt)
+		return
 	var sp := welt.ich
 	var b := welt.schichtwelt.brocken
 	var ding := _loeser()
@@ -856,6 +886,9 @@ func _faden(dt: float) -> void:
 		elif ball.phase == Buehnenkugel.P.HAENGT:
 			_schau(ball._ort(), dt)
 		return
+	if welt.schichtwelt.kleinstadt:
+		_rathaus(dt)
+		return
 	if welt.schichtwelt.murmel:
 		_murmeln(dt)
 		return
@@ -878,6 +911,23 @@ func _faden(dt: float) -> void:
 			if _geradeaus(kn.ende_ort(k), dt, 3.4):
 				welt.ich.steuerung.benutzen = true
 			return
+
+## Rathaus: Seile festbinden, dann Juckpulver unter die Kellertreppe
+func _rathaus(dt: float) -> void:
+	var fl := welt.schichtwelt.kleinstadt.flug
+	var sp := welt.ich
+	if fl.phase == Rathausflug.P.SEILE:
+		var best := -1
+		for k in 6:
+			if fl.gebunden[k] == 0 and (best < 0 or fl._stelle(k).distance_to(sp.ort) < fl._stelle(best).distance_to(sp.ort)):
+				best = k
+		if best >= 0 and _geradeaus(fl._stelle(best) * 1.1, dt, 1.4):
+			sp.steuerung.benutzen_neu = fmod(_uhr, 0.8) < dt
+	elif fl.phase == Rathausflug.P.PULVER:
+		if sp.werkzeug != "juckstreuer":
+			sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.3) < dt else 0
+		elif _schau(Vector3(0, welt.gelaende.hoehe(0, 0) + 0.5, 0), dt) < 0.3:
+			sp.steuerung.saugen = true
 
 ## Orgelakkord: Korken holen, zwischen zwei Puffs hineinschlagen, mit der Schnur außen herum, zünden
 var _orgel_uhr := 0.0
@@ -1054,7 +1104,7 @@ func _sammeln(dt: float) -> void:
 	var sp := welt.ich
 	if sp.im_nabel() and _spiegeln(dt):
 		return
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "juckstreuer", "fingerfarben"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -1096,7 +1146,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "juckstreuer", "fingerfarben"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1
