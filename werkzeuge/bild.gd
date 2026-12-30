@@ -2039,7 +2039,7 @@ func szene_rocko() -> void:
 			"friseur":
 				welt.lager.zuwachs._stellen("friseursalon")
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
-				stelle(13.6, 27.4, Vector3(17.2, 2.0, 25.6))
+				stelle(9.4, 24.8, Vector3(13.4, 2.0, 24.5))
 				await warte(1.2)
 			"hand":
 				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
@@ -2050,7 +2050,7 @@ func szene_rocko() -> void:
 				Spiel.muehlenwerk.schwung = 1.0
 				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
 				welt.box._hinstellen()
-				stelle(-3.0, 31.6, Vector3(-3.4, welt.gelaende.hoehe(-3.7, 28.3) + 1.0, 28.3))
+				stelle(-3.4, 33.6, Vector3(-2.4, welt.gelaende.hoehe(-2.6, 30.2) + 1.0, 30.2))
 				await warte(1.0)
 			"foen":
 				kaufen(["foenwind", "stachelschlucker"])
