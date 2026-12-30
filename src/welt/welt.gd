@@ -9,6 +9,8 @@ signal eingetaucht                 # das Bild versinkt kurz im Schlamm
 signal geplatzt                    # die Riesenblase klebt am Visier
 signal gelacht                     # der Kitzelrausch beginnt
 signal knopf_da
+signal ich_da(s: Spieler)          # der eigene Spieler steht
+signal verrusst                    # zu nah an der Haarspray-Fackel gestanden
 
 const SAAT := 20261230
 const HAARE_FEST: Array[Vector2] = [Vector2(-9.0, 37.0), Vector2(-22.0, 29.0), Vector2(24.0, 30.0), Vector2(-13.0, 39.0), Vector2(14.5, 39.5)] # hier steht immer ein dickes Haar; alle anderen halten Abstand
@@ -43,6 +45,11 @@ var volk := Milbenvolk.new()
 var kitzel := Kitzelrausch.new()
 var nacht := Shirtnacht.new()
 var glatthaut := Glatthaut.new()
+var takt := Taktgefuehl.new()      # Rockos Herzschlag, bei Bruno still
+var dive := Stagedive.new()
+var foen := Foenwind.new()
+var kreisel := Wicklerkreisel.new()
+var box := Verstaerkerbox.new()
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -77,7 +84,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -88,8 +95,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -104,9 +111,12 @@ func _ready() -> void:
 	stoppuhr.aufbauen()
 	leine.aufbauen()
 	kanone.getroffen.connect(Spiel.nieser_starten)
+	foen.aufbauen()
+	kreisel.aufbauen()
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
+	box.aufbauen()
 	if kanone.visible:
 		_hindernisse.append(kanone.hindernis())
 	if nieswurz.visible:
@@ -139,6 +149,7 @@ func _ready() -> void:
 	Spiel.flaum_abfragen = flaum.als_text
 	Netz.mitspieler_da.connect(_mitspieler_da)
 	Netz.mitspieler_weg.connect(_mitspieler_weg)
+	takt.aufbauen()
 	_spieler_anlegen(Netz.eigene_id(), true)
 	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
 	ich.presse.fertig.connect(func(n: int, stufe: int) -> void:
@@ -298,6 +309,8 @@ func _bepflanzen() -> void:
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
 	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
+	if Riese.bei_rocko():
+		kahl.append(Vector3(0, 500, 0)) # glatter Bauch
 	var kanonenplatz := Vector3(Pfefferkanone.ORT.x, Pfefferkanone.PLATZ_R, Pfefferkanone.ORT.y)
 	var ohne_kanone := kahl.duplicate()
 	kahl.append(kanonenplatz)
@@ -429,12 +442,13 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 	spieler[id] = s
 	if lokal:
 		ich = s
+		ich_da.emit(s)
 		s.gier = -0.12
 		s.nick = -0.02
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -569,7 +583,7 @@ func _umgebung(dt: float) -> void:
 	if schichtwelt and schichtwelt.thema.fundgrube and (_knurr > 0.0 or _knurr_soll > 0.0):
 		Look.huepfen_setzen(clampf(_knurr * 2.2, 0.0, 1.0)) # die Münzen hüpfen, wenn der Magen knurrt
 	_knurr = move_toward(_knurr, _knurr_soll, dt * 0.35)
-	gelaende.knurr_hub = _knurr
+	gelaende.knurr_hub = _knurr + takt.beben()
 	gelaende.knurr_phase = fmod(gelaende.knurr_phase + dt * 9.0, TAU * 100.0)
 	RenderingServer.global_shader_parameter_set("boden_welle", gelaende.shaderwert())
 	RenderingServer.global_shader_parameter_set("boden_luft", gelaende.luft)
@@ -597,7 +611,7 @@ func _dauerklang() -> void:
 	Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
 	Klang.schleife("knurren", _knurr * 2.2, 1.0)
 	# Beim Knurren und Schnarchen macht die Musik Platz
-	Klang.musik.stimmung(1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
+	Klang.musik.stimmung(0.0 if takt.an else 1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
 
 ## Nach einer Schicht, einem Großfund oder dem Kauf der Versteigerung: Oben kommt etwas dazu.
 func lager_wachsen() -> void:
@@ -1070,6 +1084,21 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Lass dich auf einen weichen Faden fallen. Wer genau beim Aufkommen springt, kommt bis zur Decke!")
 	elif id == "splitterkette":
 		hinweis.emit("Friere mehrere Klumpen, die zusammenhängen. Ein Schlag läuft durch alle.")
+	elif id == "scheitelschlag" and ich.im_nabel():
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Kamm: gedrückt halten, bis der Glanz oben ankommt, und genau dann loslassen. Die ganze Reihe zerspringt!")
+	elif id == "haarspray_fackel":
+		hinweis.emit("Noch einmal 2 drücken: Haarspray-Fackel. Das Feuer springt auf die Nachbarhaare über.")
+	elif id == "lockenwickler":
+		hinweis.emit("F halten: Gepresstes wird aufgewickelt. Triff damit die Mühle, dann hält der Schwung zehn Sekunden.")
+	elif id == "stachelschlucker":
+		hinweis.emit("Splitter fliegen jetzt im hohen Bogen in die Düse, auch von der Seite.")
+	elif id == "foenwind":
+		hinweis.emit("Im nächsten Kitzelrausch bläst Rockos Fön dorthin, wo du mit der rechten Maustaste hinzeigst.")
+	elif id == "stagedive":
+		hinweis.emit("Spring mit Anlauf in die Tiefe: Die Milben fangen dich auf und tragen dich, wohin du schaust.")
+	elif id == "autogrammjaeger":
+		hinweis.emit("Ab jetzt ist jeder fünfte Fund von Rocko signiert.")
 	elif id == "blasenflug":
 		hinweis.emit("In der Luft Leertaste halten: Die Kaugummiblase trägt dich.")
 	elif id == "handpresse":
@@ -1109,15 +1138,16 @@ func _durchbruch_zeigen(nr: int) -> void:
 			if s.lokal and s.ort.y < Gelaende.LIPPE:
 				s.tempo = Vector3.ZERO
 				s.ort.y = schichtwelt.see.masse.spiegel - 1.6
-	elif nr < Spiel.LETZTE_SCHICHT:
+	elif Riese.geht_tiefer(Spiel.bal, nr):
 		schicht_oeffnen(nr + 1)
+		takt.beginnen(nr + 1)
 	lager_wachsen()
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
 	if not Netz.verbunden and nr != 3:
 		Engine.time_scale = 0.3
 		get_tree().create_timer(0.4, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
-	if nr < Spiel.LETZTE_SCHICHT:
+	if Riese.geht_tiefer(Spiel.bal, nr):
 		var t := Thema.fuer(nr + 1)
 		get_tree().create_timer(1.6, false).timeout.connect(func() -> void: einblendung.emit(t.titel, t.unter))
 
@@ -1201,6 +1231,7 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.boot.raus(id)
 		schichtwelt.mobil.raus(id)
 	reitmilbe.vergessen(id)
+	dive.getragen.erase(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)

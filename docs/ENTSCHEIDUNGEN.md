@@ -35,3 +35,7 @@
 - 30.12.2026 Der Admin-Modus läuft immer auf einer Kopie des Spielstands (Platz 91). Der echte Stand wird vorher gesichert und erst beim Zurückgehen wieder gelesen, so kann nichts Ausprobiertes hineingeraten.
 - 30.12.2026 Zu zweit schaltet nur der Gastgeber den Admin-Modus ein und verändert den Stand, das gilt für alle. Fliegen und Anzeige hat jeder für sich, die Zeit lässt sich nur allein verstellen.
 - 30.12.2026 Gäste führen den Stand des Gastgebers auf Platz 92. Vorher konnte er den eigenen ersten Spielstand überschreiben, wenn der Gastgeber ging.
+- 30.12.2026 Welcher Riese dran ist, rechnet `riese.gd` aus der Zahl der Nieser und dem Feld "riese" je Schicht, nichts davon wird extra gespeichert. Texte sagen immer "Bruno", `Riese.beim_namen` tauscht den Namen beim Anzeigen.
+- 30.12.2026 Rockos Schlag im Takt: Der Rechner dessen, der schlägt, entscheidet, ob er getroffen hat. Eine schlechte Leitung macht so nie einen guten Schlag kaputt. Der Gastgeber deckelt nur, wie viel Arbeit eine Meldung wert sein darf.
+- 30.12.2026 Jeder Riese hat im Museum ein eigenes Regal, weil eines nur 40 Fächer hat.
+- 30.12.2026 Der Stachelschlucker ersetzt als Düse das Walfischmaul, beide zugleich passten nicht vorn an den Sauger.

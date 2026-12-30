@@ -44,6 +44,8 @@ var splitter: Splitterschlag
 var mineure: Mineure
 var presse: Presse
 var spuelung: Rueckspuelung
+var kamm: Kamm
+var fackel: Sprayfackel
 var tritt := Tritt.new()
 var tank := Tank.new()
 var werkzeug := "hand"
@@ -89,6 +91,8 @@ func _ready() -> void:
 	mineure = Mineure.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
+	kamm = Kamm.new(self)
+	fackel = Sprayfackel.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -132,7 +136,7 @@ func werkzeug_waehlen(platz: int) -> void:
 		if Spiel.frei("angel"): reihe.append(6)
 		if not Spiel.stand.umbauten.is_empty(): reihe.append(7)
 		if Spiel.frei("milben"): reihe.append(8)
-		var oben := Spiel.frei("glattrasur") and not im_nabel()
+		var oben := Spiel.frei("glattrasur") and not im_nabel() and not Riese.bei_rocko()
 		if oben: reihe.append_array([9, 10])
 		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "pfeife": 8, "schaum": 9 if oben else 2, "hobel": 10}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
 		platz = reihe[posmod(jetzt + (1 if platz == 3 else -1), reihe.size())]
@@ -163,6 +167,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "frost"
 				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 					neu = "magnet"
+				elif welt.schichtwelt.thema.lack and Spiel.frei("scheitelschlag"):
+					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
@@ -194,6 +200,8 @@ func _process(dt: float) -> void:
 			hobel.schritt(dt)
 			frost.schritt(dt)
 			magnet.schritt(dt)
+			kamm.schritt(dt)
+			fackel.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
 			mineure.schritt(dt)
@@ -226,6 +234,8 @@ func _laufen(dt: float) -> void:
 	if Admin.fliegt:
 		Freiflug.schritt(self)
 		return
+	if welt.dive.schritt(self, dt):
+		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
 	if kleben.schritt(dt) or welt.haken.schritt(self, dt):
@@ -242,7 +252,7 @@ func _laufen(dt: float) -> void:
 		_dickicht_uhr = 0.12
 		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
-	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal()
+	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal() * welt.takt.lauf_mal()
 	if hobel.an:
 		wunsch = wunsch.limit_length(hobel.tempo())
 	var flach := Vector3(tempo.x, 0, tempo.z)
@@ -272,7 +282,7 @@ func _laufen(dt: float) -> void:
 	# Springen verzeiht: kurz nach der Kante und kurz vor dem Aufkommen zählt es auch
 	_sprungwunsch = 0.13 if steuerung.springen else maxf(0.0, _sprungwunsch - dt)
 	if _sprungwunsch > 0.0 and _luftzeit < 0.12:
-		tempo.y = SPRUNG
+		tempo.y = SPRUNG * welt.takt.sprung_mal()
 		_sprungwunsch = 0.0
 		_luftzeit = 1.0
 		am_boden = false

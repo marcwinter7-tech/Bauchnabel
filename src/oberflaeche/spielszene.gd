@@ -23,6 +23,7 @@ func _ready() -> void:
 	anzeige.welt = welt
 	add_child(anzeige)
 	welt.eingetaucht.connect(func() -> void: add_child(Schlammblende.new()))
+	welt.verrusst.connect(func() -> void: add_child(Russblende.new()))
 	welt.geplatzt.connect(func() -> void: add_child(Kaugummiblende.new()))
 	tafel = Tafel.new()
 	add_child(tafel)
@@ -50,7 +51,7 @@ func _ready() -> void:
 	add_child(ende)
 	pause.zum_menue.connect(_zum_menue)
 	ende.zum_menue.connect(_zum_menue)
-	_ende_gezeigt = _alles_geschafft()
+	_ende_gezeigt = Riese.schluss(Spiel.bal, Spiel.stand)
 	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_aufbauen.call_deferred())
 	if welt.autospieler == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -87,11 +88,21 @@ func _nach_dem_nieser() -> void:
 		Einstellungen.verstummen(0.0)
 	if not is_inside_tree():
 		return
+	if Riese.bei_rocko() and not Spiel.stand.rocko.get("angekommen", false):
+		await _ankommen()
 	await get_tree().create_timer(1.8, false).timeout
 	anzeige.einblenden("Angenäht ist angenäht.", "Nur die Stufen fallen ab. Alles, was ihr könnt, bleibt.")
 	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(welt.hatschis):
 		welt.hatschis.los()
+
+## Der Umzug zu Rocko, einmal je Spielstand
+func _ankommen() -> void:
+	var a := Rockoankunft.new()
+	a.welt = welt
+	add_child(a)
+	a.aufbauen()
+	await a.fertig
 
 ## Nach dem Großen Nieser steht eine frische Welt da. Der Name bleibt, damit sich alle Mitspieler wiederfinden.
 func _neu_aufbauen() -> void:
@@ -107,12 +118,8 @@ func _neu_aufbauen() -> void:
 	if war_szene:
 		baum.current_scene = neu
 
-## Die letzte Schicht, die es bisher gibt, ist nach dem Nieser noch einmal durchbrochen.
-func _alles_geschafft() -> bool:
-	return Spiel.stand.nieser > 0 and Spiel.stand.schicht_nr >= Spiel.LETZTE_SCHICHT and Spiel.stand.unten_offen()
-
 func _process(dt: float) -> void:
-	if not _ende_gezeigt and _alles_geschafft():
+	if not _ende_gezeigt and Riese.schluss(Spiel.bal, Spiel.stand):
 		_ende_uhr += dt
 		if _ende_uhr > ENDE_NACH_S:
 			_ende_gezeigt = true
@@ -148,6 +155,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("benutzen"):
 		if tafel.visible:
 			tafel.schliessen()
+		elif not pause.visible and not welt.ich.gebunden and welt.lager.umschlag and welt.lager.umschlag.nah(welt.ich.ort):
+			Spiel.umschlag_oeffnen()
+		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
+			welt.lager.zuwachs.friseur.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:
 			wurz.oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.leine.nummer() >= 0:

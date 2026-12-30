@@ -25,9 +25,12 @@ func _ready() -> void:
 	Spiel.speichern_erlaubt = _arg.has("laden")
 	Spiel.neues_spiel(97)
 	auto.drehtempo = float(_arg["dreh"])
+	auto.im_takt = float(_arg.get("takt", "0.5"))
+	Klang.takt.folgt_ton = false
 	auto.pause_je_kauf = float(_arg["pause"])
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
+		Spiel.stand.spielzeit = 0.0 # alle Zeiten zählen ab hier
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
@@ -104,6 +107,9 @@ func _abdruck() -> Dictionary:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
 		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen(), "brett": sw.brett.packen()})
+	if sw and sw.haarspray:
+		var w := sw.brocken as Stachelwald
+		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -182,6 +188,8 @@ func _zeiten() -> String:
 	var t: Array[String] = []
 	for m: Variant in auto.zeiten:
 		t.append("%s %d" % [(Autospieler.M.keys()[m] as String).to_lower() if m is int else str(m), auto.zeiten[m]])
+	if auto.schlaege[0] > 0:
+		t.append("Schläge %d, im Takt %d" % auto.schlaege)
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var selbst := auto.getragen - _getragen_alt
 	var alles := float(Spiel.stand.fussel_gesamt) - _alles_alt

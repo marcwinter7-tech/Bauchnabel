@@ -1,0 +1,57 @@
+class_name Riese
+extends RefCounted
+## Welcher Riese gerade dran ist und welche Schichten zu ihm gehören. Wem eine Schicht gehört, steht in balancing.json ("riese").
+## Eine Runde beginnt immer ganz oben beim Riesen, der gerade schläft: bei Bruno in Schicht 1, bei Rocko in Schicht 11.
+
+const BRUNO := 1
+const ROCKO := 2
+const GEBAUT_BIS := {ROCKO: 11}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
+
+static func von_schicht(bal: Balancing, nr: int) -> int:
+	return int(bal.schicht(nr)["riese"])
+
+## Nach dem Nieser, der auf die letzte Schicht eines Riesen folgt, beginnt die nächste Runde beim nächsten.
+static func nummer(bal: Balancing, stand: Spielstand) -> int:
+	if stand.nieser == 0:
+		return BRUNO
+	var l: Array = bal.roh["nieswurz"]["niesreiz_voll_nach_schicht"]
+	return von_schicht(bal, int(l[mini(stand.nieser, l.size()) - 1]) + 1)
+
+static func erste_schicht(bal: Balancing, riese: int) -> int:
+	for l: Dictionary in bal.roh["schichten"]:
+		if int(l["riese"]) == riese:
+			return int(l["nr"])
+	return 1
+
+## Beim Riesen dieser Runde ist das die oberste Schicht.
+static func beginnt_in(bal: Balancing, stand: Spielstand) -> int:
+	return erste_schicht(bal, nummer(bal, stand))
+
+static func gebaut(bal: Balancing, nr: int) -> bool:
+	return nr <= int(GEBAUT_BIS.get(von_schicht(bal, nr), 0)) if von_schicht(bal, nr) != BRUNO else nr <= Spiel.LETZTE_SCHICHT
+
+## Geht es unter dieser Schicht noch weiter? Unter der letzten eines Riesen liegt nichts mehr, da hilft nur der Nieser.
+static func geht_tiefer(bal: Balancing, nr: int) -> bool:
+	return nr < (bal.roh["schichten"] as Array).size() and von_schicht(bal, nr + 1) == von_schicht(bal, nr) and gebaut(bal, nr + 1)
+
+## Ist hier alles geschafft, was es bisher zu spielen gibt?
+static func schluss(bal: Balancing, stand: Spielstand) -> bool:
+	var nr := stand.schicht_nr
+	return stand.nieser > 0 and stand.unten_offen() and not gebaut(bal, mini(nr + 1, (bal.roh["schichten"] as Array).size()))
+
+## Wer schläft gerade unter einem?
+static func heisst(bal: Balancing, stand: Spielstand) -> String:
+	return ["Bruno", "Rocko", "Der Größte"][clampi(nummer(bal, stand), 1, 3) - 1]
+
+## Viele Texte gelten bei jedem Riesen gleich. Bei Rocko steht dann auch sein Name darin.
+static func beim_namen(text: String) -> String:
+	if Spiel.stand == null or nummer(Spiel.bal, Spiel.stand) != ROCKO or text.contains("Euer Bruno"):
+		return text
+	return text.replace("Bruno", "Rocko")
+
+static func bei_rocko() -> bool:
+	return Spiel.stand != null and nummer(Spiel.bal, Spiel.stand) == ROCKO
+
+## Geld im Umschlag, mit dem jede Runde bei diesem Riesen beginnt. Bei Bruno steckt keins drin.
+static func umzugsgeld(bal: Balancing, riese: int) -> float:
+	return float(bal.roh["nieswurz"]["umzugsgeld"].get(str(riese), 0.0))

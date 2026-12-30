@@ -152,7 +152,14 @@ func _nachfaerben(i: int) -> void:
 	var m := _mm[_in[i]]
 	m.set_instance_color(_platz[i], _toenung(i).lerp(Color(2.4, 0.9, 0.25), 0.55 * _glut[i]))
 	if m.use_custom_data:
+		if Tank.schicht_von(_art[i]) == 11: # Lacksplitter tragen eine der drei Farben ihrer Spitzen
+			m.set_instance_color(_platz[i], Color.WHITE * (1.0 + _glut[i]))
+			m.set_instance_custom_data(_platz[i], Color(0, 0, _spitzenton(_farbe[i]), fmod(i * 0.618, 1.0)))
+			return
 		m.set_instance_custom_data(_platz[i], Color(0, 0.0 if Tank.schicht_von(_art[i]) == 5 else _glut[i], 0, fmod(i * 0.618, 1.0)))
+
+static func _spitzenton(c: Color) -> float: # 0 Pink, 0,33 Petrol, 0,66 Gelb
+	return 0.33 if c.b > c.r else 0.66 if c.g > c.b else 0.0
 
 ## Welches der fünf Netze dieses Teil hat. In der Milbenstadt sind nur die mittleren Teile Müllbündel mit Schleife.
 func _form(i: int) -> int:
@@ -441,6 +448,16 @@ func _entfernen(i: int) -> void:
 	_ausblenden(i)
 	_frei.append(i)
 
+## Nimmt ein loses Teil spurlos weg, zum Beispiel weil es mit anderen verklebt.
+func wegnehmen(kennung_nr: int) -> void:
+	if not ist_lose(kennung_nr):
+		return
+	var i: int = _nach_schl[kennung_nr]
+	if _z[i] == Z.ROLLT:
+		_aktiv.remove_at(_aktiv.find(i))
+	if _z[i] in [Z.LIEGT, Z.ROLLT]:
+		_entfernen(i)
+
 func leeren() -> void:
 	for i in MAX:
 		if _z[i] != Z.FREI and _z[i] != Z.DECKE: # die Decke räumt sich selbst auf
@@ -570,6 +587,9 @@ func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 	var d := _ort[i].distance_to(m["ort"])
 	_dauer[i] = clampf(0.16 + d * 0.055, 0.2, 0.62) * dauer_faktor
 	_schiefe[i] = Vector3(randf_range(-1, 1), randf_range(0.2, 1.2), randf_range(-1, 1)) * (0.15 + d * 0.1)
+	if Spiel.frei("stachelschlucker") and Tank.schicht_von(_art[i]) >= 11: # im hohen Bogen hinein
+		_schiefe[i] = Vector3(randf_range(-0.5, 0.5), 2.6 + d * 0.45, randf_range(-0.5, 0.5))
+		_dauer[i] *= 1.35
 	return true
 
 ## Verschießt ein Teil. Liefert die Kennung.
