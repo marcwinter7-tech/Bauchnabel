@@ -18,7 +18,7 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(wn); vec3 a = COLOR.rgb; float art = COLOR.a; float d = length(VERTEX); float nah = smoothstep(24., 5., d); float rau = .82; vec3 q = op * 2.2 + cu.a * 7.; vec3 e = vec3(0.);
 	if (!FRONT_FACING) n = -n;
-	if (art < .1) { int k = int(mod(cu.a * 61., 8.)); a = pow(TON[k], vec3(2.2));
+	if (art < .1) { int k = int(mod(cu.a * 61., 8.)); a = pow(TON[k], vec3(2.2)) * .62;
 		vec3 hin = (vec4(0., 0., 0., 1.) * MODEL_MATRIX).xyz; vec3 innen = vec3(-op.x, 0., -op.z); // Wand, die zur Hausmitte schaut: Tapete in vier Farben
 		vec3 on = normalize((vec4(n, 0.) * MODEL_MATRIX).xyz); if (abs(on.y) < .5 && dot(on, normalize(innen)) > .55 && length(op.xz) < .6) { vec3 ta[4] = vec3[](vec3(.80, .62, .36), vec3(.42, .60, .58), vec3(.82, .56, .52), vec3(.62, .66, .42)); vec2 t = vec2(op.x + op.z, op.y); a = pow(ta[int(mod(cu.a * 23., 4.))], vec3(2.2)) * mix(.86, 1.12, smoothstep(.4, .6, abs(fract(t.x * 11.) - .5) * 2.)); float bl = smoothstep(.3, .2, length(fract(t * vec2(11., 11.)) - .5)); a = mix(a, vec3(.80, .66, .44), bl * .5); }
 		else { float m = texture(rausch, q * .22).r, f = texture(rausch, q * 1.6).r; a *= mix(.80, 1.14, m) * mix(1., mix(.86, 1.08, f), nah); a = mix(a, a * .62, smoothstep(-.42, -.62, op.y) * .6); } }
@@ -27,8 +27,8 @@ void fragment() {
 	else if (art > .7) rau = .42;
 	else a *= mix(.82, 1.12, texture(rausch, q * .9).r);
 	if (glas > .5) { float an = cu.b; a = mix(a, fensterlicht, an); e += fensterlicht * an * 1.5 * gluehen; rau = mix(.12, .5, an); if (COLOR.r > 1.) e += COLOR.rgb * 1.1; }
-	float ra = texture(rausch, wp * .4).r * .6 + texture(rausch, wp * 1.7).r * .4; float fl = boden_folgen || schweben > 0. ? 0. : smoothstep(.55, .95, n.y + (ra - .5) * .8) * .5 * (1. - brw) * .55; a = mix(a, vec3(.17, .21, .29) * mix(.8, 1.15, ra), fl); // Flaum liegt auf allem, was nach oben zeigt
+	float ra = texture(rausch, wp * .4).r * .6 + texture(rausch, wp * 1.7).r * .4; float fl = boden_folgen || schweben > 0. ? 0. : smoothstep(.55, .95, n.y + (ra - .5) * .8) * .5 * (1. - brw) * .30; a = mix(a, vec3(.10, .14, .15) * mix(.8, 1.15, ra), fl); // Flaum liegt auf allem, was nach oben zeigt
 	vec3 um = umgebungslicht(wp, n); vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz); float rand = pow(1. - clamp(dot(n, v), 0., 1.), 4.);
 	e += a * um * (1. + rand * .4);
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz); ALBEDO = a; EMISSION = e; ROUGHNESS = rau; SPECULAR = .3; }
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz); ALBEDO = a; EMISSION = e; ROUGHNESS = rau; SPECULAR = art < .3 ? .3 : .12; }
 void light() { float so = sonne_da(LIGHT_IS_DIRECTIONAL, wp.y); DIFFUSE_LIGHT += so * clamp((dot(NORMAL, LIGHT) + .14) / 1.14, 0., 1.) * ATTENUATION * LIGHT_COLOR / PI; vec3 h = normalize(LIGHT + VIEW + 1e-5); float a2 = pow(ROUGHNESS, 4.), nh = clamp(dot(NORMAL, h), 0., 1.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += so * min(SPECULAR_AMOUNT * .25 * a2 / (q * q), 2.) * ATTENUATION * LIGHT_COLOR * .3; }

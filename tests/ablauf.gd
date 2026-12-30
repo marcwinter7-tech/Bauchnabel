@@ -62,6 +62,14 @@ func _hinweis_nur_einmal(baum: SceneTree) -> void:
 	c.load(Einstellungen.PFAD)
 	pruefe("und ist für den nächsten Start gemerkt", (c.get_value("spiel", "gelernt", {}) as Dictionary).has("feder"))
 
+## Das Titelmenü klappt erst weg, dann wird geladen. Das dauert je nach Rechner verschieden lang.
+func _bis_welt() -> void:
+	for i in 60:
+		await warte(0.5)
+		var sz := get_tree().current_scene
+		if sz and sz.get("welt") is Welt and not is_instance_valid(Ladebild.da):
+			return
+
 func _ablauf() -> void:
 	# sich selbst aus der aktuellen Szene lösen, damit Szenenwechsel den Test nicht löschen
 	var baum := get_tree()
@@ -71,7 +79,7 @@ func _ablauf() -> void:
 	pruefe("Menü ohne Weiterspielen", knopf("Weiterspielen") == null and knopf("Neues Spiel") != null)
 	await _einstellungen()
 	knopf("Neues Spiel").pressed.emit()
-	await warte(1.5)
+	await _bis_welt()
 	var sz := baum.current_scene
 	pruefe("Spiel läuft", sz.get("welt") is Welt and Spiel.laeuft)
 	Spiel._gutschrift(200.0, 10.0, 0.0, 1, 0.0, Spiel.stand.geld + 200.0, 0.0)
@@ -107,7 +115,7 @@ func _ablauf() -> void:
 	await warte(0.8)
 	pruefe("Weiterspielen steht im Menü", knopf("Weiterspielen") != null)
 	knopf("Weiterspielen").pressed.emit()
-	await warte(1.0)
+	await _bis_welt()
 	pruefe("Stand ist wieder da", is_equal_approx(Spiel.stand.geld, 188.0) and Kaeufe.stufe(Spiel.stand, "handsauger") == 1)
 	await _hinweis_nur_einmal(baum)
 	await taste("menue")

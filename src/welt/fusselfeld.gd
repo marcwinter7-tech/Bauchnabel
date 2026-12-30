@@ -200,6 +200,8 @@ func _einblenden(i: int, stufe: int) -> void:
 	_mm[k].visible_instance_count = _belegt[k].size()
 	_nachfaerben(i)
 	_mm[k].set_instance_transform(_platz[i], _lage[i])
+	if _lage[i].origin.y > Kulisse.SONNENLOS and _knoten[k].layers != 1:
+		_knoten[k].layers = 1
 
 func _ausblenden(i: int) -> void:
 	var k := _in[i]
@@ -775,6 +777,24 @@ func _zeigen(i: int, b: Basis) -> void:
 	_lage[i] = Transform3D(b, _ort[i] if not _z[i] in [Z.SOG, Z.SCHUSS, Z.SCHWARM] else _ort[i] - Vector3.UP * _hub(i))
 	if _in[i] >= 0:
 		_mm[_in[i]].set_instance_transform(_platz[i], _lage[i])
+		if _lage[i].origin.y > Kulisse.SONNENLOS and _knoten[_in[i]].layers != 1: # kommt ans Licht: sofort wieder mit Schatten
+			_knoten[_in[i]].layers = 1
+
+var _tiefe_nr := 0
+
+## Je Bild ein Netz: Liegen alle seine Teile tiefer, als die Sonne reicht, braucht es für sie keinen Schatten (siehe Kulisse).
+func tief_sortieren(zeigen: bool) -> void:
+	_tiefe_nr = (_tiefe_nr + 1) % _knoten.size()
+	var k := _tiefe_nr
+	if zeigen:
+		_knoten[k].layers = 1
+		return
+	if _belegt[k].is_empty() or _knoten[k].layers != 1:
+		return
+	for i in _belegt[k]:
+		if _lage[i].origin.y > Kulisse.SONNENLOS:
+			return
+	_knoten[k].layers = Kulisse.TIEF
 
 func _rollen(i: int, dt: float) -> bool:
 	var v := _tempo[i]

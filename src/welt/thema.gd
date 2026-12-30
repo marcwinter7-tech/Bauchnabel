@@ -324,7 +324,7 @@ func farbe(z: RandomNumberGenerator) -> Color:
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	if kleinstadt:
-		return (DAECHER[mini(5, int(z.randf() * 6.0))] as Color).srgb_to_linear() * z.randf_range(1.0, 1.35)
+		return (DAECHER[mini(5, int(z.randf() * 6.0))] as Color).srgb_to_linear() * z.randf_range(0.55, 0.85)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
