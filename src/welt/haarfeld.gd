@@ -242,7 +242,7 @@ func fertigstellen() -> void:
 	si.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(si)
 	for h in haare:
-		_mm_stoppel.set_instance_transform(h.nr, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -300, 0)))
+		_mm_stoppel.set_instance_transform(h.nr, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -300, 0)))
 		if h.zustand != Z.STEHT:
 			_stoppel_setzen(h)
 		if h.zustand == Z.WEG:
@@ -262,13 +262,13 @@ func _schreiben(h: Haar) -> void:
 	_geaendert = true
 
 func _verbergen(h: Haar) -> void:
-	_mm[h.block].set_instance_transform(h.im_block, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -300, 0)))
+	_mm[h.block].set_instance_transform(h.im_block, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -300, 0)))
 
 ## Hier war der Rasierhobel: Der Stoppel verschwindet, auch der, den ein später gefälltes Haar hinterließe.
 func glaetten(h: Haar) -> void:
 	if not h.glatt:
 		h.glatt = true
-		_mm_stoppel.set_instance_transform(h.nr, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -300, 0)))
+		_mm_stoppel.set_instance_transform(h.nr, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -300, 0)))
 
 func _stoppel_setzen(h: Haar) -> void:
 	if h.glatt:

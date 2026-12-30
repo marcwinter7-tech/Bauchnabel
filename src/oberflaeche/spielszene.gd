@@ -54,7 +54,7 @@ func _ready() -> void:
 		welt.welt_anfragen.rpc_id(1)
 	if Spiel.frische_hatschis > 0:
 		_nach_dem_nieser()
-	if Spiel.stand.spielzeit < 1.0:
+	if Spiel.stand.spielzeit < 1.0 and Spiel.stand.schicht_nr == 1:
 		if is_instance_valid(Ladebild.da):
 			await Ladebild.da.weg
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:

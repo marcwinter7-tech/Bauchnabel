@@ -20,3 +20,5 @@ void haar_biegen(inout vec3 v, inout vec3 n, vec2 ort, vec2 grund, float zufall,
 	float a = dot(v.xz, d); vec2 quer = v.xz - d * a; v = p + vec3(quer.x, 0., quer.y) + vec3(d.x * c, -si, d.y * c) * a;
 	float na = dot(n.xz, d); vec2 nq = n.xz - d * na; n = normalize(vec3(nq.x, 0., nq.y) + vec3(d.x * c, -si, d.y * c) * na + vec3(d.x * si, c, d.y * si) * n.y);
 }
+// Laenge 1, auch wenn v null oder ungueltig ist (Halm zeigt genau auf die Kamera, Bueschel ist weggeschnitten). Sonst schwarzer Punkt mit weissem Hof
+vec3 richtung(vec3 v, vec3 sonst) { float l = dot(v, v); return l > 1e-24 && l < 1e24 ? v * inversesqrt(l) : sonst; }

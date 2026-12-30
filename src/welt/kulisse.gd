@@ -4,6 +4,7 @@ extends Node3D
 
 const WIND_NORMAL := 0.35
 const SCHACHT := 19.4             # so weit wird die Schüssel ausgeschnitten
+const NAHT := Nabelraum.WAND_OBEN  # bis hierher bleibt die Haut auf jeden Fall, sonst klafft über der Wand ein Loch
 ## Der Hautring bei RAND.x verdeckt aus dem Nabel heraus, was flach dahinter steht. Seine tiefste Stelle liegt in
 ## Ruhe bei -0.29; RAND.y lässt Luft für Atmen und Knurren an beiden Enden der Blicklinie.
 const RAND := Vector2(22.0, -2.0)
@@ -216,9 +217,41 @@ func nabel_oeffnen(offen: bool) -> void:
 					innen = innen and p.x * p.x + p.z * p.z < SCHACHT * SCHACHT and p.y < 0.0
 				if not innen:
 					bleibt.append_array([ix[t], ix[t + 1], ix[t + 2]])
+				else:
+					_abschneiden(a, n.transform, [ix[t], ix[t + 1], ix[t + 2]], bleibt)
 			a[Mesh.ARRAY_INDEX] = bleibt
 			neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, n.mesh.surface_get_format(f) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		n.mesh = neu
+
+## Behält von einem Dreieck der Schüssel, was über der Naht liegt. Dort, wo der Rand flach ausläuft, reicht die Wand nicht bis an die Haut.
+static func _abschneiden(a: Array, lage: Transform3D, ecken: Array, bleibt: PackedInt32Array) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var y := ecken.map(func(i: int) -> float: return (lage * v[i]).y - NAHT)
+	if y.max() <= 0.0:
+		return
+	var rest := PackedInt32Array()
+	for e in 3:
+		var f := (e + 1) % 3
+		if y[e] > 0.0:
+			rest.append(ecken[e])
+		if (y[e] > 0.0) != (y[f] > 0.0):
+			rest.append(_zwischen(a, ecken[e], ecken[f], y[e] / (y[e] - y[f])))
+	for e in range(1, rest.size() - 1):
+		bleibt.append_array([rest[0], rest[e], rest[e + 1]])
+
+## Neuer Eckpunkt zwischen i und j, mit allem, was dazugehört
+static func _zwischen(a: Array, i: int, j: int, t: float) -> int:
+	var zahl: int = a[Mesh.ARRAY_VERTEX].size()
+	for art in Mesh.ARRAY_INDEX:
+		if a[art] == null:
+			continue
+		var feld: Variant = a[art]
+		var je: int = feld.size() / zahl
+		for q in je: # Zahlenfelder wie die Tangenten haben mehrere Werte je Ecke
+			var neu: Variant = lerp(feld[i * je + q], feld[j * je + q], t)
+			feld.append(neu.normalized() if art == Mesh.ARRAY_NORMAL else neu)
+		a[art] = feld
+	return zahl
 
 func umgebung() -> Environment:
 	return _licht["umgebung"]

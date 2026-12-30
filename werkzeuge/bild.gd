@@ -523,6 +523,24 @@ func szene_hammer() -> void:
 	await warte(0.4)
 	await knips("hammer_c")
 
+## Presslufthammer im Dauerlauf, Bild für Bild: was=keks|kristall|zwieback|chips (art=)
+func szene_hammerfolge() -> void:
+	kaufen(["presslufthammer", "breitmeissel"])
+	await warte(6.0) # bis die Begrüßung verschwunden ist
+	var b := welt.schichtwelt.brocken
+	var k := -1
+	for i in b.liste.size():
+		if b.liste[i].frei and b.liste[i].sorte.art == _arg.get("art", "keks") and (k < 0 or b.liste[i].x * 0.3 + b.liste[i].z < b.liste[k].x * 0.3 + b.liste[k].z):
+			k = i
+	var o := b.ort(k)
+	var von := o + (Vector3(0, 0, 0) - o * Vector3(1, 0, 1)).normalized() * (b.groesse(b.liste[k]) + 2.2)
+	stelle(von.x, von.z, o)
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(3.0)
+	await reihe("hammerfolge_" + str(_arg.get("art", "keks")))
+
 ## Feuerring, Glückskeks mit Wahl, Schlitten
 func szene_kram() -> void:
 	kaufen(["presslufthammer", "feuerring", "glueckskeks", "chips_schlitten", "sprengbrause", "doppelsprung"])
@@ -1713,3 +1731,22 @@ func szene_stufen() -> void:
 func _stufenzeit() -> int:
 	for i in 2: await RenderingServer.frame_post_draw
 	return await _bildzeit()
+
+## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
+func szene_fall() -> void:
+	var f := welt.fusselfeld
+	var nr := Spiel.stand.schicht_nr
+	for k in 150:
+		var w := k * 2.4
+		var p := Vector3(sin(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)), 0, cos(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)))
+		p.y = welt.gelaende.hoehe(p.x, p.z) + 1.0
+		f.anlegen(p, Vector3.ZERO, Spiel.bal.flocke(nr), 1.0, Color.TRANSPARENT, Tank.art_fuer(0, nr))
+	await warte(3.0)
+	Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+	welt.durchbruch()
+	for t: String in str(_arg.get("t", "2,14")).split(","):
+		await warte(float(t))
+		Engine.time_scale = 1.0
+		var o := Vector2(3.0, 7.0)
+		stelle(o.x, o.y, Vector3(-6.0, welt.gelaende.hoehe(o.x, o.y) + 9.0, -14.0))
+		await knips("fall_%s_%s" % [nr, t])
