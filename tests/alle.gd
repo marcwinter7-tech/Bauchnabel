@@ -11,6 +11,9 @@ func gleich(a: Variant, b: Variant, was: String) -> void:
 		_fehler += 1
 		printerr("FEHLER  %s: %s statt %s" % [was, a, b])
 
+func nahe(a: float, b: float, spanne: float, was: String) -> void:
+	wahr(absf(a - b) <= spanne, "%s (%s statt %s)" % [was, a, b])
+
 func wahr(x: bool, was: String) -> void:
 	gleich(x, true, was)
 
@@ -1323,6 +1326,136 @@ func test_trockenkarte() -> void:
 	wahr(not t.traegt(-8.0, 0.0), "und vergeht")
 	t.alles()
 	gleich(t.anteil(), 1.0, "alles Tanzfläche")
+
+# ---------- Schicht 16: Ohrwurm ----------
+
+func test_ohrwurm_phasen_und_schuebe() -> void:
+	gleich(Ohrwurm.phase(Spiel.bal, 0.0), 1, "erst nur Stimme")
+	gleich(Ohrwurm.phase(Spiel.bal, 0.06), 2, "ab 6 % Tamburin")
+	gleich(Ohrwurm.phase(Spiel.bal, 0.2), 3, "ab 20 % Trompete")
+	gleich(Ohrwurm.phase(Spiel.bal, 0.9), 4, "ab 38 % die Band")
+	gleich(Ohrwurm.geloest(0.24), 0.0, "noch kein Schub")
+	gleich(Ohrwurm.geloest(0.5), 0.5, "zwei Schübe")
+	gleich(Ohrwurm.geloest(1.0), 1.0, "ganz weg")
+
+func test_ohrwurm_kraft_immer_gleich() -> void:
+	var voll := func(_k: int) -> float: return 1.0
+	for ks: PackedInt32Array in [PackedInt32Array(), PackedInt32Array([4]), PackedInt32Array([1, 2, 3, 4, 5, 6])]:
+		var summe := 0.0
+		for m: float in Ohrwurm.verteilen(0.6, ks, 9, voll).values():
+			summe += m
+		nahe(summe, 0.6, 0.0001, "%d berührte Waben: zusammen dieselbe Kraft" % ks.size())
+	var fast := func(k: int) -> float: return 0.1 if k == 1 else 1.0
+	var t := Ohrwurm.verteilen(0.6, PackedInt32Array([1, 2]), 9, fast)
+	nahe(t[1], 0.1, 0.0001, "die fast fertige nimmt nur, was fehlt")
+	nahe(t[2], 0.5, 0.0001, "den Rest bekommt die andere")
+	t = Ohrwurm.verteilen(0.6, PackedInt32Array([1]), 9, fast)
+	nahe(t[9], 0.5, 0.0001, "ist alles Berührte fertig, geht es an der nächsten weiter")
+	gleich(Ohrwurm.verteilen(0.6, PackedInt32Array(), -1, voll), {}, "keine Wabe mehr da")
+
+func test_solo_und_duett_gleich_stark() -> void:
+	const DT := 0.01
+	for spieler: int in [1, 2, 3, 4]:
+		var solo := 0.0
+		var zugleich := 0
+		for t in 30000:
+			var dran := 0
+			for platz in spieler:
+				solo += Ohrwurm.solo_mal(Spiel.bal, t * DT, platz, spieler) * DT
+				dran += int(Ohrwurm.hat_solo(Spiel.bal, t * DT, platz, spieler))
+			zugleich = maxi(zugleich, dran)
+		var duett := 300.0 * spieler + Ohrwurm.duett_arbeit(Spiel.bal, 300.0 * spieler)
+		nahe(solo / duett, 1.0, 0.004, "fünf Minuten zu %d: Solo und Duett gleich stark" % spieler)
+		gleich(zugleich, 1, "zu %d: immer nur einer im Licht" % spieler)
+
+func test_dauerschleife() -> void:
+	var d := Dauerschleife.new()
+	var rein := 0.0
+	var raus := 0.0
+	var laengste := 0
+	for k in 20000: # 200 Sekunden lang fällt hundertmal je Sekunde etwas hinein
+		d.dazu(Spiel.bal, k * 0.01, 7.0)
+		rein += 7.0
+		raus += d.faellig(k * 0.01)
+		laengste = maxi(laengste, d.liste.size())
+		if k == 990:
+			gleich(raus, 0.0, "vor zehn Sekunden kommt nichts")
+	raus += d.faellig(999.0)
+	nahe(raus / rein, 0.3, 0.000001, "genau 30 % kommen noch einmal")
+	wahr(laengste <= Dauerschleife.HOECHSTENS, "höchstens 64 Einträge, waren %d" % laengste)
+
+func test_schallplatte() -> void:
+	var st := Spielstand.new()
+	gleich(Schallplatte.geld_mal(Spiel.bal, st, {"schallplatte": 1.0}), 1.0, "liegt sie nicht auf, zahlt sie nichts")
+	Schallplatte.umdrehen(Spiel.bal, st)
+	gleich(Schallplatte.geld_mal(Spiel.bal, st, {"schallplatte": 1.0}), 1.5, "läuft: anderthalbfaches Geld")
+	gleich(Schallplatte.geld_mal(Spiel.bal, st, {}), 1.0, "nicht gekauft")
+	wahr(not Schallplatte.altern(st, 480.0) and not Schallplatte.laeuft(st), "nach acht Minuten steht sie")
+	wahr(not Schallplatte.altern(st, 119.0), "die Milbe wartet noch")
+	wahr(Schallplatte.altern(st, 2.0), "nach zwei Minuten dreht sie um")
+
+func test_wurmgang() -> void:
+	wahr(Wurmgang.laenge() > 80.0, "der Gang ist lang genug, %.0f m" % Wurmgang.laenge())
+	var z: Dictionary = Ohrwurm.zahlen(Spiel.bal)["wurm"]
+	var w := Wurmgang.new(z)
+	wahr(float(z["laenge_m"]) < Wurmgang.laenge() * 0.5, "an der Kreuzung ist er sich nie selbst im Weg")
+	# zehn Minuten Dauerbetrieb, mal vor, mal zurück, mit wechselnden Zielen
+	var zufall := RandomNumberGenerator.new()
+	zufall.seed = 5
+	var ziel := Vector3.INF
+	var ruck := 0.0
+	var steht := 0.0
+	var alt := []
+	for k in 16:
+		alt.append(w.ort(k))
+	for t in 18000:
+		if t % 240 == 0:
+			var a := zufall.randf() * TAU
+			ziel = Vector3.INF if zufall.randf() < 0.3 else Vector3(sin(a) * 17.0, zufall.randf() * 8.0, cos(a) * 17.0)
+		w.schritt(1.0 / 30.0, ziel)
+		steht = steht + 1.0 / 30.0 if absf(w.tempo) < 0.05 and ziel == Vector3.INF else 0.0
+		for k in 16:
+			var o := w.ort(k)
+			ruck = maxf(ruck, o.distance_to(alt[k]) * 30.0)
+			alt[k] = o
+	wahr(ruck < 22.0, "kein Glied springt, schnellstes %.1f m/s" % ruck)
+	wahr(steht < 1.0, "er bleibt nie hängen")
+	for k in 15:
+		var weg := w.ort(k).distance_to(w.ort(k + 1))
+		wahr(weg > 0.6 and weg < 5.5, "Glied %d hängt am nächsten, %.1f m" % [k, weg])
+
+func test_wurm_parkt_ein() -> void:
+	var trifft := 0
+	var gesamt := 0
+	var plaetze := Ohrwurm.plaetze(Ohrwurm.WABEN, func(_x: float, _z: float) -> bool: return true, func(_p: Vector3) -> float: return 16.8)
+	gleich(plaetze.size(), Ohrwurm.WABEN, "alle Waben haben einen Platz")
+	for p: Array in plaetze:
+		var w := Wurmgang.new(Ohrwurm.zahlen(Spiel.bal)["wurm"])
+		w.lage = 20.0
+		for t in 1500:
+			w.schritt(1.0 / 30.0, p[1])
+		var nah := INF
+		for k in range(12, 16):
+			nah = minf(nah, w.ort(k).distance_to(p[1]))
+		gesamt += 1
+		trifft += int(nah < 4.1)
+	wahr(trifft >= gesamt * 0.95, "er kommt an fast jede Wabe heran: %d von %d" % [trifft, gesamt])
+	var a := Wurmgang.new(Ohrwurm.zahlen(Spiel.bal)["wurm"])
+	a.lage = 33.0
+	a.schritt(0.5, Vector3(5, 3, 12))
+	var b := Wurmgang.new(Ohrwurm.zahlen(Spiel.bal)["wurm"])
+	b.auspacken(a.packen())
+	nahe(b.ort(15).distance_to(a.ort(15)), 0.0, 0.05, "gespeichert liegt er wieder genauso")
+
+func test_melodie_rueckwaerts() -> void:
+	for k in 8:
+		gleich(Ohrwurm.ton(k, true), Ohrwurm.ton(7 - k, false), "Ton %d von hinten" % k)
+	gleich(Ohrwurm.hoehe(Spiel.bal, 4), 9, "der fünfte Ton ist das A")
+
+func test_grosse_zahlen_ab_schicht_16() -> void:
+	var st := Spielstand.new()
+	st.fussel_gesamt = 3.7e20
+	nahe(Spielstand.aus_daten(JSON.parse_string(JSON.stringify(st.als_daten()))).fussel_gesamt / 3.7e20, 1.0, 0.000001, "Mengen über 9,2 Trio. überleben das Speichern")
 
 func test_moor_ring_passt_zu_schicht_13() -> void:
 	var r: Dictionary = Spiel.bal.roh["piercingring"]["ring"]

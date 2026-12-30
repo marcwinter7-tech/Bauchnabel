@@ -85,6 +85,7 @@ func _zuruecksetzen() -> void:
 	_sekunden.clear()
 	_ruhige.clear()
 	_selbst.clear()
+	_schleife = Dauerschleife.new()
 	_gemessen_ab = stand.spielzeit
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
@@ -135,6 +136,7 @@ func werte(wessen := "") -> Dictionary:
 			_werte_puffer[p][name] *= _laufrad
 		if float(_werte_puffer[p].get("kristalltank", 0.0)) > 0.0:
 			_werte_puffer[p]["tank"] *= Salzkristalle.tank_mal(Salzkristalle.zahlen(bal), int(stand.salz.get("kristalle", 0)))
+		_werte_puffer[p]["preis"] *= Schallplatte.geld_mal(bal, stand, _werte_puffer[p])
 	return _werte_puffer[p]
 
 ## Etwas außerhalb der Käufe hat sich geändert: alles neu ausrechnen
@@ -255,6 +257,7 @@ func _process(dt: float) -> void:
 	_basar_altern(dt)
 	_volk_wachsen(dt)
 	_wuensche_altern(dt)
+	_platte_altern(dt)
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
 	if stand.schicht_nr >= 2:
 		stand.lage()["zeit"] += dt
@@ -328,6 +331,8 @@ func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 		_selbst.append([stand.spielzeit, menge, wert_roh])
 	if Nachwirkung.hat(stand, "echo"):
 		_echo_dazu(betrag)
+	if frei("dauerschleife"):
+		_schleife.dazu(bal, stand.spielzeit, betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
 	var zaehlt := menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0)
 	_gutschrift.rpc(betrag, menge, zaehlt, schicht, muehlenwerk.schwung, stand.geld + betrag, stand.feder + Fundgrube.feder_plus(bal, werte("gastgeber"), betrag, muehlenwerk.schwung))
@@ -340,7 +345,7 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 	if stand.schicht_nr >= 2:
 		stand.lage()["verdient"] += betrag
 	stand.geraeumt_buchen(schicht, zaehlt)
-	stand.fussel_gesamt += int(roundf(menge))
+	stand.fussel_gesamt += roundf(menge)
 	muehlenwerk.schwung = schwung
 	muehlenwerk.seit_treffer = 0.0
 	_einnahme_merken(betrag)
@@ -383,6 +388,8 @@ func eigene_leistung() -> Vector2:
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	if bin_gastgeber() and menge > 0.0:
 		var betrag := wert_roh * float(werte("gastgeber")["preis"])
+		if frei("dauerschleife"):
+			_schleife.dazu(bal, stand.spielzeit, betrag)
 		_gutschrift.rpc(betrag, menge, menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0), schicht, muehlenwerk.schwung, stand.geld + betrag, stand.feder)
 
 ## Schwungspeicher: Alles, was in der Feder steckt, kommt auf einmal.
@@ -706,12 +713,56 @@ func _nachwirkungen_altern(dt: float) -> void:
 			_auszaehlen()
 	while not _echos.is_empty() and _echos[0][0] <= stand.spielzeit:
 		_echo.rpc(roundf(_echos.pop_front()[1]))
+	var nochmal := _schleife.faellig(stand.spielzeit)
+	if nochmal > 0.0:
+		_noch_einmal.rpc(roundf(nochmal))
 
 @rpc("authority", "call_local", "reliable")
 func _echo(betrag: float) -> void:
 	_bonus(betrag, "")
 	_einnahme_merken(betrag)
 	echo_zahlt.emit(betrag)
+
+# ---------- Dauerschleife und Goldene Schallplatte ----------
+
+signal schleife_zahlt(betrag: float)
+signal platte_gewendet(von_milbe: bool)
+var _schleife := Dauerschleife.new()   # nur beim Gastgeber
+
+@rpc("authority", "call_local", "reliable")
+func _noch_einmal(betrag: float) -> void:
+	_bonus(betrag, "", true)
+	_einnahme_merken(betrag)
+	if stand.schicht_nr >= 2:
+		stand.lage()["verdient"] += betrag
+	schleife_zahlt.emit(betrag)
+
+func _platte_altern(dt: float) -> void:
+	if not frei("schallplatte"):
+		return
+	if not stand.rocko.has(Schallplatte.SCHLUESSEL): # frisch gekauft: Sie liegt schon auf
+		Schallplatte.umdrehen(bal, stand)
+		werte_neu()
+	var lief := Schallplatte.laeuft(stand)
+	var faellig := Schallplatte.altern(stand, dt)
+	if lief != Schallplatte.laeuft(stand):
+		werte_neu()
+	if faellig and bin_gastgeber():
+		_platte_gewendet.rpc(true)
+
+func platte_wenden() -> void:
+	_platte_anfragen.rpc_id(1)
+
+@rpc("any_peer", "call_local", "reliable")
+func _platte_anfragen() -> void:
+	if bin_gastgeber() and frei("schallplatte") and not Schallplatte.laeuft(stand):
+		_platte_gewendet.rpc(false)
+
+@rpc("authority", "call_local", "reliable")
+func _platte_gewendet(von_milbe: bool) -> void:
+	Schallplatte.umdrehen(bal, stand)
+	werte_neu()
+	platte_gewendet.emit(von_milbe)
 
 # ---------- Umbaubank ----------
 

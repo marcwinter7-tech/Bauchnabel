@@ -43,7 +43,7 @@ var kitzel: Dictionary = {}         # Anzeige und Pause des Kitzelrauschs, siehe
 var salz: Dictionary = {}           # Schicht 9: Lied der Spieluhr, eingesaugte Kristalle dieser Runde
 var glattrasur: Dictionary = {}     # glatte Felder, beste Einnahmen je Sekunde, Geld dieser Runde, siehe glattrasur.gd
 var lagen: Dictionary = {}          # Schicht ab 2 -> Zustand, siehe lage_beginnen()
-var fussel_gesamt := 0              # Zähler für die Statistik
+var fussel_gesamt := 0.0            # Zähler für die Statistik. Ab Schicht 16 zu groß für eine ganze Zahl
 
 # --- Schicht 1 (Haardschungel) ---
 var spielerzahl_menge := 1          # steht seit Beginn der Schicht fest
@@ -215,7 +215,7 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.nieswurz.assign(d.get("nieswurz", []))
 	for id: String in d.get("hoechst", {}):
 		s.hoechst[id] = int(d["hoechst"][id])
-	s.fussel_gesamt = int(d.get("fussel_gesamt", 0))
+	s.fussel_gesamt = float(d.get("fussel_gesamt", 0.0))
 	s.nieser = int(d.get("nieser", 0))
 	s.letzter_knopf = float(d.get("letzter_knopf", 0.0))
 	s.perlmutt = int(d.get("perlmutt", 0))
