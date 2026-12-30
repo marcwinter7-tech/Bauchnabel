@@ -17,10 +17,10 @@ const FELL_STUFEN := {"niedrig": {"deck": 0.58, "unter": 0.80, "nah": 8.0, "scha
 const GEBAECK := {"schlot": {"toenung": Color(0.84, 0.88, 0.98), "scholle": true, "blaehen": 0.2, "rissglut": Color("#9be04a"), "rissrand": Color("#e8a03c"), "rau": 0.88, "glatt_rau": 0.5, "korn": 0.8, "glanzgrenze": 1.0, "haftet": 0.0}, "kruste": {"toenung": Color(0.74, 0.71, 0.76), "glanzkraft": 0.35, "scholle": true, "rissglut": Color("#9be04a"), "rissrand": Color("#e8a03c"), "rau": 0.86, "glatt_rau": 0.42, "korn": 0.8, "glanzgrenze": 1.2, "haftet": 0.0}, "russ": {"durchschein": 0.8, "durchfarbe": Color("#a99aa6"), "rau": 0.97, "glatt_rau": 0.9, "korn": 0.7, "glanzkraft": 0.3, "haftet": 0.0, "boden_folgen": true}, "insel": {"toenung": Color(0.96, 0.98, 0.96), "glanzgrenze": 0.8, "glanzkraft": 0.14, "schaumfarbe": Color("#ece2d2"), "glatt_rau": 0.26, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "batzen": {"toenung": Color(0.96, 0.98, 0.96), "glanzgrenze": 0.8, "glanzkraft": 0.14, "schaumfarbe": Color("#ece2d2"), "glatt_rau": 0.26, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "ente": {"haftet": 0.0, "eigenrand": -0.17, "toenung": Color(1.06, 1.0, 0.86), "glanzgrenze": 0.10, "durchschein": 0.35, "durchfarbe": Color("#ffb31a"), "glatt_rau": 0.50, "rau": 0.72, "korn": 0.12}, "keks": {"glatt_rau": 0.30, "toenung": Color(1.0, 0.95, 0.84)}, "zwieback": {"rau": 0.95, "toenung": Color(1.0, 0.96, 0.86)}, "chips": {"rau": 0.50, "glatt_rau": 0.34, "durchschein": 0.75, "korn": 0.5}, "kristall": {"rau": 0.2, "glatt_rau": 0.16, "durchschein": 0.55, "durchfarbe": Color("#ffe6c4"), "funkeln": 1.0, "korn": 0.15}}
 const SEE := {"schlamm": {"hell": "#3a3f3c", "dunkel": "#152429", "kruste": "#8d7a6c", "himmel": "#4fa9b4", "strahlfarbe": "#d8ecea", "zelle": 5.2, "blasen": 0.42, "ruhe": 1.0, "schaumfarbe": "#ece2d2"}, "glitzer": {"hell": "#7b4a8c", "dunkel": "#241536", "kruste": "#b58ac0", "glitzer": 1.0, "schimmer": "#1c0c30"}}
 const WAND := {"dunkel": "#c49c93", "mitte": "#dab8ad", "hell": "#efd8ce", "tief": "#98645f"} # Haut tief im Nabel, etwas rosiger
-const BODEN := {"samtwiese": {"bilder": "fussel", "hoehenfeld": false, "kachel": 5.5, "tiefe_m": 0.14, "mulden": 0.6, "woelbung": 1.2, "weich": 0.3, "tonung": Color(0.52, 0.60, 0.40)}, "zimmer_boden": {"bilder": "fussel", "kachel": 5.0, "tiefe_m": 0.30, "mulden": 0.72, "woelbung": 0.9, "nassglanz": 0.0, "glatt_rau": 0.95, "weich": 0.6, "tonung": Color(0.62, 0.60, 0.63)}, "lack_boden": {"bilder": "kaugummi", "kachel": 9.0, "tiefe_m": 0.08, "mulden": 0.35, "woelbung": 0.5, "nassglanz": 1.0, "glatt_rau": 0.08, "innenlicht": Color("#7a3cff"), "tonung": Color(0.20, 0.17, 0.36)}, "schlot_decke": {"bilder": "schlot", "hoehenfeld": false, "kachel": 6.0, "tiefe_m": 0.1, "mulden": 0.6, "woelbung": 1.0, "nassglanz": 0.0, "glatt_rau": 0.9, "tonung": Color(1.05, 0.98, 1.08)}, "schlot_boden": {"kachel": 6.0, "tiefe_m": 0.16, "mulden": 0.7, "woelbung": 1.0, "nassglanz": 0.0, "glatt_rau": 0.8, "schlotboden": true, "rissglut": Color("#9be04a"), "rissrand": Color("#e8a03c")}, "milben_boden": {"bilder": "fussel", "hoehenfeld": false, "stadtboden": true, "staub": Color("#a89bab"), "kachel": 5.0, "tiefe_m": 0.12, "mulden": 0.55, "woelbung": 1.1, "weich": 0.25}, "schlamm_boden": {"kachel": 7.0, "tiefe_m": 0.2, "mulden": 0.6, "woelbung": 0.7, "nassglanz": 0.35, "tonung": Color(1.04, 0.97, 0.88), "spiegel": -38.0, "nass_bis": -38.0}, "keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "kaugummi_boden": {"kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.75, "weich": 0.55, "woelbung": 1.0, "nassglanz": 0.55, "glatt_rau": 0.26, "innenlicht": Color("#ff6cb4"), "tonung": Color(0.98, 0.98, 1.22)}, "fundgrube_boden": {"kachel": 6.0, "tiefe_m": 0.20, "mulden": 0.55, "woelbung": 1.0, "nassglanz": 1.0, "glatt_rau": 0.34, "metall": 1.0, "tonung": Color(1.0, 1.0, 1.0)}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.45, "mulden": 0.40, "weich": 0.35, "woelbung": 1.7, "scharf": 1.0, "ballenfarben": true, "farben": ["#2b7fb5", "#3b93bd", "#24508a", "#d8552f", "#dd9f2e", "#cfc2a8"]}}
+const BODEN := {"zimmer_boden": {"bilder": "fussel", "kachel": 5.0, "tiefe_m": 0.30, "mulden": 0.72, "woelbung": 0.9, "nassglanz": 0.0, "glatt_rau": 0.95, "weich": 0.6, "tonung": Color(0.62, 0.60, 0.63)}, "lack_boden": {"bilder": "kaugummi", "kachel": 9.0, "tiefe_m": 0.08, "mulden": 0.35, "woelbung": 0.5, "nassglanz": 1.0, "glatt_rau": 0.08, "innenlicht": Color("#7a3cff"), "tonung": Color(0.20, 0.17, 0.36)}, "schlot_decke": {"bilder": "schlot", "hoehenfeld": false, "kachel": 6.0, "tiefe_m": 0.1, "mulden": 0.6, "woelbung": 1.0, "nassglanz": 0.0, "glatt_rau": 0.9, "tonung": Color(1.05, 0.98, 1.08)}, "schlot_boden": {"kachel": 6.0, "tiefe_m": 0.16, "mulden": 0.7, "woelbung": 1.0, "nassglanz": 0.0, "glatt_rau": 0.8, "schlotboden": true, "rissglut": Color("#9be04a"), "rissrand": Color("#e8a03c")}, "milben_boden": {"bilder": "fussel", "hoehenfeld": false, "stadtboden": true, "staub": Color("#a89bab"), "kachel": 5.0, "tiefe_m": 0.12, "mulden": 0.55, "woelbung": 1.1, "weich": 0.25}, "schlamm_boden": {"kachel": 7.0, "tiefe_m": 0.2, "mulden": 0.6, "woelbung": 0.7, "nassglanz": 0.35, "tonung": Color(1.04, 0.97, 0.88), "spiegel": -38.0, "nass_bis": -38.0}, "keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "kaugummi_boden": {"kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.75, "weich": 0.55, "woelbung": 1.0, "nassglanz": 0.55, "glatt_rau": 0.26, "innenlicht": Color("#ff6cb4"), "tonung": Color(0.98, 0.98, 1.22)}, "fundgrube_boden": {"kachel": 6.0, "tiefe_m": 0.20, "mulden": 0.55, "woelbung": 1.0, "nassglanz": 1.0, "glatt_rau": 0.34, "metall": 1.0, "tonung": Color(1.0, 1.0, 1.0)}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.45, "mulden": 0.40, "weich": 0.35, "woelbung": 1.7, "scharf": 1.0, "ballenfarben": true, "farben": ["#2b7fb5", "#3b93bd", "#24508a", "#d8552f", "#dd9f2e", "#cfc2a8"]}}
 # Licht je Tiefe: Höhe des Bodens, warmer Schein von unten, Restlicht. Strahl = Lichtkegel durch das Loch oben
 const TOLLE_KEIME := [Vector4(-1.73, 9.97, 7.52, 0), Vector4(1.19, 10.90, 6.83, 0), Vector4(1.15, 8.45, 7.37, 0), Vector4(-0.79, 7.97, 7.22, 0), Vector4(-0.84, 11.24, 5.11, 0), Vector4(1.83, 11.42, 4.22, 0), Vector4(0.05, 11.96, 2.41, 0), Vector4(-2.27, 10.68, 2.72, 0), Vector4(1.75, 10.74, 1.64, 0), Vector4(-0.99, 10.23, 0.97, 0), Vector4(1.47, 9.18, -0.07, 0), Vector4(-1.54, 8.42, -0.40, 0), Vector4(0.42, 4.95, -0.39, 0), Vector4(0.56, 1.28, 0.42, 0), Vector4(-1.93, 5.94, -1.22, 0), Vector4(1.71, 7.02, -1.52, 0), Vector4(-0.49, 3.14, -0.97, 0), Vector4(-2.31, 0.75, -0.51, 0), Vector4(2.21, 1.39, -1.14, 0), Vector4(-0.41, 7.63, -2.82, 0), Vector4(1.54, 3.85, -2.73, 0), Vector4(-1.61, 3.32, -2.99, 0), Vector4(-1.20, 0.42, -2.33, 0), Vector4(0.95, -0.09, -2.47, 0)] # Bruchstellen der Tolle, aus tolle.py
-const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}, 6: {"boden": -84.0, "glut": "#ffcf6a", "glut_kraft": 0.36, "rest": 0.34, "ton": "#8fd0d4", "strahl": "#fff4d8", "laterne": "#ffd27a", "wand": Vector3(0.74, 1, 0.40)}, 7: {"boden": -98.0, "glut": "#5d6fa8", "glut_kraft": 0.15, "rest": 0.18, "ton": "#8f9fd0", "strahl": "#cfd8ee", "laterne": "#7f93c8", "wand": Vector3(0.66, 1, 0.70)}, 8: {"boden": -112.0, "glut": "#b9a184", "glut_kraft": 0.24, "rest": 0.40, "ton": "#a2a6c8", "strahl": "#ffe2b4", "laterne": "#c2f08e", "wand": Vector3(0.78, 1, 0.30)}, 9: {"boden": -126.0, "glut": "#a9c2ea", "glut_kraft": 0.24, "rest": 0.62, "ton": "#c6d6f2", "strahl": "#fbf4ff", "laterne": "#dcd2ff", "wand": Vector3(1.02, 1, 0.12)}, 10: {"boden": -140.0, "glut": "#ffb45e", "glut_kraft": 0.05, "rest": 0.085, "ton": "#b9c0d8", "strahl": "#dfe6f2", "laterne": "#ffb066", "wand": Vector3(0.62, 1, 0.5)}, 11: {"boden": -22.0, "glut": "#7a4fd0", "glut_kraft": 0.22, "rest": 0.42, "ton": "#c8b8e8", "strahl": "#ffe6f4", "laterne": "#ff5fae", "wand": Vector3(0.66, 1, 0.70)}, 12: {"boden": -38.0, "glut": "#7a35e0", "glut_kraft": 0.34, "rest": 0.36, "ton": "#b9a0f2", "strahl": "#ecdcff", "laterne": "#ff5fae", "wand": Vector3(0.80, 1, 0.42), "wandton": Vector3(0.92, 0.50, 1.42), "rotstreu": 0.0, "wandrest": Vector3(0.060, 0.022, 0.125)}, 13: {"boden": -56.0, "glut": "#b8685a", "glut_kraft": 0.32, "rest": 0.44, "ton": "#e8c6bc", "strahl": "#ffe2cc", "laterne": "#ff9a6c", "wand": Vector3(0.84, 1, 0.55), "wandton": Vector3(1.02, 0.66, 0.66), "rotstreu": 0.30, "wandrest": Vector3(0.24, 0.105, 0.110)}, 19: {"boden": -96.0, "glut": "#ffffff", "glut_kraft": 0.10, "rest": 0.80, "ton": "#eef4ff", "strahl": "#fff6e4", "laterne": "#ffe6c0", "wand": Vector3(0.86, 1, 0.78)}, 17: {"boden": -24.0, "glut": "#ffdcb8", "glut_kraft": 0.10, "rest": 0.62, "ton": "#f4ece2", "strahl": "#fff4e0", "laterne": "#ffca8c", "wand": Vector3(0.86, 1, 0.78)}, 15: {"boden": -98.0, "glut": "#ff9c50", "glut_kraft": 0.24, "rest": 0.46, "ton": "#ffd2a4", "strahl": "#ffc27a", "laterne": "#ffb066", "wand": Vector3(0.80, 1, 0.52)}}
+const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}, 4: {"boden": -56.0, "glut": "#168a9c", "glut_kraft": 0.42, "rest": 0.46, "ton": "#a0dae0", "strahl": "#dcecec", "laterne": "#ffb066", "wand": Vector3(0.72, 1, 0.62)}, 5: {"boden": -70.0, "glut": "#ee82c4", "glut_kraft": 0.34, "rest": 0.40, "ton": "#ffe2f2", "strahl": "#fff2e6", "laterne": "#ffcf9a", "wand": Vector3(0.80, 1, 0.62)}, 6: {"boden": -84.0, "glut": "#ffcf6a", "glut_kraft": 0.36, "rest": 0.34, "ton": "#8fd0d4", "strahl": "#fff4d8", "laterne": "#ffd27a", "wand": Vector3(0.74, 1, 0.40)}, 7: {"boden": -98.0, "glut": "#5d6fa8", "glut_kraft": 0.15, "rest": 0.18, "ton": "#8f9fd0", "strahl": "#cfd8ee", "laterne": "#7f93c8", "wand": Vector3(0.66, 1, 0.70)}, 8: {"boden": -112.0, "glut": "#b9a184", "glut_kraft": 0.24, "rest": 0.40, "ton": "#a2a6c8", "strahl": "#ffe2b4", "laterne": "#c2f08e", "wand": Vector3(0.78, 1, 0.30)}, 9: {"boden": -126.0, "glut": "#a9c2ea", "glut_kraft": 0.24, "rest": 0.62, "ton": "#c6d6f2", "strahl": "#fbf4ff", "laterne": "#dcd2ff", "wand": Vector3(1.02, 1, 0.12)}, 10: {"boden": -140.0, "glut": "#ffb45e", "glut_kraft": 0.05, "rest": 0.085, "ton": "#b9c0d8", "strahl": "#dfe6f2", "laterne": "#ffb066", "wand": Vector3(0.62, 1, 0.5)}, 11: {"boden": -22.0, "glut": "#7a4fd0", "glut_kraft": 0.22, "rest": 0.42, "ton": "#c8b8e8", "strahl": "#ffe6f4", "laterne": "#ff5fae", "wand": Vector3(0.66, 1, 0.70)}, 12: {"boden": -38.0, "glut": "#7a35e0", "glut_kraft": 0.34, "rest": 0.36, "ton": "#b9a0f2", "strahl": "#ecdcff", "laterne": "#ff5fae", "wand": Vector3(0.80, 1, 0.42), "wandton": Vector3(0.92, 0.50, 1.42), "rotstreu": 0.0, "wandrest": Vector3(0.060, 0.022, 0.125)}, 13: {"boden": -56.0, "glut": "#b8685a", "glut_kraft": 0.32, "rest": 0.44, "ton": "#e8c6bc", "strahl": "#ffe2cc", "laterne": "#ff9a6c", "wand": Vector3(0.84, 1, 0.55), "wandton": Vector3(1.02, 0.66, 0.66), "rotstreu": 0.30, "wandrest": Vector3(0.24, 0.105, 0.110)}, 19: {"boden": -96.0, "glut": "#ffffff", "glut_kraft": 0.10, "rest": 0.80, "ton": "#eef4ff", "strahl": "#fff6e4", "laterne": "#ffe6c0", "wand": Vector3(0.86, 1, 0.78)}, 17: {"boden": -24.0, "glut": "#ffdcb8", "glut_kraft": 0.10, "rest": 0.62, "ton": "#f4ece2", "strahl": "#fff4e0", "laterne": "#ffca8c", "wand": Vector3(0.86, 1, 0.78)}, 15: {"boden": -98.0, "glut": "#ff8a5c", "glut_kraft": 0.24, "rest": 0.40, "ton": "#ffd0c0", "strahl": "#ffc890", "laterne": "#ffb066", "wand": Vector3(0.84, 1, 0.42), "wandton": Vector3(0.98, 0.64, 0.96), "rotstreu": 0.22, "wandrest": Vector3(0.095, 0.050, 0.115)}, 14: {"boden": -76.0, "glut": "#6b4aa8", "glut_kraft": 0.30, "rest": 0.36, "ton": "#c4b2dc", "strahl": "#ffe0f0", "laterne": "#ff5fae", "wand": Vector3(0.82, 1, 0.50), "wandton": Vector3(0.86, 0.60, 0.92), "rotstreu": 0.25, "wandrest": Vector3(0.085, 0.050, 0.130)}}
 const WIND_STAERKE := 0.35
 # Salzkristalle, Farbe 0..6: Rosa, Bernstein, Blassgelb, Mint, Eisblau, Flieder, Klar. Der Ton ist, was nach etwa zwei Metern Salz vom Licht uebrig bleibt
 const PAILLETTEN := ["#ff4fae", "#34c8dc", "#ffc64a", "#9a5cff", "#e6dcf6", "#ff7a5c"] # Schicht 12: Toene der Pailletten
@@ -43,7 +43,9 @@ const STOFFE := {
 	"Satin": ["#a3173a", 0.36, 0.0, 0.25, "#f08a80", 0.25, {"durchschein": 0.45}], "SatinGold": ["#d9982e", 0.34, 0.25, 0.25, "#ffe2a0", 0.3, {"durchschein": 0.3}],
 	"StoffSchwarz": ["#1d1a26", 0.86, 0.0, 0.15, "#4a4458", 0.4, {"weben": 0.4}], "DoseSchwarz": ["#1f1b2a", 0.24, 0.0, 0.9, "#5b5470", 0.35, {}], "Gummi": ["#23262b", 0.62, 0.0, 0.0, "#5a5d62", 0.4, {}], "Leder": ["#a9592a", 0.58, 0.0, 0.0, "#dba067", 0.75, {"narbung": 0.45}], "LederDunkel": ["#5c3420", 0.6, 0.0, 0.0, "#a06a3e", 0.75, {"narbung": 0.45}],
 	"Overall": ["#d9502f", 0.86, 0.0, 0.0, "#f08a62", 0.35, {"weben": 1.0}], "OverallPetrol": ["#17616a", 0.86, 0.0, 0.0, "#5aa0a2", 0.35, {"weben": 1.0}],
-	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "RingSilber": ["#eef1f6", 0.18, 1.0, 0.4, "#ffffff", 0.2, {}], "Hickory": ["#f6dcae", 0.6, 0.0, 0.1, "#fff0cf", 0.45, {"maser": 0.35}], "TrommelRot": ["#a3123a", 0.25, 0.0, 0.9, "#ff8fb0", 0.2, {}], "TrommelFell": ["#ece2d0", 0.7, 0.0, 0.1, "#fffaf0", 0.4, {}], "BandGelb": ["#f2c230", 0.3, 0.0, 0.6, "#fff0a8", 0.3, {}], "HolzHell": ["#dcbd8a", 0.66, 0.0, 0.0, "#f6e3bd", 0.5, {"maser": 0.55}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
+	"MondHell": ["#f7dc9a", 0.85, 0.0, 0.0, "#fff6dc", 0.25, {"leuchten": 0.38}], "MondKrater": ["#d9a45c", 0.9, 0.0, 0.0, "#fff0cc", 0.15, {"leuchten": 0.22}],
+	"Zuckerwatte": ["#fb8db6", 0.95, 0.0, 0.0, "#ffffff", 0.35, {"durchschein": 0.7}], "ZuckerMint": ["#9fe3c8", 0.95, 0.0, 0.0, "#ffffff", 0.35, {"durchschein": 0.7}],
+	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "KofferRot": ["#a3123a", 0.42, 0.0, 0.35, "#e07a90", 0.7, {}], "KofferBlau": ["#1f6f86", 0.42, 0.0, 0.35, "#8cc6d2", 0.7, {}], "Tuerkis": ["#38b6a6", 0.6, 0.0, 0.2, "#b0e6dc", 0.6, {}], "Buehnenboden": ["#1d1a22", 0.5, 0.0, 0.2, "#4a4458", 0.5, {}], "Molton": ["#4a2c52", 0.95, 0.0, 0.15, "#8a5a96", 0.4, {"weben": 0.4}], "AnzeigeGruen": ["#58e0a0", 0.25, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.7}], "Teebeutel": ["#f0d3a0", 0.92, 0.0, 0.0, "#ffffff", 0.15, {"leuchten": 0.30}], "Teesatz": ["#c48a4e", 0.92, 0.0, 0.0, "#ffffff", 0.1, {"leuchten": 0.24}], "Seide": ["#f7d9cb", 0.85, 0.0, 0.0, "#ffffff", 0.3, {"leuchten": 0.26}], "Zeltlicht": ["#ffb45c", 0.8, 0.0, 0.0, "#ffffff", 0.0, {"leuchten": 1.25}], "AnzeigeGelb": ["#ffd04a", 0.25, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.7}], "AnzeigeRot": ["#ff4a7a", 0.25, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.7}], "RingSilber": ["#eef1f6", 0.18, 1.0, 0.4, "#ffffff", 0.2, {}], "Hickory": ["#f6dcae", 0.6, 0.0, 0.1, "#fff0cf", 0.45, {"maser": 0.35}], "TrommelRot": ["#a3123a", 0.25, 0.0, 0.9, "#ff8fb0", 0.2, {}], "TrommelFell": ["#ece2d0", 0.7, 0.0, 0.1, "#fffaf0", 0.4, {}], "BandGelb": ["#f2c230", 0.3, 0.0, 0.6, "#fff0a8", 0.3, {}], "HolzHell": ["#dcbd8a", 0.66, 0.0, 0.0, "#f6e3bd", 0.5, {"maser": 0.55}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
 	"Kork": ["#b98a58", 0.95, 0.0, 0.0, "#d9b285", 0.5, {"poren": 1.0}], "Pappe": ["#c9a273", 0.92, 0.0, 0.0, "#ead1ac", 0.6, {"weben": 0.3}], "Kohle": ["#2a2220", 0.95, 0.0, 0.0, "#5b4a42", 0.4, {"poren": 0.6}], "Kupfer": ["#b8633a", 0.26, 1.0, 0.0, "#f0ab80", 0.7, {}],
 	"PappeRot": ["#cf4a2c", 0.88, 0.0, 0.0, "#f0b48e", 0.7, {}], "PappeBlau": ["#1d6b78", 0.88, 0.0, 0.0, "#b9cfc4", 0.6, {}], "Filz": ["#4a2c3c", 0.97, 0.0, 0.0, "#6a5057", 0.3, {"weben": 0.5}], "Pflaster": ["#cf8a5a", 0.80, 0.0, 0.0, "#f6cfa9", 0.5, {"poren": 0.35}], "Mull": ["#f3ece0", 0.95, 0.0, 0.0, "#ffffff", 0.3, {"weben": 1.0, "durchschein": 0.35}], "StoffRot": ["#d9502f", 0.90, 0.0, 0.0, "#f0916a", 0.3, {"weben": 1.0, "durchschein": 0.35}], "StoffCreme": ["#f1e5cd", 0.90, 0.0, 0.0, "#ffffff", 0.3, {"weben": 1.0, "durchschein": 0.35}], "StoffPetrol": ["#1f6c74", 0.90, 0.0, 0.0, "#6cb0ae", 0.3, {"weben": 1.0, "durchschein": 0.25}], "Blau": ["#3f7fb5", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Gruen": ["#5fa35a", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Lila": ["#8a63b0", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Rosa": ["#e88f8f", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}], "Senf": ["#d9a03a", 0.38, 0.0, 0.5, "#f6ead0", 0.7, {}],
 	"Kaugummihaut": ["#ef7fb8", 0.26, 0.0, 0.6, "#ffd3e6", 0.15, {"durchschein": 0.9, "leuchten": 0.06}], "KapselRosa": ["#e65a9c", 0.2, 0.0, 0.9, "#ffd3e6", 0.3, {}], "LampionRosa": ["#ff8fc4", 0.25, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.7}], "LampionGelb": ["#ffc65e", 0.25, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.7}], "LampionMint": ["#8ff0c8", 0.25, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.4}],
@@ -128,7 +130,7 @@ static func material(name: String) -> Material:
 			m = material("haut").duplicate(); m.set_shader_parameter("wand", true)
 			for q in WAND: m.set_shader_parameter(q, Color(WAND[q]))
 			for q in _licht_werte(): m.set_shader_parameter(q, _licht_werte()[q])
-		"keks_boden", "fussel_boden", "schlamm_boden", "kaugummi_boden", "fundgrube_boden", "milben_boden", "schlot_boden", "schlot_decke", "zimmer_boden", "samtwiese":
+		"keks_boden", "fussel_boden", "schlamm_boden", "kaugummi_boden", "fundgrube_boden", "milben_boden", "schlot_boden", "schlot_decke", "zimmer_boden":
 			var bo: Dictionary = BODEN[name]; m = shader_material("boden", _licht_werte().merged({"bild": load(T + "boden_" + bo.get("bilder", name.trim_suffix("_boden")) + "_farbe.png"), "relief": load(T + "boden_" + bo.get("bilder", name.trim_suffix("_boden")) + "_relief.png"), "rausch": load(T + "rausch3d.res")}).merged(bo).merged({"hautfein": load(T + "haut_normal.png")} if name == "schlot_boden" else {}))
 			if name == "schlamm_boden": m.set_shader_parameter("risse", load(T + "haut_hfr.png"))
 			if bo.has("farben"): m.set_shader_parameter("farben", PackedVector3Array(bo.farben.map(_v3)))
@@ -146,7 +148,14 @@ static func material(name: String) -> Material:
 		"paillette": m = shader_material("paillette", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "toene": PackedVector3Array(PAILLETTEN.map(_v3))}))
 		"ringmetall": m = shader_material("ringmetall", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "gravur": load(T + "gravur_laut.png")}))
 		"rostplatte", "rostfels", "rostkrume", "rostschuppe": m = shader_material("rostplatte", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "mass": 1.35 if name in ["rostplatte", "rostfels"] else 0.5, "boden_folgen": name != "rostplatte"}))
-		"box": m = shader_material("box", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "farben_a": PackedVector3Array(BOX_TOENE.map(func(x): return _v3(x[0]))), "farben_b": PackedVector3Array(BOX_TOENE.map(func(x): return _v3(x[1])))}))
+		"box", "kabelkram": m = shader_material("box", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "farben_a": PackedVector3Array(BOX_TOENE.map(func(x): return _v3(x[0]))), "farben_b": PackedVector3Array(BOX_TOENE.map(func(x): return _v3(x[1])))}))
+		"buehnen_boden": m = shader_material("buehnenboden", _licht_werte().merged({"rausch": load(T + "rausch3d.res"), "welle": PackedVector4Array([Vector4(0, 0, 0, -1), Vector4(0, 0, 0, -1), Vector4(0, 0, 0, -1), Vector4(0, 0, 0, -1), Vector4(0, 0, 0, -1), Vector4(0, 0, 0, -1)])}))
+		"festival_fern", "festival_fern_klar": m = shader_material(name, {"rausch": load(T + "rausch3d.res")})
+		"samtwiese": m = shader_material("samtwiese", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
+		"festmuell", "festmuell_fern": m = shader_material("festmuell", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
+		"mondlicht": m = shader_material("mondlicht", {"rausch": load(T + "rausch3d.res")})
+		"seide": m = shader_material("seide", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
+		"druckwelle", "staubrolle": m = shader_material(name, {"rausch": load(T + "rausch3d.res")}); m.render_priority = 3 if name == "druckwelle" else 2
 		"rost_boden": m = shader_material("rostboden", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
 		"rostbogen": m = shader_material("rostbogen", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
 		"tanzplatte": m = shader_material("tanzplatte", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
@@ -347,7 +356,10 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name == "Decke": return material("kaugummi_decke")
 	if name == "Eissplitter": return material("eissplitter")
 	if name == "Kullerauge": var ka := shader_material("kulleraugen", {}); _mat[k] = ka; return ka
-	if name == "Spitze": var sz := shader_material("spitze", {"muster": load(T + "spitze.png")}); _mat[k] = sz; return sz
+	if name == "MotteFern": var mf := shader_material("motte_fern", _licht_werte()); _mat[k] = mf; return mf
+	if name == "Glutkern": var gk := shader_material("glutkern", {"rausch": load(T + "rausch3d.res")}.merged(_licht_werte())); _mat[k] = gk; return gk
+	if name == "Mottenfluegel": var mo := shader_material("mottenfluegel", {"fnormal": load(T + "faser_normal.png"), "fhoehe": load(T + "faser_hoehe.png")}.merged(_licht_werte())); _mat[k] = mo; return mo
+	if name == "Spitze": var sz := shader_material("spitze", {"muster": load(T + "spitze.png"), "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}); _mat[k] = sz; return sz
 	if name == "Honig": return stoff("GlasBernstein", werkzeug) # Bernstein ums Mammut in funde_10
 	if name == "GlasBernstein": var gb2: StandardMaterial3D = stoff("Glas", werkzeug).duplicate(); gb2.resource_name = name; gb2.albedo_color = Color(1.0, 0.42, 0.06, 0.45); gb2.rim = 0.2; _mat[k] = gb2; return gb2
 	if name == "Urhaut": var uh := shader_material("urhaut", {"rausch": load(T + "rausch3d.res")}.merged(_licht_werte())); _mat[k] = uh; return uh
@@ -1034,18 +1046,105 @@ static func hoehle_nacht(n: float, li := {}, orte := []) -> void:
 		li.strahl.light_energy = li.tag[0] * lerpf(1.0, 0.07, n); li.strahl.light_color = Color(e.strahl).lerp(Color("#9fc0ff"), n); li.kegel.visible = n < 0.5
 		for i in li.laternen.size(): li.laternen[i].light_energy = li.tag[1][i] * lerpf(1.0, 0.22, n)
 
+# Dunkel in einer Schicht ohne Hoehle (Stromausfall im Boxengraben). n = 0 hell bis 1 dunkel, li = Rueckgabe von nabel_licht
+static func raum_dunkel(schicht: int, n: float, li: Dictionary) -> void:
+	var e: Dictionary = TIEFEN[schicht]; var w := _graben_w if schicht == 14 else 0.0; var g := (_v3(e.glut) * float(e.glut_kraft)).lerp(_v3("#c24fd0") * 0.52, w); var re := lerpf(e.rest, 0.52, w)
+	_tiefe.merge({"nabel_glut": g.lerp(Vector3(0.05, 0.055, 0.10), n), "nabel_rest": lerpf(re, re * 0.35, n)}, true)
+	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest"]: m.set_shader_parameter(q, _tiefe[q])
+	if not li.has("tag"): li.tag = [li.strahl.light_energy, li.laternen.map(func(o): return o.light_energy)]
+	li.strahl.light_energy = li.tag[0] * lerpf(1.0, 0.08, n); li.kegel.visible = n < 0.5
+	for i in li.laternen.size(): li.laternen[i].light_energy = li.tag[1][i] * lerpf(1.0, 0.12, n)
+
 # Der Abend auf dem Milben-Festival (Schicht 15): 0 spaetes Gold, 0,35 Rosa, 0,65 Blau, 1 Nacht. aus 0..1 = alle Lichter gehen aus (Durchbruch). li = Rueckgabe von nabel_licht
-const ABEND := [[0.0, "#ff9c50", 0.24, 0.46, "#ffd2a4", 1.0, "#ffc27a"], [0.35, "#ff6a7c", 0.21, 0.36, "#f2b4be", 0.62, "#ff9f8c"], [0.65, "#5a5cc0", 0.16, 0.26, "#a4a6de", 0.26, "#a9a4ea"], [1.0, "#2c3a86", 0.13, 0.19, "#8794d4", 0.11, "#8ea6f0"]]
+const ABEND := [[0.0, "#ff8a5c", 0.30, 0.44, "#ffd0c0", 1.0, "#ffc890", Vector3(0.38, 0.17, 0.15), Vector3(1.10, 0.74, 0.86)], [0.35, "#ff5a90", 0.27, 0.34, "#f2b0d4", 0.60, "#ff9fb4", Vector3(0.30, 0.115, 0.21), Vector3(1.05, 0.62, 0.94)], [0.65, "#9050d8", 0.21, 0.27, "#aa9cec", 0.26, "#b0a4f0", Vector3(0.15, 0.080, 0.245), Vector3(0.88, 0.62, 1.10)], [1.0, "#4038a8", 0.16, 0.20, "#8a8ee0", 0.12, "#8ea6f0", Vector3(0.055, 0.045, 0.150), Vector3(0.74, 0.62, 1.16)]]
 static func abend_setzen(abend: float, aus := 0.0, li := {}) -> void:
 	var k := 0
 	while k < ABEND.size() - 2 and abend > ABEND[k + 1][0]: k += 1
 	var a: Array = ABEND[k]; var b: Array = ABEND[k + 1]; var t := clampf(inverse_lerp(a[0], b[0], abend), 0.0, 1.0)
-	_tiefe.merge({"nabel_glut": (_v3(a[1]) * float(a[2])).lerp(_v3(b[1]) * float(b[2]), t) * lerpf(1.0, 0.45, aus), "nabel_rest": lerpf(a[3], b[3], t) * lerpf(1.0, 0.5, aus), "nabel_ton": _v3(a[4]).lerp(_v3(b[4]), t)}, true)
-	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest", "nabel_ton"]: m.set_shader_parameter(q, _tiefe[q])
+	_tiefe.merge({"nabel_glut": (_v3(a[1]) * float(a[2])).lerp(_v3(b[1]) * float(b[2]), t) * lerpf(1.0, 0.45, aus), "nabel_rest": lerpf(a[3], b[3], t) * lerpf(1.0, 0.5, aus), "nabel_ton": _v3(a[4]).lerp(_v3(b[4]), t), "wandrest": (a[7] as Vector3).lerp(b[7], t) * lerpf(1.0, 0.22, aus), "nabel_wandton": (a[8] as Vector3).lerp(b[8], t)}, true)
+	for n in ["seide", "samtwiese"]: if _mat.has(n): _mat[n].set_shader_parameter("abend", abend)
+	if _mat.has("samtwiese"): _mat.samtwiese.set_shader_parameter("aus", aus)
+	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest", "nabel_ton", "nabel_wandton", "wandrest"]: m.set_shader_parameter(q, _tiefe[q])
 	if li.has("strahl"):
 		if not li.has("tag"): li.tag = [li.strahl.light_energy, li.laternen.map(func(o): return o.light_energy)]
 		li.strahl.light_energy = li.tag[0] * lerpf(a[5], b[5], t) * (1.0 - 0.9 * aus); li.strahl.light_color = Color(a[6]).lerp(Color(b[6]), t); li.kegel.visible = abend < 0.55
 		for i in li.laternen.size(): li.laternen[i].light_energy = li.tag[1][i] * lerpf(0.75, 1.5, abend) * (1.0 - aus)
+
+# Schicht 14: Boxengraben. Schlucht laeuft entlang x, Buehne bei -z, Gitter bei +z. Baut Buehne, Traverse, Gitter, Anzeige, vier Scheinwerfer mit Kegel. Danach graben_pegel(0..1) und jedes Bild graben_licht(Zeit)
+const GRABEN_FARBEN := ["#ff4f9e", "#3fd0e0", "#5f8cff", "#b46cff"]
+static var _graben: Node3D
+static var _graben_w := 0.0
+static func graben_bauen(eltern: Node, ort := Vector3(0, -76, 0)) -> Node3D:
+	var k: Node3D = load(M + "boxengraben.glb").instantiate(); k.name = "Boxengraben"; k.position = ort; eltern.add_child(k); einkleiden(k); _graben = k.get_node_or_null("Boxengraben") if k.has_node("Boxengraben") else k
+	var bp: ShaderMaterial = material("buehnen_boden").duplicate(); bp.set_shader_parameter("hoehenfeld", false); _mat["buehnen_platte"] = bp; for n in netze(_graben.get_node("Buehnenplatte")): (n as MeshInstance3D).set_surface_override_material(0, bp)
+	for i in 4:
+		var h: Node3D = _graben.get_node("Kopf_%d" % i); var fa := Color(GRABEN_FARBEN[i]); var s := SpotLight3D.new(); s.name = "Licht"; s.position = Vector3(0, -1.5, 0); s.rotation.x = -PI / 2; s.light_color = fa; s.spot_range = 26.0; s.spot_angle = 15.0; s.spot_angle_attenuation = 0.7; s.spot_attenuation = 0.5; s.light_specular = 0.8; s.shadow_enabled = false; h.add_child(s)
+		var c := CylinderMesh.new(); c.height = 19.0; c.top_radius = 0.42; c.bottom_radius = 4.6; c.radial_segments = 40; c.rings = 6; c.cap_top = false; c.cap_bottom = false; var x := MeshInstance3D.new(); x.name = "Kegel"; x.mesh = c; x.position = Vector3(0, -1.5 - 9.5, 0); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m: ShaderMaterial = material("lichtstrahl").duplicate(); m.set_shader_parameter("farbe", fa); x.material_override = m; h.add_child(x)
+	graben_licht(0.0); graben_pegel(0.0); return k
+# Die ersten Fans hinter dem Gitter, sie jubeln zur Buehne. Rein zum Ansehen
+static func graben_fans(anzahl := 40) -> void:
+	var z := RandomNumberGenerator.new(); z.seed = 40; var hu := ["erbse", "nuss", "party", "zylinder"]; var tr := [[], [], [], []]; var zu := [[], [], [], []]
+	for i in anzahl: var x := (i % 20 - 9.5) * 1.32 + z.randf_range(-0.35, 0.35); var t := 9.3 + (i / 20) * 1.1 + z.randf_range(-0.2, 0.3); tr[i % 4].append(Transform3D(Basis(Vector3.UP, PI + z.randf_range(-0.35, 0.35)).scaled(Vector3.ONE * z.randf_range(2.3, 3.2)), Vector3(x, 0.0, t))); zu[i % 4].append(Color(3.0, z.randf_range(0.6, 1.0), z.randf(), z.randf()))
+	for i in 4: feld_bauen(_graben, "milbe_fern", "Fern_" + hu[i], "milbe", tr[i], [], zu[i])
+# Die Scheinwerfer wandern langsam und weich, nie im Takt blitzend. zeit in s
+static func graben_licht(zeit: float) -> void:
+	if not is_instance_valid(_graben): return
+	for i in 4: var h: Node3D = _graben.get_node("Kopf_%d" % i); h.rotation = Vector3(-0.62 + 0.26 * sin(zeit * 0.21 + i * 1.9), 0, (0.30 if i < 2 else -0.30) + 0.34 * sin(zeit * 0.17 + i * 2.6))
+# Lautstaerke 0..1: Anzeige 0 bis 10, Farben satter, Kegel und Licht kraeftiger, Boxen und Boden glaenzen mit
+static func graben_pegel(wert: float) -> void:
+	var w := clampf(wert, 0.0, 1.0); _graben_w = w; var e: Dictionary = tiefe_von(14); _tiefe.merge({"nabel_glut": (_v3(e.glut) * float(e.glut_kraft)).lerp(_v3("#c24fd0") * 0.52, w), "nabel_rest": lerpf(e.rest, 0.52, w), "nabel_ton": _v3(e.ton).lerp(_v3("#f0c4ea"), w), "nabel_wandton": (e.wandton as Vector3).lerp(Vector3(1.06, 0.58, 1.10), w)}, true)
+	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest", "nabel_ton", "nabel_wandton"]: m.set_shader_parameter(q, _tiefe[q])
+	for n in ["box", "kabelkram", "buehnen_boden", "buehnen_platte"]: if _mat.has(n): (_mat[n] as ShaderMaterial).set_shader_parameter("pegel", w)
+	if not is_instance_valid(_graben): return
+	for i in 10: for n in netze(_graben.get_node("Stufe_%d" % (i + 1))): (n as MeshInstance3D).set_surface_override_material(0, stoff("AnzeigeGruen" if i < 5 else ("AnzeigeGelb" if i < 8 else "AnzeigeRot")) if i < roundi(w * 10.0) else stoff("DoseSchwarz"))
+	for i in 4: var h := _graben.get_node("Kopf_%d" % i); (h.get_node("Licht") as SpotLight3D).light_energy = lerpf(5.0, 17.0, w); ((h.get_node("Kegel") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("kraft", lerpf(0.10, 0.30, w))
+# Druckwelle: Kegel in Blickrichtung (-z des Knotens) oder rundum (winkel_grad 360). Danach je Bild druckwelle_setzen(knoten, lauf 0..1, weite_m, kraft)
+static func druckwelle_bauen(eltern: Node, winkel_grad := 60.0) -> MeshInstance3D:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var nx := 28 if winkel_grad < 200.0 else 72; var ny := 12; var wi := deg_to_rad(winkel_grad)
+	for i in nx + 1: for j in ny + 1: var a := (float(i) / nx - 0.5) * wi; var h := float(j) / ny * 0.95; var p := Vector3(sin(a) * cos(h), sin(h) * 0.55, -cos(a) * cos(h)); st.set_uv(Vector2(float(i) / nx, float(j) / ny)); st.set_normal(Vector3(p.x, p.y * 2.4, p.z).normalized()); st.add_vertex(p)
+	for i in nx: for j in ny: var q := i * (ny + 1) + j; for o: int in [q, q + 1, q + ny + 2, q, q + ny + 2, q + ny + 1]: st.add_index(o)
+	var x := MeshInstance3D.new(); x.name = "Druckwelle"; x.mesh = st.commit(); var m: ShaderMaterial = material("druckwelle").duplicate(); m.set_shader_parameter("rundum", 1.0 if winkel_grad > 350.0 else 0.0); x.material_override = m; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(x); return x
+static func druckwelle_setzen(x: MeshInstance3D, lauf: float, weite := 10.0, kraft := 1.0) -> void:
+	var l := clampf(lauf, 0.0, 1.0); x.visible = l > 0.0 and l < 1.0; x.scale = Vector3.ONE * (0.6 + weite * (1.0 - pow(1.0 - l, 2.2))); var m: ShaderMaterial = x.material_override; m.set_shader_parameter("lauf", l); m.set_shader_parameter("kraft", kraft)
+# Staubrolle: Wulst quer vor dem Knoten, laeuft nach -z. bogen_grad 0 = gerade, 360 = Ring um den Knoten mit Radius weite. staubrolle_setzen(knoten, alter 0..1)
+static func staubrolle_bauen(eltern: Node, weite := 5.0, bogen_grad := 60.0, dicke := 1.0) -> MeshInstance3D:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var nx := 110; var ny := 20; var wi := deg_to_rad(maxf(bogen_grad, 1.0))
+	for i in nx + 1: for j in ny + 1: var a := (float(i) / nx - 0.5) * wi; var f := PI * float(j) / ny; var ri := Vector3(sin(a), 0, -cos(a)); var no := ri * cos(f) + Vector3.UP * sin(f); st.set_uv(Vector2(float(i) / nx, float(j) / ny)); st.set_normal(no); st.add_vertex(ri * weite + no * dicke)
+	for i in nx: for j in ny: var q := i * (ny + 1) + j; for o: int in [q, q + 1, q + ny + 2, q, q + ny + 2, q + ny + 1]: st.add_index(o)
+	var x := MeshInstance3D.new(); x.name = "Staubrolle"; x.mesh = st.commit(); var m: ShaderMaterial = material("staubrolle").duplicate(); m.set_shader_parameter("saat", randf()); m.set_shader_parameter("rundum", 1.0 if bogen_grad > 350.0 else 0.0); x.material_override = m; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(x); return x
+static func staubrolle_setzen(x: MeshInstance3D, alter: float) -> void: x.visible = alter > 0.0 and alter < 1.0; (x.material_override as ShaderMaterial).set_shader_parameter("alter", clampf(alter, 0.0, 1.0))
+
+# Durchbruch in Schicht 14: sparsamer Blick auf das Milben-Festival darunter. Erst zeigen, wenn der Boden aufreisst (membran ab .7), nach dem Fall wieder entfernen
+static func _fest_stoff(art: int, durchsichtig := false) -> ShaderMaterial:
+	var m: ShaderMaterial = material("festival_fern_klar" if durchsichtig else "festival_fern").duplicate(); m.set_shader_parameter("art", art); m.render_priority = 1 if durchsichtig else 0; return m
+static func _fest_menge(eltern: Node, name: String, netz_: Mesh, art: int, wo: Array, farbe: Array, zu: Array) -> void:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz_; mm.instance_count = wo.size()
+	for i in wo.size(): mm.set_instance_transform(i, wo[i]); mm.set_instance_color(i, (farbe[i] as Color).srgb_to_linear()); mm.set_instance_custom_data(i, zu[i])
+	var x := MultiMeshInstance3D.new(); x.name = name; x.multimesh = mm; x.material_override = _fest_stoff(art, art > 2); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(x)
+static func festivalblick(eltern: Node, boden := -98.0, koepfe := 1000) -> Node3D:
+	var k := Node3D.new(); k.name = "Festivalblick"; k.position.y = boden; eltern.add_child(k); var z := RandomNumberGenerator.new(); z.seed = 15; var bunt := ["#e8486a", "#3fb8b0", "#f0b93c", "#7a5ad0", "#ee8fb4", "#d8d0c4", "#4a86c8"]
+	for d: Array in [["Wiese", 0], ["Himmel", 5]]:
+		var x := MeshInstance3D.new(); x.name = d[0]; x.material_override = _fest_stoff(d[1]); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.add_child(x)
+		if d[1] == 0: var p := PlaneMesh.new(); p.size = Vector2(56, 56); x.mesh = p
+		else: var c := CylinderMesh.new(); c.top_radius = 24.5; c.bottom_radius = 24.5; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 48; c.rings = 1; x.mesh = c; x.scale.y = 22.0; x.position.y = 10.8
+	var zelte := []; var zw := []; var zf := []; var zc := []
+	for i in 15: var w := i * 2.4 + z.randf_range(-0.3, 0.3); var r := z.randf_range(8.0, 20.0); var g := z.randf_range(1.6, 3.4); zelte.append(Vector3(sin(w) * r, g, cos(w) * r)); zw.append(Transform3D(Basis.from_scale(Vector3(g, g * 1.25, g)), Vector3(sin(w) * r, g * 0.62, cos(w) * r))); zf.append(Color(bunt[i % 5])); zc.append(Color(1, 1, 1, z.randf()))
+	var ke := CylinderMesh.new(); ke.top_radius = 0.04; ke.bottom_radius = 1.0; ke.height = 1.0; ke.radial_segments = 16; ke.rings = 4; ke.cap_bottom = false; _fest_menge(k, "Zelte", ke, 2, zw, zf, zc)
+	var kw := [[], [], [], []]; var kc := [[], [], [], []]; var mitten := []; var n_ := 0; var sw := []; var sf := []
+	for i in 22: var w := z.randf() * TAU; var r := sqrt(z.randf()) * 19.0; mitten.append(Vector3(sin(w) * r, z.randf_range(0.9, 2.2), cos(w) * r))
+	while n_ < koepfe:
+		var m: Vector3 = mitten[z.randi() % mitten.size()] if z.randf() < 0.65 else Vector3(0, 5.0, -9); var w := z.randf() * TAU; var r := z.randfn(0.0, 1.0) * m.y; var p := Vector3(m.x + sin(w) * r, 0, m.z + cos(w) * r)
+		if Vector2(p.x, p.z).length() > 23.0 or zelte.any(func(o: Vector3) -> bool: return Vector2(o.x - p.x, o.z - p.z).length() < o.y * 1.08): continue
+		sw.append(Transform3D(Basis(Vector3.RIGHT, -PI / 2).scaled(Vector3.ONE * 1.3), p + Vector3(0, 0.03, 0))); sf.append(Color.BLACK); kw[n_ % 4].append(Transform3D(Basis(Vector3.UP, atan2(-p.x, -16.0 - p.z) + z.randf_range(-0.6, 0.6)).scaled(Vector3.ONE * z.randf_range(1.2, 1.7)), p + Vector3(0, boden, 0))); kc[n_ % 4].append(Color(3.0 if z.randf() < 0.7 else 0.0, z.randf_range(0.5, 1.0), z.randf(), z.randf())); n_ += 1
+	for i in 4: var f := feld_bauen(k, "milbe_fern", "Fern_" + ["erbse", "nuss", "party", "zylinder"][i], "milbe", kw[i], [], kc[i]); f.position.y = -boden; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sq := QuadMesh.new(); sq.size = Vector2.ONE; _fest_menge(k, "Schatten", sq, 6, sw, sf, sf)
+	var lw := []; var lf := []; var lc := []; var lt := ["#ffc878", "#ffb070", "#ffd890", "#ff8fb0", "#8fe0d8"]
+	for i in 15:
+		var a: Vector3 = zelte[i] + Vector3(0, 1.6, 0); var b: Vector3 = zelte[(i * 4 + 7) % 15] + Vector3(0, 1.6, 0); var n := clampi(int(a.distance_to(b) / 0.75), 4, 40)
+		for j in n: var t := float(j) / (n - 1); lw.append(Transform3D(Basis.from_scale(Vector3.ONE * z.randf_range(0.8, 1.05)), a.lerp(b, t) - Vector3(0, sin(t * PI) * minf(a.distance_to(b) * 0.09, 1.8), 0))); lf.append(Color(lt[j % 5 if i % 3 == 0 else j % 3])); lc.append(Color(1, 1, 1, z.randf()))
+	var q := QuadMesh.new(); q.size = Vector2.ONE; _fest_menge(k, "Lampen", q, 3, lw, lf, lc); var rw := []; var rf := []; var rc := []
+	for i in 9: var w := z.randf() * TAU; var r := z.randf_range(5.0, 19.0); rw.append(Transform3D(Basis(Vector3.UP, z.randf() * PI) * Basis.from_scale(Vector3(2.2, z.randf_range(5, 9), 1)), Vector3(sin(w) * r, 3.4, cos(w) * r))); rf.append(Color.WHITE); rc.append(Color(1, 1, 1, z.randf()))
+	_fest_menge(k, "Rauch", q, 4, rw, rf, rc); return k
 
 # Trampolin im Lager: beim Landen aufrufen. matte = Knoten "Matte" aus trampolin.glb, wucht 0..1. Tuch sinkt ein und schwingt nach
 static func trampolin_federn(matte: Node3D, wucht := 1.0) -> void:
@@ -1300,3 +1399,71 @@ static func gewusel_bauen(eltern: Node, punkte: PackedVector3Array, breite := 1.
 		if i > 0: for k in 3: var a := (i - 1) * 4 + k; ix.append_array([a, a + 4, a + 1, a + 1, a + 4, a + 5])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = n; ar[Mesh.ARRAY_TEX_UV] = u; ar[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 	var m := MeshInstance3D.new(); m.mesh = am; var st: ShaderMaterial = material("milben_gewusel").duplicate(); st.set_shader_parameter("breite", breite); st.set_shader_parameter("dichte", dichte); m.material_override = st; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(m); return m
+# Schicht 15: Buehnenlicht der Hauptbuehne. Ort = Fuss der Buehne. Warmes Flutlicht auf die Tanzflaeche, zwei Farbstrahler mit Lichtkegeln am Dach, ein Schein auf die Menge davor
+static var _festlicht: Node3D
+static func festlicht_bauen(eltern: Node, ort: Vector3) -> Node3D:
+	var k := Node3D.new(); k.name = "Festlicht"; k.position = ort; eltern.add_child(k); _festlicht = k
+	for d in [["Flut", Vector3(0, 5.3, 1.2), "#ffc27a", 7.5], ["Menge", Vector3(0, 4.2, 6.0), "#ff9a78", 11.0]]:
+		var o := OmniLight3D.new(); o.name = d[0]; o.position = d[1]; o.light_color = Color(d[2]); o.omni_range = d[3]; o.omni_attenuation = 1.1; o.light_specular = 0.3; k.add_child(o)
+	for i in 4:
+		var s := SpotLight3D.new(); s.name = "Strahler_%d" % i; s.position = Vector3([-3.6, -1.3, 1.3, 3.6][i], 6.0, 2.5); s.light_color = Color(["#ff5fa8", "#ffc85a", "#54d8c8", "#a878ff"][i]); s.spot_range = 17.0; s.spot_angle = 13.0; s.spot_attenuation = 0.8; s.light_specular = 0.2; k.add_child(s)
+		var c := MeshInstance3D.new(); c.name = "Kegel"; var cm := CylinderMesh.new(); cm.top_radius = 0.10; cm.bottom_radius = 2.4; cm.height = 11.0; cm.radial_segments = 28; cm.rings = 1; cm.cap_top = false; cm.cap_bottom = false; c.mesh = cm; c.position.z = -5.5; c.rotation.x = PI * 0.5
+		c.material_override = shader_material("festkegel", {"farbe": s.light_color}); c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.add_child(c)
+	return k
+# abend und aus wie abend_setzen, takt = laufende Schlaege (die Strahler schwenken weich mit). Bei Tag kaum zu sehen, nachts kraeftig
+static func festlicht_setzen(abend: float, aus: float, takt: float) -> void:
+	if not is_instance_valid(_festlicht): return
+	var an := 1.0 - aus; var w := smoothstep(0.05, 0.6, abend); (_festlicht.get_node("Flut") as OmniLight3D).light_energy = an * lerpf(1.6, 3.4, w); (_festlicht.get_node("Menge") as OmniLight3D).light_energy = an * lerpf(0.3, 1.4, w)
+	for i in 4:
+		var s := _festlicht.get_node("Strahler_%d" % i) as SpotLight3D; s.light_energy = an * lerpf(0.0, 9.0, w); s.rotation = Vector3(-0.34 + 0.16 * sin(takt * 0.39 + i * 1.7), PI + [0.35, 0.12, -0.12, -0.35][i] + 0.35 * sin(takt * 0.26 + i * 2.3), 0)
+		((s.get_node("Kegel") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("kraft", an * w)
+# Der Mond: Kugel mit Schein. Danach mond_setzen(knoten, kraft 0..1)
+static func mond_bauen(eltern: Node, radius := 1.5) -> Node3D:
+	var k := Node3D.new(); k.name = "Mondkugel"; eltern.add_child(k); var c := MeshInstance3D.new(); c.name = "Kugel"; var s := SphereMesh.new(); s.radius = radius; s.height = radius * 2.0; s.radial_segments = 48; s.rings = 24; c.mesh = s; c.material_override = material("mondlicht"); c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.add_child(c)
+	schein_bauen(k, radius * 9.0, Color("#ffd9a0")); return k
+static func mond_setzen(k: Node3D, kraft: float) -> void:
+	(material("mondlicht") as ShaderMaterial).set_shader_parameter("kraft", kraft); ((k.get_node("Schein") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("kraft", kraft)
+# Weicher Schein, schaut immer zur Kamera
+static func schein_bauen(eltern: Node, breit: float, farbe: Color) -> MeshInstance3D:
+	var h := MeshInstance3D.new(); h.name = "Schein"; var q := QuadMesh.new(); q.size = Vector2.ONE; h.mesh = q; h.scale = Vector3.ONE * breit; h.custom_aabb = AABB(Vector3.ONE * -0.7, Vector3.ONE * 1.4); h.material_override = shader_material("mondhof", {"farbe": farbe}); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(h); return h
+# Feuerwerk: vier Bilder (0 Milbe, 1 Herz, 2 Rocko, 3 Fussel) aus weichen Punkten mit Nachzug, ein Zeichenaufruf. knoten.position = Mitte. Je Bild feuerwerk_setzen(knoten, lauf 0..1), Dauer etwa 3.4 s
+const FEUERWERK := [["#ffb25c", "#ff7a4a", "#fff0c0"], ["#ff3f7c", "#ff7fa8", "#ffc4d8"], ["#4fb8ff", "#ff5fc0", "#ffe58a"], ["#86f078", "#3fd8c4", "#ffe27a"]]
+static func feuerwerk_bauen(eltern: Node, nr: int, weit := 7.5, zug := 5) -> MultiMeshInstance3D:
+	var pk := feuerwerk_bild(nr); var n := pk.size(); var q := QuadMesh.new(); q.size = Vector2.ONE; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n * zug
+	for i in n: for z in zug: var j := i * zug + z; mm.set_instance_transform(j, Transform3D.IDENTITY); mm.set_instance_color(j, Color(FEUERWERK[nr][int(pk[i].z)])); mm.set_instance_custom_data(j, Color(pk[i].x, pk[i].y, float(z) / zug, fposmod(i * 0.618, 1.0)))
+	var x := MultiMeshInstance3D.new(); x.name = "Feuerwerk"; x.multimesh = mm; x.material_override = shader_material("funkenblume", {"weit": weit, "punkt": weit * 0.075}); x.custom_aabb = AABB(Vector3.ONE * -weit * 1.8, Vector3.ONE * weit * 3.6); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eltern.add_child(x); return x
+static func feuerwerk_setzen(k: MultiMeshInstance3D, lauf: float) -> void: (k.material_override as ShaderMaterial).set_shader_parameter("lauf", lauf); k.visible = lauf > 0.0 and lauf < 1.0
+# x, y im Bild von -1 bis 1, z = Farbe 0..2
+static func feuerwerk_bild(nr: int) -> PackedVector3Array:
+	var l := PackedVector3Array(); var kreis := func(m: Vector2, rx: float, ry: float, n: int, f: int, von := 0.0, bis := TAU) -> void: for q in n: var a := lerpf(von, bis, float(q) / n); l.append(Vector3(m.x + cos(a) * rx, m.y + sin(a) * ry, f))
+	var zug := func(p: Array, n: int, f: int) -> void:
+		var g := 0.0; for i in p.size() - 1: g += (p[i + 1] as Vector2).distance_to(p[i])
+		for q in n:
+			var w := g * q / maxf(1, n - 1)
+			for i in p.size() - 1:
+				var d: float = (p[i + 1] as Vector2).distance_to(p[i])
+				if w <= d + 0.0001 or i == p.size() - 2:
+					var o: Vector2 = (p[i] as Vector2).lerp(p[i + 1], minf(1.0, w / d)); l.append(Vector3(o.x, o.y, f)); break
+				w -= d
+	match nr:
+		0:
+			kreis.call(Vector2(0, -0.12), 0.62, 0.50, 46, 0); kreis.call(Vector2(0, -0.12), 0.42, 0.33, 14, 1)
+			for s: float in [-1.0, 1.0]:
+				kreis.call(Vector2(0.23 * s, 0.06), 0.13, 0.16, 13, 2); l.append(Vector3(0.20 * s, 0.05, 2))
+				for b in 3: zug.call([Vector2(0.56 * s, -0.10 - 0.17 * b), Vector2(0.78 * s, 0.02 - 0.22 * b), Vector2(0.95 * s, -0.14 - 0.30 * b)], 7, 1)
+				zug.call([Vector2(0.18 * s, 0.38), Vector2(0.28 * s, 0.64), Vector2(0.46 * s, 0.82)], 7, 1); l.append(Vector3(0.50 * s, 0.86, 2))
+			kreis.call(Vector2(0, -0.14), 0.22, 0.16, 9, 2, PI * 1.12, PI * 1.92)
+		1:
+			for r: float in [1.0, 0.68, 0.36]: for q in int(64 * r): var a := q * TAU / int(64 * r); l.append(Vector3(16.0 * pow(sin(a), 3.0) / 17.0 * r, (13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a)) / 17.0 * r, 0 if r > 0.9 else 1 if r > 0.5 else 2))
+		2: # Rocko: Gesicht mit Tolle und Sonnenbrille
+			kreis.call(Vector2(0, -0.22), 0.46, 0.58, 30, 2, PI * 1.0 - 0.15, PI * 2.0 + 0.15)
+			zug.call([Vector2(-0.46, -0.1), Vector2(-0.52, 0.25), Vector2(-0.42, 0.52), Vector2(-0.10, 0.62), Vector2(0.20, 0.60), Vector2(0.48, 0.74), Vector2(0.72, 0.98), Vector2(0.30, 1.0), Vector2(-0.10, 0.96), Vector2(-0.48, 0.80), Vector2(-0.62, 0.50), Vector2(-0.52, 0.25)], 58, 1); zug.call([Vector2(0.46, -0.1), Vector2(0.50, 0.30), Vector2(0.40, 0.56)], 11, 1)
+			for s: float in [-1.0, 1.0]: zug.call([Vector2(0.06 * s, 0.10), Vector2(0.40 * s, 0.13), Vector2(0.34 * s, -0.12), Vector2(0.12 * s, -0.12), Vector2(0.06 * s, 0.10)], 20, 0)
+			zug.call([Vector2(-0.06, 0.07), Vector2(0.06, 0.07)], 3, 0); kreis.call(Vector2(0.02, -0.34), 0.24, 0.17, 13, 2, PI * 1.05, PI * 1.95)
+		_:
+			for q in 150: var a := q * 0.31; l.append(Vector3(cos(a) * (0.10 + 0.72 * q / 150.0) + cos(a * 5.3) * 0.12, sin(a) * (0.10 + 0.72 * q / 150.0) + sin(a * 5.3) * 0.12, q % 3))
+	return l
+# Warmes Licht der Spiegelbirnen in Rockos Garderobe (Knoten der geladenen garderobe.glb)
+static func garderobe_licht(k: Node3D) -> void:
+	for d in [[Vector3(1.2, 1.8, -1.1), "#ffc88a", 1.5, 4.2], [Vector3(-1.2, 2.3, 0.6), "#ff9f7a", 0.6, 4.0]]:
+		var o := OmniLight3D.new(); o.position = d[0]; o.light_color = Color(d[1]); o.light_energy = d[2]; o.omni_range = d[3]; o.omni_attenuation = 1.2; o.light_specular = 0.25; k.add_child(o)

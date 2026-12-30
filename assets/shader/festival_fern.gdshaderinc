@@ -1,0 +1,22 @@
+// Sparsamer Blick aus dem Boxengraben hinunter auf Schicht 15. art: 0 Wiese, 1 Koepfe, 2 Zelte, 3 Gluehlampen, 4 Rauch, 5 Abendhimmel als Wand, 6 Schatten. Gebaut von Look.festivalblick()
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform int art = 0; uniform float takt_je_s = 1.733; uniform float sicht : hint_range(0., 1.) = 1.;
+varying vec3 op; varying vec3 wp; varying vec3 no; varying vec4 zu; varying flat vec3 fa;
+void vertex() { op = VERTEX; zu = INSTANCE_CUSTOM; fa = COLOR.rgb; no = NORMAL; if (art == 1) { float t = fract(TIME * takt_je_s * .5 + zu.a); VERTEX.y += .28 * abs(sin(TIME * takt_je_s * 3.14159 + zu.a * 1.2)) * (.4 + zu.b); VERTEX.x += .10 * sin(TIME * takt_je_s * 1.5708 + zu.a * 6.28); }
+	if (art == 3) { vec3 m = (MODEL_MATRIX * vec4(0., 0., 0., 1.)).xyz; float s = length(MODEL_MATRIX[0].xyz); MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(INV_VIEW_MATRIX[0].xyz * s, 0.), vec4(INV_VIEW_MATRIX[1].xyz * s, 0.), vec4(INV_VIEW_MATRIX[2].xyz * s, 0.), vec4(m, 1.)); }
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; no = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
+float hs(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+void fragment() {
+	vec3 c = vec3(0.); float al = 1.; vec3 warm = vec3(1., .66, .34);
+	if (art == 0) { vec2 p = op.xz; float r = length(p); float a = texture(rausch, vec3(p * .05, .2)).r, b = texture(rausch, vec3(p * .35, .7)).r; c = mix(vec3(.075, .028, .085), vec3(.20, .070, .150), a * .6 + b * .4); float w = atan(p.x, p.y); float weg = min(abs(sin(w * 1.5 + a * 1.4)) * r * .5, abs(r - 9. - a * 3.)); c = mix(c, vec3(.34, .19, .22), smoothstep(1.3, .5, weg)); vec2 z = p / 4.; vec2 i = floor(z); float l = 0.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) { vec2 k = i + vec2(float(x), float(y)); vec2 m = k + .5 + (vec2(hs(k), hs(k + 9.)) - .5) * .8; l += exp(-dot(z - m, z - m) * 5.) * step(.35, hs(k + 21.)); } c += warm * l * (.16 + .16 * b); c += vec3(.9, .30, .62) * exp(-dot(p - vec2(0., -13.), p - vec2(0., -13.)) * .022) * .34; c *= smoothstep(27., 20., r) * .8 + .2; }
+	else if (art == 1) { float o = clamp(no.y * .5 + .5, 0., 1.); c = fa * (.16 + .55 * o * o) + warm * pow(clamp(1. - abs(dot(normalize(CAMERA_POSITION_WORLD - wp), no)), 0., 1.), 2.) * .28 * zu.r; }
+	else if (art == 2) { float w = atan(op.x, op.z); float st = step(0., sin(w * 8.)); float h = op.y + .5; c = mix(fa, vec3(.92, .84, .76), st * .8) * (.20 + .30 * clamp(no.y + .3 * no.x, 0., 1.)); c += mix(fa, warm, .6) * smoothstep(.75, .0, h) * .62 * (.8 + .2 * sin(TIME * .8 + zu.a * 9.)); }
+	else if (art == 3) { float r = length(op.xy) * 2.; float k = exp(-r * r * 38.); al = (k + .26 * exp(-r * r * 6.)) * smoothstep(1., .7, r); c = mix(fa, vec3(1., .93, .80), k * .6) * (1.1 + .9 * k) * (.88 + .12 * sin(TIME * 1.1 + zu.a * 30.)); }
+	else if (art == 4) { float h = UV.y; vec3 q = vec3(UV.x * .6 + .1 * sin(h * 5. + TIME * .3 + zu.a * 6.), h * .8 + TIME * .035, zu.a); float n = texture(rausch, q).r; float br = mix(.42, .10, h); al = smoothstep(br + .10, .0, abs(UV.x - .5 - .12 * sin(h * 4. - TIME * .25 + zu.a * 5.))) * smoothstep(.32, .75, n) * smoothstep(1., .80, h) * smoothstep(.0, .35, h) * .38; c = mix(vec3(.55, .42, .56), warm, smoothstep(.75, 1., h) * .7); }
+	else if (art == 6) { al = smoothstep(.5, .12, length(op.xy)) * .62; c = vec3(.030, .010, .045); }
+	else { float h = clamp(op.y + .5, 0., 1.); float n = texture(rausch, vec3(UV.x * 3., h * .9, .4)).r; c = mix(vec3(.80, .40, .20), vec3(.40, .15, .25), smoothstep(.02, .26, h + .08 * n)); c = mix(c, vec3(.13, .075, .24), smoothstep(.20, .62, h)); c = mix(c, vec3(.030, .022, .070), smoothstep(.55, 1., h)); c *= .72 + .5 * n; vec2 sp = vec2(UV.x * 240., h * 34.); vec2 si = floor(sp); float s = step(.972, hs(si)) * smoothstep(.16, .02, length(fract(sp) - .5)); c += vec3(1., .85, .7) * s * .7 * smoothstep(.3, .7, h); float x = UV.x * 60.; float zk = floor(x), zz = fract(x) - .5; float si2 = .045 + .035 * texture(rausch, vec3(UV.x * 2., .3, .1)).r + max(0., .060 * hs(vec2(zk, 3.)) * step(.35, hs(vec2(zk, 7.))) * (1. - abs(zz) * 2.6)); float sd = smoothstep(.003, -.003, h - si2); c = mix(c, vec3(.085, .035, .095) + warm * .10 * smoothstep(.05, .0, h), sd); vec2 lp = vec2(UV.x * 260., h * 75.); vec2 li = floor(lp); c += warm * sd * step(.80, hs(li + 4.)) * smoothstep(.42, .1, length(fract(lp) - .5)) * 1.1; }
+	ALBEDO = c;
+#ifdef KLAR
+	ALPHA = al * sicht;
+#endif
+}
