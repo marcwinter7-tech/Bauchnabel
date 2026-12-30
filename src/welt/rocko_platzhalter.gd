@@ -10,7 +10,10 @@ static var _netze: Dictionary = {}
 static func modell(name: String) -> Node3D:
 	if ResourceLoader.exists(Look.M + name + ".glb"):
 		return Modelle.laden(name)
-	var n: Node3D = (new() as RockoPlatzhalter).call("_" + name)
+	var bauer := new() as RockoPlatzhalter
+	if not bauer.has_method("_" + name): # Schicht 15 hat eine eigene Datei
+		return FestivalPlatzhalter.bau(name)
+	var n: Node3D = bauer.call("_" + name)
 	n.name = name
 	return n
 

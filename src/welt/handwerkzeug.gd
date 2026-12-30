@@ -21,7 +21,10 @@ const GRIFFE := {
 	"blubberbombe": ["Halter", Vector3(0.077, -0.051, 0.256), "Pumpe", Vector3.ZERO], "nasenhaarpeitsche": ["Halter", Vector3(0.021, -0.043, 0.069)],
 	"milben_mineure": ["Halter", Vector3(0.002, -0.036, -0.002)],
 	"loch_im_beutel": ["Halter", Vector3(0.054, -0.014, 0.159), "Halter", Vector3(-0.013, 0.005, -0.037)],
-	"zuckerwattenmaschine": ["Halter", Vector3(0.054, -0.014, 0.159), "Halter", Vector3(-0.013, 0.005, -0.037)]}
+	"zuckerwattenmaschine": ["Halter", Vector3(0.054, -0.014, 0.159), "Halter", Vector3(-0.013, 0.005, -0.037)],
+	"stielkamm": ["Halter", Vector3(-0.008, 0.050, -0.056), "Halter", Vector3(0.012, -0.079, 0.089)],
+	"haarsprayfackel": ["Halter", Vector3(0.074, -0.050, 0.248), "Koerper", Vector3(-0.170, -0.062, -0.095)],
+	"stimmgabel": ["Griff", Vector3(0, 0, 0.175), "Griff", Vector3(0, 0, -0.085)], "klangprisma": ["Griff", Vector3(0, 0, 0.175), "Griff", Vector3(0, 0, -0.085)]}
 ## Was gewählt ist, steckt sichtbar daran: Wahlgruppe, dann je Wahl die Teile. "" gilt ohne Wahl.
 const AUFSATZ := {
 	"hammer": ["hammer", {"": ["Zahnstocher"], "breitmeissel": ["kauf_breitmeissel"], "spitzmeissel": ["kauf_spitzmeissel"]}],
@@ -29,9 +32,11 @@ const AUFSATZ := {
 	"frost": ["frost", {"": ["Duese"], "eisnebel": ["kauf_eisnebel"], "eislanze": ["kauf_eislanze"]}],
 	"magnet": ["magnet", {"greifstrahl": ["kauf_greifstrahl"], "magnetsturm": ["kauf_magnetsturm"]}],
 	"zuender": ["gas", {"der_grosse_rums": ["kauf_der_grosse_rums"], "knallfroesche": ["kauf_knallfroesche"]}],
-	"laserpointer": ["laser", {"prisma": ["kauf_prisma"], "brennglas": ["kauf_brennglas"]}]}
+	"laserpointer": ["laser", {"prisma": ["kauf_prisma"], "brennglas": ["kauf_brennglas"]}],
+	"stimmgabel": ["ton", {"tiefer_ton": ["kauf_tief"], "hoher_ton": ["kauf_hoch"]}], "klangprisma": ["ton", {"tiefer_ton": ["kauf_tief"], "hoher_ton": ["kauf_hoch"]}]}
 ## Fängt an, geht weiter, hört auf. Ohne Eintrag gilt start, benutzen, stopp.
 const ABLAUF := {
+	"kamm": ["ausholen", "halten", "schlag"],
 	"schere": ["benutzen", "benutzen", ""], HOBEL: ["ansetzen", "schieben", "abheben"], "pfeife": ["start", "lang", "stopp"], "angel": ["auswerfen", "warten", "einholen"],
 	"splitterschlag": ["aufladen", "", "schlag"], "blubberbombe": ["aufladen", "", "los"], "lichtsense": ["aufladen", "", "schwung"], "peitsche": ["ausholen", "", "schlag"],
 	"gasballon": ["start", "benutzen", "loslassen"], "zuender": ["benutzen", "", ""], "taschenspiegel": ["setzen", "", ""], "milben_mineure": ["losschicken", "", ""]}
@@ -107,7 +112,7 @@ func _nehmen(name: String) -> void:
 	_duese = null
 	_griff.clear()
 	(figur.find_child("Sauger", true, false) as Node3D).visible = name == "sauger"
-	if name in ["", "hand", "sauger"]:
+	if name in ["", "hand", "sauger", "discolaser"]:
 		return
 	var datei: String = Ansicht.DATEI.get(name, name)
 	var fern := Modelle.da(datei + "_fern")

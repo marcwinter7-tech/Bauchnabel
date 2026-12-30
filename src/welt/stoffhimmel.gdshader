@@ -1,5 +1,7 @@
 shader_type sky;
 // Platzhalter für den Himmel des dritten Riesen: eine helle Stoffbahn, sehr weit oben, mit einer runden Lücke. Weit weg ruht eine Hand im hellen Handschuh.
+#include "wolkenhimmel.gdshaderinc"
+uniform float weite = 0.; // Schicht 19: 1 = unter der Wolkendecke, dort ist der Himmel weit und blau
 uniform float zeit = 0.; uniform float beschlag = 0.; uniform float nacht = 0.;
 uniform vec3 traumfarbe : source_color = vec3(1.); uniform float traum = 0.; // Farbstimmung eines Traums, 0..1
 float zuf(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -37,5 +39,6 @@ void sky() {
 	c = mix(c, dot(c, vec3(.3, .5, .2)) * traumfarbe * 1.25, traum * .55);
 	c = mix(c, c * vec3(.10, .13, .24), nacht);
 	c = mix(c, vec3(.42, .36, .34) * (1. - .8 * nacht), smoothstep(1.5, -5., hoch));
+	if (weite > 0.) c = mix(c, weiter_himmel(EYEDIR, TIME), weite);
 	COLOR = AT_CUBEMAP_PASS ? c * 1.05 : c;
 }
