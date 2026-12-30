@@ -4,7 +4,7 @@ extends RefCounted
 ## Beide schreiben nach jedem Schritt eine Zeile. Zahlen und Orte müssen zusammenpassen.
 
 const KNOEPFE: Array[String] = ["glitzerfilter", "discokugel", "spiegelstiefel", "roadies", "glitzerbombe", "glitzerpresse", "schatzglanz", "schunkelkitzel", "doppelgold"]
-const PLAN: Array[float] = [3.0, 6.0, 12.0, 16.0, 22.0, 27.0, 33.0, 38.0, 41.0, 62.0]
+const PLAN: Array[float] = [3.0, 6.0, 12.0, 16.0, 22.0, 27.0, 33.0, 38.0, 41.0, 62.0, 110.0]
 
 var welt: Welt
 var chef := false
@@ -63,6 +63,7 @@ func schritt(dt: float) -> bool:
 			9:
 				if chef: m.ball._beginnt.rpc()
 			10: _melden("Bühnenkugel")
+			11: _melden("Alle sind unten durch")
 	return false
 
 func _melden(was: String) -> void:

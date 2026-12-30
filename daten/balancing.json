@@ -3563,7 +3563,7 @@
    "art": "neu",
    "text": "Ein Funke genügt. Bitte Abstand halten.",
    "schicht": 8,
-   "preis": 54000000000000,
+   "preis": 46000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3596,7 +3596,7 @@
    "art": "neu",
    "text": "Stellt euch auf einen Schlot und reitet die nächste Böe nach oben.",
    "schicht": 8,
-   "preis": 72000000000000,
+   "preis": 58000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3630,7 +3630,7 @@
    "art": "neu",
    "text": "Ein laufender Saugroboter, so groß wie ein Haus. Ihr sitzt im Kopf.",
    "schicht": 8,
-   "preis": 79000000000000,
+   "preis": 63000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3667,7 +3667,7 @@
    "art": "verhalten",
    "text": "Explosionen zünden benachbarte Gaswolken, jede stärker als die vorige.",
    "schicht": 8,
-   "preis": 300000000000000,
+   "preis": 190000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3699,7 +3699,7 @@
    "art": "neu",
    "text": "100 Superfussel werden ein Megafussel. Er raucht ein wenig.",
    "schicht": 8,
-   "preis": 470000000000000,
+   "preis": 290000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3727,7 +3727,7 @@
    "art": "verhalten",
    "text": "Ein einziger gewaltiger Knall, der lange auflädt.",
    "schicht": 8,
-   "preis": 1300000000000000,
+   "preis": 790000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3760,7 +3760,7 @@
    "art": "verhalten",
    "text": "Hundert kleine Knaller hüpfen in jede Ritze.",
    "schicht": 8,
-   "preis": 1300000000000000,
+   "preis": 790000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3793,7 +3793,7 @@
    "art": "neu",
    "text": "Schießt Bohnen in Brunos Mund. Kurz darauf haben alle Schlote Hochdruck.",
    "schicht": 8,
-   "preis": 2100000000000000,
+   "preis": 1300000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3832,7 +3832,7 @@
    "art": "verhalten",
    "text": "Verbrennt Gas im Sauger: doppelter Sog, solange der Ballon reicht.",
    "schicht": 8,
-   "preis": 2400000000000000,
+   "preis": 1500000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3864,7 +3864,7 @@
    "art": "verhalten",
    "text": "Milben trauen sich an die Schlote und sammeln Gas für euch.",
    "schicht": 8,
-   "preis": 3900000000000000,
+   "preis": 2200000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3896,7 +3896,7 @@
    "art": "neu",
    "text": "Zündet ihr Gas im Kitzelrausch, beginnt der Rausch von vorn.",
    "schicht": 8,
-   "preis": 4300000000000000,
+   "preis": 2200000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3928,7 +3928,7 @@
    "art": "neu",
    "text": "Große Explosionen pressen manchmal Ruß zu Diamanten.",
    "schicht": 8,
-   "preis": 4700000000000000,
+   "preis": 2200000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3993,7 +3993,7 @@
    "art": "neu",
    "text": "Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf.",
    "schicht": 9,
-   "preis": 8800000000000000,
+   "preis": 6600000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4025,7 +4025,7 @@
    "art": "neu",
    "text": "Gleitet auf dem Aufwind zwischen den Kristallen.",
    "schicht": 9,
-   "preis": 15000000000000000,
+   "preis": 10000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4059,7 +4059,7 @@
    "art": "verhalten",
    "text": "Ein Strahl wird sieben, in sieben Farben.",
    "schicht": 9,
-   "preis": 17000000000000000,
+   "preis": 12000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4092,7 +4092,7 @@
    "art": "verhalten",
    "text": "Alle Strahlen in einem Punkt. Der Punkt gibt nach.",
    "schicht": 9,
-   "preis": 17000000000000000,
+   "preis": 12000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4125,7 +4125,7 @@
    "art": "neu",
    "text": "Verschluckt Kristalle, groß wie Kirchtürme.",
    "schicht": 9,
-   "preis": 19000000000000000,
+   "preis": 13000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4157,7 +4157,7 @@
    "art": "neu",
    "text": "Trifft der Laser die Mühle, bleibt der Schwung oben.",
    "schicht": 9,
-   "preis": 40000000000000000,
+   "preis": 26000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4189,7 +4189,7 @@
    "art": "verhalten",
    "text": "Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe.",
    "schicht": 9,
-   "preis": 58000000000000000,
+   "preis": 35000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4221,7 +4221,7 @@
    "art": "neu",
    "text": "Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare.",
    "schicht": 9,
-   "preis": 62000000000000000,
+   "preis": 37000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4255,7 +4255,7 @@
    "art": "verhalten",
    "text": "Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser.",
    "schicht": 9,
-   "preis": 69000000000000000,
+   "preis": 41000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4289,7 +4289,7 @@
    "art": "neu",
    "text": "Milben tragen Spiegel und folgen eurem Strahl.",
    "schicht": 9,
-   "preis": 80000000000000000,
+   "preis": 44000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4321,7 +4321,7 @@
    "art": "neu",
    "text": "Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden.",
    "schicht": 9,
-   "preis": 88000000000000000,
+   "preis": 44000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4353,7 +4353,7 @@
    "art": "verhalten",
    "text": "Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus.",
    "schicht": 9,
-   "preis": 91000000000000000,
+   "preis": 46000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4418,7 +4418,7 @@
    "art": "neu",
    "text": "Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie.",
    "schicht": 9,
-   "preis": 110000000000000000,
+   "preis": 77000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9526,14 +9526,14 @@
    "id": "pupsschlote",
    "name": "Pupsschlote",
    "riese": 1,
-   "masse": 340000000000,
+   "masse": 210000000000,
    "wert": 2.97,
    "fest_anteil": 0.8,
    "haerte": 10500.0,
    "weg_m": 28,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 40.9,
-   "flocke_fussel": 30900000.0,
+   "flocke_fussel": 19000000.0,
    "brocken": [
     {
      "art": "klein",
@@ -9558,21 +9558,23 @@
     }
    ],
    "modell_tempo": 0.4,
-   "gemessen": "30.12.2026, automatischer Spieler vorher 54:43 min (Orgel 5:20), danach Haerte 30000 auf 10500"
+   "gemessen": "30.12.2026, automatischer Spieler nach der ersten Aenderung 48 und 50 min, danach Preise und Menge gesenkt",
+   "modell_leistung": 0.85,
+   "modell_geld": 0.82
   },
   {
    "nr": 9,
    "id": "salzkristalle",
    "name": "Salzkristalle",
    "riese": 1,
-   "masse": 4300000000000,
+   "masse": 3900000000000,
    "wert": 3.27,
    "fest_anteil": 0.85,
    "haerte": 160000.0,
    "weg_m": 30,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 42.1,
-   "flocke_fussel": 391000000.0,
+   "flocke_fussel": 355000000.0,
    "brocken": [
     {
      "art": "klein",
@@ -9596,7 +9598,10 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 1.0,
+   "modell_geld": 0.75,
+   "gemessen": "30.12.2026, automatischer Spieler vorher rund 38 und 47 min, danach Preise und Menge gesenkt"
   },
   {
    "nr": 10,
@@ -10959,7 +10964,8 @@
    "teilungen_ohne_spiegel": 2,
    "teilungen": 6,
    "traegheit_s": 0.25,
-   "staender_kraft_mal": 0.5
+   "staender_kraft_mal": 0.5,
+   "anteil_vorn": 0.4
   },
   "spiegel": {
    "je_spieler": 4,

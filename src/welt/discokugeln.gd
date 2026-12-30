@@ -59,15 +59,29 @@ func aufbauen(w: Welt, t: Trockenkarte) -> void:
 	karte = t
 	name = "Discokugeln"
 	for k in FLECKEN:
-		var d := Decal.new()
-		d.texture_emission = fleckbild()
-		d.albedo_mix = 0.0
-		d.size = Vector3(FLECK_BREIT, 3.0, FLECK_BREIT)
-		d.upper_fade = 0.2
-		d.lower_fade = 0.2
-		d.visible = false
+		var d := fleck(FLECK_BREIT)
 		add_child(d)
 		_flecken.append(d)
+
+## Ein Lichtpunkt: ein Aufkleber aus Licht, der sich an Boden, Klumpen und Wand schmiegt
+static func fleck(breit: float) -> Decal:
+	var d := Decal.new()
+	d.texture_emission = fleckbild()
+	d.albedo_mix = 0.0
+	d.size = Vector3(breit, 3.0, breit)
+	d.upper_fade = 0.2
+	d.lower_fade = 0.2
+	d.visible = false
+	return d
+
+static func fleck_legen(f: Decal, o: Vector3, n: Vector3, d: Vector3, breit: float, nr: int, hell: float) -> void:
+	var seite := n.cross(d).normalized() if absf(n.dot(d)) < 0.99 else Vector3.RIGHT
+	f.transform = Transform3D(Basis(seite, n, seite.cross(n)), o)
+	f.size.x = breit
+	f.size.z = breit * clampf(1.0 / maxf(0.35, absf(n.dot(d))), 1.0, 2.2)
+	f.modulate = BUNT[nr % BUNT.size()]
+	f.emission_energy = hell
+	f.visible = true
 
 static var _fleckbild: GradientTexture2D
 
@@ -368,15 +382,7 @@ func _leuchten(k: Kugel, dt: float) -> void:
 		if jetzt and t[2]:
 			karte.trocknen(o.x, o.z, FLECK_M, FLECK_MENGE * minf(1.0, k.hell) * k.trocknet / TROCKNET_S * 24.0 / malen)
 		if _nr < FLECKEN:
-			var n: Vector3 = t[1]
-			var seite := n.cross(d).normalized() if absf(n.dot(d)) < 0.99 else Vector3.RIGHT
-			var schraeg := clampf(1.0 / maxf(0.35, absf(n.dot(d))), 1.0, 2.2)
-			var f := _flecken[_nr]
-			f.transform = Transform3D(Basis(seite, n, seite.cross(n)), o + Vector3.UP * welt.gelaende.versatz(o.x, o.z))
-			f.size.z = FLECK_BREIT * schraeg
-			f.modulate = BUNT[i % BUNT.size()]
-			f.emission_energy = HELL * minf(1.2, k.hell)
-			f.visible = true
+			fleck_legen(_flecken[_nr], o + Vector3.UP * welt.gelaende.versatz(o.x, o.z), t[1], d, clampf(o.distance_to(k.ort) * 0.17, 0.4, FLECK_BREIT), i, HELL * minf(1.2, k.hell))
 			_nr += 1
 	if jetzt:
 		k.trocknet = 0.0

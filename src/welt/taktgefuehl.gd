@@ -66,6 +66,8 @@ static func _ringstoff() -> StandardMaterial3D:
 func beginnen(schicht: int) -> void:
 	if not an:
 		return
+	_drop = -99 # die Schläge zählen wieder ab null, sonst gälte der alte Bassdrop noch viele Minuten als angesagt
+	_tempo_bis = -1.0
 	if Netz.verbunden and not Spiel.bin_gastgeber():
 		_wie_weit.rpc_id(1, schicht)
 	else:

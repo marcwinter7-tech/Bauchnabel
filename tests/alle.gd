@@ -1176,3 +1176,16 @@ func test_moor_ring_passt_zu_schicht_13() -> void:
 	gleich(Moor.BOGEN_DICK, float(r["rohr_radius_m"]), "gleich dick")
 	gleich(Moor.bogen_hoehe(0.0, 0.0), -36.0, "der Scheitel ragt zwei Meter aus dem Moor")
 	gleich(Moor.bogen_hoehe(0.0, 3.0), -INF, "daneben ist kein Ring")
+
+func test_bassdrop_endet_mit_der_schicht() -> void:
+	var t := Taktgefuehl.new()
+	t.an = true
+	t._drop = 2490
+	t._tempo_bis = 2500.0
+	var lief := Klang.takt.laeuft()
+	t.beginnen(12)
+	wahr(not t.droppt(), "in der neuen Schicht hängt kein alter Bassdrop")
+	gleich(t._tempo_bis, -1.0, "und niemand läuft noch schneller")
+	if not lief:
+		Klang.takt.stopp()
+	t.free()
