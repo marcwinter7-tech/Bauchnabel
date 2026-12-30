@@ -6,6 +6,7 @@ extends Node3D
 signal getroffen(spieler: int, teil: Dictionary, ort: Vector3, trichter_nr: int)
 signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
 signal angesaugt(kennung: int, spieler: int)
+signal geroestet(ort: Vector3, ring: int)
 signal aufgekommen(ort: Vector3, wucht: float)
 
 enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS, DECKE } # DECKE gehört zur Oberfläche einer Schicht, siehe decke.gd
@@ -15,10 +16,12 @@ const FORMEN := 5
 const RASTER := 128
 const ZELLE := 1.0
 const SCHWERKRAFT := 13.0
+const RINGBONUS := 1.3              # geröstet durch den Feuerring
 const HAARFARBE := Color("a5441a")
 
 var gelaende: Gelaende
 var trichter: Array[Vector3] = []   # Mitten der Öffnungen in Ruhelage: 0 = Mühle, danach die Fangtrichter
+var ringe: Array[Transform3D] = []  # Feuerringe vor den Trichtern, Achse Z
 var decke: Decke
 var _wer_saugt := 0
 var trichter_radius := 2.5
@@ -64,6 +67,7 @@ var _nach_schl: Dictionary = {}
 var _zaehler := 0
 var _bild := 0
 var _sorte: Dictionary = {}               # Schicht -> erster Platz in _mm
+var _glut := PackedFloat32Array()         # Teil -> glüht (Feuerring)
 
 func _init() -> void:
 	_z.resize(MAX); _art.resize(MAX)
@@ -77,6 +81,7 @@ func _init() -> void:
 	_dreh.resize(MAX)
 	_dreh.fill(Basis())
 	_platz.resize(MAX); _in.resize(MAX); _in.fill(-1)
+	_glut.resize(MAX)
 	_lage.resize(MAX); _lage.fill(Transform3D())
 	for i in range(MAX - 1, -1, -1):
 		_frei.append(i)
@@ -90,32 +95,43 @@ func _sorte_bauen(schicht: int) -> void:
 	if _sorte.has(schicht):
 		return
 	for andere: int in _sorte: # gleiche Netze werden geteilt
-		if Thema.fuer(andere).netz == t.netz:
+		if Thema.fuer(andere).sorten[0].datei == t.sorten[0].datei:
 			_sorte[schicht] = _sorte[andere]
 			return
 	_sorte[schicht] = _mm.size()
-	var mat := Look.material(t.stoff)
-	if t.stoff == "fussel":
-		mat = mat.duplicate()
-		(mat as ShaderMaterial).set_shader_parameter("boden_folgen", true)
-	var zufall := RandomNumberGenerator.new()
-	zufall.seed = 4
 	for f in FORMEN:
+		var so := t.sorten[f]
+		if t.stein:
+			for name: String in [so.stoff, so.stoff_fern]:
+				(Look.material(name) as ShaderMaterial).set_shader_parameter("boden_folgen", true)
 		for stufe in STUFEN:
+			var mat := Look.material(so.stoff if stufe == 0 else so.stoff_fern)
 			var m := MultiMesh.new()
 			m.transform_format = MultiMesh.TRANSFORM_3D
 			m.use_colors = true
-			m.use_custom_data = t.stoff == "kruemel"
-			m.mesh = [Look.netz(t.netz, t.formen[0] % f), Look.netz(t.netz, t.formen[2] % f), _knubbel(zufall) if t.stoff == "fussel" else Look.netz(t.netz, t.formen[2] % f)][stufe]
+			m.use_custom_data = t.stein
+			m.mesh = so.netz(stufe)
 			m.instance_count = [90, MAX / FORMEN, MAX / FORMEN][stufe]
 			m.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = m
 			mi.material_override = mat
-			mi.custom_aabb = AABB(Vector3(-70, -40, -70), Vector3(140, 90, 140))
+			mi.custom_aabb = AABB(Vector3(-70, -110, -70), Vector3(140, 160, 140))
 			add_child(mi)
 			_mm.append(m)
 			_belegt.append(PackedInt32Array())
+
+func _toenung(i: int) -> Color:
+	var a := _art[i]
+	return _farbe[i] if Tank.schicht_von(a) != 3 or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
+
+func _nachfaerben(i: int) -> void:
+	if _in[i] < 0:
+		return
+	var m := _mm[_in[i]]
+	m.set_instance_color(_platz[i], _toenung(i).lerp(Color(2.4, 0.9, 0.25), 0.55 * _glut[i]))
+	if m.use_custom_data:
+		m.set_instance_custom_data(_platz[i], Color(0, _glut[i], 0, fmod(i * 0.618, 1.0)))
 
 func _einblenden(i: int, stufe: int) -> void:
 	var k: int = _sorte[Tank.schicht_von(_art[i])] + i % FORMEN * STUFEN + stufe
@@ -130,9 +146,7 @@ func _einblenden(i: int, stufe: int) -> void:
 	_platz[i] = _belegt[k].size()
 	_belegt[k].append(i)
 	_mm[k].visible_instance_count = _belegt[k].size()
-	_mm[k].set_instance_color(_platz[i], _farbe[i])
-	if _mm[k].use_custom_data:
-		_mm[k].set_instance_custom_data(_platz[i], Color(1, 1, 1, fmod(i * 0.618, 1.0)))
+	_nachfaerben(i)
 	_mm[k].set_instance_transform(_platz[i], _lage[i])
 
 func _ausblenden(i: int) -> void:
@@ -146,7 +160,7 @@ func _ausblenden(i: int) -> void:
 	if j != i:
 		_belegt[k][p] = j
 		_platz[j] = p
-		_mm[k].set_instance_color(p, _farbe[j])
+		_nachfaerben(j)
 		_mm[k].set_instance_transform(p, _lage[j])
 	_belegt[k].resize(letzter)
 	_mm[k].visible_instance_count = letzter
@@ -164,7 +178,9 @@ func _feinheit_pruefen() -> void:
 			_einblenden(_pruef, _stufe_fuer(_pruef))
 
 ## Grobe Kugel für weit entfernte Fusseln.
-static func _knubbel(zufall: RandomNumberGenerator) -> Mesh:
+static func knubbel(saat: int) -> Mesh:
+	var zufall := RandomNumberGenerator.new()
+	zufall.seed = 4 + saat * 31
 	var s := SphereMesh.new()
 	s.radius = 0.5
 	s.height = 1.0
@@ -186,6 +202,30 @@ static func _knubbel(zufall: RandomNumberGenerator) -> Mesh:
 	return m
 
 # ---------- Anlegen und Entfernen ----------
+
+## Abgleich zu mehreren: Kennungen aller Teile, die gerade daliegen
+func liegende_kennungen() -> PackedInt64Array:
+	var l := PackedInt64Array()
+	for i in MAX:
+		if _z[i] != Z.FREI and _z[i] != Z.DECKE:
+			l.append(_schl[i])
+	return l
+
+var _fremd: Dictionary = {}
+
+## Was hier liegt, aber beim Gastgeber zweimal hintereinander fehlt, ist dort längst aufgesaugt.
+func abgleichen(beim_gastgeber: PackedInt64Array) -> void:
+	var da: Dictionary = {}
+	for k in beim_gastgeber:
+		da[k] = true
+	var neu: Dictionary = {}
+	for i in MAX:
+		if _z[i] == Z.LIEGT and not da.has(_schl[i]):
+			if _fremd.has(_schl[i]):
+				_entfernen(i)
+			else:
+				neu[_schl[i]] = true
+	_fremd = neu
 
 func neue_kennung() -> int:
 	_zaehler += 1
@@ -210,6 +250,7 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 		_sorte_bauen(Tank.schicht_von(art))
 	_dreh[i] = Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
 	_uhr[i] = 0.0
+	_glut[i] = 0.0
 	_schl[i] = kennung
 	_nach_schl[kennung] = i
 	_lage[i] = Transform3D(_dreh[i].scaled(Vector3.ONE * _groesse[i]), ort)
@@ -238,6 +279,17 @@ func decke_anlegen(ort: Vector3, groesse: float, menge: float, wert: float, farb
 	_groesse[i] = groesse
 	_zeigen(i, _dreh[i].scaled(Vector3.ONE * groesse))
 	return i
+
+## Aus einem Teil der Decke wird ein loses, das davonrollt.
+func losmachen(i: int, tempo: Vector3) -> void:
+	_z[i] = Z.ROLLT
+	_tempo[i] = tempo
+	_uhr[i] = 0.0
+	_aktiv.append(i)
+	lose += 1
+
+func plaetze_frei() -> int:
+	return _frei.size()
 
 ## Reserviert zusammenhängende Kennungen, damit alle Mitspieler dieselben Teile meinen.
 func kennungen_holen(n: int) -> int:
@@ -386,6 +438,13 @@ func zupfen(i: int, zug: Vector3) -> void:
 		_aktiv.append(i)
 	_tempo[i] += zug
 
+## Alles Lose innerhalb von r wandert nach außen, als würde der Boden kippen.
+func hinaustreiben(r: float, tempo: float) -> void:
+	for i in MAX:
+		if (_z[i] == Z.LIEGT or _z[i] == Z.ROLLT) and Vector2(_ort[i].x, _ort[i].z).length() < r:
+			var weg := (_ort[i] * Vector3(1, 0, 1)).normalized()
+			zupfen(i, weg * maxf(0.0, tempo - _tempo[i].dot(weg)))
+
 func stossen(ort: Vector3, radius: float, tempo: Vector3) -> void:
 	for i in im_kegel(ort, Vector3.UP, radius, -1.0):
 		var weg := (_ort[i] - ort) * Vector3(1, 0, 1)
@@ -478,6 +537,10 @@ func _rollen(i: int, dt: float) -> bool:
 	v.y -= SCHWERKRAFT * dt
 	v *= 1.0 - 0.35 * dt
 	p += v * dt
+	var frei := gelaende.wand_weg(p, r)
+	if frei != p: # prallt an der Wand ab
+		v = v.bounce(Vector3(-p.x, 0, -p.z).normalized()) * 0.45
+		p = frei
 	var boden := gelaende.hoehe(p.x, p.z) + r
 	var am_boden := false
 	if p.y <= boden:
@@ -572,6 +635,19 @@ func _fliegen(i: int, dt: float) -> bool:
 	_uhr[i] += dt
 	v.y -= SCHWERKRAFT * dt
 	var q := p + v * dt
+	var frei := gelaende.wand_weg(q, 0.3)
+	if frei != q:
+		v = v.bounce(Vector3(-q.x, 0, -q.z).normalized()) * 0.4
+		q = frei
+	if _glut[i] <= 0.0:
+		for k in ringe.size():
+			var a := ringe[k].affine_inverse() * p
+			var b := ringe[k].affine_inverse() * q
+			if a.z * b.z < 0.0 and Vector2(a.x, a.y).lerp(Vector2(b.x, b.y), a.z / (a.z - b.z)).length() < Feuerring.RADIUS:
+				_glut[i] = 1.0
+				_wert[i] *= RINGBONUS
+				_nachfaerben(i)
+				geroestet.emit(q, k)
 	if v.y < 0.0:
 		for k in trichter.size():
 			var tr := trichter[k]
@@ -595,6 +671,10 @@ func _fliegen(i: int, dt: float) -> bool:
 	if q.y < gelaende.hoehe(q.x, q.z) + _groesse[i] * 0.4:
 		_z[i] = Z.ROLLT
 		_uhr[i] = 0.0
+		if _glut[i] > 0.0: # daneben: abgekühlt, sonst könnte man endlos rösten
+			_glut[i] = 0.0
+			_wert[i] /= RINGBONUS
+			_nachfaerben(i)
 		lose += 1
 		_tempo[i] = v * Vector3(0.5, 0.6, 0.5)
 		_einsortieren(i)

@@ -40,6 +40,8 @@ class Spiel:
         S=G["saugkraft"]*g*R["saug_nutzen"]
         a=[1/S,l["fest_anteil"]*l["haerte"]/(G["loesekraft"]*R["loese_je_kraft"]),1/(G["schussrate"]*g*1.3**k),
            (R["runde_fest_s"]+l["weg_m"]*G["weg"]/G["lauftempo"])/T,0 if "selbstpresser" in s.st or not k else R["press_s"]/T]
+        f=l.get("modell_tempo",1) # im Spiel gemessen: so viel schneller als gerechnet geht alles ausser dem Loesen
+        a=[a[0]/f,a[1]]+[x/f for x in a[2:]]
         s.teile=a;s.T=T;tz=sum(a)
         u=s.k*R["wirkzeit"]/tz
         voll=R["schwung_tank_anteil"]*T/max(.5,G["schwung_je_fussel"]/s.D["muehle"]["schwung_je_fussel"]); m=min(1,T/voll)/2 if T<=voll else 1-voll/2/T

@@ -26,6 +26,14 @@ const SCHLAMM := {"hell": "#7a4a22", "dunkel": "#33200f"}
 const HONIG := {"farbe": "#f08a12", "leuchten": 0.5}
 # Name: [Farbe, Rauheit, Metall, Klarlack, Abriebfarbe, Abriebstärke, Zusatz]
 const STOFFE := {
+	"Weinrot": ["#a02a3e", 0.85, 0.0, 0.0, "#d9707a", 0.6, {}], "Himmel": ["#4a9ab6", 0.25, 0.0, 0.8, "#d8c9a8", 0.6, {}], "Schwamm": ["#efb63c", 0.92, 0.0, 0.0, "#ffdf8a", 0.5, {"durchschein": 0.4, "poren": 0.5}], "Vlies": ["#3f8f5a", 0.95, 0.0, 0.0, "#7fc08a", 0.5, {"poren": 0.6}], "Seife": ["#f0ada0", 0.30, 0.0, 0.45, "#ffe2d6", 0.5, {"durchschein": 0.7}], "Badesalz": ["#b98fd0", 0.75, 0.0, 0.1, "#e8d4f2", 0.4, {"poren": 0.5}], "Folie": ["#c8cdd0", 0.28, 0.9, 0.0, "#ffffff", 0.5, {}],
+	"GummiRot": ["#c7331f", 0.42, 0.0, 0.25, "#ec8a6a", 0.35, {}], "Kicherhaut": ["#e8836f", 0.48, 0.0, 0.3, "#ffd6c4", 0.0, {"leuchten": 0.10, "durchschein": 0.5}], "Kicherglut": ["#ff5f3c", 0.40, 0.0, 0.4, "#ffe0c0", 0.0, {"leuchten": 1.3}],
+	"Glueckskeks": ["#e9bd78", 0.62, 0.0, 0.25, "#a4571f", 1.0, {"poren": 0.35}], "Brezel": ["#8a4316", 0.36, 0.0, 0.45, "#c98a45", 0.6, {"poren": 0.15}], "HatschiKern": ["#f2fff8", 0.20, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.6}],
+	"Blatt": ["#3f7f45", 0.45, 0.0, 0.25, "#9cc06a", 0.5, {"durchschein": 0.5}], "BlattHell": ["#86b552", 0.45, 0.0, 0.25, "#d6e69a", 0.5, {"durchschein": 0.6}], "Bluete": ["#ee8496", 0.50, 0.0, 0.2, "#ffe0dc", 0.6, {"durchschein": 0.6}], "Erde": ["#43281a", 0.96, 0.0, 0.0, "#7a5238", 0.5, {"poren": 0.7}],
+	"Schaum": ["#e9e2d6", 0.88, 0.0, 0.0, "#ffffff", 0.15, {"durchschein": 0.5}],
+	"Eis": ["#c4e8ee", 0.10, 0.0, 1.0, "#ffffff", 0.6, {"durchschein": 0.6}],
+	"SchrubbiDose": ["#e2502f", 0.30, 0.0, 0.7, "#f2c9a5", 0.8, {}], "SchrubbineDose": ["#7cc3a4", 0.30, 0.0, 0.7, "#e6f2df", 0.8, {}],
+	"SchrubbiAuge": ["#f79a1c", 0.12, 0.0, 1.0, "#ffd97a", 0.0, {"leuchten": 0.55}], "SchrubbiWeiss": ["#fff4e0", 0.15, 0.0, 1.0, "#ffffff", 0.0, {"leuchten": 0.10}],
 	"Creme": ["#efe3cc", 0.30, 0.0, 0.7, "#8d8378", 0.8, {}], "Petrol": ["#0f5c63", 0.30, 0.0, 0.7, "#c9b48a", 0.8, {}], "Koralle": ["#e2502f", 0.34, 0.0, 0.6, "#f2c9a5", 0.8, {}],
 	"Weiss": ["#f4efe6", 0.45, 0.0, 0.2, "#b9ab98", 0.5, {}], "Gelb": ["#f0ab3c", 0.34, 0.0, 0.6, "#fbe3ae", 0.8, {}],
 	"Messing": ["#c8913f", 0.26, 1.0, 0.0, "#f3cf86", 0.7, {}], "Stahl": ["#8f979c", 0.30, 1.0, 0.0, "#dfe5e8", 0.7, {}], "Gold": ["#f7b84a", 0.16, 1.0, 0.0, "#ffe3a0", 0.4, {}],
@@ -212,8 +220,10 @@ static func stoff(name: String, werkzeug := false) -> Material:
 		var fm := material("fussel").duplicate() as ShaderMaterial; fm.set_shader_parameter("boden_folgen", false); fm.set_shader_parameter("werkzeug", true); fm.set_shader_parameter("dicke", 0.0026); fm.set_shader_parameter("kachel", 26.0); fm.set_shader_parameter("satt", 0.55); fm.set_shader_parameter("sichtfeld", WERKZEUG_SICHTFELD); _mat[k] = fm; return fm
 	if name.begins_with("Garn"): var ga := shader_material("garn", {"fnormal": load(T + "faser_normal.png"), "fhoehe": load(T + "faser_hoehe.png"), "rausch": load(T + "rausch3d.res"), "farbe": Color({"GarnRot": "#d9502f", "GarnCreme": "#efe3cc", "GarnPetrol": "#17616a"}.get(name, "#d9502f"))}); _mat[k] = ga; return ga
 	if name == "Keks" or name == "Chip" or name == "Zwieback":
-		var gb: Dictionary = {"Keks": {"farbe": Color("#cf9350"), "kruste": Color("#8a4a1c"), "hell": Color("#ecc88f"), "skala": 6.0}, "Chip": {"farbe": Color("#efb44e"), "kruste": Color("#a4581a"), "hell": Color("#ffcf72"), "fleck": 0.2, "skala": 0.55, "korn": 0.35, "relief": 0.16, "poren": 0.05, "rau": 0.6, "fett": 0.45, "durchschein": 0.3}, "Zwieback": {"farbe": Color("#e3b877"), "kruste": Color("#9c5a26"), "hell": Color("#f7dfb0"), "skala": 6.0, "poren": 1.6}}[name]
-		var gm := shader_material("gebaeck", gb.merged({"rausch": load(T + "rausch3d.res")})); _mat[k] = gm; return gm
+		var gb: Dictionary = {"Keks": {"farbe": Color("#d29a56"), "kruste": Color("#9a5522"), "hell": Color("#f0d3a0"), "skala": 1.0, "relief": 1.0, "relief_rinde": 0.9, "rinde": load(T + "rinde.png")}, "Chip": {"farbe": Color("#f2ad34"), "kruste": Color("#94450f"), "hell": Color("#fcd074"), "fleck": 0.4, "rillen": 0.4, "skala": 0.19, "relief": 0.7, "relief_rinde": 0.8, "rau_rinde": 0.42, "glanz": 0.5, "durchschein": 0.25, "rinde": load(T + "chip.png")}, "Zwieback": {"farbe": Color("#e3b877"), "kruste": Color("#9c5a26"), "hell": Color("#f6dfae"), "skala": 1.3, "relief": 1.1, "relief_rinde": 0.6, "rinde": load(T + "rinde.png")}}[name]
+		var gm := shader_material("gebaeck", gb.merged({"rausch": load(T + "rausch3d.res"), "bruch": load(T + "teig.png")})); _mat[k] = gm; return gm
+	if name == "Ringfeuer": var rf := shader_material("ringfeuer", {"rausch": load(T + "rausch3d.res")}); _mat[k] = rf; return rf
+	if name == "Hatschi": var ht := shader_material("tropfen", {"rausch": load(T + "rausch3d.res")}); _mat[k] = ht; return ht
 	if name == "Flamme": var fl := shader_material("flamme", {"rausch": load(T + "rausch3d.res")}); _mat[k] = fl; return fl
 	if name == "Glas" or name == "Lampe":
 		var g := StandardMaterial3D.new(); g.resource_name = name

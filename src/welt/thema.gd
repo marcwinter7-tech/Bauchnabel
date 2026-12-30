@@ -2,15 +2,25 @@ class_name Thema
 extends RefCounted
 ## Woraus eine Schicht ab Nummer 2 besteht: Netze, Farben, Form der Oberfläche, Klänge. Mengen stehen in balancing.json.
 
+## Eine Sorte Teil: Datei und Netznamen in drei Feinheiten, alle auf 1 m gerechnet.
+class Sorte:
+	var datei := ""
+	var namen: Array = []         # nah, mittel, fern
+	var stoff := ""
+	var stoff_fern := ""
+	var mass := 1.0               # so groß ist das Netz im Original
+	var dicke := 1.0              # Höhe im Verhältnis zur Breite
+	var art := ""                 # "keks", "zwieback", "chips", "kristall", "fussel"
+
+	func netz(stufe: int) -> Mesh:
+		return Thema._netz(datei, namen[stufe], mass)
+
 var nr := 2
 var titel := ""
 var unter := ""                    # zweite Zeile der Einblendung
-var netz := "fussel"               # assets/modelle/<netz>.glb mit je fünf Formen
-var formen: Array = ["FusselNah%d", "FusselMittel%d", "FusselFern%d"]
-var netz_gross := "fusselballen"   # die festen Brocken
-var formen_gross: Array = ["Ballen%d", "Ballen%dFern"]
-var gross_sorten := 3
-var stoff := "fussel"
+var sorten: Array[Sorte] = []      # fünf Formen für die losen Teile
+var grosse: Array[Sorte] = []      # die festen Brocken
+var stein := false                 # hart: Risse, eigene Farbe des Netzes, kein Fussel
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
 var groesse := Vector2(0.85, 1.3)  # Meter
@@ -18,44 +28,113 @@ var groesse_mittel := Vector2(1.8, 2.3)
 var klang_weg := "plopp_klein"
 var klang_rutsch := "lawine"
 var tiefe := 28.0                  # so tief liegt der Nabelboden unter dem Rand
+var rand := 19.4                   # bis hier reicht die Masse, dahinter steht die Wand
+var frisch := -9.5                 # Höhe der frischen Oberfläche in der Mitte
+
+static var _netze: Dictionary = {}
 
 static func fuer(nr_: int) -> Thema:
 	var t := Thema.new()
 	t.nr = nr_
 	match nr_:
-		2:
-			t.titel = "Schicht 2: Das Fusseltal"
-			t.unter = "Ein ganzes Tal voller Fusseln. Und irgendwo darunter ein Ring."
 		3:
 			t.titel = "Schicht 3: Der Krümelbruch"
 			t.unter = "Alte Kekse, Chips und Brotkrumen, hart wie Stein."
-			t.netz = "kruemel"
-			t.formen = ["Kruemel%d", "Kruemel%d", "Kruemel%d"]
-			t.stoff = "kruemel"
-			t.netz_gross = "kruemel"
-			t.formen_gross = ["Kruemel%d", "Kruemel%d"]
-			t.gross_sorten = 5
+			t.stein = true
+			t.sorten = [_stein("keks", 0), _stein("zwieback", 1), _stein("keks", 2), _stein("chips", 0), _stein("kristall", 0)]
+			t.grosse = [_stein("keks", 0), _stein("zwieback", 3), _stein("keks", 1), _stein("chips", 1), _stein("keks", 3), _stein("zwieback", 1), _stein("keks", 2), _stein("chips", 0)]
 			t.stoff_boden = "keks_boden"
-			t.groesse = Vector2(0.8, 1.35)
-			t.groesse_mittel = Vector2(1.9, 2.5)
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.55, 1.25)
+			t.groesse_mittel = Vector2(1.5, 2.1)
+			t.klang_weg = "keks_bricht"
 			t.klang_rutsch = "geroell"
 			t.tiefe = 42.0
+			t.rand = 17.0
+			t.frisch = -24.0
+		_:
+			if nr_ == 2:
+				t.titel = "Schicht 2: Das Fusseltal"
+				t.unter = "Ein ganzes Tal voller Fusseln. Und irgendwo darunter ein Ring."
+			for k in 5:
+				t.sorten.append(_sorte("fussel", ["FusselNah%d" % k, "FusselFern%d" % k, "Knubbel%d" % k], "fussel", "fussel", 1.0))
+			for k in 3:
+				t.grosse.append(_sorte("fusselballen", ["Ballen%d" % k, "Ballen%d" % k, "Ballen%dFern" % k], "fussel", "fussel", 1.0))
 	return t
 
-func farbe(z: RandomNumberGenerator) -> Color:
-	return Look.keks_farbe(z.randf()) if netz == "kruemel" else Look.fussel_farbe(z)
+static func _sorte(datei: String, namen: Array, stoff: String, stoff_fern: String, mass: float) -> Sorte:
+	var s := Sorte.new()
+	s.datei = datei
+	s.namen = namen
+	s.stoff = stoff
+	s.stoff_fern = stoff_fern
+	s.mass = mass
+	s.art = stoff
+	return s
 
-## Höhe der frischen Oberfläche: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
+static func _stein(art: String, k: int) -> Sorte:
+	var gross := art.capitalize()
+	var s := _sorte("gestein_" + art, [gross + "Nah%d" % k, gross + "Mittel%d" % k, gross + "Fern%d" % k], art, art + "_fern", 2.0)
+	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0}[art]
+	return s
+
+## Netz auf 1 m Größe gebracht. "Knubbel" sind grobe Kugeln für ferne Fusseln.
+static func _netz(datei: String, name: String, mass: float) -> Mesh:
+	var k := datei + "/" + name
+	if _netze.has(k):
+		return _netze[k]
+	var m: Mesh
+	if name.begins_with("Knubbel"):
+		m = Fusselfeld.knubbel(int(name[-1]))
+	else:
+		m = Look.netz(datei, name)
+		if mass != 1.0:
+			var klein := ArrayMesh.new()
+			for f in m.get_surface_count():
+				var a := m.surface_get_arrays(f)
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				for i in v.size():
+					v[i] /= mass
+				a[Mesh.ARRAY_VERTEX] = v
+				klein.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			m = klein
+	_netze[k] = m
+	return m
+
+func farbe(z: RandomNumberGenerator) -> Color:
+	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
+
+## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
+func toenung(f: Color, gold: bool) -> Color:
+	return f if not stein else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+
+## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
-	var oben := 28.0 - tiefe       # tiefere Schichten beginnen dort, wo die vorige aufhörte
+	return _bruch(x, z) if nr == 3 else _tal(x, z)
+
+## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
+func _tal(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
 	var w := atan2(x, z)
-	var h := -9.5 + 4.2 * smoothstep(5.0, 11.0, r)
+	var h := frisch + 4.2 * smoothstep(5.0, 11.0, r)
 	for k in 8:
 		var a := (k + 0.5) * TAU / 8.0 + sin(k * 2.7) * 0.22
 		var d := Vector2(x - sin(a) * (11.5 + 2.2 * sin(k * 1.9)), z - cos(a) * (11.5 + 2.2 * sin(k * 1.9))).length()
 		h += (3.2 + 1.8 * sin(k * 4.1)) * exp(-d * d / (9.0 + 3.0 * cos(k * 3.3)))
 	h += 0.35 * sin(x * 1.7 + z * 0.6) * cos(z * 1.4 - x * 0.4)
-	if nr == 2: # die Rutsche vom Rand hinunter
-		h = lerpf(h, lerpf(-7.5, -1.6, smoothstep(6.0, 19.0, r)), smoothstep(0.42, 0.12, absf(w)) * smoothstep(4.0, 9.0, r))
-	return h + oben
+	return lerpf(h, lerpf(-7.5, -1.6, smoothstep(6.0, 19.0, r)), smoothstep(0.42, 0.12, absf(w)) * smoothstep(4.0, 9.0, r))
+
+## Krümelbruch: drei Terrassen wie in einem Steinbruch, eine Rampe windet sich hinunter, zwei Schutthalden an der Wand.
+func _bruch(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	var w := atan2(x, z)
+	var beule := 0.9 * sin(w * 3.0 + 0.6) + 0.6 * sin(w * 5.0 + 2.0)
+	var h := frisch
+	h += 2.3 * smoothstep(4.6, 6.6, r + beule)
+	h += 2.5 * smoothstep(8.9, 11.0, r + beule * 0.8)
+	h += 2.6 * smoothstep(13.2, 15.2, r + beule * 0.6)
+	var rampe := frisch + 7.4 * fposmod(w / TAU + 0.1, 1.0)
+	h = lerpf(h, rampe, 0.75 * smoothstep(1.7, 0.4, absf(r - 10.0)))
+	for q: Vector3 in [Vector3(11.5, -8.5, 3.4), Vector3(-13.0, 3.0, 2.8), Vector3(-3.0, -13.0, 2.2)]:
+		h += q.z * exp(-Vector2(x - q.x, z - q.y).length_squared() / 11.0)
+	return h + 0.18 * sin(x * 1.9) * cos(z * 1.7)

@@ -25,6 +25,7 @@ var _flocke := 1.0
 var _wert := 1.0
 var _anteil_mittel := 0.0
 var _gold := 0.0
+var _kahl := 0.0                  # innerhalb davon wächst nichts mehr nach
 
 func aufbauen(w: Welt, m: Masse, t: Thema) -> void:
 	welt = w
@@ -41,11 +42,11 @@ func aufbauen(w: Welt, m: Masse, t: Thema) -> void:
 	# gleichmäßig verteilt, ohne dass man ein Muster sieht
 	var schritt := 1.0 / sqrt(t.je_m2)
 	_wuerfel.seed = 5000 + t.nr
-	var n := int(Masse.RAND / schritt)
+	var n := int(Masse.rand / schritt)
 	for j in range(-n, n + 1):
 		for i in range(-n, n + 1):
 			var p := Vector2(i + 0.5 * (j & 1), j * 0.92) * schritt + Vector2(_wuerfel.randf_range(-0.38, 0.38), _wuerfel.randf_range(-0.38, 0.38)) * schritt
-			if p.length() < Masse.RAND - 0.3:
+			if p.length() < Masse.rand - 0.3:
 				heim.append(p)
 	zaehler.resize(heim.size())
 	teil.resize(heim.size())
@@ -74,7 +75,7 @@ static func gehoert(kennung: int) -> bool:
 func _setzen(p: int, wachsen: bool) -> bool:
 	var o := heim[p]
 	var dick := masse.dicke(o.x, o.y)
-	if dick < 0.35:
+	if dick < 0.35 or o.length() < _kahl:
 		return false
 	_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
 	var mittel := _wuerfel.randf() < _anteil_mittel and dick > 1.4
@@ -107,6 +108,19 @@ func genommen(i: int) -> void:
 	welt.beifussel.dazu(ort, _feld._farbe[i], _feld._wer_saugt, 2 if flocken < 2.0 else 6, _feld._groesse[i] * 0.4)
 	masse.nehmen(ort.x, ort.z, flocken, 2.0 if flocken < 2.0 else 3.0) # breit und flach, sonst gräbt man sich ein Loch
 	_leer.append([p, NACHKOMMEN_S])
+
+## Der Grund rutscht weg: Was innerhalb von r liegt, kullert als loses Teil nach außen und kommt nicht wieder.
+func ausduennen(r: float) -> void:
+	_kahl = r
+	for p in teil.size():
+		if teil[p] < 0 or heim[p].length() > r:
+			continue
+		var i := teil[p]
+		var weg := heim[p].normalized() if heim[p].length() > 0.1 else Vector2.RIGHT
+		teil[p] = -1
+		_platz_von.erase(i)
+		_bewegt.erase(i)
+		_feld.losmachen(i, Vector3(weg.x, 0.25, weg.y) * randf_range(4.0, 9.0))
 
 func zupfen(i: int, staerke: float) -> void:
 	if not _bewegt.has(i):

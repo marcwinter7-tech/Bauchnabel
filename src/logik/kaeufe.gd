@@ -136,6 +136,8 @@ static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictiona
 	for name: String in ["saugkraft", "tank", "schussrate"]:
 		w[name] *= float(w["groesse"])
 	w["schussweite"] = minf(float(w["schussweite_max"]), float(w["schussweite"]) + float(w.get("schussweite_je_druckkessel", 0.0)) * stufe(stand, "druckkessel"))
+	if float(w.get("fundalbum", 0.0)) > 0.0: # jede gefundene Art zählt einmal
+		w["preis"] *= 1.0 + float(bal.roh["funde"].get("album_je_art", 0.02)) * stand.funde.size()
 	if stand.knopf_rot:
 		w["preis"] *= 1.0 + float(bal.start()["knopf_rot"]["bonus_preis"])
 	return w

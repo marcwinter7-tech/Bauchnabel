@@ -4,7 +4,7 @@ extends Node3D
 
 const ARTEN := {
 	2: [["sockenfaden", "Sockenfaden", "sockenfaden"], ["hemdknopf", "Hemdknopf", "hemdknopf"], ["pflasterrest", "Pflasterrest", "pflaster"], ["baustein", "Bunter Baustein", "noppenstein"], ["wattestaebchen", "Wattestäbchen", "wattestaebchen"]],
-	3: [["muenze_alt", "Alte Münze", "muenze"], ["zahnstocher", "Zahnstocher", "zahnstocher"], ["sonnenblumenkern", "Sonnenblumenkern", "sonnenblumenkern"], ["perle", "Verlorene Perle", "perle"], ["reisskorn", "Reiskorn", "reiskorn"]],
+	3: [["bueroklammer", "Büroklammer", "bueroklammer"], ["kaugummipapier", "Kaugummipapier", "kaugummipapier"], ["wuerfel", "Würfel", "wuerfel"], ["haarspange", "Haarspange", "haarspange"], ["spielfigur", "Spielfigur", "spielfigur"], ["muenze_alt", "Alte Münze", "muenze"]],
 }
 
 var welt: Welt
@@ -36,7 +36,8 @@ func _process(dt: float) -> void:
 				_uhr = float(Spiel.bal.roh["funde"]["alle_s"])
 				var a := randf() * TAU
 				var r := randf_range(7.0, 15.0)
-				var arten: Array = ARTEN.get(welt.schichtwelt.thema.nr, ARTEN[2])
+				var nr := welt.schichtwelt.thema.nr
+				var arten: Array = ARTEN[nr if ARTEN.has(nr) and Modelle.da("funde_%d" % nr) else 2]
 				welt.schichtwelt.fund_legen.rpc(arten[randi() % arten.size()][0], sin(a) * r, cos(a) * r)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
@@ -109,15 +110,17 @@ static func wert() -> float:
 
 func _gemacht(id: String, betrag: float) -> void:
 	Klang.spiele_flach("fund_nehmen")
-	welt.hinweis.emit("%s gefunden: %s" % [name_von(id), Zahlen.geld(betrag)])
+	var neu := Spiel.frei("fundalbum") and int(Spiel.stand.funde.get(id, 0)) == 1
+	welt.hinweis.emit("%s gefunden: %s%s" % [name_von(id), Zahlen.geld(betrag), ".  Neu im Album: für immer +2 %!" if neu else ""])
 
 ## Ein einzelnes Stück aus der Sammeldatei der Schicht
 func _modell(id: String) -> Node3D:
-	var alle := Modelle.laden("funde_%d" % welt.schichtwelt.thema.nr)
+	var alle: Node3D
 	var name: String = "Fund_" + id
-	for arten: Array in ARTEN.values():
-		for a: Array in arten:
+	for nr: int in ARTEN:
+		for a: Array in ARTEN[nr]:
 			if a[0] == id:
+				alle = Modelle.laden("funde_%d" % nr)
 				name = "Fund_" + str(a[2])
 	var n := alle.find_child(name, true, false) as Node3D
 	n.owner = null

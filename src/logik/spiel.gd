@@ -17,7 +17,7 @@ signal stand_ersetzt
 signal nachrieseln(anzahl: int)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 2           # so weit ist das Spiel gebaut
+const LETZTE_SCHICHT := 3           # so weit ist das Spiel gebaut
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -32,6 +32,7 @@ var flaum_abfragen: Callable        # gemähte Stellen fürs Speichern
 var lage_abfragen: Callable         # Masse und Brocken der tiefsten Schicht fürs Speichern
 
 var _werte_puffer: Dictionary = {}
+var _wuensche: Array = []          # [Werte und Faktoren, Restzeit]
 var _seit_speichern := 0.0
 var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
 var _war_kaufbar: Dictionary = {}
@@ -73,6 +74,7 @@ func spiel_laden(platz_nr: int) -> bool:
 func _zuruecksetzen() -> void:
 	muehlenwerk = Muehlenwerk.new()
 	_werte_puffer.clear()
+	_wuensche.clear()
 	_einnahmen.clear()
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
@@ -108,10 +110,34 @@ func werte(wessen := "") -> Dictionary:
 	var p := profil if wessen == "" else wessen
 	if not _werte_puffer.has(p):
 		_werte_puffer[p] = Kaeufe.werte(bal, stand, p)
+		for w: Array in _wuensche:
+			for name: String in w[0]:
+				_werte_puffer[p][name] = float(_werte_puffer[p].get(name, 1.0)) * float(w[0][name])
 	return _werte_puffer[p]
 
 func wert(name: String) -> float:
 	return float(werte().get(name, 0.0))
+
+## Glückskeks: ein paar Werte für kurze Zeit vervielfachen, bei allen gleich
+func wunsch_setzen(was: Dictionary, dauer: float) -> void:
+	_wuensche.append([was, dauer])
+	_werte_puffer.clear()
+	werte_geaendert.emit()
+
+## Der laufende Wunsch, der am längsten hält, in Sekunden
+func wunsch_rest() -> float:
+	var r := 0.0
+	for w in _wuensche:
+		r = maxf(r, w[1])
+	return r
+
+func _wuensche_altern(dt: float) -> void:
+	for w: Array in _wuensche.duplicate():
+		w[1] -= dt
+		if w[1] <= 0.0:
+			_wuensche.erase(w)
+			_werte_puffer.clear()
+			werte_geaendert.emit()
 
 func frei(name: String) -> bool:
 	return wert(name) > 0.0
@@ -128,6 +154,7 @@ func _process(dt: float) -> void:
 	if not laeuft:
 		return
 	stand.spielzeit += dt
+	_wuensche_altern(dt)
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
 	if stand.schicht_nr >= 2:
 		stand.lage()["zeit"] += dt
@@ -223,6 +250,7 @@ func _bonus(betrag: float, fund: String) -> void:
 	stand.verdient += betrag
 	if fund != "":
 		stand.funde[fund] = int(stand.funde.get(fund, 0)) + 1
+		_werte_puffer.clear() # das Fundalbum zählt jede neue Art
 		fund_gemacht.emit(fund, betrag)
 	geld_geaendert.emit(stand.geld, betrag)
 	_kaufbar_pruefen()

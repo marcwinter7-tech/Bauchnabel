@@ -644,5 +644,107 @@
   "db": 1.7,
   "streuung": 0.04,
   "bus": "Effekte"
+ },
+ "chip_gong": {
+  "dateien": [
+   "chip_gong_0.wav",
+   "chip_gong_1.wav",
+   "chip_gong_2.wav"
+  ],
+  "db": -1.8,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "chip_knacks": {
+  "dateien": [
+   "chip_knacks.wav"
+  ],
+  "db": 1.2,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "chip_bricht": {
+  "dateien": [
+   "chip_bricht.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "glomp": {
+  "dateien": [
+   "glomp_0.wav",
+   "glomp_1.wav",
+   "glomp_2.wav"
+  ],
+  "db": 0.6,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ },
+ "brause_knistert": {
+  "dateien": [
+   "brause_knistert_0.wav",
+   "brause_knistert_1.wav"
+  ],
+  "db": -5.0,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "brause_bumm": {
+  "dateien": [
+   "brause_bumm_0.wav",
+   "brause_bumm_1.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "mampfen": {
+  "dateien": [
+   "mampfen.wav"
+  ],
+  "db": -4.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "popcorn": {
+  "dateien": [
+   "popcorn_0.wav",
+   "popcorn_1.wav",
+   "popcorn_2.wav",
+   "popcorn_3.wav",
+   "popcorn_4.wav"
+  ],
+  "db": 0.7,
+  "streuung": 0.12,
+  "bus": "Effekte"
+ },
+ "staubsalve": {
+  "dateien": [
+   "staubsalve_0.wav",
+   "staubsalve_1.wav",
+   "staubsalve_2.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "federsprung": {
+  "dateien": [
+   "federsprung_0.wav",
+   "federsprung_1.wav",
+   "federsprung_2.wav"
+  ],
+  "db": -1.9,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "keks_glueck": {
+  "dateien": [
+   "keks_glueck.wav"
+  ],
+  "db": -4.8,
+  "streuung": 0.0,
+  "bus": "Effekte"
  }
 }

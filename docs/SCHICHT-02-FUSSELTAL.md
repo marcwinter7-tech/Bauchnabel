@@ -1,7 +1,7 @@
 # Schicht 2: Das Fusseltal
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 2, und Upgrades mit `"schicht": 2`) und gelten dort.
-Gerechnete Dauer: **28 Minuten**, allein wie zu viert ähnlich.
+Gerechnete Dauer: **27 Minuten**, allein wie zu viert ähnlich. Gemessen im Spiel mit dem automatischen Spieler: 21:35 Minuten, längste Pause ohne Kauf 146 s (30.12.2026).
 
 **Was der Spieler sagen soll:** "Ich hab dem Berg den Fuß weggezogen, und dann kam ALLES runter!"
 
@@ -30,15 +30,15 @@ Ein tiefes, rundes Tal voller blauer, weicher Fusselberge. Hier geht es nur um e
 | Ballen | 600 | 12 Flocken | Mit "Großes Maul" am Stück, sonst zupft der Sauger einzelne Flocken heraus |
 | Bergballen | 80 | 110 Flocken | Fest verfilzt. Zupfen geht nicht, erst lösen (Harke, Lawine). Ab "Hamsterbacken" (Schicht 3) am Stück |
 
-Eine sichtbare Flocke zählt hier 4,18 Fusseln (`flocke_fussel`). Das ist die Regel fürs ganze Spiel: **Es fliegen immer ungefähr gleich viele Teile, nur jedes zählt mehr.** So bleibt das Saugen satt und der Computer ruhig. Höchstens 150 Teile fliegen gleichzeitig sichtbar, darüber hinaus werden sie zusammengefasst.
+Eine sichtbare Flocke zählt hier 8,72 Fusseln (`flocke_fussel`). Das ist die Regel fürs ganze Spiel: **Es fliegen immer ungefähr gleich viele Teile, nur jedes zählt mehr.** So bleibt das Saugen satt und der Computer ruhig. Höchstens 150 Teile fliegen gleichzeitig sichtbar, darüber hinaus werden sie zusammengefasst.
 
 Nachrutschen: Wird unten etwas weggesaugt, rutscht der Hang darüber nach (Ballen als Körper, Flocken als einfache Teilchen). Stehende Berge schlafen und kosten keine Rechenzeit.
 
-Fortschritt wie in Schicht 1: 55 % der Menge reichen, das sind 46.000 Fusseln.
+Fortschritt wie in Schicht 1: 55 % der Menge reichen, das sind 96.000 Fusseln.
 
 ## 5. Lawinen (die Tätigkeit dieser Schicht)
 - **Fusselharke:** Haken in den Fuß eines Bergs schlagen, gedrückt halten und rückwärts laufen. Der Berg knarzt, lehnt sich, dann kommt der Hang.
-- Zeit zum Lösen: `Sekunden = gelöste Fusseln × haerte / (loesekraft × 2,2)`. Ein Bergballen (460 Fusseln) braucht mit der neuen Harke etwa 41 s, mit den ersten Klingenstufen 12 bis 20 s, am Ende der Schicht 8 s. Zeiten mehrerer Bergballen addieren sich.
+- Zeit zum Lösen: `Sekunden = gelöste Fusseln × haerte / (loesekraft × 2,2)`. Ein Bergballen (960 Fusseln) braucht mit der neuen Harke etwa 44 s, mit den ersten Klingenstufen 12 bis 20 s, am Ende der Schicht 8 s. Zeiten mehrerer Bergballen addieren sich.
 - Damit das Warten nie leer ist, kommt der Hang **in Schüben**: Alle 2 bis 4 s löst sich ein Stück und rutscht herunter, jeder Schub größer als der vorige. Der letzte Schub ist die richtige Lawine. Loslassen geht jederzeit, was gelöst ist, bleibt gelöst.
 - Eine Lawine schadet nicht, sie trägt Spieler als weiche Welle mit. Man kann auf ihr surfen und dabei saugen.
 - Bergballen zerfallen beim Aufprall in Ballen und Flocken.
@@ -151,6 +151,6 @@ Zusätzlich: Zustand jedes Ballens und Bergballens (da, gelöst, weg), Zahl der 
 - [ ] Der Rucksacksauger fühlt sich sofort viermal so stark an.
 - [ ] Die erste Lawine entlockt ein "Wow", auch beim zehnten Mal rutscht sie anders.
 - [ ] Gutschrift am Trichter und Kontostand stimmen im Test überein, gepresst und ungepresst.
-- [ ] Ein automatischer Lauf braucht 23 bis 33 min und hat nie mehr als 4 min ohne Kauf.
+- [ ] Ein automatischer Lauf braucht 18 bis 25 min und hat nie mehr als 4 min ohne Kauf.
 - [ ] Speichern mitten in einer Lawine und Laden führt zu einem stabilen Hang.
 - [ ] Zu viert flüssig, während zwei Lawinen laufen.

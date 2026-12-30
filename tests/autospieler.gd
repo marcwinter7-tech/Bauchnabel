@@ -32,7 +32,7 @@ func schritt(dt: float) -> void:
 	var sp := welt.ich
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
-	st.springen = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.benutzen_neu = false
+	st.springen = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.benutzen_neu = false
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -194,7 +194,7 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 			_tal.update()
 		_tal.fill_solid_region(_tal.region, false)
 		var b := welt.schichtwelt.brocken
-		var h: Array[Vector3] = [Vector3(0, 4.6, 0)]
+		var h: Array[Vector3] = [Vector3(0, 4.6 if welt.schichtwelt.knoten else 0.0, 0)]
 		for k in b.liste.size():
 			if b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
@@ -203,7 +203,7 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		for x in range(-20, 21):
 			for y in range(-20, 21):
 				var p := Vector2(x, y)
-				var zu := p.length() > 18.5
+				var zu := p.length() > (15.8 if welt.gelaende.tief else 18.5)
 				for q in h:
 					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
 				_tal.set_point_solid(Vector2i(x, y), zu and p.distance_to(o) > 0.8)
@@ -221,7 +221,7 @@ func _denken_im_nabel() -> void:
 		_wechsel(M.LEEREN)
 		return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
-	if Spiel.frei("harke") and _runde % 3 == 2:
+	if Spiel.frei("hammer" if welt.schichtwelt.thema.stein else "harke") and _runde % 3 == 2:
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -247,15 +247,20 @@ func _naechster_brocken() -> int:
 func _harken(dt: float) -> void:
 	var sp := welt.ich
 	var b := welt.schichtwelt.brocken
-	if sp.werkzeug != "harke":
+	var ding := "hammer" if welt.schichtwelt.thema.stein else "harke"
+	if sp.werkzeug != ding:
 		sp.steuerung.werkzeug = 2
 	if sp.harke.an and sp.harke.ziel >= 0:
 		_brocken = sp.harke.ziel
+	if sp.hammer.an and sp.hammer.ziel >= 0:
+		_brocken = sp.hammer.ziel
 	if _brocken < 0 or not b.liste[_brocken].frei or _uhr > 60.0:
 		_runde += 1
 		_wechsel(M.DENKEN)
 		return
 	var o := b.ort(_brocken)
+	if Spiel.frei("sprengbrause") and welt.schichtwelt.brause.vorrat == 3 and o.distance_to(sp.ort) < 9.0 and _schau(o, dt) < 0.2:
+		sp.steuerung.werfen_neu = true
 	if o.distance_to(sp.auge()) - b.groesse(b.liste[_brocken]) > 4.0:
 		_geradeaus(o, dt)
 	else:
@@ -271,7 +276,7 @@ func _suchen_im_nabel() -> void:
 		var w := k * 2.4 + _runde
 		var r := 1.5 + 0.42 * k
 		var p := Vector2(sp.ort.x + sin(w) * r, sp.ort.z + cos(w) * r)
-		if p.length() > 18.0:
+		if p.length() > (15.5 if welt.gelaende.tief else 18.0):
 			continue
 		var s := m.dicke(p.x, p.y) * 0.5 - r * 0.7 + minf(2.0, m.hoehe(p.x, p.y) - sp.ort.y) * 0.4
 		if s > best:
@@ -279,11 +284,30 @@ func _suchen_im_nabel() -> void:
 			_ziel = Vector3(p.x, m.hoehe(p.x, p.y), p.y)
 
 func _faden(dt: float) -> void:
+	if welt.schichtwelt.chip:
+		_risse(dt)
+		return
 	var kn := welt.schichtwelt.knoten
 	for k in 3:
 		if not kn.geloest[k]:
 			if _geradeaus(kn.ende_ort(k), dt, 3.4):
 				welt.ich.steuerung.benutzen = true
+			return
+
+## Die fünf glühenden Risse im Kartoffelchip
+func _risse(dt: float) -> void:
+	var sp := welt.ich
+	var c := welt.schichtwelt.chip
+	if sp.werkzeug != "hammer":
+		sp.steuerung.werkzeug = 2
+	for k in 5:
+		if c.offen(k):
+			var o := c.riss_ort(k)
+			if Vector2(o.x - sp.ort.x, o.z - sp.ort.z).length() > 3.0:
+				_geradeaus(o, dt, 2.8)
+			else:
+				_schau(o, dt)
+				sp.steuerung.saugen = sp.hammer.riss >= 0
 			return
 
 func _denken() -> void:
@@ -333,7 +357,7 @@ func _suchen() -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -371,7 +395,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

@@ -8,6 +8,8 @@ signal tank_voll
 signal geschossen
 signal nest_zittert(nr: int, anteil: float)
 
+const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
+
 var sp: Spieler
 var an := false                 # Sauger läuft gerade
 var anlauf := 0.0               # 0 aus, 1 volle Drehzahl
@@ -19,6 +21,7 @@ var _griff_uhr := 0.0
 var _unterwegs := 0.0           # Menge, die schon fliegt, aber noch nicht im Tank ist
 var _angefragt: Dictionary = {}
 var _nest_nr := -1
+var _fels_uhr := 0.0
 var _nest_uhr := 0.0
 var _voll_gemeldet := false
 
@@ -86,6 +89,7 @@ func _sog(dt: float) -> void:
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
 	var von: Vector3 = sp.auge() + sp.blick() * 0.3
 	var funde := feld.im_kegel(von, sp.blick(), weite + 1.2, c, 1.6)
+	_fels_schlucken(dt, weite)
 	if not _platz():
 		if not _voll_gemeldet and (not funde.is_empty()):
 			_voll_gemeldet = true
@@ -126,6 +130,19 @@ func _sog(dt: float) -> void:
 			_vorrat -= menge # ein dickes Haar macht Schulden und braucht dadurch länger
 			sp.welt.haar_ansaugen(h.nr, clampf(menge / kraft, 0.34, 2.4) + h.zufall * 0.08)
 	_nest_ziehen(dt, von, weite, c, kraft)
+
+## Hamsterbacken: Ein angeknackster Felsen im Blick zittert, dann verschwindet er am Stück.
+func _fels_schlucken(dt: float, weite: float) -> void:
+	var sw := sp.welt.schichtwelt
+	var k := sw.brocken.im_blick(sp.auge(), sp.blick(), weite) if sw and Spiel.wert("schluckgroesse") >= 3.0 and _platz() else -1
+	if k < 0 or not sw.brocken.schluckbar(k):
+		_fels_uhr = 0.0
+		return
+	sw.brocken.zieht_an(k, sp.ort)
+	_fels_uhr += dt
+	if _fels_uhr > FELS_S:
+		_fels_uhr = 0.0
+		sw.schlucken_melden(k)
 
 ## Ein ganzes Nest sträubt sich kurz und verschwindet dann mit einem Schluck.
 func _nest_ziehen(dt: float, von: Vector3, weite: float, c: float, kraft: float) -> void:

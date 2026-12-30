@@ -6,6 +6,7 @@ extends Node3D
 const MASSE_ABGLEICH_S := 20.0
 const FINGER_AB := 0.45
 const RESERVE := 1.15
+const FELS_RAUM := 0.5            # Anteil der Schicht, der erst mit den Felsen verschwindet
 
 var welt: Welt
 var thema: Thema
@@ -14,10 +15,16 @@ var bild := MasseBild.new()
 var decke := Decke.new()
 var brocken := Brocken.new()
 var trichter := Fangtrichter.new()
-var knoten := Knoten.new()
 var funde := Fundstuecke.new()
-var finger := Finger.new()
+var brause := Sprengbrause.new()
+var knoten: Knoten                # Ende von Schicht 2
+var finger: Finger                # Ereignis von Schicht 2
+var chip: Chipboden               # Ende von Schicht 3
+var kekse: Keksregen              # Ereignis von Schicht 3
 var raum := Nabelraum.new()
+var ringe := Feuerring.new()
+var glueck := Glueckskeks.new()
+var schlitten := Schlitten.new()
 
 var _abgleich := 0.0
 var _magen := 240.0
@@ -32,7 +39,17 @@ func aufbauen(w: Welt, nr: int) -> void:
 	var koop := Spiel.bal.koop_menge(int(Spiel.stand.lagen[nr]["spieler"]))
 	# Lose liegt nur so viel, dass man für den Durchbruch auch große Brocken lösen muss (Anteil "fest_anteil")
 	var lose := float(l["masse"]) / Spiel.bal.flocke(nr) * (1.0 - float(l["fest_anteil"])) * RESERVE
-	masse.anlegen(g.haut, thema.oberflaeche, lose * koop)
+	Masse.rand = thema.rand
+	if nr == 3:
+		chip = Chipboden.new()
+		var grund := Chipboden.grund_bauen()
+		masse.anlegen(func(x: float, z: float) -> float: return grund[masse._punkt(x, z)], thema.oberflaeche, lose * koop)
+		# Die Hälfte des Raums gehört den Felsen: Er sinkt ein, wo einer herausbricht
+		var fels := masse.raum() * FELS_RAUM
+		masse.flocke_m3 *= 1.0 - FELS_RAUM
+		brocken.m3_je_flocke = fels / (float(l["brocken"][2]["anzahl"]) * float(l["brocken"][2]["flocken"]) * 0.75 * koop)
+	else:
+		masse.anlegen(g.haut, thema.oberflaeche, lose * koop)
 	if d.has("masse"):
 		masse.auspacken(d["masse"])
 	masse.beruhigen(60)
@@ -44,17 +61,33 @@ func aufbauen(w: Welt, nr: int) -> void:
 	add_child(decke)
 	add_child(brocken)
 	add_child(trichter)
-	brocken.aufbauen(w, masse, thema, roundi(float(l["brocken"][2]["anzahl"]) * koop), d.get("brocken", []))
+	brocken.aufbauen(w, masse, thema, roundi(float(l["brocken"][2]["anzahl"]) * koop), d.get("brocken", []), d.get("adern", []))
 	decke.aufbauen(w, masse, thema)
 	decke.fuellen()
 	trichter.aufbauen(w, d.get("trichter", []))
-	knoten.welt = w
 	funde.welt = w
-	finger.welt = w
-	for n: Node in [knoten, funde, finger]:
+	brause.welt = w
+	add_child(funde)
+	add_child(brause)
+	for n: Node in [ringe, glueck, schlitten]:
+		n.set("welt", w)
+		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
-	knoten.aufbauen(d.get("faeden", []))
-	finger.vorbei = d.get("finger", false)
+	if nr == 2:
+		knoten = Knoten.new()
+		knoten.welt = w
+		add_child(knoten)
+		knoten.aufbauen(d.get("faeden", []))
+		finger = Finger.new()
+		finger.welt = w
+		finger.vorbei = d.get("finger", false)
+		add_child(finger)
+	elif nr == 3:
+		add_child(chip)
+		chip.aufbauen(w, masse, d.get("chip", {}))
+		kekse = Keksregen.new()
+		kekse.welt = w
+		add_child(kekse)
 	_magen = float(d.get("magen", 200.0))
 
 func packen() -> Dictionary:
@@ -66,7 +99,17 @@ func packen() -> Dictionary:
 	for i in Fusselfeld.MAX:
 		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT] and Tank.schicht_von(feld._art[i]) == thema.nr:
 			lose.append([snappedf(feld._ort[i].x, 0.1), snappedf(feld._ort[i].z, 0.1), snappedf(feld._menge[i] / flocke, 0.01)])
-	return {"masse": m, "lose": lose, "brocken": brocken.packen(), "trichter": trichter.packen(), "faeden": knoten.packen(), "finger": finger.vorbei, "magen": _magen}
+	var d := {"masse": m, "lose": lose, "brocken": brocken.packen(), "trichter": trichter.packen(), "magen": _magen, "adern": brocken.adern_offen()}
+	if knoten:
+		d["faeden"] = knoten.packen()
+		d["finger"] = finger.vorbei
+	if chip:
+		d["chip"] = chip.packen()
+	return d
+
+## Was mitten im Nabel im Weg steht.
+func hindernis_weg(p: Vector3, r: float) -> Vector3:
+	return trichter.hindernis_weg(brocken.hindernis_weg(knoten.hindernis_weg(p, r) if knoten else p, r), r)
 
 ## Nach dem Laden: was lose herumlag, liegt wieder auf der Masse.
 func lose_zurueck() -> void:
@@ -80,6 +123,7 @@ func _process(dt: float) -> void:
 	if Netz.verbunden and _abgleich > MASSE_ABGLEICH_S:
 		_abgleich = 0.0
 		_masse_setzen.rpc(masse.packen())
+		_lose_abgleichen.rpc(welt.fusselfeld.liegende_kennungen())
 	var m := Kaeufe.muerbe(Spiel.bal, Spiel.stand)
 	if m > _muerbe * 1.9:
 		_muerbe = m
@@ -88,15 +132,23 @@ func _process(dt: float) -> void:
 		_muerbe = 1.0
 	# mit "Hungriger Bauch" knurrt er öfter
 	_magen -= dt * (1.4 if Spiel.stand.stufen.has("hungriger_bauch") else 1.0)
-	if _magen <= 0.0 and not finger.laeuft():
+	if _magen <= 0.0 and not (finger and finger.laeuft()):
 		_magen = randf_range(240.0, 360.0)
-		_magenknurren.rpc(randi())
-	if not finger.vorbei and Spiel.stand.anteil(Spiel.bal) > FINGER_AB:
+		if kekse:
+			var n := 40
+			_mampfen.rpc(randi(), n, welt.fusselfeld.kennungen_holen(n))
+		else:
+			_magenknurren.rpc(randi())
+	if finger and not finger.vorbei and Spiel.stand.anteil(Spiel.bal) > FINGER_AB:
 		_finger.rpc()
 
 @rpc("authority", "call_remote", "reliable")
 func _masse_setzen(t: String) -> void:
 	masse.auspacken(t)
+
+@rpc("authority", "call_remote", "reliable")
+func _lose_abgleichen(l: PackedInt64Array) -> void:
+	welt.fusselfeld.abgleichen(l)
 
 # ---------- Brocken lösen ----------
 
@@ -123,11 +175,67 @@ func _zieht_an(k: int) -> void:
 func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3) -> void:
 	var mittel := 3.0 if Spiel.frei("lawinenspalter") else 12.0
 	var teile := clampi(roundi(flocken * 0.45 / mittel), 1, 26 if Spiel.frei("lawinenspalter") else 12)
-	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(teile), teile)
+	if thema.stein: # Fels zerfällt ganz in Stücke
+		teile = clampi(roundi(flocken / 4.5), 2, mini(26, welt.fusselfeld.plaetze_frei() - 300))
+	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(maxi(teile, 0)), maxi(teile, 0))
 
 @rpc("authority", "call_local", "reliable")
 func _schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teile: int) -> void:
 	brocken.schub(k, flocken, letzter, von, basis, teile)
+
+## Der Gastgeber meldet, wie weit ein Fels ist, damit alle dieselben Risse sehen.
+@rpc("authority", "call_remote", "reliable")
+func riss_melden(k: int, arbeit: float) -> void:
+	brocken.liste[k].arbeit = arbeit
+
+@rpc("authority", "call_local", "reliable")
+func ader_zuenden(nr: int, k: int) -> void:
+	brocken.ader_laufen(nr, k)
+
+# ---------- Ganze Felsen schlucken (Hamsterbacken) ----------
+
+func schlucken_melden(k: int) -> void:
+	if Spiel.bin_gastgeber():
+		_schlucken_pruefen(k, welt.ich.id)
+	else:
+		_schlucken_anfragen.rpc_id(1, k)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _schlucken_anfragen(k: int) -> void:
+	if Spiel.bin_gastgeber():
+		_schlucken_pruefen(k, multiplayer.get_remote_sender_id())
+
+func _schlucken_pruefen(k: int, wer: int) -> void:
+	if k >= 0 and k < brocken.liste.size() and brocken.schluckbar(k):
+		_geschluckt.rpc(k, wer, welt.fusselfeld.kennungen_holen(1))
+
+@rpc("authority", "call_local", "reliable")
+func _geschluckt(k: int, wer: int, kennung: int) -> void:
+	brocken.verschlucken(k, wer, kennung)
+
+# ---------- Kartoffelchip-Boden ----------
+
+func chip_hauen(k: int, s: float) -> void:
+	_chip_hauen.rpc(k, s)
+
+@rpc("any_peer", "call_local", "reliable")
+func _chip_hauen(k: int, s: float) -> void:
+	if chip and k >= 0 and k < 5 and s > 0.0 and is_finite(s):
+		chip.hauen(k, minf(s, Chipboden.RISS_S))
+
+@rpc("authority", "call_local", "reliable")
+func chip_bricht() -> void:
+	chip.brechen()
+
+# ---------- Sprengbrause ----------
+
+func brause_werfen(ort: Vector3, tempo: Vector3) -> void:
+	_brause.rpc(ort, tempo)
+
+@rpc("any_peer", "call_local", "reliable")
+func _brause(ort: Vector3, tempo: Vector3) -> void:
+	if Spiel.frei("sprengbrause"):
+		brause.werfen(ort, tempo)
 
 # ---------- Ereignisse ----------
 
@@ -164,8 +272,17 @@ func _magenknurren(saat: int) -> void:
 		var n := roundi(30.0 * Spiel.wert("ereignis_menge"))
 		_rieseln.rpc(n, saat, welt.fusselfeld.kennungen_holen(n))
 
+## Bruno isst im Schlaf: Ein Keks fällt herunter und zerspringt.
 @rpc("authority", "call_local", "reliable")
-func _rieseln(n: int, saat: int, basis: int) -> void:
+func _mampfen(saat: int, n: int, basis: int) -> void:
+	kekse.starten(saat, n, basis)
+
+## Glückskeks: vierzig goldene Brocken, jeder fünfmal so viel wert
+func gold_regnen() -> void:
+	_rieseln.rpc(40, randi(), welt.fusselfeld.kennungen_holen(40), 4, 5.0)
+
+@rpc("authority", "call_local", "reliable")
+func _rieseln(n: int, saat: int, basis: int, form := 0, mal := 1.0) -> void:
 	var z := RandomNumberGenerator.new()
 	z.seed = saat
 	var flocke := Spiel.bal.flocke(thema.nr)
@@ -176,7 +293,7 @@ func _rieseln(n: int, saat: int, basis: int) -> void:
 		var p := Vector3(sin(a) * r, 0, cos(a) * r)
 		p.y = welt.gelaende.hoehe(p.x, p.z) + 7.0 + z.randf() * 14.0
 		var menge := flocke * z.randf_range(1.0, 6.0)
-		welt.fusselfeld.anlegen(p, Vector3(z.randf_range(-1, 1), 0, z.randf_range(-1, 1)), menge, menge * wert, thema.farbe(z), Tank.art_fuer(0, thema.nr), basis + k)
+		welt.fusselfeld.anlegen(p, Vector3(z.randf_range(-1, 1), 0, z.randf_range(-1, 1)), menge, menge * wert * mal, thema.farbe(z), Tank.art_fuer(form, thema.nr), basis + k)
 
 @rpc("authority", "call_local", "reliable")
 func _finger() -> void:

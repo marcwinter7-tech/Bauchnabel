@@ -11,6 +11,7 @@ const ARTEN := {
 	"schnipsel": {"n": 16, "zeit": 0.8, "tempo": 4.5, "streu": 55.0, "schwere": 11.0, "gross": 0.16, "farbe": Color("a5441a"), "vorrat": 8, "form": "span"},
 	"muenzen": {"n": 5, "zeit": 0.75, "tempo": 5.0, "streu": 32.0, "schwere": 13.0, "gross": 0.2, "farbe": Color("f7b84a"), "vorrat": 10, "form": "muenze"},
 	"flusen": {"n": 10, "zeit": 1.2, "tempo": 2.6, "streu": 90.0, "schwere": 1.6, "gross": 0.12, "farbe": Color("6fa09a"), "vorrat": 8, "form": "span"},
+	"kruemel": {"n": 18, "zeit": 0.9, "tempo": 6.0, "streu": 70.0, "schwere": 14.0, "gross": 0.2, "farbe": Color("c98a45"), "vorrat": 10, "form": "broesel"},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
@@ -75,6 +76,14 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			netz = Look.netz("muenze", "Muenze")
 			fertig = Look.stoff("Gold")
 			m.particle_flag_align_y = true
+		"broesel":
+			netz = Thema._netz("gestein_keks", "KeksFern1", 1.0)
+			fertig = Look.material("keks_fern")
+			m.scale_min = g * 0.5
+			m.scale_max = g * 1.6
+			m.hue_variation_min = -0.03
+			m.hue_variation_max = 0.03
+			m.color = a["farbe"]
 		"funke":
 			var k := SphereMesh.new()
 			k.radius = g * 0.4; k.height = g * 0.8; k.radial_segments = 6; k.rings = 3

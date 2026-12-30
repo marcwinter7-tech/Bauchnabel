@@ -111,7 +111,21 @@ func _ready() -> void:
 	ich.presse.zu_wenig.connect(func() -> void:
 		Klang.spiele_flach("ui_nein")
 		hinweis.emit("Zu wenig zum Pressen: Es braucht mindestens 100 Fusseln."))
+	ich.hammer.schlag.connect(_hammer_schlag)
 	ich.harke.eingehakt.connect(func(o: Vector3) -> void: Klang.spiele("harke_haken", o))
+
+var _schlag_nr := 0
+
+func _hammer_schlag(ort: Vector3, trifft: bool) -> void:
+	_schlag_nr += 1
+	Klang.spiele_flach("hammer_schlag", 0.85 + 0.25 * ich.hammer.lauf if trifft else 1.5, 1.0 if trifft else 0.35)
+	if not trifft:
+		return
+	ich.wackeln(0.16)
+	if _schlag_nr % 3 == 0:
+		effekte.zeigen("kruemel", ort)
+	if _schlag_nr % 7 == 0:
+		effekte.zeigen("staub", ort)
 
 # ---------- Bepflanzen ----------
 
@@ -292,7 +306,7 @@ func hindernisse_weg(p: Vector3, r: float) -> Vector3:
 		if h.zustand == Haarfeld.Z.STEHT:
 			p = _raus(p, h.wurzel.x, h.wurzel.z, h.dicke + r)
 	if schichtwelt and p.x * p.x + p.z * p.z < 420.0:
-		p = schichtwelt.trichter.hindernis_weg(schichtwelt.brocken.hindernis_weg(schichtwelt.knoten.hindernis_weg(p, r), r), r)
+		p = schichtwelt.hindernis_weg(p, r)
 	return p
 
 ## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
@@ -340,6 +354,7 @@ func _process(dt: float) -> void:
 	_benutzen(dt)
 	_dauerklang()
 	_plopp_uhr -= dt
+	_salve_nachschiessen(dt)
 	_knick_uhr -= dt
 	_schluerf_uhr -= dt
 	_schnitt_uhr += dt
@@ -397,7 +412,7 @@ var _am_faden := false
 
 func _benutzen_im_nabel() -> void:
 	var st := ich.steuerung
-	var faden := schichtwelt.knoten.ende_nah(ich.ort)
+	var faden := schichtwelt.knoten.ende_nah(ich.ort) if schichtwelt.knoten else -1
 	_am_faden = faden >= 0 and st.benutzen
 	if _am_faden:
 		ich.gebunden = true
@@ -492,7 +507,33 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 	if Tank.stufe_von(teil["art"]) > 0:
 		Klang.spiele("knaeuel_trifft", _ort)
 	if wer == ich.id:
+		_salve_merken(teil["wert"], _ort)
 		Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
+
+## Krümelsieb: Der Staub der ganzen Salve kommt als Extraschuss hinterher und zahlt noch einmal einen Teil.
+var _salve := 0.0
+var _salve_uhr := 0.0
+var _salve_ort := Vector3.ZERO
+
+func _salve_merken(wert: float, ort: Vector3) -> void:
+	if Spiel.frei("kruemelsieb"):
+		_salve += wert
+		_salve_uhr = 0.7
+		_salve_ort = ort
+
+func _salve_nachschiessen(dt: float) -> void:
+	if _salve <= 0.0:
+		return
+	_salve_uhr -= dt
+	if _salve_uhr > 0.0:
+		return
+	Klang.spiele_flach("staubsalve")
+	ich.ansicht.rueckstoss(Vector3(0, 0.1, 0.7), Vector3(0.12, 0, 0))
+	effekte.zeigen("staub", (ich.muendung()["ort"] as Vector3) + ich.blick() * 1.2)
+	effekte.zeigen("staub", _salve_ort + Vector3.UP * 0.8)
+	effekte.zeigen("muenzen", _salve_ort)
+	Spiel.treffer_melden(0.001, _salve * 0.08, Spiel.stand.schicht_nr)
+	_salve = 0.0
 
 @rpc("authority", "call_local", "reliable")
 func _streuen(ort: Vector3, anzahl: int, wert: float, basis: int, haarig: bool) -> void:
@@ -809,6 +850,8 @@ func _mitspieler_da(id: int) -> void:
 	_spieler_anlegen(id, false)
 
 func _mitspieler_weg(id: int) -> void:
+	if schichtwelt:
+		schichtwelt.schlitten.vergessen(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)

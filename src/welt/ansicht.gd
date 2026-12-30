@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.07, -0.085, -0.13), "fusselharke": Vector3(0.05, -0.11, 0.05)} # tiefer und weiter weg, damit das Bild frei bleibt
 const SCHNITT_S := 0.4 # so lang ist die Animation der Schere
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
@@ -138,6 +138,8 @@ func _process(dt: float) -> void:
 		zittern = Vector3(sin(_uhr * 83.0), sin(_uhr * 97.0 + 1.0), 0) * 0.0022 * spieler.saugen.anlauf * voll
 	if spieler.schneiden.anlauf > 0.0:
 		zittern += Vector3(sin(_uhr * 120.0), cos(_uhr * 133.0), 0) * (0.0016 + 0.004 * spieler.schneiden.last) * spieler.schneiden.anlauf
+	if spieler.hammer.an:
+		zittern += Vector3(sin(_uhr * 140.0), cos(_uhr * 151.0), sin(_uhr * 90.0) * 2.0) * 0.003 * spieler.hammer.tempo()
 	if _griff > 0.0:
 		_griff -= dt
 	position = _traeg.x + _rueck.x * 0.1 + wippen + atem + zittern + Vector3(0.05, -0.55, 0.12) * auf
@@ -151,12 +153,17 @@ func _animieren(dt: float) -> void:
 		for k in 3:
 			var n := _modelle["rasierer"].find_child("kauf_klinge_%d" % (k + 1), true, false) as Node3D
 			n.visible = int(Spiel.stand.stufen.get("klinge", 0)) > k
+	elif aktuell == "hammer":
+		var wahl := spieler.hammer.meissel()
+		for n: String in ["Zahnstocher", "kauf_breitmeissel", "kauf_spitzmeissel"]:
+			(_modelle["hammer"].find_child(n, true, false) as Node3D).visible = n == ("kauf_" + wahl if wahl != "" else "Zahnstocher")
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = spieler.saugen.an if aktuell == "sauger" else (spieler.harke.an if aktuell == "harke" else spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an}.get(aktuell, spieler.schneiden.laeuft)
+	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
-	if aktuell in ["sauger", "rasierer", "harke"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer"]:
 		if laeuft and jetzt not in ["start", "benutzen"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -167,6 +174,9 @@ func _animieren(dt: float) -> void:
 				ap.queue("ruhe")
 	if _naechstes == "" and (not ap.is_playing() or jetzt in ["ruhe", "halten"]):
 		_spiele("halten" if aktuell == "hand" and spieler.tank.menge > 0.0 and ap.has_animation("halten") else "ruhe", 0.2)
+
+func jetzt_benutzt(ap: AnimationPlayer) -> bool:
+	return ap.current_animation == "benutzen"
 
 ## Wer etwas trägt, hält auch sichtbar eine Fussel in den Händen.
 func _hand_fuellen(ap: AnimationPlayer) -> void:

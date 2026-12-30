@@ -54,28 +54,28 @@ Geld reicht von 1 € bis in die Sextilliarden (eine 1 mit 39 Nullen). Anzeige: 
 | Nr. | Schicht | Beginnt bei | Dauer | Neu | Geld je Minute am Ende |
 |---|---|---|---|---|---|
 | 1 | Haardschungel | 0:00 | 10 min | Rasierer | 2.600 € (gemessen) |
-| 2 | Fusseltal | 0:10 | 28 min | Rucksacksauger, Fusion | 60.514 € |
-| 3 | Krümelbruch | 0:38 | 32 min | Hammer, Sprengbrause, Nieser | 1,42 Mio. € |
-| 4 | Schlammsee | 1:17 | 39 min | Schaumkanone, Saugmobil, Kitzelrausch | 297 Mio. € |
-| 5 | Kaugummihöhle | 1:57 | 37 min | Frost, Umbauten | 13,5 Mrd. € |
-| 6 | Fundgrube | 2:43 | 40 min | Magnet, Röntgenbrille | 1,09 Bio. € |
-| 7 | Milbenstadt | 3:23 | 42 min | Milben | 8,17 Bio. € |
-| 8 | Pupsschlote | 4:14 | 41 min | Gas, Laufsauger | 6,43 Brd. € |
-| 9 | Salzkristalle | 4:55 | 42 min | Laser und Spiegel | 135 Brd. € |
-| 10 | Nest des Urfussels | 5:49 | 49 min | Wirbelsturm, Finale | 14,5 Trio. € |
-| 11 | Haarspraywald | 6:39 | 32 min | Haarspray-Fackel | 542 Trio. € |
-| 12 | Glitzermoor | 7:12 | 35 min | Discokugel | 16,5 Trd. € |
-| 13 | Piercingring | 7:54 | 40 min | Stimmgabel | 2,42 Quadrio. € |
-| 14 | Boxengraben | 8:34 | 43 min | Basskanone, Taktmühle | 35 Quadrio. € |
-| 15 | Milben-Festival | 9:24 | 44 min | Mottenlampe, Fanclub | 7,85 Quadrd. € |
-| 16 | Höhle des Ohrwurms | 10:08 | 50 min | Gegenmelodie, Finale | 514 Quadrd. € |
-| 17 | Brunos Schlafzimmer | 10:59 | 38 min | Schwarzes Loch | 556 Quintio. € |
-| 18 | Kleinstadt | 11:37 | 44 min | Riesenhand, Fusselstern | 12,5 Quintrd. € |
-| 19 | Wolkenwolle | 12:29 | 43 min | Blitze, Fliegen | 8,94 Sextio. € |
-| 20 | Sternstaub | 13:12 | 50 min | Schwerkraftlasso | 320 Sextio. € |
-| 21 | Der Ur-Knoten | 14:09 | 50 min | Goldene Nagelschere, Ende | 1,4 Septio. € |
+| 2 | Fusseltal | 0:10 | 27 min | Rucksacksauger, Fusion | 67.366 € |
+| 3 | Krümelbruch | 0:37 | 30 min | Hammer, Sprengbrause, Nieser | 1,42 Mio. € |
+| 4 | Schlammsee | 1:15 | 39 min | Schaumkanone, Saugmobil, Kitzelrausch | 297 Mio. € |
+| 5 | Kaugummihöhle | 1:54 | 37 min | Frost, Umbauten | 13,5 Mrd. € |
+| 6 | Fundgrube | 2:40 | 40 min | Magnet, Röntgenbrille | 1,09 Bio. € |
+| 7 | Milbenstadt | 3:21 | 42 min | Milben | 8,17 Bio. € |
+| 8 | Pupsschlote | 4:12 | 41 min | Gas, Laufsauger | 6,43 Brd. € |
+| 9 | Salzkristalle | 4:52 | 42 min | Laser und Spiegel | 135 Brd. € |
+| 10 | Nest des Urfussels | 5:47 | 49 min | Wirbelsturm, Finale | 14,5 Trio. € |
+| 11 | Haarspraywald | 6:37 | 32 min | Haarspray-Fackel | 542 Trio. € |
+| 12 | Glitzermoor | 7:09 | 35 min | Discokugel | 16,5 Trd. € |
+| 13 | Piercingring | 7:51 | 40 min | Stimmgabel | 2,42 Quadrio. € |
+| 14 | Boxengraben | 8:31 | 43 min | Basskanone, Taktmühle | 35 Quadrio. € |
+| 15 | Milben-Festival | 9:22 | 44 min | Mottenlampe, Fanclub | 7,85 Quadrd. € |
+| 16 | Höhle des Ohrwurms | 10:05 | 50 min | Gegenmelodie, Finale | 514 Quadrd. € |
+| 17 | Brunos Schlafzimmer | 10:56 | 38 min | Schwarzes Loch | 556 Quintio. € |
+| 18 | Kleinstadt | 11:34 | 44 min | Riesenhand, Fusselstern | 12,5 Quintrd. € |
+| 19 | Wolkenwolle | 12:26 | 43 min | Blitze, Fliegen | 8,94 Sextio. € |
+| 20 | Sternstaub | 13:10 | 50 min | Schwerkraftlasso | 320 Sextio. € |
+| 21 | Der Ur-Knoten | 14:07 | 50 min | Goldene Nagelschere, Ende | 1,4 Septio. € |
 
-Große Nieser bei 1:11, 2:35, 4:06, 5:39, 6:39, 7:48, 9:18, 10:59, 12:22, 14:04. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 15:00. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
+Große Nieser bei 1:09, 2:33, 4:04, 5:36, 6:37, 7:45, 9:15, 10:56, 12:19, 14:01. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 14:57. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
 
 ### Riese 1: Bruno, der Bräutigam (6,7 Stunden)
 Rote Haare, Bart, schläft im Bett. Seine Hochzeit ist heute. Gemütlich und warm.
@@ -324,17 +324,17 @@ Hingehen lohnt sich, ist aber nie Pflicht: Am Feuer zu sitzen zeigt das nächste
 
 | Spielertyp | Gesamt | Bruno + Rocko + letzter Riese | Erster Nieser |
 |---|---|---|---|
-| Normal, allein | **15,0 h** | 6,7 + 4,3 + 4,0 | 1:11 |
-| Geübt | 11,5 h | 5,3 + 3,2 + 2,9 | 0:52 |
-| Langsam | 20,0 h | 9,4 + 5,6 + 5,0 | 2:06 |
-| Zu zweit / dritt / viert | 14,7 / 14,6 / 14,5 h | 6,5 + 4,2 + 3,9 | 1:06 bis 1:08 |
-| Kauft immer zuerst nur einen Zweig | 14,3 bis 15,9 h | je nach Zweig | 1:15 bis 1:27 |
+| Normal, allein | **15,0 h** | 6,6 + 4,3 + 4,0 | 1:09 |
+| Geübt | 11,5 h | 5,3 + 3,2 + 2,9 | 0:51 |
+| Langsam | 19,9 h | 9,3 + 5,6 + 5,0 | 1:58 |
+| Zu zweit / dritt / viert | 14,6 / 14,5 / 14,5 h | 6,5 + 4,2 + 3,9 | 1:03 bis 1:05 |
+| Kauft immer zuerst nur einen Zweig | 14,3 bis 15,9 h | je nach Zweig | 1:15 bis 1:25 |
 
 - Neuer Knopf im Schnitt alle 3,8 Minuten. Die längste Pause ohne neuen Knopf dauert 7,7 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 10 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 18 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
 - **Kein Zweig ist eine Falle:** Wer einen Zweig immer zuerst kauft, braucht 14 bis 16 Stunden. Einen Zweig ganz wegzulassen lohnt sich nie.
 - **Niesen lohnt sich:** Wer den ersten Nieser auslässt, braucht gut 3 Stunden länger. Öfter als vorgesehen geht nicht, denn sonst wäre das Spiel in 9 Stunden vorbei.
 - **Niemand steckt fest:** Nach 5 Minuten ohne neuen Knopf werden alle offenen Knöpfe jede Minute halb so teuer (`angebot`). Sind schon alle angenäht, wird die Schicht nach 3 Minuten mürbe und bricht immer schneller durch (`muerbe`).
-- Schicht 1 wurde schon im echten Spiel gemessen: 8:14 min mit einem automatischen Spieler, gerechnet waren 9,9.
+- Im echten Spiel gemessen, mit einem automatischen Spieler: Schicht 1 in 7:46 min (gerechnet 9,9), Schicht 2 in 21:35 min (gerechnet 27). Er ist rund ein Viertel schneller als die Rechnung für einen Menschen.
 
 ## 15. Stil und Ton
 - **Bild:** Look der gewählten Blender-Bilder. Runde, weiche Haut, faserige Fusseln, dichtes rotes Haar, Creme, Petrol und Messing bei den Geräten, warmes Licht. Genaues steht beim Stil-Thread.

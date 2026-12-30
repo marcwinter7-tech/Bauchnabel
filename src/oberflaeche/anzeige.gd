@@ -23,6 +23,7 @@ var _geld_zeigt := 0.0
 var _geld_feder := Feder.new(320.0, 17.0)
 var _banner: Control
 var _lehre: Label
+var _wunsch: Wunschkarte
 var _lehre_kasten: PanelContainer
 var _uhr := 0.0
 var _zieh_ring: Control
@@ -112,6 +113,8 @@ func _mitte() -> void:
 	_lehre_kasten.add_child(_lehre)
 	_setzen(_lehre_kasten, Control.PRESET_CENTER_BOTTOM, Vector2(0, -70))
 	_lehre_kasten.visible = false
+	_wunsch = Wunschkarte.new()
+	_wurzel.add_child(_wunsch)
 
 func hinweis(text: String) -> void:
 	_hinweis.text = text
@@ -177,6 +180,10 @@ func _process(dt: float) -> void:
 	if _hinweis_uhr <= 0.0:
 		_hinweis_kasten.visible = false
 	_ziel.visible = not _hinweis_kasten.visible # lange Hinweise lägen sonst darüber
+	_wunsch.zeigen(welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
+	if _wunsch.visible:
+		_mittig(_wunsch, 0.0)
+		_wunsch.position.y = _wurzel.size.y * 0.5 - 40.0
 	_aufforderung_zeigen()
 	_lehre_zeigen()
 	var kaufbar := false
@@ -192,7 +199,10 @@ func _process(dt: float) -> void:
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
 	if Spiel.ist_bereit():
-		_ziel.text = "Zieht am leuchtenden Wurzelhaar!" if st.schicht_nr == 1 else "Zieht an den leuchtenden Fadenenden!"
+		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!"}.get(st.schicht_nr, "")
+		return
+	if Spiel.wunsch_rest() > 0.0:
+		_ziel.text = "Der Wunsch wirkt noch %d Sekunden" % ceili(Spiel.wunsch_rest())
 		return
 	var id := Kaeufe.naechstes_ziel(Spiel.bal, st)
 	if id == "":
@@ -210,7 +220,7 @@ func _aufforderung_zeigen() -> void:
 		t = "E: Werkstatt öffnen"
 	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):
 		var sw := welt.schichtwelt
-		var faden := sw.knoten.ende_nah(welt.ich.ort)
+		var faden := sw.knoten.ende_nah(welt.ich.ort) if sw.knoten else -1
 		if faden >= 0:
 			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
 		elif welt.ich.presse.fortschritt > 0.02:
@@ -219,6 +229,16 @@ func _aufforderung_zeigen() -> void:
 			t = "Lösen …  %d %%" % int(sw.brocken.liste[welt.ich.harke.ziel].arbeit * 100.0)
 		elif welt.ich.werkzeug == "harke" and welt.ich.harke.ziel >= 0:
 			t = "Linke Maustaste halten und zurücklaufen"
+		elif welt.ich.hammer.riss >= 0:
+			t = "Riss aufhämmern …  %d %%" % int(sw.chip.arbeit[welt.ich.hammer.riss] * 100.0)
+		elif welt.ich.hammer.an and welt.ich.hammer.ziel >= 0:
+			t = "Knacken …  %d %%" % int(sw.brocken.liste[welt.ich.hammer.ziel].arbeit * 100.0)
+		elif sw.schlitten.mein_platz() >= 0:
+			t = ""
+		elif sw.glueck.nah(welt.ich.ort):
+			t = "E: Glückskeks knacken"
+		elif sw.schlitten.nah(welt.ich.ort):
+			t = "E: In den Chips-Schlitten steigen"
 		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:
 			t = "E: Durch den Halm nach oben"
 	_aufforderung.visible = t != ""
@@ -228,6 +248,8 @@ func _aufforderung_zeigen() -> void:
 
 ## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt.
 var _harke_benutzt := false
+var _hammer_benutzt := false
+var _brause_benutzt := false
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
@@ -255,7 +277,14 @@ func _lehre_zeigen() -> void:
 			t = "In den roten Fangtrichter schießen, der Halm bringt alles zur Mühle"
 		elif Spiel.frei("harke") and s.im_nabel() and s.werkzeug != "harke" and st.lage()["zeit"] < 150.0 and not _harke_benutzt:
 			t = "2 drücken: Fusselharke nehmen und einen großen Brocken lösen"
+	elif st.schicht_nr == 3 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		if Spiel.frei("hammer") and not _hammer_benutzt:
+			t = "2 drücken: Presslufthammer nehmen, linke Maustaste halten" if s.werkzeug != "hammer" else "Auf einen Keksfelsen zielen und linke Maustaste halten"
+		elif Spiel.frei("sprengbrause") and not _brause_benutzt:
+			t = "G drücken: Sprengbrause werfen, und dann weglaufen"
 	_harke_benutzt = _harke_benutzt or s.harke.an
+	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)
+	_brause_benutzt = _brause_benutzt or s.steuerung.werfen_neu
 	_lehre_kasten.visible = t != ""
 	if t != "" and t != _lehre.text:
 		_lehre.text = t

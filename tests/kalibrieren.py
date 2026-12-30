@@ -11,6 +11,7 @@ def kalibrieren(D):
     U=D["upgrades"]
     def kal(s,nr):
         l=LL[nr];v=LL[nr-1]
+        if l.get("gemessen"):return s.schicht(nr,True) # im Spiel abgestimmt, Werte und Preise bleiben
         neu=[u for u in U if u["schicht"]==nr and not u.get("nach_nieser")]
         gr=[];seen={}
         for u in neu:

@@ -18,7 +18,7 @@ var _netz_fern: Mesh
 
 func _ready() -> void:
 	_netz_nah = Look.netz("fussel", "FusselFern2")
-	_netz_fern = Fusselfeld._knubbel(_zufall)
+	_netz_fern = Fusselfeld.knubbel(2)
 	_flug_mm = _neues_mm(_netz_nah, FLUG_MAX)
 	_flug_mm.visible_instance_count = 0
 	_anzeigen(_flug_mm, AABB(Vector3(-70, -40, -70), Vector3(140, 90, 140)))

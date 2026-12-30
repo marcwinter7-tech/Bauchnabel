@@ -3,11 +3,13 @@ extends Node3D
 ## Haut, Licht, Haarwald ringsum, Schlafzimmer und Bruno. Das Aussehen steht in assets/look.gd, hier läuft nur der Wind.
 
 const WIND_NORMAL := 0.35
+const SCHACHT := 19.4             # so weit wird die Schüssel ausgeschnitten
 
 var welt: Welt
 var _wind_zeit := 0.0
 var _wind := 1.0
 var _landschaft: Node3D
+var _nabel_offen := false
 var _licht: Dictionary
 var _wald: Array[MultiMeshInstance3D] = []
 
@@ -45,6 +47,35 @@ func _grafik() -> void:
 			m.visibility_range_begin = nah
 		if m.visibility_range_end > 0.0:
 			m.visibility_range_end = nah
+
+## Ab Schicht 3 fehlt der Boden der Hautschüssel: Darunter geht der Schacht weiter, nur die Lippe am Rand bleibt.
+func nabel_oeffnen(offen: bool) -> void:
+	if offen == _nabel_offen:
+		return
+	_nabel_offen = offen
+	for n: MeshInstance3D in _landschaft.find_children("*", "MeshInstance3D", true, false):
+		if n.material_override != Look.material("haut"):
+			continue
+		if not offen:
+			n.mesh = n.get_meta("ganz", n.mesh)
+			continue
+		n.set_meta("ganz", n.mesh)
+		var neu := ArrayMesh.new()
+		for f in n.mesh.get_surface_count():
+			var a := n.mesh.surface_get_arrays(f)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var bleibt := PackedInt32Array()
+			for t in range(0, ix.size(), 3):
+				var innen := true
+				for e in 3:
+					var p := n.transform * v[ix[t + e]]
+					innen = innen and p.x * p.x + p.z * p.z < SCHACHT * SCHACHT and p.y < 0.0
+				if not innen:
+					bleibt.append_array([ix[t], ix[t + 1], ix[t + 2]])
+			a[Mesh.ARRAY_INDEX] = bleibt
+			neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, n.mesh.surface_get_format(f) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		n.mesh = neu
 
 func sonne() -> DirectionalLight3D:
 	return get_node("Sonne")

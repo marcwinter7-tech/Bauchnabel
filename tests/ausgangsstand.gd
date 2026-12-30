@@ -4,12 +4,19 @@ extends RefCounted
 
 const MIT_1 := ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer", "klinge", "schwung", "grosses_maul", "duese_breit", "haarkatapult", "schwungmasse"]
 
-static func setzen(nr: int, geld := 5300.0) -> void:
+const MIT_2 := {"motor": 5, "tank": 5, "mahlwerk": 6, "klinge": 6, "schwungmasse": 2, "fusselharke": 1, "rucksacksauger": 1, "saugerklasse": 7, "druckkessel": 4, "handpresse": 1, "wollsocken": 1,
+	"goldene_fusseln": 1, "zweiter_fangtrichter": 1, "haarliane": 1, "gegenstrom": 1, "spuernase": 1, "zweite_stimme": 1, "sogschweif": 1, "hungriger_bauch": 1, "lawinenspalter": 1}
+
+static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
+	if nr >= 3:
+		for id: String in MIT_2:
+			st.stufen[id] = MIT_2[id]
 	st.durchbruch = true
 	st.schicht_nr = nr
-	st.geld = geld
+	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0}.get(nr, 0.0)
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
+		st.lagen[k]["durchbruch"] = k < nr

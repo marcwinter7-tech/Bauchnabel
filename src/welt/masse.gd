@@ -6,13 +6,14 @@ extends RefCounted
 const N := 81                 # Punkte je Seite
 const M := 0.5                # Abstand der Punkte in Metern
 const HALB := 20.0
-const RAND := 19.4            # weiter außen liegt nur Haut
 const HALT := 0.9             # steiler als das: der Hang kommt ins Rutschen (Höhe je Meter)
 const RUHE := 0.6             # flacher als das: er bleibt wieder liegen
 const RUHE_LAWINE := 0.3
 const JE_BILD := 420          # so viele Punkte werden höchstens je Bild gerechnet
 
-var boden := PackedFloat32Array()     # Haut darunter
+static var rand := 19.4               # weiter außen steht nur Wand. Es gibt immer nur eine Masse
+
+var boden := PackedFloat32Array()     # Grund darunter: Haut, ab Schicht 3 der Boden der Schicht
 var hoch := PackedFloat32Array()      # Oberfläche
 var flocke_m3 := 1.0                  # Raum, den eine Flocke einnimmt
 var geaendert: Dictionary = {}        # Punkte seit dem letzten Abholen, für Bild und lose Teile
@@ -35,7 +36,7 @@ func anlegen(haut: Callable, form: Callable, flocken: float) -> void:
 			var x := i * M - HALB
 			var z := j * M - HALB
 			boden[k] = haut.call(x, z)
-			_drin[k] = 1 if x * x + z * z < RAND * RAND else 0
+			_drin[k] = 1 if x * x + z * z < rand * rand else 0
 			hoch[k] = maxf(boden[k], form.call(x, z)) if _drin[k] == 1 else boden[k]
 	flocke_m3 = maxf(0.0001, raum() / maxf(1.0, flocken))
 
@@ -69,7 +70,7 @@ func dicke(x: float, z: float) -> float:
 	return _lesen(hoch, x, z) - _lesen(boden, x, z)
 
 static func liegt_drin(x: float, z: float) -> bool:
-	return x * x + z * z < RAND * RAND
+	return x * x + z * z < rand * rand
 
 ## Trägt rund um einen Ort Flocken ab. Liefert, wie viele wirklich da waren.
 func nehmen(x: float, z: float, anzahl: float, radius := 0.9) -> float:

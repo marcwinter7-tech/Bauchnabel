@@ -24,7 +24,7 @@ func _ready() -> void:
 	auto.drehtempo = float(_arg["dreh"])
 	auto.pause_je_kauf = float(_arg["pause"])
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
-		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "5300")))
+		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
 	_szene_bauen()

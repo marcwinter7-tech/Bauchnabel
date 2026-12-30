@@ -8,12 +8,15 @@ const NABEL_RADIUS := 20.0
 const NABEL_TIEFE := 28.0
 const INNEN := 20.0          # Spielfläche: Hautring von INNEN bis AUSSEN
 const AUSSEN := 45.0
+const WAND := 16.9            # so weit springen die Hautfalten im Schacht vor
+const LIPPE := -9.0           # darüber ist noch die Haut des Nabelrands
 const HALBWINKEL := deg_to_rad(50.0) # links und rechts der +Z-Achse
 const MUEHLE := Vector2(0.0, 27.0)
 const LAGER := Vector2(4.0, 30.0)   # Mitte der haarfreien Lichtung, 7 m Radius
 const START := Vector2(-4.0, 36.0)
 
 var masse: Masse              # Füllung der Schicht, sobald der Nabel offen ist
+var tief := false             # ab Schicht 3: statt der Hautschüssel ein Schacht mit senkrechten Wänden
 var nabel_offen := false     # vor dem Durchbruch schließt der Haarpfropf den Nabel
 var atem_hub := 0.3
 var atem_phase := 0.0
@@ -34,7 +37,7 @@ func _init() -> void:
 ## Oberkante, auf der man steht: Haut oder, im offenen Nabel, die Masse der Schicht.
 func hoehe(x: float, z: float) -> float:
 	if nabel_offen and masse and Masse.liegt_drin(x, z):
-		return maxf(haut(x, z), masse.hoehe(x, z))
+		return masse.hoehe(x, z) if tief else maxf(haut(x, z), masse.hoehe(x, z))
 	return haut(x, z)
 
 func haut(x: float, z: float) -> float:
@@ -65,8 +68,17 @@ func shaderwert() -> Vector4:
 static func winkel(x: float, z: float) -> float:
 	return atan2(x, z) # 0 = +Z
 
+## Im Schacht unter der Hautlippe hält einen die Wand auf.
+func wand_weg(p: Vector3, abstand := 0.0) -> Vector3:
+	if not tief or p.y > LIPPE:
+		return p
+	var r := Vector2(p.x, p.z).length()
+	var innen := WAND - abstand
+	return p if r <= innen else Vector3(p.x / r * innen, p.y, p.z / r * innen)
+
 ## Hält einen Punkt auf der Spielfläche. rand = Abstand zur Grenze.
 func begrenzen(p: Vector3, rand := 0.0) -> Vector3:
+	p = wand_weg(p, rand)
 	var r := Vector2(p.x, p.z).length()
 	var w := winkel(p.x, p.z)
 	if nabel_offen and r < INNEN + 4.0:

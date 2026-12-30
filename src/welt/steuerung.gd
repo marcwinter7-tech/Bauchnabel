@@ -12,6 +12,8 @@ var benutzen_neu := false     # nur im Bild des Drückens
 var pressen := false          # gehalten: Handpresse
 var rutschen := false         # gehalten: Wollsocken
 var trichter_neu := false     # nur im Bild des Drückens
+var zahl := 0                 # nur im Bild des Drückens: 1 bis 3, für die Wahl beim Glückskeks
+var werfen_neu := false       # nur im Bild des Drückens: Sprengbrause
 var werkzeug := 0             # 1 oder 2 = wechseln, 0 = nichts
 
 func von_eingabe(maus: Vector2) -> void:
@@ -19,7 +21,7 @@ func von_eingabe(maus: Vector2) -> void:
 	laufen = Vector2.ZERO
 	dreh = Vector2.ZERO
 	springen = false; saugen = false; schiessen = false; benutzen = false; benutzen_neu = false
-	pressen = false; rutschen = false; trichter_neu = false
+	pressen = false; rutschen = false; trichter_neu = false; werfen_neu = false; zahl = 0
 	werkzeug = 0
 	if not gefangen:
 		return
@@ -33,6 +35,11 @@ func von_eingabe(maus: Vector2) -> void:
 	pressen = Input.is_action_pressed("pressen")
 	rutschen = Input.is_action_pressed("rutschen")
 	trichter_neu = Input.is_action_just_pressed("trichter")
+	zahl = 0
+	for k in 3:
+		if Input.is_physical_key_pressed(KEY_1 + k):
+			zahl = k + 1
+	werfen_neu = Input.is_action_just_pressed("werfen")
 	benutzen_neu = Input.is_action_just_pressed("benutzen")
 	if Input.is_action_just_pressed("werkzeug_1"):
 		werkzeug = 1
@@ -45,7 +52,7 @@ static func tasten_anlegen() -> void:
 	var t := {
 		"vor": [KEY_W, KEY_UP], "zurueck": [KEY_S, KEY_DOWN], "links": [KEY_A, KEY_LEFT], "rechts": [KEY_D, KEY_RIGHT],
 		"springen": [KEY_SPACE], "benutzen": [KEY_E], "tafel": [KEY_TAB], "menue": [KEY_ESCAPE],
-		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
+		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
 	}
 	for name: String in t:
 		if not InputMap.has_action(name):

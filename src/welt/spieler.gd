@@ -27,6 +27,7 @@ var ansicht: Ansicht
 var saugen: Saugen
 var schneiden: Schneiden
 var harke: Harke
+var hammer: Hammer
 var presse: Presse
 var tank := Tank.new()
 var werkzeug := "hand"
@@ -37,6 +38,7 @@ var _rutsch_tempo := 0.0
 var _maus := Vector2.ZERO
 var _luftzeit := 0.0
 var _sprungwunsch := 0.0
+var _sprung_frei := true          # der zweite Sprung in der Luft
 var _schrittweg := 0.0
 var _hoehe_weich := 0.0
 var _kopf := Feder.new(130.0, 15.0)
@@ -52,6 +54,7 @@ func _ready() -> void:
 	saugen = Saugen.new(self)
 	schneiden = Schneiden.new(self)
 	harke = Harke.new(self)
+	hammer = Hammer.new(self)
 	presse = Presse.new(self)
 	if lokal:
 		kamera = Camera3D.new()
@@ -87,7 +90,7 @@ func blicke_zu(ziel: Vector3) -> void:
 
 func werkzeug_waehlen(platz: int) -> void:
 	if platz == 3:
-		platz = 1 if werkzeug in ["schere", "rasierer", "harke"] else 2
+		platz = 1 if werkzeug in ["schere", "rasierer", "harke", "hammer"] else 2
 	var neu := werkzeug
 	if platz == 1:
 		neu = "sauger" if Spiel.frei("handsauger") else "hand"
@@ -95,6 +98,8 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
 			neu = "harke"
+			if Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
+				neu = "hammer"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
@@ -113,12 +118,15 @@ func _process(dt: float) -> void:
 		_maus = Vector2.ZERO
 		_schauen(dt)
 		_laufen(dt)
-		if steuerung.werkzeug > 0:
+		if steuerung.werkzeug > 0 and not (welt.schichtwelt and not welt.schichtwelt.glueck.wahl.is_empty()):
 			werkzeug_waehlen(steuerung.werkzeug)
 		if not gebunden:
 			saugen.schritt(dt)
 			schneiden.schritt(dt)
 			harke.schritt(dt)
+			hammer.schritt(dt)
+			if steuerung.werfen_neu and welt.schichtwelt:
+				welt.schichtwelt.brause.eigene_werfen()
 			presse.schritt(dt)
 		_kamera_stellen(dt)
 		RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(ort.x, ort.y, ort.z, 1.0))
@@ -154,6 +162,15 @@ func _laufen(dt: float) -> void:
 		flach += wunsch * 0.7 * dt
 	else:
 		flach = flach.lerp(wunsch, 1.0 - exp(-dt * 3.2))
+	if am_boden:
+		_sprung_frei = true
+	elif steuerung.springen and _luftzeit >= 0.12 and _sprung_frei and Spiel.frei("doppelsprung"):
+		_sprung_frei = false
+		tempo = Vector3(wunsch.x, SPRUNG * 1.05, wunsch.z)
+		geschleudert = false
+		_kopf.stoss(Vector3(0, -0.5, 0))
+		Klang.spiele_flach("federsprung")
+		welt.effekte.zeigen("staub", ort)
 	# Springen verzeiht: kurz nach der Kante und kurz vor dem Aufkommen zählt es auch
 	_sprungwunsch = 0.13 if steuerung.springen else maxf(0.0, _sprungwunsch - dt)
 	if _sprungwunsch > 0.0 and _luftzeit < 0.12:

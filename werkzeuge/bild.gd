@@ -30,12 +30,7 @@ func _ready() -> void:
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
 	if _arg.has("schicht"):
-		for id: String in ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer", "klinge", "schwung", "grosses_maul", "duese_breit", "haarkatapult", "schwungmasse"]:
-			Spiel.stand.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
-		Spiel.stand.durchbruch = true
-		Spiel.stand.schicht_nr = int(_arg["schicht"])
-		for nr in range(2, Spiel.stand.schicht_nr + 1):
-			Spiel.stand.lage_beginnen(Spiel.bal, nr)
+		Ausgangsstand.setzen(int(_arg["schicht"]), 0.0)
 	await Aufwaermen.alles(get_tree())
 	print("Aufgewärmt: %d ms" % (Time.get_ticks_msec() - t0))
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
@@ -244,6 +239,108 @@ func szene_talblick() -> void:
 	await warte(1.3)
 	await knips("talblick_b")
 
+# ---------- Schicht 3 ----------
+
+## Blick vom Rand in den Bruch, von der Rampe aus, beim Hämmern
+func szene_bruch() -> void:
+	stelle(1.0, 19.2, Vector3(0, -27, -3))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(4.0)
+	await knips("bruch_oben")
+	stelle(4.0, 13.0, Vector3(-6, -23.5, -9))
+	await warte(1.2)
+	await knips("bruch_mitte")
+
+func szene_hammer() -> void:
+	kaufen(["presslufthammer", _arg.get("meissel", "spitzmeissel")])
+	var b := welt.schichtwelt.brocken
+	var k := -1
+	for i in b.liste.size():
+		if b.liste[i].frei and b.liste[i].sorte.art == _arg.get("art", "keks") and (k < 0 or b.liste[i].x * 0.3 + b.liste[i].z < b.liste[k].x * 0.3 + b.liste[k].z):
+			k = i
+	var o := b.ort(k)
+	var von := o + (Vector3(0, 0, 0) - o * Vector3(1, 0, 1)).normalized() * 4.6
+	stelle(von.x, von.z, o)
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(1.6)
+	await knips("hammer_a")
+	b.arbeiten(k, b.voll * 50.0 * b._haerte(b.liste[k]) * 0.55, 2000.0, welt.ich.ort)
+	await warte(0.25)
+	await knips("hammer_b")
+	b.arbeiten(k, b.voll * 50.0 * b._haerte(b.liste[k]), 2000.0, welt.ich.ort)
+	await warte(0.4)
+	await knips("hammer_c")
+
+## Feuerring, Glückskeks mit Wahl, Schlitten
+func szene_kram() -> void:
+	kaufen(["presslufthammer", "feuerring", "glueckskeks", "chips_schlitten", "sprengbrause", "doppelsprung"])
+	var sw := welt.schichtwelt
+	await warte(0.5)
+	var t := welt.fusselfeld.trichter[1]
+	var hin := (Vector3(0, 0, 0) - t * Vector3(1, 0, 1)).normalized()
+	stelle(t.x + hin.x * 8.0, t.z + hin.z * 8.0, t + Vector3.UP * 1.2)
+	fuellen_keks(30)
+	await warte(3.0)
+	welt.ich.steuerung.schiessen = true
+	await warte(0.9)
+	await knips("ring")
+	welt.ich.steuerung.schiessen = false
+	var s := sw.schlitten
+	stelle(s.ort.x * 0.55, s.ort.z * 0.55, s.ort + Vector3.UP * 0.4)
+	await warte(0.4)
+	await knips("schlitten")
+	sw.glueck._legen(2.0, 2.0)
+	stelle(4.2, 4.6, sw.glueck.ort + Vector3.UP * 0.5)
+	await warte(0.8)
+	await knips("glueck_a")
+	sw.glueck._knacken_pruefen(1)
+	await warte(1.4)
+	await knips("glueck_b")
+
+func szene_brause() -> void:
+	kaufen(["presslufthammer", "sprengbrause"])
+	stelle(1.0, 6.0, Vector3(-3, -24, -4))
+	await warte(0.6)
+	welt.schichtwelt.brause.eigene_werfen()
+	await warte(1.5)
+	await knips("brause_a")
+	await warte(0.62)
+	await knips("brause_b")
+	welt.schichtwelt.kekse.starten(5, 40, 900000)
+	await warte(3.0)
+	welt.ich.blicke_zu(Vector3(welt.schichtwelt.kekse._ort.x, -20, welt.schichtwelt.kekse._ort.y))
+	await knips("keksregen")
+
+## Der Kartoffelchip-Boden, wenn genug geräumt ist, und wie er bricht
+func szene_chip() -> void:
+	kaufen(["presslufthammer"])
+	stelle(2.0, 12.5, Vector3(0, -40, -4))
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.5)
+	Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+	await warte(2.2)
+	await knips("chip_rutscht")
+	await warte(4.5)
+	var r: Vector3 = welt.schichtwelt.chip.riss_ort(1)
+	stelle(r.x * 0.35, r.z * 0.35, r * Vector3(1, 1, 1))
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(0.8)
+	await knips("chip_frei")
+	welt.ich.steuerung.saugen = false
+	stelle(-4.0, 13.0, Vector3(2, -41, -4))
+	await warte(0.6)
+	await knips("chip_weit")
+	for k in 5:
+		welt.schichtwelt.chip.hauen(k, 9.0)
+	await warte(2.6)
+	await knips("chip_bricht")
+	await warte(4.0)
+	await knips("chip_see")
+
 ## Die Stelle auf der Masse, die am weitesten von allem Großen weg ist.
 func freier_platz() -> Vector3:
 	var bester := Vector3.ZERO
@@ -349,3 +446,9 @@ func szene_billig() -> void:
 	stelle(4.0, 38.5, Vector3(7, 1, 34))
 	await warte(1.5)
 	await knips()
+
+func fuellen_keks(n: int) -> void:
+	var z := RandomNumberGenerator.new()
+	var f := Spiel.bal.flocke(3)
+	for k in n:
+		welt.ich.tank.fuellen({"menge": f, "wert": f, "farbe": Color.WHITE, "art": Tank.art_fuer(k % 4, 3)})
