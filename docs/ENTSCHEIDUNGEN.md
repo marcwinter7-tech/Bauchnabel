@@ -47,3 +47,7 @@
 - 30.12.2026 Rockos Schlag im Takt: Der Rechner dessen, der schlägt, entscheidet, ob er getroffen hat. Eine schlechte Leitung macht so nie einen guten Schlag kaputt. Der Gastgeber deckelt nur, wie viel Arbeit eine Meldung wert sein darf.
 - 30.12.2026 Jeder Riese hat im Museum ein eigenes Regal, weil eines nur 40 Fächer hat.
 - 30.12.2026 Der Stachelschlucker ersetzt als Düse das Walfischmaul, beide zugleich passten nicht vorn an den Sauger.
+- 30.12.2026 Schicht 17: Wo ein Möbel steht, rechnet jeder Rechner selbst aus einer festen Zufallszahl (`hausplan.gd`). Übers Netz und in den Spielstand geht nur, wie weit es gefaltet ist.
+- 30.12.2026 Der Teebeutel leistet genau so viel wie die Hand. Er spart Wege, keine Zeit am Möbel, sonst wäre alles andere überflüssig. Zwei Beutel an einem Möbel zählen zusammen.
+- 30.12.2026 Der Fangtrichter von Schicht 17 steht vor dem Haus, damit das Schlafzimmer ein Zimmer bleibt.
+- 30.12.2026 Umdrehen in Schicht 17 liegt auf C gedrückt halten, kurzes C bleibt Kitzeln. Solange der Beutel draußen hängt, stellt das Mausrad die Schnur.

@@ -6237,7 +6237,7 @@
    "art": "verhalten",
    "text": "Eine kleine Mühle singt mit und verarbeitet, was danebenfällt.",
    "schicht": 14,
-   "preis": 120000000000000000000000000,
+   "preis": 2.5e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6270,7 +6270,7 @@
    "art": "neu",
    "text": "Milben aus der ganzen Welt ziehen zu euch: achtmal so viel Platz.",
    "schicht": 15,
-   "preis": 95000000000000000000000000,
+   "preis": 1.5e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6303,7 +6303,7 @@
    "art": "neu",
    "text": "Diebische Motten fliegen ins Licht und lassen fallen, was sie geklaut haben.",
    "schicht": 15,
-   "preis": 670000000000000000000000000,
+   "preis": 5e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6335,7 +6335,7 @@
    "art": "neu",
    "text": "Milben kaufen gepresste Knäuel als Zuckerwatte. Für das erste Drittel jeder Ladung zahlen sie das Doppelte.",
    "schicht": 15,
-   "preis": 910000000000000000000000000,
+   "preis": 9e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6369,7 +6369,7 @@
    "art": "neu",
    "text": "100 Megafussel werden ein Glutkern. Vorsicht, heiß.",
    "schicht": 15,
-   "preis": 1400000000000000000000000000,
+   "preis": 1.4e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6396,7 +6396,7 @@
    "art": "neu",
    "text": "Schießt Gas und Glitzer in den Himmel. Das Festival jubelt, und die Kitzelanzeige springt nach oben.",
    "schicht": 15,
-   "preis": 4200000000000000000000000000,
+   "preis": 2.7e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6428,7 +6428,7 @@
    "art": "neu",
    "text": "Die Menge macht La Ola, und ihr reitet auf der Welle, samt allem, was lose herumliegt.",
    "schicht": 15,
-   "preis": 4900000000000000000000000000,
+   "preis": 4e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6462,7 +6462,7 @@
    "art": "verhalten",
    "text": "Der Sauger erkennt, was wertvoll ist, und zieht es zuerst ein.",
    "schicht": 15,
-   "preis": 5300000000000000000000000000,
+   "preis": 5e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6494,7 +6494,7 @@
    "art": "neu",
    "text": "Gefangene Motten tragen Fusseln durch die Luft, direkt in die Mühle.",
    "schicht": 15,
-   "preis": 5600000000000000000000000000,
+   "preis": 5.5e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6526,7 +6526,7 @@
    "art": "neu",
    "text": "Öffnet Rockos Garderobe, einen Raum voller Funde.",
    "schicht": 15,
-   "preis": 8400000000000000000000000000,
+   "preis": 5.5e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6558,7 +6558,7 @@
    "art": "neu",
    "text": "Niemand weiß, wohin das alles geht. Der Sauger wird dreimal so mächtig, und in den Tank passt noch einmal deutlich mehr.",
    "schicht": 16,
-   "preis": 2.5e+27,
+   "preis": 370000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6596,7 +6596,7 @@
    "art": "neu",
    "text": "Spielt die Melodie des Ohrwurms rückwärts, dann kriecht er rückwärts.",
    "schicht": 16,
-   "preis": 3e+28,
+   "preis": 1200000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6628,7 +6628,7 @@
    "art": "neu",
    "text": "Die Töne des Wurms werden sichtbar. Eingesaugte Noten laden den nächsten Schuss auf.",
    "schicht": 16,
-   "preis": 110000000000000000000000000000,
+   "preis": 2300000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6660,7 +6660,7 @@
    "art": "verhalten",
    "text": "Ein Spieler glänzt fünf Sekunden lang: Seine Treffer zählen fünffach. Dann wandert die Rolle weiter.",
    "schicht": 16,
-   "preis": 170000000000000000000000000000,
+   "preis": 1200000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6695,7 +6695,7 @@
    "art": "verhalten",
    "text": "Jeder Treffer bekommt eine zweite Stimme, einen halben Schlag später und halb so stark.",
    "schicht": 16,
-   "preis": 170000000000000000000000000000,
+   "preis": 1200000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6730,7 +6730,7 @@
    "art": "verhalten",
    "text": "Milben singen absichtlich falsch. Der Wurm verliert den Faden und liegt still.",
    "schicht": 16,
-   "preis": 230000000000000000000000000000,
+   "preis": 5700000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6762,7 +6762,7 @@
    "art": "neu",
    "text": "Rocko bekommt Gänsehaut: Der Boden wirft lauter Hügel auf und schleudert alles hoch.",
    "schicht": 16,
-   "preis": 260000000000000000000000000000,
+   "preis": 6000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6794,7 +6794,7 @@
    "art": "neu",
    "text": "Pfeift, und ein Scheinwerfer zieht euch an seinem Strahl quer durch die Höhle.",
    "schicht": 16,
-   "preis": 270000000000000000000000000000,
+   "preis": 6300000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6828,7 +6828,7 @@
    "art": "neu",
    "text": "Spielt eure beste Mühlenmelodie im Lager ab, solange sie läuft, gibt es +50 % Geld.",
    "schicht": 16,
-   "preis": 290000000000000000000000000000,
+   "preis": 6600000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6862,7 +6862,7 @@
    "art": "verhalten",
    "text": "Was in die Mühle fällt, kommt zehn Sekunden später noch einmal, leiser und für ein knappes Drittel.",
    "schicht": 16,
-   "preis": 3.1e+29,
+   "preis": 11000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6896,7 +6896,7 @@
    "art": "neu",
    "text": "Summt ihm ein anderes Lied vor. Rocko wippt mit dem Fuß, und die ganze Höhle schaukelt.",
    "schicht": 16,
-   "preis": 4e+29,
+   "preis": 14000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6928,7 +6928,7 @@
    "art": "neu",
    "text": "Rockos Milben packen die Koffer und bringen ihre Instrumente zum größten Riesen mit.",
    "schicht": 16,
-   "preis": 1400000000000000000000000000000,
+   "preis": 54000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6961,7 +6961,7 @@
    "art": "neu",
    "text": "Ein Autogramm auf dem Sauger. Zeigt es einem Milbenfan, und er schenkt euch einen Fund.",
    "schicht": 16,
-   "preis": 32000000000000000000000000000000,
+   "preis": 150000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6994,7 +6994,7 @@
    "art": "neu",
    "text": "Klein, hungrig, freundlich. Werft es, und ein ganzes Bett faltet sich hinein.",
    "schicht": 17,
-   "preis": 150000000000000000000000000000,
+   "preis": 3e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7037,7 +7037,7 @@
    "art": "neu",
    "text": "Schränke, Betten und Vorhänge am Stück.",
    "schicht": 17,
-   "preis": 56000000000000000000000000000000,
+   "preis": 3e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7069,7 +7069,7 @@
    "art": "verhalten",
    "text": "Unter dem Bett liegt, was in Stunde 1 heruntergefallen ist. Alles findet ihr wieder.",
    "schicht": 17,
-   "preis": 120000000000000000000000000000000,
+   "preis": 3.7e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7101,7 +7101,7 @@
    "art": "neu",
    "text": "Kissen platzen und schleudern euch auf Federwolken durchs Zimmer.",
    "schicht": 17,
-   "preis": 170000000000000000000000000000000,
+   "preis": 420000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7135,7 +7135,7 @@
    "art": "neu",
    "text": "Stellt Brunos Wecker. Beim Klingeln hüpfen alle Möbel durchs Zimmer und brechen auf.",
    "schicht": 17,
-   "preis": 180000000000000000000000000000000,
+   "preis": 450000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7167,7 +7167,7 @@
    "art": "neu",
    "text": "Das ganze Volk zieht um und packt vorher alles in Kartons.",
    "schicht": 17,
-   "preis": 200000000000000000000000000000000,
+   "preis": 490000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7199,7 +7199,7 @@
    "art": "neu",
    "text": "In Brunos Zimmer liegen Dinge aus dem ersten Riesen. Sie erinnern sich an euch.",
    "schicht": 17,
-   "preis": 230000000000000000000000000000000,
+   "preis": 570000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7231,7 +7231,7 @@
    "art": "neu",
    "text": "Der Riese träumt lebhaft und dreht sich auf Zuruf um. Alles rutscht auf eine Seite.",
    "schicht": 17,
-   "preis": 240000000000000000000000000000000,
+   "preis": 600000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7268,7 +7268,7 @@
    "art": "verhalten",
    "text": "Presst Möbel zu Paketen, die in der Mühle eine Kettenreaktion auslösen.",
    "schicht": 17,
-   "preis": 330000000000000000000000000000000,
+   "preis": 850000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7300,7 +7300,7 @@
    "art": "neu",
    "text": "Ihr steuert den Finger, der euch früher gejagt hat.",
    "schicht": 18,
-   "preis": 1.5e+32,
+   "preis": 200000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7333,7 +7333,7 @@
    "art": "verhalten",
    "text": "Ein Schnipser, und ein ganzer Häuserblock fliegt im Bogen in die Mühle.",
    "schicht": 18,
-   "preis": 1100000000000000000000000000000000,
+   "preis": 3400000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7366,7 +7366,7 @@
    "art": "verhalten",
    "text": "Lange Furchen durch die Landschaft, alles rollt hinein.",
    "schicht": 18,
-   "preis": 1100000000000000000000000000000000,
+   "preis": 3400000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7399,7 +7399,7 @@
    "art": "neu",
    "text": "Milben fahren die alte Straßenbahn und holen Fusseln aus jedem Viertel.",
    "schicht": 18,
-   "preis": 1300000000000000000000000000000000,
+   "preis": 3800000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7431,7 +7431,7 @@
    "art": "verhalten",
    "text": "Straßen werden wie Spaghetti eingesaugt, samt Laternen.",
    "schicht": 18,
-   "preis": 1400000000000000000000000000000000,
+   "preis": 4200000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7463,7 +7463,7 @@
    "art": "neu",
    "text": "Zur vollen Stunde schlägt es, und der Riese zuckt im Schlaf. Dreht selbst am Zeiger.",
    "schicht": 18,
-   "preis": 2800000000000000000000000000000000,
+   "preis": 8500000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7495,7 +7495,7 @@
    "art": "neu",
    "text": "100 Glutkerne werden ein Stern. Er leuchtet die ganze Schicht aus.",
    "schicht": 18,
-   "preis": 3100000000000000000000000000000000,
+   "preis": 11000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7522,7 +7522,7 @@
    "art": "neu",
    "text": "Hinter sauberen Fenstern stehen Funde und kleine Szenen aus dem Alltag der Riesen.",
    "schicht": 18,
-   "preis": 8500000000000000000000000000000000,
+   "preis": 21000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7554,7 +7554,7 @@
    "art": "neu",
    "text": "Das Volk wählt ein Gesetz: mehr Arbeit, mehr Kinder oder mehr Feste.",
    "schicht": 18,
-   "preis": 14000000000000000000000000000000000,
+   "preis": 61000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7586,7 +7586,7 @@
    "art": "neu",
    "text": "Baut aus eingesaugten Straßen eine Bahn quer durch die Stadt.",
    "schicht": 18,
-   "preis": 15000000000000000000000000000000000,
+   "preis": 69000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7620,7 +7620,7 @@
    "art": "neu",
    "text": "Der Nieser hat die Dächer gelockert. Ein Schuss auf den First, und die ganze Straße rutscht.",
    "schicht": 18,
-   "preis": 6900000000000000000000000000000000,
+   "preis": 17000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7653,7 +7653,7 @@
    "art": "neu",
    "text": "Ruft in die Falten. Der Riese antwortet im Schlaf, und sein Brummen schüttelt alles locker.",
    "schicht": 18,
-   "preis": 56000000000000000000000000000000000,
+   "preis": 150000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7686,7 +7686,7 @@
    "art": "neu",
    "text": "Wolken lassen sich wie Zuckerwatte aufwickeln.",
    "schicht": 19,
-   "preis": 1.5e+34,
+   "preis": 29000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7724,7 +7724,7 @@
    "art": "neu",
    "text": "Fangt Blitze, tragt sie im Tank, lasst sie anderswo los.",
    "schicht": 19,
-   "preis": 4.3e+35,
+   "preis": 2100000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7756,7 +7756,7 @@
    "art": "neu",
    "text": "Dreht euch in der Luft, und der Sauger wird zum Trichter einer Windhose.",
    "schicht": 19,
-   "preis": 1700000000000000000000000000000000000,
+   "preis": 4600000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7788,7 +7788,7 @@
    "art": "neu",
    "text": "Endlich. Frei und ohne Zeitlimit.",
    "schicht": 19,
-   "preis": 2800000000000000000000000000000000000,
+   "preis": 8200000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7827,7 +7827,7 @@
    "art": "neu",
    "text": "Milben hüten Wolken wie Schafe und treiben sie zur Mühle.",
    "schicht": 19,
-   "preis": 2900000000000000000000000000000000000,
+   "preis": 8600000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7859,7 +7859,7 @@
    "art": "verhalten",
    "text": "Regen treibt die Mühle an. Solange es regnet, zahlt sie das Doppelte.",
    "schicht": 19,
-   "preis": 3100000000000000000000000000000000000,
+   "preis": 9000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7893,7 +7893,7 @@
    "art": "verhalten",
    "text": "Gefrorene Wolken fallen als Hagel und zerspringen in saugfertige Stücke.",
    "schicht": 19,
-   "preis": 4600000000000000000000000000000000000,
+   "preis": 11000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7925,7 +7925,7 @@
    "art": "neu",
    "text": "Bestimmt, wie der Riese träumt: Gewitter, Schnee aus Watte oder Goldregen.",
    "schicht": 19,
-   "preis": 6000000000000000000000000000000000000,
+   "preis": 14000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7957,7 +7957,7 @@
    "art": "neu",
    "text": "Fangt sie im Flug. Jede erfüllt einen Wunsch aus dem Glückskeks, aber für immer.",
    "schicht": 19,
-   "preis": 6300000000000000000000000000000000000,
+   "preis": 20000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7989,7 +7989,7 @@
    "art": "neu",
    "text": "Fangt einen Planeten und zieht ihn hinter euch her.",
    "schicht": 20,
-   "preis": 2e+36,
+   "preis": 7600000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8022,7 +8022,7 @@
    "art": "verhalten",
    "text": "Planeten kreisen um euch und zermahlen alles auf ihrem Weg.",
    "schicht": 20,
-   "preis": 7e+37,
+   "preis": 170000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8055,7 +8055,7 @@
    "art": "verhalten",
    "text": "Loslassen im richtigen Moment, und zwei Welten werden Staub.",
    "schicht": 20,
-   "preis": 7e+37,
+   "preis": 170000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8088,7 +8088,7 @@
    "art": "neu",
    "text": "Von Planet zu Planet springen. Jeder hat seine eigene Schwerkraft.",
    "schicht": 20,
-   "preis": 2.9e+37,
+   "preis": 64000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8122,7 +8122,7 @@
    "art": "zahl",
    "text": "Das Loch ist erwachsen: fünffach stärker, tiefer und schneller.",
    "schicht": 20,
-   "preis": 2.1e+37,
+   "preis": 50000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8149,7 +8149,7 @@
    "art": "neu",
    "text": "Zieht einen Mond näher, und der Bauch des Riesen hebt sich wie eine Flutwelle.",
    "schicht": 20,
-   "preis": 9.7e+37,
+   "preis": 260000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8181,7 +8181,7 @@
    "art": "neu",
    "text": "Schießt einen Fusselstern in die Mühle, und eine Minute lang ist alles zweieinhalbmal so viel wert.",
    "schicht": 20,
-   "preis": 1.3e+38,
+   "preis": 350000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8215,7 +8215,7 @@
    "art": "neu",
    "text": "Milben verlegen Schienen von Planet zu Planet und fahren die Fusseln im Fahrplan ab.",
    "schicht": 20,
-   "preis": 2.3e+38,
+   "preis": 570000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8247,7 +8247,7 @@
    "art": "neu",
    "text": "Kleine Raketen aus Hustensaftkappen holen Fusseln von anderen Planeten.",
    "schicht": 20,
-   "preis": 2.6e+38,
+   "preis": 740000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8279,7 +8279,7 @@
    "art": "neu",
    "text": "Eine kleine Sonne brennt unter der Mühle und schmilzt Fusselsterne zu Sternbildern.",
    "schicht": 20,
-   "preis": 2.7e+38,
+   "preis": 770000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8311,7 +8311,7 @@
    "art": "neu",
    "text": "Kometen ziehen einen Schweif aus Goldfusseln hinter sich her.",
    "schicht": 20,
-   "preis": 3.6e+38,
+   "preis": 1100000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8343,7 +8343,7 @@
    "art": "neu",
    "text": "Spannt ein Netz über die Mühle. Es fängt Sternschnuppen, und jede ist ein fertiger Fusselstern.",
    "schicht": 20,
-   "preis": 15000000000000000000000000000000000000,
+   "preis": 22000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8376,7 +8376,7 @@
    "art": "neu",
    "text": "Atmet der Riese ein, saugt ihr mit seiner Lunge zusammen. Haltet euch gut fest.",
    "schicht": 20,
-   "preis": 4600000000000000000000000000000000000000,
+   "preis": 4600000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8409,7 +8409,7 @@
    "art": "neu",
    "text": "Eure erste Schere ist zurück. Ein Schnipp schneidet jetzt den Himmel auf.",
    "schicht": 21,
-   "preis": 1500000000000000000000000000000000000000,
+   "preis": 2400000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8442,7 +8442,7 @@
    "art": "neu",
    "text": "Es gibt nichts mehr, was zu groß ist.",
    "schicht": 21,
-   "preis": 3e+39,
+   "preis": 2700000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8474,7 +8474,7 @@
    "art": "neu",
    "text": "Dreht die Zeit einer Stelle zurück, und der Knoten löst sich so, wie er entstanden ist.",
    "schicht": 21,
-   "preis": 7.9e+40,
+   "preis": 110000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8506,7 +8506,7 @@
    "art": "verhalten",
    "text": "Die Mühle spielt eure Melodie von der ersten Minute an, mit allen Stimmen.",
    "schicht": 21,
-   "preis": 1.7e+41,
+   "preis": 320000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8538,7 +8538,7 @@
    "art": "neu",
    "text": "Milben, Schrubbi, Ohrwurm und Urfussel ziehen gemeinsam am Faden.",
    "schicht": 21,
-   "preis": 3.6e+41,
+   "preis": 580000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8570,7 +8570,7 @@
    "art": "neu",
    "text": "Kitzelt den Riesen aller Riesen. Sein Lachen hört man in allen Schichten.",
    "schicht": 21,
-   "preis": 4e+41,
+   "preis": 610000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8602,7 +8602,7 @@
    "art": "neu",
    "text": "Ganz innen liegt ein roter Knopf. Ihr kennt ihn.",
    "schicht": 21,
-   "preis": 4.3e+41,
+   "preis": 650000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8634,7 +8634,7 @@
    "art": "neu",
    "text": "Ein Sprung, und ihr steht an der Mühle. Oder in jeder Schicht, die ihr je geräumt habt.",
    "schicht": 21,
-   "preis": 5.1e+41,
+   "preis": 680000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8668,7 +8668,7 @@
    "art": "neu",
    "text": "Haltet den Atem an, und alles außer euch wird langsam. Springt von Faden zu Faden.",
    "schicht": 21,
-   "preis": 8.3e+41,
+   "preis": 920000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8702,7 +8702,7 @@
    "art": "verhalten",
    "text": "Zeigt, welcher Faden als nächster gelöst werden will. Wer der Karte folgt, löst Ketten von zehn.",
    "schicht": 21,
-   "preis": 9e+41,
+   "preis": 970000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8734,7 +8734,7 @@
    "art": "neu",
    "text": "Aus allem, was ihr löst, wächst neben der Mühle ein Knäuel, das irgendwann größer ist als das Lager.",
    "schicht": 21,
-   "preis": 1e+42,
+   "preis": 1100000000000000000000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -8867,7 +8867,7 @@
   "umzugsgeld": {
    "1": 0,
    "2": 1e+17,
-   "3": 1e+30
+   "3": 2e+29
   },
   "knoten": [
    {
@@ -9728,12 +9728,12 @@
    "id": "piercingring",
    "name": "Piercingring",
    "riese": 2,
-   "masse": 27500000000000004,
+   "masse": 24500000000000000,
    "wert": 6.68,
    "fest_anteil": 0.85,
    "haerte": 130000000.0,
    "weg_m": 40,
-   "durchbruch_anteil": 0.55,
+   "durchbruch_anteil": 0.49,
    "soll_minuten": 40.9,
    "flocke_fussel": 2500000000000.0,
    "brocken": [
@@ -9762,7 +9762,7 @@
    "modell_tempo": 0.4,
    "modell_leistung": 0.7,
    "modell_geld": 0.5,
-   "gemessen": "30.12.2026, automatischer Spieler vorher nach 50 min erst 66 %, danach Preise, Menge und Haerte gesenkt"
+   "gemessen": "30.12.2026, automatischer Spieler 41:56 und 39:04, danach Raeumziel von 0,55 auf 0,49 gesenkt"
   },
   {
    "nr": 14,
@@ -9807,25 +9807,25 @@
    "id": "milben_festival",
    "name": "Milben-Festival",
    "riese": 2,
-   "masse": 5900000000000000000,
+   "masse": 1.95e+18,
    "wert": 8.09,
    "fest_anteil": 0.6,
-   "haerte": 1900000000.0,
+   "haerte": 1050000000.0,
    "weg_m": 40,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 44.5,
-   "flocke_fussel": 536000000000000.0,
+   "flocke_fussel": 178000000000000.0,
    "brocken": [
     {
      "art": "klein",
-     "anzahl": 3200,
+     "anzahl": 2000,
      "flocken": 1,
      "schluckgroesse": 4,
      "fest": false
     },
     {
      "art": "mittel",
-     "anzahl": 400,
+     "anzahl": 250,
      "flocken": 12,
      "schluckgroesse": 5,
      "fest": false
@@ -9833,26 +9833,29 @@
     {
      "art": "gross",
      "anzahl": 109,
-     "flocken": 110,
+     "flocken": 137,
      "schluckgroesse": 6,
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.45,
+   "modell_geld": 0.3,
+   "gemessen": "30.12.2026, automatischer Spieler 30:21 min, im Ziel"
   },
   {
    "nr": 16,
    "id": "hoehle_des_ohrwurms",
    "name": "Höhle des Ohrwurms",
    "riese": 2,
-   "masse": 150000000000000000000,
+   "masse": 2.8e+19,
    "wert": 9.67,
    "fest_anteil": 0.7,
-   "haerte": 6600000000.0,
+   "haerte": 5300000000.0,
    "weg_m": 40,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 49.1,
-   "flocke_fussel": 1.36e+16,
+   "flocke_fussel": 2550000000000000.0,
    "brocken": [
     {
      "art": "klein",
@@ -9876,21 +9879,24 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.4,
+   "modell_geld": 0.2,
+   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
   },
   {
    "nr": 17,
    "id": "brunos_schlafzimmer",
    "name": "Brunos Schlafzimmer",
    "riese": 3,
-   "masse": 8600000000000000000000,
+   "masse": 1.1e+21,
    "wert": 10.6,
    "fest_anteil": 0.6,
-   "haerte": 1300000000.0,
+   "haerte": 2200000000.0,
    "weg_m": 45,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 38.6,
-   "flocke_fussel": 7.82e+17,
+   "flocke_fussel": 1e+17,
    "brocken": [
     {
      "art": "klein",
@@ -9914,21 +9920,24 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.28,
+   "modell_geld": 0.06,
+   "gemessen": "30.12.2026, automatischer Spieler nach 15 min erst 6 %, danach alles neu gerechnet (neukal.py)"
   },
   {
    "nr": 18,
    "id": "kleinstadt",
    "name": "Kleinstadt",
    "riese": 3,
-   "masse": 64000000000000000000000,
+   "masse": 1.1e+22,
    "wert": 11.7,
    "fest_anteil": 0.7,
-   "haerte": 30000000000.0,
+   "haerte": 26000000000.0,
    "weg_m": 55,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 44.5,
-   "flocke_fussel": 5.82e+18,
+   "flocke_fussel": 1e+18,
    "brocken": [
     {
      "art": "klein",
@@ -9952,21 +9961,24 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.28,
+   "modell_geld": 0.06,
+   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
   },
   {
    "nr": 19,
    "id": "wolkenwolle",
    "name": "Wolkenwolle",
    "riese": 3,
-   "masse": 2900000000000000000000000,
+   "masse": 4.4e+23,
    "wert": 15.9,
    "fest_anteil": 0.5,
-   "haerte": 150000000000.0,
+   "haerte": 70000000000.0,
    "weg_m": 70,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 44.5,
-   "flocke_fussel": 2.64e+20,
+   "flocke_fussel": 4e+19,
    "brocken": [
     {
      "art": "klein",
@@ -9990,21 +10002,24 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.28,
+   "modell_geld": 0.06,
+   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
   },
   {
    "nr": 20,
    "id": "sternstaub",
    "name": "Sternstaub",
    "riese": 3,
-   "masse": 6.6e+25,
+   "masse": 6.6e+24,
    "wert": 17.5,
    "fest_anteil": 0.7,
-   "haerte": 900000000000.0,
+   "haerte": 840000000000.0,
    "weg_m": 80,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 49.1,
-   "flocke_fussel": 6e+21,
+   "flocke_fussel": 6e+20,
    "brocken": [
     {
      "art": "klein",
@@ -10028,21 +10043,24 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.28,
+   "modell_geld": 0.06,
+   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
   },
   {
    "nr": 21,
    "id": "der_ur_knoten",
    "name": "Der Ur-Knoten",
    "riese": 3,
-   "masse": 6e+27,
+   "masse": 3.4e+26,
    "wert": 19.2,
    "fest_anteil": 0.8,
-   "haerte": 3200000000000.0,
+   "haerte": 6400000000000.0,
    "weg_m": 80,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 51.5,
-   "flocke_fussel": 5.45e+23,
+   "flocke_fussel": 3.09e+22,
    "brocken": [
     {
      "art": "klein",
@@ -10066,7 +10084,10 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.28,
+   "modell_geld": 0.06,
+   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
   }
  ],
  "umbauten": [

@@ -154,7 +154,8 @@ func _lampe_bauen() -> void:
 	lampe.add_child(h)
 	P.teil(h, P.rolle(0.05, 0.05, 2.4, 8), "Kohle", Vector3(0, -1.3, 0))
 	P.teil(h, P.rolle(1.35, 0.55, 1.1, 28), "Creme", Vector3(0, -2.9, 0))
-	P.eigen(h, P.kugel(0.42), Look.stoff("Lampe"), Vector3(0, -3.25, 0), Vector3.ZERO, Vector3.ONE, "Birne")
+	var glas := Look.stoff("Lampe")
+	P.eigen(h, P.kugel(0.42), glas, Vector3(0, -3.25, 0), Vector3.ZERO, Vector3.ONE, "Birne")
 	licht = OmniLight3D.new()
 	licht.light_color = Color("ffd9a0")
 	licht.omni_range = 19.0
