@@ -36,11 +36,14 @@ var lose_zaehlen: Callable          # die Welt sagt, wie viele Fusseln gerade lo
 var tank_abfragen: Callable         # Inhalt des eigenen Tanks fürs Speichern
 var flaum_abfragen: Callable        # gemähte Stellen fürs Speichern
 var lage_abfragen: Callable         # Masse und Brocken der tiefsten Schicht fürs Speichern
+var glatt_abfragen: Callable        # glatte Haut, Schaum und liegende Röllchen fürs Speichern
 
 var _werte_puffer: Dictionary = {}
 var _wuensche: Array = []          # [Werte und Faktoren, Restzeit]
 var _seit_speichern := 0.0
 var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
+var _ruhige: Array[Vector2] = []    # dasselbe ohne Kitzelrausch und Geldwunsch, misst die besten Einnahmen für die Glattrasur
+var _gemessen_ab := 0.0
 var _war_kaufbar: Dictionary = {}
 var _bereit_gemeldet := false
 var _sendepuffer: Dictionary = {}   # Schicht -> [Menge, Wert]
@@ -61,13 +64,6 @@ func neues_spiel(platz_nr: int) -> void:
 	stand.schicht_beginnen(bal, 1)
 	_zuruecksetzen()
 
-## Ein stehender Stand nur fürs Hauptmenü: läuft nicht, wird nie gespeichert.
-func vorschau() -> void:
-	stand = Spielstand.new()
-	stand.schicht_beginnen(bal, 1)
-	_werte_puffer.clear()
-	laeuft = false
-
 func spiel_laden(platz_nr: int) -> bool:
 	var s := Speicher.laden(platz_nr)
 	if s == null:
@@ -85,6 +81,8 @@ func _zuruecksetzen() -> void:
 	_werte_puffer.clear()
 	_wuensche.clear()
 	_einnahmen.clear()
+	_ruhige.clear()
+	_gemessen_ab = stand.spielzeit
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
 	_bereit_gemeldet = stand.unten_offen()
@@ -103,12 +101,17 @@ func sichern() -> void:
 	if flaum_abfragen.is_valid():
 		stand.flaum = flaum_abfragen.call()
 	_lage_holen()
+	_glatt_holen()
 	Speicher.sichern(stand, platz)
 	_seit_speichern = 0.0
 
 func _lage_holen() -> void:
 	if lage_abfragen.is_valid() and stand.schicht_nr >= 2:
 		stand.lage()["welt"] = lage_abfragen.call()
+
+func _glatt_holen() -> void:
+	if glatt_abfragen.is_valid():
+		stand.glattrasur.merge(glatt_abfragen.call(), true)
 
 func _notification(was: int) -> void:
 	if was == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -182,6 +185,31 @@ func euro_pro_minute() -> float:
 		summe += e.y
 	return summe * 60.0 / clampf(stand.spielzeit, 10.0, 60.0)
 
+func _einnahme_merken(betrag: float) -> void:
+	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	if not _wuensche.any(func(w: Array) -> bool: return w[0].has("preis")):
+		_ruhige.append(_einnahmen[-1])
+
+## Das beste Mittel über 60 s, das es je gab, auch in früheren Runden. Der Gastgeber misst.
+func _beste_messen() -> void:
+	while not _ruhige.is_empty() and _ruhige[0].x < stand.spielzeit - 60.0:
+		_ruhige.pop_front()
+	if _ruhige.is_empty() or stand.spielzeit - _gemessen_ab < 60.0:
+		return
+	var summe := 0.0
+	for e in _ruhige:
+		summe += e.y
+	if summe / 60.0 > float(stand.glattrasur.get("beste", 0.0)):
+		stand.glattrasur["beste"] = summe / 60.0
+
+## Euro je Sekunde, nach denen sich die Glattrasur richtet. Alte Stände haben noch nichts gemessen: dann das Mittel dieser Schicht.
+func beste_einnahmen() -> float:
+	var b := float(stand.glattrasur.get("beste", 0.0))
+	if b > 0.0:
+		return b
+	var schicht := float(stand.lage()["verdient"]) / maxf(60.0, float(stand.lage()["zeit"])) if stand.schicht_nr >= 2 else (stand.verdient - stand.runde_ab) / maxf(60.0, stand.zeit_oben)
+	return maxf(euro_pro_minute() / 60.0, schicht)
+
 # ---------- Zeit ----------
 
 func _process(dt: float) -> void:
@@ -203,6 +231,7 @@ func _process(dt: float) -> void:
 	_treffer_senden(dt)
 	if not bin_gastgeber():
 		return
+	_beste_messen()
 	_nachwirkungen_altern(dt)
 	if stand.feder > 0.0 and stand.feder_zeit >= float(Fundgrube.zahlen(bal)["schwungspeicher"]["voll_s"]):
 		feder_loslassen()
@@ -278,12 +307,30 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 	stand.fussel_gesamt += int(roundf(menge))
 	muehlenwerk.schwung = schwung
 	muehlenwerk.seit_treffer = 0.0
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	_einnahme_merken(betrag)
 	gutgeschrieben.emit(betrag, menge, schwung)
 	geld_geaendert.emit(stand.geld, betrag)
 	fortschritt_geaendert.emit(stand.anteil(bal))
 	_kaufbar_pruefen()
 	_bereit_pruefen()
+
+## Geld der Glattrasur: genau dieser Betrag, ohne Schwung, ohne Fusseln für die Schicht.
+func glattgeld_melden(betrag: float) -> void:
+	if bin_gastgeber():
+		_glattgeld_anfragen(betrag)
+	else:
+		_glattgeld_anfragen.rpc_id(1, betrag)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _glattgeld_anfragen(betrag: float) -> void:
+	if bin_gastgeber() and betrag > 0.0 and is_finite(betrag):
+		_glattgeld.rpc(betrag)
+
+@rpc("authority", "call_local", "reliable")
+func _glattgeld(betrag: float) -> void:
+	stand.glattrasur["geld"] = float(stand.glattrasur.get("geld", 0.0)) + betrag
+	_bonus(betrag, "")
+	gutgeschrieben.emit(betrag, 0.0, muehlenwerk.schwung)
 
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
@@ -310,7 +357,7 @@ func _feder_los(betrag: float) -> void:
 	if stand.schicht_nr >= 2:
 		stand.lage()["verdient"] += betrag
 	_bonus(betrag, "")
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	_einnahme_merken(betrag)
 	feder_los.emit(betrag)
 
 ## Geld, das nicht aus der Mühle kommt (Fundstücke). Der Gastgeber rechnet den Betrag aus.
@@ -452,6 +499,20 @@ func _wahl(wer: String, gruppe: String, id: String) -> void:
 	_werte_puffer.clear()
 	werte_geaendert.emit()
 
+# ---------- Reitmilbe ----------
+
+func profil_von(id: int) -> String:
+	return "gastgeber" if id == 1 else "gast%d" % id
+
+## Name und Hut der eigenen Reitmilbe
+func milbe_einrichten(name: String, hut: String) -> void:
+	_milbe.rpc(profil, name.strip_edges().left(16), hut)
+
+@rpc("any_peer", "call_local", "reliable")
+func _milbe(wer: String, name: String, hut: String) -> void:
+	if name != "" and name.length() <= 16 and hut in Reitmilbe.HUETE:
+		stand.spieler_daten(wer)["milbe"] = {"name": name, "hut": hut}
+
 # ---------- Nachwirkung ----------
 
 signal nachwirkung_gewaehlt(id: String)
@@ -515,7 +576,7 @@ func _nachwirkungen_altern(dt: float) -> void:
 @rpc("authority", "call_local", "reliable")
 func _echo(betrag: float) -> void:
 	_bonus(betrag, "")
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	_einnahme_merken(betrag)
 	echo_zahlt.emit(betrag)
 
 # ---------- Umbaubank ----------
@@ -638,6 +699,7 @@ func _nieser_beginnt() -> void:
 ## Mitten im weißen Bild: alter Stand weg, neue Runde da.
 func nieser_vollenden() -> void:
 	if bin_gastgeber() and _niest:
+		_vor_neuer_runde()
 		var plus := Nieser.neue_runde(bal, stand)
 		_runde_neu.rpc(stand.als_daten(), plus)
 		stand_sofort_sichern()
@@ -646,9 +708,16 @@ func nieser_vollenden() -> void:
 func nieser_still_vollenden() -> void:
 	if bin_gastgeber() and _niest:
 		_niest = false
+		_vor_neuer_runde()
 		Nieser.neue_runde(bal, stand)
 		stand_sofort_sichern()
 		laeuft = false
+
+## Röllchen im Tank oder auf der Haut zählen noch für die alte Runde.
+func _vor_neuer_runde() -> void:
+	_glatt_holen()
+	if tank_abfragen.is_valid():
+		stand.spieler_daten(profil)["tank"] = tank_abfragen.call()
 
 func stand_sofort_sichern() -> void:
 	if speichern_erlaubt:
@@ -738,6 +807,7 @@ func _stand_anfragen() -> void:
 		if flaum_abfragen.is_valid():
 			stand.flaum = flaum_abfragen.call()
 		_lage_holen()
+		_glatt_holen()
 		stand_senden(multiplayer.get_remote_sender_id())
 
 ## Der Gastgeber schickt einem neuen Mitspieler den ganzen Stand.

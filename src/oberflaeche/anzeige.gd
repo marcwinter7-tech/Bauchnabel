@@ -17,6 +17,7 @@ var _tank: Tankglas
 var _kreuz: Fadenkreuz
 var _band: Fortschrittsband
 var _bestzeit: Label
+var _glatt: Label
 var _titel: Label
 var _knopf_ecke: PanelContainer
 var _wackeln := 0.0
@@ -91,6 +92,9 @@ func _oben_mitte() -> void:
 	_bestzeit = Stil.schrift("", 25, Stil.GARN, true, 9)
 	_bestzeit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_bestzeit)
+	_glatt = Stil.schrift("", 25, Stil.CREME, true, 9)
+	_glatt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_glatt)
 	_setzen(v, Control.PRESET_CENTER_TOP, Vector2(0, 26))
 
 func _unten_rechts() -> void:
@@ -205,19 +209,13 @@ func _process(dt: float) -> void:
 	_geld.text = Zahlen.geld(_geld_zeigt)
 	_geld.pivot_offset = Vector2(0, _geld.size.y * 0.5)
 	_geld.scale = Vector2.ONE * (1.0 + _geld_feder.schritt(dt).y * 0.12)
-	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
-	_titel.text = "Schicht %d: %s" % [st.schicht_nr, Spiel.bal.schicht(st.schicht_nr)["name"]]
-	_band.setzen(st.anteil(Spiel.bal))
-	_bestzeit.visible = Stoppuhr.laeuft()
-	if _bestzeit.visible:
-		var noch := Stoppuhr.rest()
-		_bestzeit.text = "Bestzeit %s, noch %s" % [Stoppuhr.uhr(st.bestzeit[st.schicht_nr]), Stoppuhr.uhr(noch)] if noch > 0.0 else "Bestzeit %s ist vorbei" % Stoppuhr.uhr(st.bestzeit[st.schicht_nr])
-		_bestzeit.modulate = Color.WHITE if noch > 0.0 else Color(1, 1, 1, 0.55)
+	_glatt.text = welt.glatthaut.zeile()
+	_glatt.visible = _glatt.text != ""
+	_ruhig_uhr -= dt
+	if _ruhig_uhr <= 0.0:
+		_ruhig_uhr = RUHIG_S
+		_ruhiges_zeigen()
 	_titel.rotation = sin(_uhr * 47.0) * 0.012 if welt.vorwarnung > 0.0 else 0.0
-	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
-	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0
-	_band.visible = st.anteil(Spiel.bal) >= 0.01
-	_ziel_zeigen()
 	_hinweis_uhr -= dt
 	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
 	if _hinweis_uhr <= 0.0:
@@ -232,15 +230,34 @@ func _process(dt: float) -> void:
 	_wuensche.zeigen()
 	_aufforderung_zeigen()
 	_lehre_zeigen()
+	_wackeln = maxf(0.0, _wackeln - dt * 0.9)
+	_knopf_ecke.pivot_offset = _knopf_ecke.size * 0.5
+	_knopf_ecke.rotation = sin(_uhr * 26.0) * 0.07 * _wackeln
+
+const RUHIG_S := 0.12
+var _ruhig_uhr := 0.0
+
+## Was sich nicht jedes Bild ändert: Dafür werden alle Upgrades durchgesehen, das reicht achtmal je Sekunde.
+func _ruhiges_zeigen() -> void:
+	var st := Spiel.stand
+	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
+	_titel.text = "Schicht %d: %s" % [st.schicht_nr, Spiel.bal.schicht(st.schicht_nr)["name"]]
+	_band.setzen(st.anteil(Spiel.bal))
+	_bestzeit.visible = Stoppuhr.laeuft()
+	if _bestzeit.visible:
+		var noch := Stoppuhr.rest()
+		_bestzeit.text = "Bestzeit %s, noch %s" % [Stoppuhr.uhr(st.bestzeit[st.schicht_nr]), Stoppuhr.uhr(noch)] if noch > 0.0 else "Bestzeit %s ist vorbei" % Stoppuhr.uhr(st.bestzeit[st.schicht_nr])
+		_bestzeit.modulate = Color.WHITE if noch > 0.0 else Color(1, 1, 1, 0.55)
+	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
+	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0
+	_band.visible = st.anteil(Spiel.bal) >= 0.01
+	_ziel_zeigen()
 	var kaufbar := false
 	for u in Spiel.bal.upgrades:
 		if Kaeufe.status(Spiel.bal, st, u["id"]) == Kaeufe.Status.KAUFBAR:
 			kaufbar = true
 			break
 	_knopf_ecke.visible = kaufbar
-	_wackeln = maxf(0.0, _wackeln - dt * 0.9)
-	_knopf_ecke.pivot_offset = _knopf_ecke.size * 0.5
-	_knopf_ecke.rotation = sin(_uhr * 26.0) * 0.07 * _wackeln
 
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
@@ -263,6 +280,8 @@ func _ziel_zeigen() -> void:
 	var fehlt := Kaeufe.preis(Spiel.bal, st, id) - st.geld
 	var name: String = Spiel.bal.nach_id[id]["name"]
 	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
+
+var zeigt_reitmilbe := false            # nichts anderes will gerade die Taste E
 
 func _aufforderung_zeigen() -> void:
 	var t := ""
@@ -343,6 +362,11 @@ func _aufforderung_zeigen() -> void:
 			t = "E: In den Chips-Schlitten steigen"
 		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:
 			t = "E: Durch den Halm nach oben"
+	if t == "" and welt.seilbahn.aufforderung() != "":
+		t = welt.seilbahn.aufforderung()
+	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
+	if zeigt_reitmilbe:
+		t = welt.reitmilbe.aufforderung()
 	_aufforderung.visible = t != ""
 	if t != "" and t != _aufforderung_text.text:
 		_aufforderung_text.text = t
@@ -391,6 +415,18 @@ func _lehre_fundgrube(s: Spieler) -> String:
 		return "Linke Maustaste halten, bis er voll geladen ist: Alles im Umkreis zerspringt" if s.werkzeug == "splitterschlag" else "5 drücken: Splitterschlag nehmen"
 	return ""
 
+## Milbenstadt: Pfeife, Schwarzes Brett und Reitmilbe werden einmal erklärt.
+func _lehre_stadt(s: Spieler) -> String:
+	for d: Array in [
+		["milben", s.pfeife.benutzt, "6 drücken: Milbenpfeife nehmen" if s.werkzeug != "pfeife" else "Auf ein verschüttetes Haus zeigen und linke Maustaste tippen: Alle Milben laufen hin"],
+		["reitmilbe", welt.reitmilbe.geritten_m > 5.0, "N drücken: Reitmilbe rufen, noch einmal N: aufsteigen"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
+			return d[2]
+	return ""
+
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
 	var s := welt.ich
@@ -408,7 +444,7 @@ func _lehre_zeigen() -> void:
 		t = "Linke Maustaste halten: saugen.  Rechte: in die Mühle schießen"
 	elif Spiel.frei("handsauger") and not Spiel.frei("rasierer") and welt.haare_gefaellt == 0 and st.zeit_seit_sauger > 25.0:
 		t = "2 drücken: Schere nehmen" if not s.werkzeug in ["schere", "rasierer"] else "An ein großes Haar gehen, linke Maustaste: schneiden"
-	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0:
+	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0 and s.werkzeug not in ["hobel", "schaum"]:
 		t = "1 drücken: Sauger nehmen" if s.werkzeug != "sauger" else "Linke Maustaste halten: die gefallenen Haare einsaugen"
 	elif st.schicht_nr == 2 and float(st.lage()["zeit"]) > 4.0 and not Spiel.stand.unten_offen():
 		if not s.im_nabel() and float(st.lage()["geraeumt"]) <= 0.0:
@@ -442,6 +478,8 @@ func _lehre_zeigen() -> void:
 			t = "Umschalt halten: an Fäden und Klumpen kleben und klettern"
 	elif st.schicht_nr == 6 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_fundgrube(s)
+	elif st.schicht_nr == 7 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_stadt(s)
 	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
 		t = "3 drücken: Kitzelfeder nehmen"
 	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:

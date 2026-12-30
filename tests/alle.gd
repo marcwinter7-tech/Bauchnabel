@@ -290,6 +290,19 @@ func test_masse() -> void:
 	wahr(m.auspacken(t), "lesbar")
 	wahr(absf(m.hoehe(1.3, 2.7) - h) < 0.02, "gespeicherter Hang kommt genauso zurück")
 
+func test_doppelte_kennung() -> void:
+	var f := Fusselfeld.new()
+	f.gelaende = Gelaende.new()
+	add_child(f)
+	var alt := f.anlegen(Vector3(3, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.RED, 0, 1_005_000)
+	var neu := f.anlegen(Vector3(9, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.BLUE, 0, 1_005_000)
+	wahr(f.kennung(alt) != f.kennung(neu), "gleiche Nummer aus zwei Schichten: das alte Teil bekommt eine neue")
+	wahr(f.ist_lose(f.kennung(alt)) and f.ist_lose(f.kennung(neu)), "beide lassen sich einsaugen")
+	var k := f.kennung(neu)
+	f._entfernen(alt)
+	wahr(f.ist_lose(k), "ist das alte weg, bleibt das neue einsaugbar")
+	f.queue_free()
+
 func test_alter_spielstand() -> void:
 	var d := _frisch().als_daten()
 	d["version"] = 1
@@ -664,6 +677,145 @@ func test_stoffe() -> void:
 		if m not in Stoffpruefung.UMGEBUNG and not m.begins_with("gestein_"): # die kleidet look.gd selbst ein
 			gleich(fehlt[m], [], "alle Stoffe bekannt in " + m)
 
+# ---------- Glattrasur ----------
+
+## Ein Bauch aus Feldern, die alle zählen: 100 mal 50 Felder
+func _probe_haut() -> Glattrasur:
+	var g := Glattrasur.new()
+	for z in range(10, 60):
+		for x in range(20, 120):
+			g.felder[z * Glattrasur.BREIT + x] = Glattrasur.ZAEHLT | Glattrasur.GEHT
+	g.zaehlen()
+	return g
+
+func _alle_felder(g: Glattrasur) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	for i in g.felder.size():
+		if g.felder[i] & Glattrasur.ZAEHLT:
+			l.append(i)
+	return l
+
+func test_glattrasur_geld() -> void:
+	var z := Glattrasur.zahlen(Spiel.bal)
+	var g := _probe_haut()
+	gleich(g.gesamt, 5000, "Felder gezählt")
+	var beste := 1234.5
+	var soll := beste * (float(z["sekunden_wert"]) + float(z["sekunden_abschluss"]))
+	var summe := 0.0
+	var alle := _alle_felder(g)
+	var k := 0
+	while not g.fertig(z):
+		var stueck := alle.slice(k, k + 37)
+		g.schaeumen(stueck)
+		g.glaetten(stueck)
+		gleich(g.glaetten(stueck), 0, "dieselbe Stelle zahlt nicht zweimal")
+		k += 37
+		summe += g.abrollen(z) * g.wert_roellchen(z, beste)
+	wahr(g.anteil() >= 0.95 and g.anteil() < 0.97, "fertig ab 95 %")
+	summe += g.abschliessen(z, beste)
+	wahr(absf(summe / soll - 1.0) < 0.02, "Röllchen und Abschluss zusammen sind 420 s Einnahmen (%.4f)" % (summe / soll))
+	gleich(g.glatt, g.gesamt, "danach ist alles glatt")
+
+func test_glattrasur_speichern() -> void:
+	var g := _probe_haut()
+	var alle := _alle_felder(g)
+	g.schaeumen(alle.slice(100, 300))
+	g.glaetten(alle.slice(0, 200))
+	var s := _frisch()
+	s.glattrasur = g.als_daten()
+	s.glattrasur["beste"] = 77.0
+	var l := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	var h := _probe_haut()
+	h.aus_daten(l.glattrasur)
+	wahr(h.felder == g.felder, "alle Felder wie vorher")
+	gleich(h.glatt, 200, "glatt nach dem Laden")
+	gleich(h.offen, 200, "angefangenes Röllchen bleibt")
+	gleich(h.glaetten(alle.slice(0, 200)), 0, "nach dem Laden zahlt dieselbe Stelle nicht noch einmal")
+	gleich(l.glattrasur["beste"], 77.0, "beste Einnahmen gemerkt")
+	var alt := s.als_daten()
+	alt.erase("glattrasur")
+	gleich(Spielstand.aus_daten(alt).glattrasur, {}, "alte Stände: nichts ist glatt")
+
+func test_glattrasur_nieser() -> void:
+	var z := Glattrasur.zahlen(Spiel.bal)
+	var g := _probe_haut()
+	g.glaetten(_alle_felder(g))
+	var s := _frisch()
+	s.geschafft = 3
+	s.verdient = 1000.0
+	s.glattrasur = g.als_daten()
+	s.glattrasur["beste"] = 10.0
+	s.glattrasur["abschluss"] = true
+	s.glattrasur["liegt"] = [[0.0, 30.0, 500.0], [1.0, 30.0, 250.0]]
+	s.spieler_daten("gastgeber")["tank"] = [[1.0, 50.0, "ffffff", Tank.ROELLCHEN], [1.0, 9.0, "ffffff", 0]]
+	Nieser.neue_runde(Spiel.bal, s)
+	gleich(s.verdient, 1800.0, "liegende Röllchen und die im Tank zählen noch, Fusseln nicht")
+	gleich(s.glattrasur["beste"], 10.0, "beste Einnahmen bleiben")
+	wahr(not s.glattrasur.has("abschluss"), "der Abschluss ist wieder zu holen")
+	var h := _probe_haut()
+	h.aus_daten(s.glattrasur)
+	wahr(absf(h.anteil() - (1.0 - float(z["nachwuchs"]))) < 0.001, "auf 30 %% wächst etwas nach (%.3f)" % h.anteil())
+	# Inseln: zusammenhängende Flecken zählen
+	var offen := {}
+	for i in _alle_felder(h):
+		if not h.felder[i] & Glattrasur.GLATT:
+			offen[i] = true
+	var flecken := 0
+	while not offen.is_empty():
+		flecken += 1
+		var stapel := [offen.keys()[0]]
+		offen.erase(stapel[0])
+		while not stapel.is_empty():
+			var i: int = stapel.pop_back()
+			for n: int in [i - 1, i + 1, i - Glattrasur.BREIT, i + Glattrasur.BREIT]:
+				if offen.erase(n):
+					stapel.append(n)
+	wahr(flecken >= 1 and flecken <= 8, "höchstens 8 Inseln (%d)" % flecken)
+	var beste := 10.0
+	var summe := 0.0
+	h.glaetten(_alle_felder(h))
+	summe += h.abrollen(z) * h.wert_roellchen(z, beste)
+	summe += h.abschliessen(z, beste)
+	wahr(absf(summe / (beste * 420.0 * 0.3) - 1.0) < 0.02, "zweite Runde: 30 %% vom Ganzen (%.3f)" % (summe / 4200.0))
+	# Wer den Hobel nie benutzt, merkt nichts
+	var t := _frisch()
+	t.glattrasur = {"beste": 5.0}
+	Nieser.neue_runde(Spiel.bal, t)
+	gleich(t.glattrasur, {"beste": 5.0}, "ohne glatte Haut ändert sich nichts")
+
+func test_glattgeld() -> void:
+	Spiel.speichern_erlaubt = false
+	Spiel.neues_spiel(9)
+	for s in 200:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 4.0)
+	var beste := Spiel.beste_einnahmen()
+	wahr(absf(beste - 8.0) < 0.2, "beste Einnahmen je Sekunde gemessen (%.2f)" % beste)
+	Spiel.wunsch_setzen({"preis": 3.0}, 100.0)
+	for s in 100:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 4.0)
+	gleich(Spiel.beste_einnahmen(), beste, "der Kitzelrausch zählt nicht")
+	var vorher := [Spiel.stand.geld, Spiel.stand.geraeumt, Spiel.muehlenwerk.schwung, Spiel.euro_pro_minute()]
+	Spiel.glattgeld_melden(5000.0)
+	gleich(Spiel.stand.geld, vorher[0] + 5000.0, "genau dieser Betrag")
+	gleich(Spiel.stand.geraeumt, vorher[1], "keine Fusseln für Schicht 1")
+	gleich(Spiel.muehlenwerk.schwung, vorher[2], "kein Schwung")
+	gleich(Spiel.euro_pro_minute(), vorher[3], "zählt nicht als Einnahme")
+	var t := Tank.new()
+	for k in 200:
+		t.fuellen({"menge": 1.0, "wert": 1.0, "farbe": Color.RED, "art": 0})
+	t.fuellen({"menge": 5000.0, "wert": 99.0, "farbe": Color.WHITE, "art": Tank.ROELLCHEN})
+	gleich(t.inhalt.size(), 201, "ein Röllchen bleibt ein Stück")
+	gleich(t.pressbar(3, 100.0), 1, "Röllchen zählen nicht fürs Pressen")
+	t.pressen(3, 100.0, 2.5)
+	var wert := 0.0
+	for e in t.inhalt:
+		if e["art"] == Tank.ROELLCHEN:
+			wert += e["wert"]
+	gleich(wert, 99.0, "Pressen lässt Röllchen in Ruhe")
+	Spiel.laeuft = false
+
 ## Das Milbenvolk: Wachstum, Plätze, Leistung und was nach einem Nieser bleibt
 func test_milben() -> void:
 	var b := Spiel.bal
@@ -693,3 +845,88 @@ func test_milben() -> void:
 	Nieser.neue_runde(b, t)
 	gleich(t.haus_licht.size(), 2, "Häuser bleiben nach dem Nieser")
 	gleich(t.milben, 61.5, "Milben halbiert")
+
+## Rockos Takt: Fenster, Kreisweg, und die Uhr folgt wirklich dem Ton
+func test_takt() -> void:
+	gleich(Taktuhr.bewerten(1.25, 96.0, 0.12, 0.05), 2, "genau auf dem Schlag")
+	gleich(Taktuhr.bewerten(1.25 - 0.1, 96.0, 0.12, 0.05), 1, "kurz davor zählt")
+	gleich(Taktuhr.bewerten(1.25 + 0.115, 96.0, 0.12, 0.05), 1, "kurz danach zählt")
+	gleich(Taktuhr.bewerten(1.25 + 0.2, 96.0, 0.12, 0.05), 0, "zu spät ist daneben")
+	gleich(Taktuhr.kreisweg(19.9, 0.1, 20.0), 0.2, "über die Naht der Schleife")
+	gleich(Taktuhr.kreisweg(40.1, 19.9, 20.0), -0.2, "auch rückwärts und nach vielen Runden")
+	var u := Klang.takt
+	var gezaehlt: Array[int] = []
+	var hoert := func(nr: int) -> void: gezaehlt.append(nr)
+	var frueh: Array[int] = []
+	var kommt := func(nr: int) -> void: frueh.append(nr)
+	u.geschlagen.connect(hoert)
+	u.gleich.connect(kommt)
+	for schicht: int in Taktuhr.SPUREN:
+		gezaehlt.clear()
+		frueh.clear()
+		u.starte(schicht)
+		var bpm := float(Spiel.bal.roh["takt"]["bpm"][str(schicht)])
+		gleich(roundf(u._lang * bpm / 60.0 * 1000.0) / 1000.0, u._lang * bpm / 60.0, "Schleife %d geht in ganzen Schlägen auf" % schicht)
+		gleich(posmod(roundi(u._lang * bpm / 60.0), 4), 0, "und in ganzen Takten")
+		await get_tree().create_timer(2.2).timeout
+		gleich(gezaehlt, range(floori(u.schlag()) + 1), "Schicht %d: jeder Schlag kommt einmal" % schicht)
+		wahr(frueh == range(frueh.size()) and frueh.size() - gezaehlt.size() in [0, 1], "Klänge zum Schlag kommen vorher, auch nur einmal")
+		var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+		wahr(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)) < 0.04, "Schicht %d: Uhr läuft mit dem Ton" % schicht)
+		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
+		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
+	u.starte(16)
+	var lied := Klang.wurm
+	var gehoert: Array[int] = []
+	var nimmt := func(stelle: int, zurueck: bool) -> void: gehoert.append(stelle + (10 if zurueck else 0))
+	lied.ton.connect(nimmt)
+	lied.singe()
+	await get_tree().create_timer(4.6).timeout
+	gleich(gehoert.slice(0, 8), range(8), "der Ohrwurm singt seine acht Töne der Reihe nach")
+	gehoert.clear()
+	lied.kurbeln(true)
+	await get_tree().create_timer(5.6).timeout
+	gleich(gehoert, [17, 16, 15, 14, 13, 12, 11, 10], "mit der Spieluhr laufen dieselben Töne rückwärts")
+	lied.singe(false)
+	lied.kurbeln(false)
+	lied.ton.disconnect(nimmt)
+	u.starte(11, 47.5) # wer später dazukommt, steigt mitten im Lied ein
+	gleich(floori(u.schlag()), 76, "Einstieg beim Gastgeber")
+	u.stopp()
+	gleich(u.treffer(), 0, "ohne Musik kein Zuschlag")
+	gleich([0, 1, 2, 3, 7, 11].map(func(r: int) -> String: return Wurmlied.fassung(r, 2, false)), ["trompete", "trompete", "trompete", "summt", "stockt", "pfeift"], "jede vierte Runde ist anders")
+	gleich([0, 1, 2].map(func(r: int) -> String: return Wurmlied.fassung(r, 2, true)), ["summt", "", "summt"], "ohne Neues zieht er sich zurück")
+	gleich([12.0, 14.1, 15.0, 17.0, 21.5, 40.0, 46.0, 97.0].map(func(v: float) -> int: return Wurmlied.mitspielton(v * Wurmlied.VIERTEL_S)), [0, 1, 2, 3, 7, 7, 6, 7], "im Konzert passt jeder Druck zur Melodie")
+	u.geschlagen.disconnect(hoert)
+	u.gleich.disconnect(kommt)
+
+## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
+func test_nichts_sichtbares_weg() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var falsch := 0
+	var weg := 0
+	var l := Look.SONNE_RICHTUNG.normalized()
+	for i in 3000:
+		var w := z.randf() * TAU
+		var r := z.randf_range(22.0, 110.0)
+		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
+		var g := z.randf_range(1.0, 14.0)
+		var c := z.randf() * TAU
+		var cr := z.randf_range(0.0, 19.0)
+		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
+		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
+		if Kulisse.steilheit(p, g, true) >= blick:
+			continue
+		weg += 1
+		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
+			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
+			var a := Vector2(k.x, k.z)
+			var b := Vector2(q.x, q.z)
+			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
+			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
+				falsch += int(q.y > -2.0)
+			elif t >= 0.0:
+				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
+	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
+	gleich(falsch, 0, "nichts Sichtbares aussortiert")

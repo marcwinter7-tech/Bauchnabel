@@ -13,12 +13,14 @@ Start: `godot --path .` · Tests: `godot --headless --path . res://tests/alle.ts
 - `docs` SPIELPLAN.md, Bauvorlagen je Schicht, IDEEN.md, ENTSCHEIDUNGEN.md
 - `werkzeuge` Hilfsskripte (Abgleich mit dem Projektordner, Bilder, Bauen)
 - Skilltree („Knopftafel“): `src/oberflaeche/tafel*.gd`, Bilder in `assets/tafel` aus `werkzeuge/tafel` (Blender). Neues Upgrade: Eintrag in balancing.json, Symbol in `symbole.py`, dann `knopf_rechnen.py was=knoepfe ids=<id> gr=288 spp=32 aus=assets/tafel/` und `kreide.py <id>`. Ansehen: `werkzeuge/tafelbild.sh lage=anfang,mitte,spaet`, einen Knopf samt Zettel: `lage=knopf knopf=<id,id>`
-- Klänge: entstehen in `werkzeuge/klang` (Python, numpy und scipy). Einen Klang neu rechnen: `python3 werkzeuge/klang/klaenge.py <name>`, danach `--import`. Was im Spiel wirklich zu hören ist, nimmt `werkzeuge/klang/mitschnitt.tscn` auf. Saugen und Schießen klingen über `src/welt/sogklang.gd`
+- Klänge: entstehen in `werkzeuge/klang` (Python, numpy und scipy). Einen Klang neu rechnen: `python3 werkzeuge/klang/klaenge.py <name>`, danach `--import`. Was im Spiel wirklich zu hören ist, nimmt `werkzeuge/klang/mitschnitt.tscn` auf. Rockos Musik: `python3 werkzeuge/klang/rocko.py`, Takt über `Klang.takt` (`src/oberflaeche/taktuhr.gd`). Lied des Ohrwurms: `Klang.wurm` (`wurmlied.gd`). Saugen und Schießen klingen über `src/welt/sogklang.gd`
 
 Stolperfallen
 - `main` nur nach Marcs „A“, sonst auf `entwicklung` arbeiten.
 - Alles auf dem Bauch wird in Ruhehöhe gerechnet; Atmen und Knurren addiert erst der Shader (`boden_versatz`) bzw. `Gelaende.versatz()`.
 - Bilder ohne Grafikkarte: `werkzeuge/bild.sh`, dauert einige Sekunden pro Bild. Immer nur eines zugleich (rund 7 GB Speicher).
 - Jeder Knoten mit `@rpc` braucht einen festen Namen, sonst findet ihn das Netz beim Mitspieler nicht.
-- Neue Oberflächen in `src/welt/aufwaermen.gd` eintragen.
+- Neue Oberflächen in `src/welt/aufwaermen.gd` eintragen. Bauen nur mit `werkzeuge/bauen.sh`: sammelt sie (`vorab.gd`) und übersetzt die Shader ins Programm; mit `--headless` gebaut fehlen sie still.
+- Beim Optimieren bleibt die Grafik, wie sie ist (Marc). Nur weglassen, was im Bild nicht zu sehen ist, mit `bild.sh szene=vergleich schicht=1..4` belegen. Godots Dreieckszähler übersieht Netze mit eigenen Sparstufen: Aufwand mit `bild.sh szene=zeit` (Millisekunden) vergleichen, Rechenzeit der Skripte mit `tests/rechenzeit.tscn -- schicht=2`.
 - Zu zweit prüfen: `werkzeuge/koop.sh schicht=4 kram=1 dauer=75`. Speichern mittendrin: `durchspielen.tscn -- stand=<Platz> laden=<Sekunde>`.
+- Glattrasur prüfen: `rasur.tscn -- schnell=1 runden=2` (Geld, Nieser), `rasur.tscn -- tempo=1` (Rechenzeit, Laden), `koop.sh rasur schnell=1 bis=78`, Schicht 1 danach `durchspielen.tscn -- sekunden=2400 glatt=1 geduld=150`.

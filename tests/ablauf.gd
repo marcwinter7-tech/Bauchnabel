@@ -53,7 +53,7 @@ func _ablauf() -> void:
 	await warte(1.5)
 	var sz := baum.current_scene
 	pruefe("Spiel läuft", sz.get("welt") is Welt and Spiel.laeuft)
-	Spiel._gutschrift(200.0, 10.0, 0.0, 1, 0.0, Spiel.stand.geld + 200.0)
+	Spiel._gutschrift(200.0, 10.0, 0.0, 1, 0.0, Spiel.stand.geld + 200.0, 0.0)
 	await taste("tafel")
 	await warte(0.4)
 	pruefe("Tab öffnet die Werkstatt", (sz.get("tafel") as CanvasLayer).visible)

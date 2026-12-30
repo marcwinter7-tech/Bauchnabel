@@ -3,6 +3,7 @@ extends RefCounted
 ## Inhalt von Hand oder Sauger. Ein Eintrag: {"menge", "wert", "farbe", "art"}. Zuerst rein, zuerst raus.
 
 ## art = Form (0 bis 9) + 10 × (Schicht - 1) + 1000 × Fusionsstufe. So reisen Herkunft und Pressung überall mit.
+const ROELLCHEN := -1              # art eines Schaumröllchens: zählt nicht als Fussel, lässt sich nicht pressen, Wert steht fest
 static var flocke: Dictionary = {}  # Schicht -> Fusseln je sichtbarer Flocke, gefüllt aus balancing.json
 
 var inhalt: Array[Dictionary] = []
@@ -15,7 +16,7 @@ func platz_frei(groesse: float) -> bool:
 func fuellen(teil: Dictionary) -> void:
 	# Haare und Nester werden im Tank zu einzelnen Knäueln, damit sie sich gut verschießen lassen
 	var n := maxi(1, int(roundf(teil["menge"] / float(flocke.get(schicht_von(teil["art"]), 1.0)))))
-	if stufe_von(teil["art"]) > 0:
+	if stufe_von(teil["art"]) > 0 or teil["art"] == ROELLCHEN:
 		n = 1
 	for i in n:
 		inhalt.append({"menge": teil["menge"] / n, "wert": teil["wert"] / n, "farbe": teil["farbe"], "art": teil["art"]})
@@ -38,7 +39,7 @@ func pressbar(hoechste: int, je_stufe: float) -> int:
 	for s in range(hoechste, 0, -1):
 		var lose := 0.0
 		for t in inhalt:
-			if stufe_von(t["art"]) < s: # was schon so fest ist, zählt nicht noch einmal
+			if stufe_von(t["art"]) < s and t["art"] != ROELLCHEN: # was schon so fest ist, zählt nicht noch einmal
 				lose += t["menge"]
 		if lose >= pow(je_stufe, s) * 0.9999:
 			return s
@@ -54,7 +55,7 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 		var rest: Array[Dictionary] = []
 		var summe := 0.0
 		for t in inhalt:
-			if stufe_von(t["art"]) < s:
+			if stufe_von(t["art"]) < s and t["art"] != ROELLCHEN:
 				lose.append(t)
 				summe += t["menge"]
 			else:

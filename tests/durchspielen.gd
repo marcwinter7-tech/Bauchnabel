@@ -1,6 +1,7 @@
 extends Node
 ## Spielt Schicht 1 mit dem automatischen Spieler durch und schreibt, wann was passiert.
-## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80] [nieser=1 vor_nieser=81] [stand=81]
+## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80] [nieser=1 vor_nieser=81] [stand=81] [glatt=1]
+## glatt=1: Runde nach einem Nieser, vor dem der ganze Bauch glatt rasiert war, es wachsen nur Inseln nach
 
 var auto := Autospieler.new()
 var welt: Welt
@@ -33,6 +34,15 @@ func _ready() -> void:
 		assert(Spiel.spiel_laden(int(_arg["stand"])))
 		Spiel.speichern_erlaubt = false
 	_szene_bauen()
+	if _arg.has("glatt"):
+		var r := welt.glatthaut.regel
+		for i in r.felder.size():
+			r.felder[i] |= Glattrasur.GLATT
+		Spiel.stand.nieser = 1
+		Spiel.stand.glattrasur = r.als_daten()
+		Glattrasur.neue_runde(Spiel.bal, Spiel.stand)
+		_szene.free()
+		_szene_bauen()
 	_echt = Time.get_ticks_msec()
 	auto.kauf.connect(_kauf_schreiben)
 	Spiel.runde_neu.connect(func(h: int) -> void:
@@ -134,7 +144,7 @@ func _process(dt: float) -> void:
 	if z >= _naechste_zeile:
 		_naechste_zeile += 60.0
 		print("%s  -- geräumt %d von %d nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), (Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), (Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
-	if z - _haenger_zeit > (45.0 if Spiel.stand.schicht_nr == 1 else 100.0) and Spiel.stand.fussel_gesamt == _haenger_menge:
+	if z - _haenger_zeit > (float(_arg.get("geduld", "45")) if Spiel.stand.schicht_nr == 1 else 100.0) and Spiel.stand.fussel_gesamt == _haenger_menge:
 		var i := welt.ich
 		print("HÄNGER bei %s: Modus %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
 		get_tree().quit(1)
