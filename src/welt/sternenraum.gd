@@ -343,6 +343,8 @@ func _process(dt: float) -> void:
 	var schauend := get_viewport().get_camera_3d()
 	_licht((g.im_all(ich.ort) or nova.niest()) and (schauend == null or schauend.global_position.y < Gelaende.ALL_AB))
 	_flut_taste(dt)
+	_heimweg_zeigen(dt)
+	_gezogen(dt)
 	_blende = maxf(0.0, _blende - dt * 1.1)
 	var dunkel := maxf(_blende, ich.mond.blende)
 	if nova.nieser_weiss() > 0.0:
@@ -397,6 +399,94 @@ func _klingen() -> void:
 func ankommen() -> void:
 	if welt.ich.im_nabel() or welt.ich.ort.y < Gelaende.LIPPE:
 		eintauchen(true)
+
+# ---------- Der Weg zurück ----------
+
+const HEIMWEG_S := 5.0
+var _heim := -1.0
+var _heim_licht: Array[MeshInstance3D] = []
+
+## T: Kleine Lichter laufen von einem selbst zum Rasenstück.
+func heimweg() -> void:
+	if _heim_licht.is_empty():
+		var stoffe := SternPlatzhalter.leuchtstoff(Color(1.0, 0.86, 0.55), 1.6)
+		for k in 14:
+			var m := MeshInstance3D.new()
+			m.mesh = SternPlatzhalter.kugelnetz(2)
+			m.material_override = stoffe
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(m)
+			_heim_licht.append(m)
+	_heim = 0.0
+	Klang.spiele_flach("sternbild_2", 1.0, 0.6)
+
+func _heimweg_zeigen(dt: float) -> void:
+	if _heim < 0.0:
+		return
+	_heim += dt
+	var an := _heim < HEIMWEG_S and drin
+	var von := welt.ich.auge() + welt.ich.blick() * 1.5 - welt.ich.oben.y * 0.7
+	var nach := MITTE + Vector3(0, 3.0, 0)
+	for k in _heim_licht.size():
+		var t := fmod(float(k) / _heim_licht.size() + _heim * 0.16, 1.0)
+		var o := planeten.schieben(von.lerp(nach, t), 0.6)
+		_heim_licht[k].visible = an
+		_heim_licht[k].position = o + Vector3(sin(t * 21.0 + _heim), cos(t * 17.0), 0) * 0.12
+		_heim_licht[k].scale = Vector3.ONE * (0.03 + 0.075 * smoothstep(0.0, 0.25, t)) * smoothstep(0.0, 0.5, _heim) * smoothstep(HEIMWEG_S, HEIMWEG_S - 1.0, _heim)
+	if not an:
+		_heim = -1.0
+
+# ---------- Lasso um einen Mitspieler ----------
+
+const FREUND_S := 7.0
+var _freunde: Dictionary = {}         # wer gezogen wird -> [wer zieht, Restzeit, Seil, Schlinge]
+
+func freund_fangen(id: int) -> void:
+	_freund.rpc(id, true)
+
+@rpc("any_peer", "call_local", "reliable")
+func _freund(id: int, an: bool) -> void:
+	var wer := welt._absender()
+	if not an:
+		if id == wer or _freunde.has(id) and _freunde[id][0] == wer:
+			_freund_weg(id)
+		return
+	if id == wer or not welt.spieler.has(id) or not welt.spieler.has(wer) or parade.laeuft():
+		return
+	_freund_weg(id)
+	var seil := SternPlatzhalter.seil()
+	var schlinge := SternPlatzhalter.seil()
+	add_child(seil)
+	add_child(schlinge)
+	_freunde[id] = [wer, FREUND_S, seil, schlinge]
+	Klang.spiele("lasso_legt_sich", (welt.spieler[id] as Spieler).ort)
+	if id == welt.ich.id:
+		welt.hinweis.emit("Jemand hat dich am Haargummi. Leertaste: raus")
+
+func _freund_weg(id: int) -> void:
+	if _freunde.has(id):
+		(_freunde[id][2] as Node3D).queue_free()
+		(_freunde[id][3] as Node3D).queue_free()
+		_freunde.erase(id)
+
+func _gezogen(dt: float) -> void:
+	for id: int in _freunde.keys():
+		var f: Array = _freunde[id]
+		f[1] -= dt
+		var s: Spieler = welt.spieler.get(id)
+		var von: Spieler = welt.spieler.get(f[0])
+		if f[1] <= 0.0 or s == null or von == null or not drin:
+			_freund_weg(id)
+			continue
+		var hand := _hand(von)
+		var mitte := s.ort + s.oben.y * 1.0
+		var zu := (hand - mitte).normalized()
+		_strecke(f[2], hand, mitte + zu * 0.5, Vector3.DOWN * clampf(1.0 - hand.distance_to(mitte) / 9.0, 0.0, 1.0) * 1.6, 0.04, 0.2)
+		_schlinge(f[3], mitte, Vector3.UP, 0.55)
+		if s == welt.ich and s.flug.an and not s.mond.aktiv():
+			s.tempo += Sternstaub.seilzug(mitte, s.tempo, hand, von.tempo, 5.0) * 1.6 * dt
+			if s.steuerung.springen:
+				_freund.rpc(id, false)
 
 # ---------- Lasso über das Netz ----------
 

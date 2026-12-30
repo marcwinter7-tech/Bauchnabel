@@ -814,7 +814,9 @@ func _benutzen_im_nabel() -> void:
 		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
 		if nr >= 0:
 			schichtwelt.fahren(nr)
-	if st.trichter_neu and st.rutschen and Spiel.frei("schleimrutsche"):
+	if st.trichter_neu and gelaende.im_all(ich.ort): # hier draußen braucht es keinen zweiten Trichter, sondern den Weg zurück
+		schichtwelt.sterne.heimweg()
+	elif st.trichter_neu and st.rutschen and Spiel.frei("schleimrutsche"):
 		schichtwelt.rutschen.ziehen(ich)
 	elif st.trichter_neu:
 		if Spiel.wert("fangtrichter") < 2.0:

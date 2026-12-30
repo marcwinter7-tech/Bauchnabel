@@ -91,7 +91,7 @@ func aufforderung(s: Spieler) -> String:
 	if not Spiel.frei("supernova") or not _nah(s):
 		return ""
 	var f := fehlt(s)
-	return "E: Supernova! Eine Minute lang zählt alles %s-fach" % str(Sternstaub.zahlen(Spiel.bal)["supernova"]["mal"]).replace(".", ",") if f == "" else ""
+	return "E: Supernova! Eine Minute lang zählt alles %s-fach" % str(Sternstaub.zahlen(Spiel.bal)["supernova"]["mal"]).replace(".", ",") if f == "" else f if not f.begins_with("Die Mühle") else ""
 
 func benutzen() -> bool:
 	var s := welt.ich

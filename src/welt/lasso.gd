@@ -114,7 +114,13 @@ func schritt(dt: float) -> void:
 func _los(r: Sternenraum, hat: PackedInt32Array, voll: bool, schleuder: bool) -> void:
 	var p := r.planeten
 	var kurz := _haelt_s < KLICK_S
-	if not voll:
+	var freund := _freund_im_blick() if not kurz and (ziel < 0 or not voll) else -1
+	if freund >= 0:
+		r.freund_fangen(freund)
+		_pause = 0.5
+		Klang.spiele_flach("lasso_wirft")
+		sp.ansicht.schuss()
+	elif not voll:
 		if ziel >= 0:
 			_flug_ziel = ziel
 			_flug = 0.18 + p.abstand(ziel, sp.auge()) / FLUG_M_S
@@ -135,6 +141,18 @@ func _los(r: Sternenraum, hat: PackedInt32Array, voll: bool, schleuder: bool) ->
 		_loesen(r, hat[0])
 	schwung = 0.0
 	_haelt_s = 0.0
+
+## Ein Mitspieler, der genau in der Mitte des Bildes schwebt und näher ist als der Planet dahinter
+func _freund_im_blick() -> int:
+	var p := raum().planeten
+	for id: int in sp.welt.spieler:
+		var s: Spieler = sp.welt.spieler[id]
+		if s == sp or not s.visible:
+			continue
+		var d := s.ort + s.oben.y - sp.auge()
+		if d.length() < 25.0 and d.angle_to(sp.blick()) < 0.5 / d.length() + 0.05 and (ziel < 0 or d.length() < p.abstand(ziel, sp.auge())):
+			return id
+	return -1
 
 func _loesen(r: Sternenraum, k: int) -> void:
 	r.loslassen(k, Vector3.ZERO)

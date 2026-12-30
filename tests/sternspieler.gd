@@ -62,7 +62,7 @@ func bericht() -> String:
 	var am := 0.0
 	for b in p.liste: am = maxf(am, b.arbeit if b.frei else 0.0)
 	var flocke := Spiel.bal.flocke(20)
-	var l := "Planeten übrig %d, einer allein %.0f s, am weitesten %d %%, Runde %.0f s (%d), Tank %.1f Flocken, gefangen %d, Stern %s" % [p.uebrig(), p.voll * flocke * p.haerte / sp.lasso.kraft(), 100 * am, m / maxi(1, runden.size()), runden.size(), sp.saugen.tankgroesse() / flocke, sp.lasso.gefangen, Spiel.stand.sterne]
+	var l := "Planeten übrig %d, einer allein %.0f s, am weitesten %d %%, Runde %.0f s (%d), Tank %.1f Flocken, gefangen %d (jetzt %d von %d, Pause %.0f), %s, Stern %s" % [p.uebrig(), p.voll * flocke * p.haerte / sp.lasso.kraft(), 100 * am, m / maxi(1, runden.size()), runden.size(), sp.saugen.tankgroesse() / flocke, sp.lasso.gefangen, sp.lasso.am_seil().size(), Sternstaub.hoechstens(Spiel.bal, sp.lasso.wahl() == "umlaufbahn"), _lasso_pause, zeiten, Spiel.stand.sterne]
 	runden.clear()
 	return l
 
