@@ -32,6 +32,7 @@ func _ready() -> void:
 	auto.drehtempo = float(_arg["dreh"])
 	auto.im_takt = float(_arg.get("takt", "0.5"))
 	Klang.takt.folgt_ton = false
+	auto.ohne = String(_arg.get("ohne", "")).split(",", false)
 	auto.pause_je_kauf = float(_arg["pause"])
 	auto.tanzt = _arg.get("tanz", "1") == "1"
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand

@@ -166,6 +166,11 @@ static func _dach(b: Stadtbau, w: float, d: float, y: float, art: int, extra: St
 	var reihen := 5 if b.fein else 1
 	if art == 0: # Giebel mit überlappenden Ziegelreihen
 		for s: float in [-1.0, 1.0]:
+			if b.fein: # glatte Haut darunter, damit man von unten nicht zwischen den Reihen hindurchsieht
+				var u := [Vector3(s * x * 0.985, y - 0.004, -z * 0.995), Vector3(s * x * 0.985, y - 0.004, z * 0.995), Vector3(0, y + h - 0.012, z * 0.995), Vector3(0, y + h - 0.012, -z * 0.995)]
+				if s > 0.0:
+					u.reverse()
+				b.viereck(u[0], u[1], u[2], u[3], Color(farbe * 0.7, farbe.a))
 			for k in reihen:
 				var a := float(k) / reihen
 				var e := minf(1.0, (k + 1.35) / reihen) # greift unter die nächste Reihe

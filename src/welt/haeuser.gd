@@ -7,6 +7,7 @@ const MELDEN_S := 0.4
 const RUND := 0.86                    # so weit reicht ein Haus wirklich, im Verhältnis zu seinem Radius
 const REST_HOCH := [1.0, 0.70, 0.40, 0.10] # so hoch steht es noch nach so vielen Schüben
 const NAH_AB := 20.0
+const FURCHE_M := [2.5, 11.0]          # so weit rollt es beim Kratzen
 const FLUG_S := 1.5                   # so lange fliegt ein geschnipster Block
 
 var strasse := PackedInt32Array()
@@ -311,9 +312,13 @@ func schub_mit(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, 
 			var za := z.randf() * TAU
 			var zp := ziel + Vector2(sin(za), cos(za)) * z.randf_range(0.0, 1.3)
 			v = Vector3((zp.x - p.x) / fl, (masse.hoehe(zp.x, zp.y) - p.y) / fl + Fusselfeld.SCHWERKRAFT * fl * 0.5, (zp.y - p.z) / fl) * (1.0 + 0.16 * fl) # die Luft bremst etwas
+		elif weise == "kratzen": # in einer langen Reihe zum unteren Ende der Furche, nie in den Trichter
+			var fl := 0.75 + z.randf_range(-0.1, 0.2)
+			var zp := hier + Vector2(hin.x, hin.z) * lerpf(FURCHE_M[0], minf(FURCHE_M[1], maxf(FURCHE_M[0], hier.distance_to(tr) - 4.0)), sqrt(z.randf()))
+			zp = (zp + Vector2(z.randf_range(-0.9, 0.9), z.randf_range(-0.9, 0.9))).limit_length(thema.rand - 1.2)
+			v = Vector3((zp.x - p.x) / fl, (masse.hoehe(zp.x, zp.y) - p.y) / fl + Fusselfeld.SCHWERKRAFT * fl * 0.5, (zp.y - p.z) / fl) * (1.0 + 0.16 * fl)
 		else:
-			var seite := hin.rotated(Vector3.UP, z.randf_range(-0.5, 0.5) if weise == "kratzen" else z.randf_range(-1.2, 1.2))
-			v = seite * z.randf_range(4.5, 9.0) * (1.0 if weise == "kratzen" else 0.6) + Vector3.UP * z.randf_range(1.5, 4.0)
+			v = hin.rotated(Vector3.UP, z.randf_range(-1.2, 1.2)) * z.randf_range(2.7, 5.4) + Vector3.UP * z.randf_range(1.5, 4.0)
 		welt.fusselfeld.anlegen(p, v, menge, menge * wert, thema.farbe(z), Tank.art_fuer(0, thema.nr), basis + q)
 	masse.lockern(b.x, b.z, 7.0 if letzter else 3.0, 2.0 if letzter else 0.6)
 	b.neig.stoss(hin * 2.5 + Vector3.UP * 1.5)

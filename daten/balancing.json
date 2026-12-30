@@ -11151,6 +11151,11 @@
    "reis_s": 25,
    "umarmung_s": 20,
    "hoechstens_min": 8
+  },
+  "brunos_dank": {
+   "alle_s": 480,
+   "erste_s": 25,
+   "lacht_s": 20
   }
  },
  "beifussel": {

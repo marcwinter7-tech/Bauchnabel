@@ -78,6 +78,8 @@ func wind() -> float:
 	if t >= TSCHI:
 		return 4.2 * minf(1.0, (t - TSCHI) / 0.08) * exp(-maxf(0.0, t - TSCHI - 1.6) * 0.5)
 	var zug := 0.0
+	if Riese.bei_groesstem(): # ein einziger langer Zug
+		return -2.1 * smoothstep(0.0, 8.5, t - HA[0])
 	for k in 3:
 		var dauer: float = [1.1, 1.8, 4.0][k]
 		var u: float = (t - HA[k]) / dauer
@@ -106,7 +108,10 @@ func _process(dt: float) -> void:
 		welt.kanone.fertig()
 	for k in 3:
 		if _jetzt(vor, HA[k]):
-			if Riese.bei_rocko(): # Gitarrenakkorde statt Orgelpfeife, beim dritten Mal pfeifen die Verstärker mit
+			if Riese.bei_groesstem():
+				if k == 0: # dumpf wie im Eimer, ein Zug von zehn Sekunden
+					Klang.spiele_flach("riese3_niest_0")
+			elif Riese.bei_rocko(): # Gitarrenakkorde statt Orgelpfeife, beim dritten Mal pfeifen die Verstärker mit
 				Klang.spiele_flach(["rocko_niest_0", "rocko_niest_1", "rocko_niest_1"][k], [1.0, 1.0, 1.12][k])
 			else:
 				Klang.spiele_flach("bruno_ha%d" % (k + 1))
@@ -125,6 +130,13 @@ func _process(dt: float) -> void:
 		_knall()
 	if _jetzt(vor, TSCHI + 0.13): # erst blitzt es, dann sieht man das Gesicht
 		_zeitlupe = Time.get_ticks_msec() * 0.001
+	if welt.kulisse.stoff:
+		gesicht.visible = false # von ihm sieht man keines, nur die Hand
+		welt.kulisse.stoff.niesen(t)
+		if _jetzt(vor, TSCHI + 0.7):
+			Klang.spiele_flach("visier_beschlaegt")
+		if _jetzt(vor, TSCHI + 1.5):
+			Klang.spiele_flach("riese3_niest_2")
 	if _jetzt(vor, TSCHI + 0.5):
 		welt.fusselfeld.stossen(welt.ich.ort, 45.0, Vector3(0, 40, 90))
 	if t >= TSCHI and _zeitlupe >= 0.0:
@@ -143,7 +155,7 @@ func _jetzt(vor: float, wann: float) -> bool:
 	return vor < wann and t >= wann
 
 func _knall() -> void:
-	Klang.spiele_flach("rocko_niest_2" if Riese.bei_rocko() else "tschi")
+	Klang.spiele_flach("rocko_niest_2" if Riese.bei_rocko() else "riese3_niest_1" if Riese.bei_groesstem() else "tschi")
 	if Riese.bei_rocko():
 		Klang.spiele_flach("rocko_rueckkopplung")
 	gesicht.pose("tschi", 1600.0)
@@ -171,8 +183,8 @@ func _zeitlupe_fuehren() -> void:
 		Engine.time_scale = lerpf(0.16, 1.0, smoothstep(0.35, 0.75, her))
 
 func _bauch(dt: float) -> void:
-	var luft := 0.0
-	for k in 3:
+	var luft := 2.6 * smoothstep(0.0, 8.7, t - HA[0]) if Riese.bei_groesstem() else 0.0
+	for k in (0 if Riese.bei_groesstem() else 3):
 		luft = maxf(luft, [0.5, 1.1, 2.6][k] * smoothstep(0.0, [1.1, 1.8, 3.8][k], t - HA[k]) * (1.0 if k == 2 else 1.0 - smoothstep(1.3, 2.0, t - HA[k])))
 	if t < TSCHI:
 		_hub.x.y = lerpf(_hub.x.y, luft, 1.0 - exp(-dt * 3.0))

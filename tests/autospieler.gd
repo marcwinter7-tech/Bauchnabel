@@ -166,6 +166,8 @@ func _einkaufen(dt: float) -> bool:
 	var neues := Spiel.stand.schicht_nr >= 9 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR)
 	var knapp := Spiel.stand.schicht_nr >= 9 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.ZU_TEUER and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) < Spiel.stand.geld * 1.25)
 	for u in Spiel.bal.upgrades:
+		if u["id"] in ohne:
+			continue
 		if spart and not Kaeufe.ist_einmalig(u) and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) > Spiel.stand.geld * (0.08 if knapp else 0.3):
 			continue
 		if neues and not Kaeufe.ist_einmalig(u): # erst das neue Können, dann Stufen
@@ -436,6 +438,7 @@ func _loeser() -> String:
 ## Juckpulver: dahin zielen, wo ein Haus steht, und streuen. Danach geht man saugen, die Hand macht weiter. So führt ein
 ## geübter Mensch sie: Etwa alle vier Sekunden zieht er im Vorbeigehen einen neuen Streifen.
 var _streu_uhr := 0.0
+var ohne := PackedStringArray()       # kauft er nie, für den Vergleich von Entweder-oder-Knöpfen
 
 func _streuen(dt: float) -> void:
 	var sp := welt.ich
