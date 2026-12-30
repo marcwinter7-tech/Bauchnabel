@@ -438,7 +438,7 @@ func _rennen_planen(dt: float) -> void:
 		return
 	if not _rennt:
 		_rennen_in -= dt
-		if _rennen_in <= 0.0 and liste.all(func(r: Robo) -> bool: return r.zustand == Z.SUCHT):
+		if _rennen_in <= 0.0 and not welt.finale.laeuft() and liste.all(func(r: Robo) -> bool: return r.zustand == Z.SUCHT):
 			_rennen_in = WETTRENNEN_S * randf_range(0.8, 1.2)
 			_rennt = true
 			_start_uhr = 0.0

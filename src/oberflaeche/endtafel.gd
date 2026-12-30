@@ -75,7 +75,7 @@ func _zahl(h: HBoxContainer, name: String, wert: Callable, form: Callable) -> vo
 ## Das Ende des Spiels, solange nach Bruno Schluss ist. Weiter geht es dann mit einer neuen Runde bei Bruno.
 func nach_bruno() -> void:
 	nach_finale = true
-	_platz.offset_top = 330.0          # oben bleibt die Hochzeit zu sehen
+	_platz.offset_top = 440.0          # oben bleibt die Hochzeit zu sehen
 	_titel.text = "Bruno ist verheiratet!"
 	_text.text = "Der Ring steckt, das Kleinste hat eine Mütze, und der Nabel blitzt. Danke fürs Räumen!"
 	_weiter.text = "Bei Bruno weiterspielen"
