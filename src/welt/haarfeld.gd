@@ -144,7 +144,7 @@ func pflanzen(wurzel: Vector3, dick: bool, platz: int, zufall: RandomNumberGener
 		_dazu(_stehend, _zelle(wurzel), h)
 	return h
 
-## Haar, das nicht zählt und von außen geformt wird (Katapulte, Wurzelhaar).
+## Haar, das nicht zählt und von außen geformt wird (Lianen, Wurzelhaar).
 func sonderhaar(wurzel: Vector3, staerke: float) -> Haar:
 	var h := Haar.new()
 	h.nr = haare.size()

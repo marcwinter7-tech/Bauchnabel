@@ -506,33 +506,6 @@
    }
   },
   {
-   "id": "haarkatapult",
-   "name": "Haarkatapult",
-   "zweig": "bewegung",
-   "art": "neu",
-   "text": "Spring auf ein gebogenes Haar und lass dich durch die Luft schleudern.",
-   "schicht": 1,
-   "preis": 280,
-   "stufen": 1,
-   "preis_faktor": 1,
-   "braucht": [
-    "schuhe"
-   ],
-   "wirkung": [
-    {
-     "wert": "katapult",
-     "op": "frei",
-     "je_stufe": 1
-    }
-   ],
-   "faden_zu": "schuhe",
-   "tafel": {
-    "brett": 1,
-    "x": -1.75,
-    "y": 23.84
-   }
-  },
-  {
    "id": "fusselharke",
    "name": "Fusselharke",
    "zweig": "werkzeuge",

@@ -11,6 +11,7 @@ signal gelacht                     # der Kitzelrausch beginnt
 signal knopf_da
 
 const SAAT := 20261230
+const HAARE_FEST: Array[Vector2] = [Vector2(-9.0, 37.0), Vector2(-22.0, 29.0), Vector2(24.0, 30.0), Vector2(-13.0, 39.0), Vector2(14.5, 39.5)] # hier steht immer ein dickes Haar; alle anderen halten Abstand
 const LUPE := deg_to_rad(9.0)      # so breit ist die Mitte, in der die Tröpfchenlupe wirkt
 
 var gelaende := Gelaende.new()
@@ -23,7 +24,6 @@ var muehle := Muehle.new()
 var lager := Lager.new()
 var pfropf := Haarpfropf.new()
 var lianen := Haarliane.new()
-var katapulte := Haarkatapult.new()
 var effekte := Effekte.new()
 var kulisse := Kulisse.new()
 var kanone := Pfefferkanone.new()
@@ -33,6 +33,7 @@ var bank := Umbaubank.new()
 var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
 var rakete := Rotzrakete.new()
+var haken := Angelhaken.new()
 var schrubbi := Schrubbi.new()
 var kitzel := Kitzelrausch.new()
 var nacht := Shirtnacht.new()
@@ -70,7 +71,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete, schrubbi, kitzel, nacht, bank, stoppuhr, leine]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, kitzel, nacht, bank, stoppuhr, leine]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -82,12 +83,11 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete, schrubbi, kitzel, nacht, bank, stoppuhr, leine]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, kitzel, nacht, bank, stoppuhr, leine]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
 	lager.aufbauen()
-	katapulte.aufbauen()
 	pfropf.aufbauen()
 	kanone.aufbauen()
 	anfall.aufbauen()
@@ -181,7 +181,7 @@ func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> boo
 			return false
 	if Vector2(p.x - Haarpfropf.HAAR_ORT.x, p.z - Haarpfropf.HAAR_ORT.y).length() < 3.0:
 		return false
-	for k in Haarkatapult.ORTE:
+	for k in HAARE_FEST:
 		if Vector2(p.x - k.x, p.z - k.y).length() < 3.0:
 			return false
 	if _vor_der_kanone(p, abstand) or _im_lager(p, abstand * 0.5):
@@ -234,8 +234,10 @@ func _bepflanzen() -> void:
 	nester.aufbauen(nest_orte, int(Spiel.bal.objekt("fusselnest")["fussel"]), st.nester)
 	for k in st.haare_dick.size():
 		var p := _suchen(z, 25.0, 44.0, 2.6, belegt, 3.9 * eng)
-		p.y = gelaende.hoehe(p.x, p.z)
 		belegt.append(p)
+		if k < HAARE_FEST.size():
+			p = Vector3(HAARE_FEST[k].x, 0, HAARE_FEST[k].y)
+		p.y = gelaende.hoehe(p.x, p.z)
 		_haar_einsetzen(p, true, k, z, st.haare_dick[k])
 	# Dünne Haare: gleichmäßig dicht wie echte Haare. Ein grobes Raster verhindert kahle Stellen und Klumpen.
 	var je_zelle: Dictionary = {}
@@ -409,14 +411,15 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 		if m > 0.1 or randf() < 0.25:
 			effekte.zeigen("schnipsel", o + Vector3.UP * 0.3))
 
-func hindernisse_weg(p: Vector3, r: float) -> Vector3:
+## haufen = auch von liegenden Haufen fernhalten. Der eigene Spieler steigt hinauf, statt abzuprallen.
+func hindernisse_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	for h in _hindernisse:
 		p = _raus(p, h.x, h.z, h.y + r)
 	for h in haarfeld.dicke:
 		if h.zustand == Haarfeld.Z.STEHT:
 			p = _raus(p, h.wurzel.x, h.wurzel.z, h.dicke + r)
 	if schichtwelt and p.x * p.x + p.z * p.z < 420.0:
-		p = schichtwelt.hindernis_weg(p, r)
+		p = schichtwelt.hindernis_weg(p, r, haufen)
 	return p
 
 ## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
@@ -472,7 +475,6 @@ func _process(dt: float) -> void:
 		fusselfeld.muendungen[id] = m
 		fusselfeld.koerper.append((spieler[id] as Spieler).ort)
 	fusselfeld.blickpunkt = ich.auge()
-	katapulte.pruefen(ich)
 	_benutzen(dt)
 	_alte_schicht(dt)
 	_ankunft()
@@ -493,7 +495,7 @@ func _process(dt: float) -> void:
 		_lage_uhr += dt
 		if _lage_uhr > 0.06:
 			_lage_uhr = 0.0
-			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an))
+			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an))
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -501,6 +503,8 @@ func _process(dt: float) -> void:
 func _umgebung(dt: float) -> void:
 	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / 5.0, TAU)
 	gelaende.atem_hub = move_toward(gelaende.atem_hub, 0.3 if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
+	if schichtwelt and schichtwelt.thema.fundgrube and (_knurr > 0.0 or _knurr_soll > 0.0):
+		Look.huepfen_setzen(clampf(_knurr * 2.2, 0.0, 1.0)) # die Münzen hüpfen, wenn der Magen knurrt
 	_knurr = move_toward(_knurr, _knurr_soll, dt * 0.35)
 	gelaende.knurr_hub = _knurr
 	gelaende.knurr_phase = fmod(gelaende.knurr_phase + dt * 9.0, TAU * 100.0)
@@ -544,7 +548,7 @@ func _benutzen(dt: float) -> void:
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not kanone.zielt() and not anfall.haelt and not _im_katapult() and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
+	elif ich.gebunden and not kanone.zielt() and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
@@ -586,12 +590,6 @@ func _benutzen_im_nabel() -> void:
 				schichtwelt.trichter_setzen(p.x, p.z)
 			else:
 				hinweis.emit("Der Trichter passt nur in den Nabel.")
-
-func _im_katapult() -> bool:
-	for b in katapulte.liste:
-		if b.uhr >= 0.0 and b.uhr < Haarkatapult.SPANNEN and b.wer == ich.id:
-			return true
-	return false
 
 @rpc("any_peer", "call_local", "unreliable_ordered")
 func _zieht() -> void:
@@ -952,8 +950,6 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Q halten: Seil spannen. Loslassen: dorthin fliegen, wo ihr hinschaut.")
 	elif id == "troepfchenlupe":
 		hinweis.emit("Der Tropfen am Rüssel bündelt den Sog: Was in der Mitte liegt, kommt doppelt so schnell.")
-	elif id == "haarkatapult":
-		hinweis.emit("Spring auf eines der gebogenen Haare und schau, wohin du fliegen willst.")
 	elif id == "fusselharke" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Harke: an einen großen Brocken gehen, linke Maustaste halten und rückwärts ziehen.")
@@ -963,6 +959,15 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "frostsprueher" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Frostsprüher: Klumpen einfrieren, bis er klirrt. Dann genügt ein Stoß.")
+	elif id == "magnet" and ich.im_nabel():
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Magnet: linke Maustaste halten. Danach den Sauger nehmen, der Schwarm fliegt von selbst hinein.")
+	elif id == "roentgenbrille":
+		hinweis.emit("X: Brille auf und ab. Blau geht schnell, Gold ist ein Fund, bei Rosa lieber Abstand halten.")
+	elif id == "angelhaken":
+		hinweis.emit("Y: Haken schießen. Mitten im Zug loslassen, dann fliegst du im Bogen weiter.")
+	elif id == "deo_rakete":
+		hinweis.emit("In der Luft Umschalt halten: Die Deodose schiebt dich dorthin, wo du hinschaust.")
 	elif id == "kaugummi_trampolin":
 		hinweis.emit("Lass dich auf einen weichen Faden fallen. Wer genau beim Aufkommen springt, kommt bis zur Decke!")
 	elif id == "splitterkette":
@@ -1077,22 +1082,14 @@ func _werkzeug(name: String) -> void:
 		s.werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst
+func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete
 	var id := multiplayer.get_remote_sender_id()
 	if not spieler.has(id):
 		_spieler_anlegen(id, false)
 	(spieler[id] as Spieler).figur.empfangen(ort, gier, nick, tut & 1 != 0)
 	(spieler[id] as Spieler).figur.blase = tut & 2 != 0
 	(spieler[id] as Spieler).figur.blaest = tut & 4 != 0
-
-func katapult_melden(k: int) -> void:
-	if Netz.verbunden:
-		_katapult.rpc(k)
-
-@rpc("any_peer", "call_remote", "reliable")
-func _katapult(k: int) -> void:
-	if k >= 0 and k < katapulte.liste.size():
-		katapulte.ausloesen(k, multiplayer.get_remote_sender_id())
+	(spieler[id] as Spieler).figur.raketet = tut & 8 != 0
 
 func _mitspieler_da(id: int) -> void:
 	hinweis.emit("Ein Mitspieler ist da!")

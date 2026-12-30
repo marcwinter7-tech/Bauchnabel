@@ -300,6 +300,15 @@ func test_alter_spielstand() -> void:
 	gleich(s.schicht_nr, 2, "wer durch war, steht jetzt in Schicht 2")
 	wahr(s.lage().has("noetig"), "Schicht 2 ist angelegt")
 
+func test_haarkatapult_weg() -> void:
+	var d := _frisch().als_daten()
+	d["version"] = 3
+	d["stufen"] = {"schuhe": 2, "haarkatapult": 1}
+	d["hoechst"] = {"haarkatapult": 1, "motor": 4}
+	var s := Spielstand.aus_daten(Speicher.umwandeln(d))
+	gleich(s.stufen, {"schuhe": 2}, "das Haarkatapult fällt weg, der Rest bleibt")
+	gleich(s.hoechst, {"motor": 4}, "auch beim Rückkauf")
+
 func test_weiter_nach_altem_ende() -> void:
 	# Ein älteres Programm endete nach Schicht 3. Wer dort fertig war, steht nach dem Laden in Schicht 4.
 	var vorher := Spiel.stand

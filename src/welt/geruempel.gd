@@ -89,6 +89,17 @@ func _inhalt_zeigen(b: Berg) -> void:
 		mi.multimesh.set_instance_custom_data(0, c)
 
 ## r = Lücken, g = Metall steht auf. Beides wandert weich, neu gesetzt wird nur bei sichtbarer Änderung.
+## Was an der Kette hängt, trägt nur, wer von oben kommt.
+func standhoehe(x: float, z: float, h: float) -> float:
+	var fuss := welt.ich.ort.y if welt.ich else -INF
+	for b in liste:
+		if b.frei and (b.wo != WAND or b.y < fuss + 0.75):
+			var g := groesse(b) * 0.92
+			var d2 := (x - b.x) * (x - b.x) + (z - b.z) * (z - b.z)
+			if d2 < g * g:
+				h = maxf(h, b.y + sqrt(g * g - d2) * b.sorte.dicke)
+	return h
+
 func _risse_zeigen(b: Berg) -> void:
 	var st := roundi(b.weich * 40.0) * 100 + roundi(b.auf * 20.0)
 	if st == b.stufe:

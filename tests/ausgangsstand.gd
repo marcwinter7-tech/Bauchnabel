@@ -2,7 +2,7 @@ class_name Ausgangsstand
 extends RefCounted
 ## Der übliche Besitz zu Beginn einer Schicht, wie ihn der automatische Spieler beim Durchbruch davor hat.
 
-const MIT_1 := ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer", "klinge", "schwung", "grosses_maul", "duese_breit", "haarkatapult", "schwungmasse"]
+const MIT_1 := ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer", "klinge", "schwung", "grosses_maul", "duese_breit", "schwungmasse"]
 
 const MIT_2 := {"motor": 5, "tank": 5, "mahlwerk": 6, "klinge": 6, "schwungmasse": 2, "fusselharke": 1, "rucksacksauger": 1, "saugerklasse": 7, "druckkessel": 4, "handpresse": 1, "wollsocken": 1,
 	"goldene_fusseln": 1, "zweiter_fangtrichter": 1, "haarliane": 1, "gegenstrom": 1, "spuernase": 1, "zweite_stimme": 1, "sogschweif": 1, "hungriger_bauch": 1, "lawinenspalter": 1}

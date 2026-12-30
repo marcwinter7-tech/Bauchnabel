@@ -12,6 +12,10 @@ var ziel_nick := 0.0
 var arbeitet := false
 var blaest := false                   # hält die Rückspülung
 var blase := false
+var raketet := false                  # Deo-Rakete schiebt
+var _dose: Node3D
+var _dose_ap: AnimationPlayer
+var _duft := 0.0
 var _modell: Node3D
 var _ap: AnimationPlayer
 var _tempo := 0.0
@@ -53,7 +57,28 @@ func _process(dt: float) -> void:
 		a = "winken"
 	if _ap.current_animation != a:
 		_ap.play(a, 0.18)
+	_dose_zeigen(dt)
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
+
+## Die Deodose hängt auf dem Rücken, sobald sie gekauft ist.
+func _dose_zeigen(dt: float) -> void:
+	if _dose == null:
+		if not Spiel.frei("deorakete"):
+			return
+		_dose = Modelle.laden("deo_rakete")
+		(_modell.find_child("Brust", true, false) as Node3D).add_child(_dose)
+		_dose.position = Vector3(0, 0.92, 0.345)
+		_dose_ap = _dose.find_child("AnimationPlayer", true, false)
+		_dose_ap.get_animation("schub").loop_mode = Animation.LOOP_LINEAR
+	if raketet:
+		if _dose_ap.current_animation != "schub":
+			_dose_ap.play("schub", 0.05)
+		_duft -= dt
+		if _duft <= 0.0:
+			_duft = 0.09
+			spieler.welt.effekte.zeigen("bluete", spieler.ort + Vector3.UP * 0.8)
+	elif _dose_ap.current_animation == "schub":
+		_dose_ap.play("leer")
 
 func muendung_ruhe() -> Vector3:
 	return spieler.auge() + spieler.blick() * 0.9 - Vector3.UP * 0.35

@@ -134,6 +134,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 		schwarm.name = "Schwarm"
 		schwarm.welt = w
 		add_child(schwarm)
+		(brocken as Geruempel).geoeffnet.connect(_haufen_offen)
 		murmel = Riesenmurmel.new()
 		add_child(murmel)
 		murmel.aufbauen(w, float(d.get("murmel", 0.0)))
@@ -200,8 +201,12 @@ func fahrzeug_nah(p: Vector3) -> Fahrzeug:
 	return null
 
 ## Was mitten im Nabel im Weg steht.
-func hindernis_weg(p: Vector3, r: float) -> Vector3:
-	p = trichter.hindernis_weg(brocken.hindernis_weg(knoten.hindernis_weg(p, r) if knoten else p, r), r)
+func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
+	if knoten:
+		p = knoten.hindernis_weg(p, r)
+	if haufen or hoehle: # Klumpen hängen im Weg, liegende Haufen besteigt man
+		p = brocken.hindernis_weg(p, r)
+	p = trichter.hindernis_weg(p, r)
 	if murmel:
 		p = murmel.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
@@ -407,6 +412,34 @@ func blase_zittert() -> void:
 	blase.zittern()
 
 # ---------- Fundgrube ----------
+
+const FEDER_WEIT := 4.5               # so nah erwischt einen die Springfeder
+
+var _krempel_uhr := -99.0
+
+## Ein Haufen ist ganz weg: Was darin steckte, zeigt sich bei allen.
+func _haufen_offen(k: int, was: String) -> void:
+	var o := brocken.ort(k)
+	match was:
+		"springfeder":
+			Klang.spiele("springfeder", o)
+			welt.effekte.zeigen("funken", o)
+			welt.fusselfeld.stossen(o, FEDER_WEIT, Vector3.UP * 26.0)
+			var weg := (welt.ich.ort - o) * Vector3(1, 0, 1)
+			if weg.length() < FEDER_WEIT and not welt.ich.gebunden and not welt.ich.sitzt:
+				var hoch := float(Fundgrube.zahlen(Spiel.bal)["inhalt"]["springfeder"]["wurf_m"])
+				welt.ich.schleudern(weg.normalized() * 2.0 + Vector3.UP * sqrt(2.0 * Spieler.FALL * hoch))
+				welt.ich.kopfstoss(Vector3(0, -3.0, 0))
+				welt.hinweis.emit("Boing! Da war eine Springfeder drin.")
+		"fund":
+			funde.vorziehen(o.x, o.z)
+		"metallkern":
+			Klang.spiele("muenzlawine_klein", o)
+			welt.effekte.zeigen("muenzen", o + Vector3.UP)
+		"krempel":
+			if Spiel.stand.spielzeit - _krempel_uhr > 70.0 and o.distance_to(welt.ich.ort) < 14.0:
+				_krempel_uhr = Spiel.stand.spielzeit
+				welt.hinweis.emit("Darin war: %s." % Fundgrube.KREMPEL[k % Fundgrube.KREMPEL.size()])
 
 @rpc("any_peer", "call_local", "unreliable_ordered")
 func murmel_schieben() -> void:

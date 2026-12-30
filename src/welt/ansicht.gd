@@ -156,6 +156,67 @@ func beule(anim: String) -> void:
 	_beule.stop()
 	_beule.play(anim)
 
+var _arm: Node3D                   # Garnrolle mit Angelhaken am linken Unterarm
+var _arm_ap: AnimationPlayer
+var _arm_zeit := 0.0
+var _brille: Node3D
+var _brille_ap: AnimationPlayer
+var _brille_uhr := 9.0
+var _brille_an := false
+
+## Der linke Arm schießt den Angelhaken. Solange er im Bild ist, lässt die linke Hand das Werkzeug los.
+func haken(anim: String) -> void:
+	if _arm == null:
+		_arm = Look.werkzeug_laden("angelhaken")
+		_halter.add_child(_arm)
+		_arm_ap = _arm.find_child("AnimationPlayer", true, false)
+		_arm_ap.get_animation("einholen").loop_mode = Animation.LOOP_LINEAR
+	_arm_zeit = 0.45 if anim == "gefangen" else 9.0
+	_arm.visible = true
+	(_arm.find_child("Haken", true, false) as Node3D).visible = anim != "einholen"
+	_arm_ap.stop()
+	_arm_ap.play(anim)
+
+func haken_welt() -> Vector3:
+	var kam := spieler.kamera
+	if _arm == null:
+		return kam.global_position - kam.global_basis.z
+	return _in_welt((_arm.find_child("Leine", true, false) as Node3D).global_position)
+
+func _arm_zeigen(dt: float) -> void:
+	if _arm == null:
+		return
+	_arm_zeit -= dt
+	_arm.visible = _arm_zeit > 0.0
+	if _arm_ap.current_animation == "schuss" and _arm_ap.current_animation_position > 0.1:
+		(_arm.find_child("Haken", true, false) as Node3D).visible = false
+	if _modelle.has(aktuell):
+		for n: Node3D in (_modelle[aktuell] as Node3D).find_children("*HandL", "Node3D", true, false):
+			n.visible = not _arm.visible
+
+## Pappbrille auf- und absetzen. Sitzt sie, sieht man nur noch ihren Rand.
+func brille(an: bool) -> void:
+	if _brille == null:
+		_brille = Look.werkzeug_laden("roentgenbrille")
+		get_parent().add_child(_brille)
+		_brille_ap = _brille.find_child("AnimationPlayer", true, false)
+	_brille_an = an
+	_brille_uhr = 0.0
+	_brille_ap.stop()
+	_brille_ap.play("aufsetzen" if an else "absetzen")
+
+func _brille_zeigen(dt: float) -> void:
+	if _brille == null:
+		return
+	_brille_uhr += dt
+	var sitzt := _brille_an and _brille_uhr >= Roentgen.AUF_S
+	_brille.visible = sitzt or _brille_uhr < 0.45
+	for n: MeshInstance3D in _brille.find_children("*", "MeshInstance3D", true, false):
+		n.visible = (n.name == "Aufgesetzt") == sitzt
+		if n.name == "Aufgesetzt":
+			var g := get_viewport().get_visible_rect().size
+			n.scale.x = maxf(0.6, g.x / maxf(g.y, 1.0) / 1.78)
+
 func rueckstoss(v: Vector3, dreh := Vector3.ZERO) -> void:
 	_rueck.stoss(v)
 	_dreh.stoss(dreh)
@@ -195,6 +256,8 @@ func _process(dt: float) -> void:
 	_animieren(dt)
 
 func _animieren(dt: float) -> void:
+	_arm_zeigen(dt)
+	_brille_zeigen(dt)
 	if aktuell == "sauger" and _sauger:
 		_sauger.schritt(dt)
 	elif aktuell == "rasierer":
@@ -280,7 +343,11 @@ func muendung_welt() -> Vector3:
 	var kam := spieler.kamera
 	if not _muendung.has(aktuell):
 		return kam.global_position - kam.global_basis.z * 0.9 + kam.global_basis.x * 0.22 - kam.global_basis.y * 0.22
-	var p := kam.global_transform.affine_inverse() * (_muendung[aktuell] as Node3D).global_position
+	return _in_welt((_muendung[aktuell] as Node3D).global_position)
+
+func _in_welt(o: Vector3) -> Vector3:
+	var kam := spieler.kamera
+	var p := kam.global_transform.affine_inverse() * o
 	var f := tan(deg_to_rad(kam.fov) * 0.5) / tan(deg_to_rad(EINBLICK) * 0.5) # Werkzeuge haben ihren eigenen Blickwinkel
 	p.x *= f
 	p.y *= f

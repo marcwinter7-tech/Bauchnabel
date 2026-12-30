@@ -6,6 +6,7 @@ const ARTEN := {
 	2: [["sockenfaden", "Sockenfaden", "sockenfaden"], ["hemdknopf", "Hemdknopf", "hemdknopf"], ["pflasterrest", "Pflasterrest", "pflaster"], ["baustein", "Bunter Baustein", "noppenstein"], ["wattestaebchen", "Wattestäbchen", "wattestaebchen"]],
 	3: [["bueroklammer", "Büroklammer", "bueroklammer"], ["kaugummipapier", "Kaugummipapier", "kaugummipapier"], ["wuerfel", "Würfel", "wuerfel"], ["haarspange", "Haarspange", "haarspange"], ["spielfigur", "Spielfigur", "spielfigur"], ["muenze_alt", "Alte Münze", "muenze"]],
 	5: [["papierwitz", "Kaugummipapier mit Witz", "papier"], ["milchzahn", "Milchzahn", "milchzahn"], ["automatenring", "Spielzeugring aus dem Automaten", "ring"], ["dino", "Plastikdino", "dino"], ["murmel", "Murmel", "murmel"], ["zahnspange", "Brunos Zahnspange", "zahnspange"]],
+	6: [["zinnsoldat", "Zinnsoldat", "zinnsoldat"], ["sechserwuerfel", "Würfel mit lauter Sechsen", "wuerfel"], ["medaille", "Medaille fürs Seepferdchen", "medaille"], ["schluessel", "Schlüssel, der nirgends passt", "schluessel"], ["kirmeskarte", "Freikarte für die Kirmes", "kirmeskarte"], ["matroschka", "Matroschka", "matroschka"]],
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 }
 
@@ -29,6 +30,18 @@ static func name_von(id: String) -> String:
 				return a[1]
 	return id
 
+## Der nächste fällige Fund liegt genau hier. Danach dauert es entsprechend länger bis zum übernächsten.
+func vorziehen(x: float, z: float) -> void:
+	if not Spiel.bin_gastgeber() or liegt != "":
+		return
+	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
+	welt.schichtwelt.fund_legen.rpc(_art()[0], x, z)
+
+func _art() -> Array:
+	var nr := welt.schichtwelt.thema.nr
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and Modelle.da("funde_%d" % nr) else 2]
+	return arten[randi() % arten.size()]
+
 func _process(dt: float) -> void:
 	_zeit += dt
 	if liegt == "":
@@ -38,9 +51,7 @@ func _process(dt: float) -> void:
 				_uhr = float(Spiel.bal.roh["funde"]["alle_s"])
 				var a := randf() * TAU
 				var r := randf_range(7.0, 15.0)
-				var nr := welt.schichtwelt.thema.nr
-				var arten: Array = ARTEN[nr if ARTEN.has(nr) and Modelle.da("funde_%d" % nr) else 2]
-				welt.schichtwelt.fund_legen.rpc(arten[randi() % arten.size()][0], sin(a) * r, cos(a) * r)
+				welt.schichtwelt.fund_legen.rpc(_art()[0], sin(a) * r, cos(a) * r)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
 	ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 0.75
