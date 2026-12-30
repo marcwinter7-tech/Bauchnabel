@@ -13,6 +13,7 @@ Start: `godot --path .` · Tests: `godot --headless --path . res://tests/alle.ts
 - `docs` SPIELPLAN.md, Bauvorlagen je Schicht, IDEEN.md, ENTSCHEIDUNGEN.md
 - `werkzeuge` Hilfsskripte (Abgleich mit dem Projektordner, Bilder, Bauen)
 - Skilltree („Knopftafel“): `src/oberflaeche/tafel*.gd`, Bilder in `assets/tafel` aus `werkzeuge/tafel` (Blender). Neues Upgrade: Eintrag in balancing.json, Symbol in `symbole.py`, dann `knopf_rechnen.py was=knoepfe ids=<id> gr=288 spp=32 aus=assets/tafel/` und `kreide.py <id>`. Ansehen: `werkzeuge/tafelbild.sh lage=anfang,mitte,spaet`, einen Knopf samt Zettel: `lage=knopf knopf=<id,id>`
+- Admin-Modus (Esc → Admin-Modus, F1 Menü, F2 fliegen, F4 Anzeige): `src/logik/admin.gd` (Autoload Admin), Regeln in `adminwerk.gd`, Menü `adminmenue.gd`. Läuft auf einer Kopie (Platz 91), Schicht 21 bleibt ein Fragezeichen. Prüfen: `--headless --fixed-fps 30 res://tests/admin.tscn -- teil=stand|ende|helfer|schichten von=1 bis=7`, zu zweit `werkzeuge/koop.sh admin`. Mehrere zugleich nur mit eigenem `XDG_DATA_HOME`.
 - Klänge: entstehen in `werkzeuge/klang` (Python, numpy und scipy). Einen Klang neu rechnen: `python3 werkzeuge/klang/klaenge.py <name>`, danach `--import`. Was im Spiel wirklich zu hören ist, nimmt `werkzeuge/klang/mitschnitt.tscn` auf. Musik: `rocko.py` (Schicht 11 bis 16) und `orchester.py` (17 bis 21, Schluss), Takt über `Klang.takt` (`src/oberflaeche/taktuhr.gd`). Lied des Ohrwurms: `Klang.wurm` (`wurmlied.gd`). Saugen und Schießen klingen über `src/welt/sogklang.gd`
 
 Stolperfallen

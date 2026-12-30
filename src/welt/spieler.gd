@@ -258,6 +258,9 @@ func _laufen(dt: float) -> void:
 	if gebunden or sitzt:
 		tempo = Vector3.ZERO
 		return
+	if Admin.fliegt:
+		Freiflug.schritt(self)
+		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
 	if kleben.schritt(dt) or welt.haken.schritt(self, dt):

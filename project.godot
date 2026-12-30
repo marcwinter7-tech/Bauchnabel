@@ -21,6 +21,7 @@ Einstellungen="*res://src/speichern/einstellungen.gd"
 Spiel="*res://src/logik/spiel.gd"
 Klang="*res://src/oberflaeche/klang.gd"
 Netz="*res://src/netz/netz.gd"
+Admin="*res://src/logik/admin.gd"
 Bildzaehler="*res://src/oberflaeche/bildrate.gd"
 
 [display]

@@ -421,8 +421,9 @@ func _aufforderung_zeigen() -> void:
 			t = ""
 		elif welt.blickwahl.ist("keks"):
 			t = "E: Glückskeks knacken"
-		elif welt.blickwahl.ist("fahrzeug") and sw.fahrzeug_nah(welt.ich.ort):
-			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
+		elif welt.blickwahl.ist("fahrzeug"):
+			var wagen := sw.fahrzeug_nah(welt.ich.ort)
+			t = wagen.anrede() if wagen else "" # der Blick ist einen Moment älter als der Ort
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
 		elif welt.blickwahl.ist("halm"):

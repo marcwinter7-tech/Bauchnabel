@@ -1964,6 +1964,66 @@ func szene_bauch() -> void:
 	await warte(0.8)
 	await knips("bauch_" + str(_arg.get("name", "1")))
 
+## Admin-Modus: aus, an, von hoch oben, in Schicht 3, ganzer Skilltree, alle 21 Schichten mit Fragezeichen. ab=6 nur Schicht 3 und Skilltree, ab=8 nur das Fragezeichen.
+func szene_admin() -> void:
+	var sz := get_child(0)
+	Ausgangsstand.setzen(1, 1234.0)
+	stelle(2.0, 40.0, Vector3(7.5, 1.0, 30))
+	await warte(4.6)
+	var ganz := not _arg.has("ab")
+	sz.get("pause").oeffnen()
+	await warte(0.3)
+	if ganz: await knips("admin_1_pause")
+	sz.get("pause").zum_admin.emit()
+	await warte(0.3)
+	if ganz: await knips("admin_2_aus")
+	Spiel.speichern_erlaubt = true # sonst verweigert der Admin-Modus, weil er nichts sichern könnte
+	Admin.einschalten()
+	await warte(0.3)
+	if ganz: await knips("admin_3_an")
+	var menue: Adminmenue = sz.get("admin")
+	menue.schliessen()
+	Admin.flug_setzen(true)
+	welt.ich.ort = Vector3(4, 42, 78)
+	welt.ich.blicke_zu(Vector3(0, 0, 14))
+	await warte(0.4)
+	if ganz: await knips("admin_4_flug")
+	Admin.anzeige_setzen(true)
+	Admin.haende_setzen(true)
+	await warte(0.3)
+	if ganz: await knips("admin_5_ohne_anzeige")
+	Admin.anzeige_setzen(false)
+	Admin.haende_setzen(false)
+	if ganz: return
+	if int(_arg["ab"]) >= 8:
+		await _admin_ueberraschung(menue)
+		return
+	for umbau: Callable in [Admin.skilltree_voll, Admin.zur_schicht.bind(3)]:
+		umbau.call()
+		while Admin.baut: # die neue Welt schaltet die 3D-Ansicht wieder ein
+			get_viewport().disable_3d = true
+			await get_tree().process_frame
+	welt = Admin.welt()
+	sz = Admin.szene
+	menue = sz.get("admin")
+	await warte(5.0)
+	menue.oeffnen()
+	await warte(0.3)
+	await knips("admin_6_schicht3")
+	menue.schliessen()
+	sz.get("tafel").oeffnen()
+	await warte(0.8)
+	await knips("admin_7_skilltree")
+
+func _admin_ueberraschung(menue: Adminmenue) -> void:
+	var alle: Array[int] = []
+	for nr in range(1, 22): alle.append(nr)
+	menue.oeffnen()
+	menue.schichten_zeigen(alle)
+	(menue._schichten.get_child(-1) as Button).pressed.emit()
+	await warte(0.3)
+	await knips("admin_8_ueberraschung")
+
 ## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
 func szene_fall() -> void:
 	var f := welt.fusselfeld

@@ -160,6 +160,8 @@ func _zeigen() -> void:
 ## Was der Blase im Weg hängt, reißt und bleibt an ihr kleben.
 func _platz_machen() -> void:
 	var kl := welt.schichtwelt.brocken as Klumpen
+	if kl == null: # gerade durchgebrochen, die Schicht räumt sich ab
+		return
 	var m := _mass()
 	for k in kl.liste.size():
 		var b := kl.liste[k]

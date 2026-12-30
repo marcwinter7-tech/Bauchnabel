@@ -37,6 +37,9 @@
 - 30.12.2026 Taste E gehört erst Bohnenkanone und Orgel, dann Fahrzeugen, Schlitten und Milbenbahn (`Schichtwelt.e_vergeben`). Den Laufsauger ruft man mit Umschalt und E.
 - 30.12.2026 Fundregal: Es hat 40 Fächer, ab Schicht 8 gibt es mehr Fundstücke. Dann teilen sich zwei ein Fach, schräg versetzt und kleiner.
 - 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.
+- 30.12.2026 Der Admin-Modus läuft immer auf einer Kopie des Spielstands (Platz 91). Der echte Stand wird vorher gesichert und erst beim Zurückgehen wieder gelesen, so kann nichts Ausprobiertes hineingeraten.
+- 30.12.2026 Zu zweit schaltet nur der Gastgeber den Admin-Modus ein und verändert den Stand, das gilt für alle. Fliegen und Anzeige hat jeder für sich, die Zeit lässt sich nur allein verstellen.
+- 30.12.2026 Gäste führen den Stand des Gastgebers auf Platz 92. Vorher konnte er den eigenen ersten Spielstand überschreiben, wenn der Gastgeber ging.
 - 30.12.2026 Schicht 9: Die Kraft eines Lasers bleibt immer gleich, aber 40 % gehen an den Kristall, auf den man zielt, und angeschnittene Kristalle ziehen mehr Licht an. Gleichmäßig verteilt fiel elf Minuten lang kein Stück.
 - 30.12.2026 Schicht 9: Kristalle fallen in vier Stücken von oben nach unten, jedes kippt als Ganzes und zerspringt erst am Boden. Gerechnet wird nur beim Gastgeber, die Strahlen zeichnet jeder Rechner für sich aus Ort und Richtung der Pointer.
 - 30.12.2026 Sternwarte: Der Wecker zeigt 6 Uhr plus die gespielte Zeit. Durchs Fernrohr schaut jeder für sich, übers Netz geht nichts.
