@@ -181,7 +181,8 @@ static func werkzeug(datei: String) -> Node3D:
 		k.visible = false
 	var b := modell()
 	b.name = "Beutel"
-	b.scale = Vector3.ONE * 0.30
+	b.scale = Vector3.ONE * 0.17
+	b.position = Vector3(0, -0.02, 0)
 	RockoPlatzhalter.in_die_hand(b)
 	(b.find_child("Watte", true, false) as Node3D).visible = datei == "zuckerwattenmaschine"
 	weg.add_child(b)

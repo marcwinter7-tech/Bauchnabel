@@ -11,7 +11,8 @@ const TUER := Vector2(-10.0, 5.0)       # Mitte der Tür in der linken Wand
 const TUER_BREIT := 3.0
 const DURCHGANG := Vector2(10.0, 4.6)   # und nach rechts ins Bad
 const FLUR := 3.2                       # vorne bleibt so weit nach links und rechts frei, da kommt man herein
-const TRICHTER_FREI := 3.0
+const TRICHTER := Vector2(1.2, 12.0)
+const TRICHTER_FREI := 3.6
 
 class Stueck:
 	var form := ""
@@ -106,6 +107,8 @@ static func frei(l: Array[Stueck], s: Stueck, luft: float) -> bool:
 	if absf(s.x) - b.x < HALB.x + WAND and absf(s.z) - b.y < HALB.y + WAND:
 		return false
 	if s.z > 0.0 and absf(s.x) - b.x < FLUR and s.z + b.y > HALB.y: # der Weg vom Eingang
+		return false
+	if Vector2(maxf(0.0, absf(s.x - TRICHTER.x) - b.x), maxf(0.0, absf(s.z - TRICHTER.y) - b.y)).length() < TRICHTER_FREI:
 		return false
 	for q: Vector2 in [TUER, DURCHGANG]:
 		if absf(s.z - q.y) < b.y + TUER_BREIT * 0.5 and absf(s.x - q.x) < b.x + 2.0:

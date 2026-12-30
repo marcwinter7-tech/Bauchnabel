@@ -252,7 +252,7 @@ static func fuer(nr_: int) -> Thema:
 			t.tiefe = 24.0
 			t.rand = 17.0
 			t.frisch = -22.9
-			t.trichter = Vector2(3.4, 2.2)
+			t.trichter = Hausplan.TRICHTER # vor dem Haus, so bleibt das Zimmer ein Zimmer
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
