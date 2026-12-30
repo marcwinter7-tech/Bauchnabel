@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://f682v4titf6n"
-path="res://.godot/imported/stagediving.png-2ae05e3b9ef4dd138a97219f8a35e1d8.ctex"
+uid="uid://cp7pwc7wlqofp"
+path="res://.godot/imported/tourkoffer.png-123aac820c2a2ced7efc5ce25f473019.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tafel/kreide/stagediving.png"
-dest_files=["res://.godot/imported/stagediving.png-2ae05e3b9ef4dd138a97219f8a35e1d8.ctex"]
+source_file="res://assets/tafel/kreide/tourkoffer.png"
+dest_files=["res://.godot/imported/tourkoffer.png-123aac820c2a2ced7efc5ce25f473019.ctex"]
 
 [params]
 

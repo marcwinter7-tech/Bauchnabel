@@ -1,6 +1,6 @@
 extends Node
 ## Bilder der Knopftafel ohne die 3D-Welt: werkzeuge/tafelbild.sh lage=anfang|mitte|spaet|... aus=<ordner> gr=1920x1080
-var _arg := {"lage": "anfang", "aus": "/tmp/bilder", "gr": "1920x1080"}
+var _arg := {"lage": "anfang", "aus": "/tmp/bilder", "gr": "1920x1080", "knopf": "rasierhobel"}
 var tafel: Tafel
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -158,6 +158,19 @@ func lage_angebot() -> void:
 	tafel._waehlen(tafel._brett.knoepfe["zuruecksaugen"] if tafel._brett.knoepfe.has("zuruecksaugen") else tafel._naechster_kauf("funde"))
 	await warte(0.5)
 	await knips("15-sonderangebot")
+func lage_knopf() -> void:
+	## Ein oder mehrere bestimmte Knöpfe in ihrer Schicht, mit Zettel: knopf=rasierhobel,tourkoffer
+	for id: String in str(_arg["knopf"]).split(","):
+		var u: Dictionary = Spiel.bal.nach_id[id]
+		Spiel.stand.nieser = maxi(Spiel.stand.nieser, int(u.get("nach_nieser", 0)))
+		stand(int(u["schicht"]), 0.5)
+		for b: String in u["braucht"]: Spiel.stand.stufen[b] = maxi(1, int(Spiel.stand.stufen.get(b, 0)))
+		Spiel.stand.stufen.erase(id)
+		Spiel.stand_ersetzt.emit()
+		await auf()
+		tafel._waehlen(tafel._brett.knoepfe[id])
+		await warte(0.9)
+		await knips("knopf-" + id)
 func lage_ueber() -> void:
 	stand(3, 1.0)
 	Spiel.stand.tiefste = 3
