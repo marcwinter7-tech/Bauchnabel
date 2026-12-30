@@ -243,7 +243,7 @@ func szene_talblick() -> void:
 
 ## Blick vom Rand in den Bruch, von der Rampe aus, beim Hämmern
 func szene_bruch() -> void:
-	stelle(1.0, 19.2, Vector3(0, -27, -3))
+	stelle(1.0, 15.0, Vector3(-3, -29, -4))
 	welt.ich.werkzeug_waehlen(1)
 	await warte(4.0)
 	await knips("bruch_oben")
