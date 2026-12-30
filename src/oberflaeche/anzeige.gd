@@ -26,6 +26,7 @@ var _banner: Control
 var _lehre: Label
 var _wunsch: Wunschkarte
 var _blatt: Kartenblatt
+var _fundkarte: Fundkarte
 var _lehre_kasten: PanelContainer
 var _uhr := 0.0
 var _zieh_ring: Control
@@ -128,6 +129,8 @@ func _mitte() -> void:
 	_lehre_kasten.visible = false
 	_wunsch = Wunschkarte.new()
 	_wurzel.add_child(_wunsch)
+	_fundkarte = Fundkarte.new()
+	_setzen(_fundkarte, Control.PRESET_CENTER_RIGHT, Vector2(-36, 0))
 	_blatt = Kartenblatt.new()
 	_blatt.welt = welt
 	_setzen(_blatt, Control.PRESET_BOTTOM_LEFT, Vector2(36, -36))
@@ -218,6 +221,7 @@ func _process(dt: float) -> void:
 		_mittig(_wunsch, 0.0)
 		_wunsch.position.y = _wurzel.size.y * 0.5 - 40.0
 	_blatt.zeigen(welt.schichtwelt.karte if welt.schichtwelt else null, dt)
+	_fundkarte.zeigen(dt)
 	_aufforderung_zeigen()
 	_lehre_zeigen()
 	var kaufbar := false
@@ -276,6 +280,8 @@ func _aufforderung_zeigen() -> void:
 		t = "E: Werkstatt öffnen"
 	elif welt.schrubbi.nah(welt.ich) >= 0:
 		t = welt.schrubbi.aufforderung(welt.schrubbi.nah(welt.ich))
+	elif welt.lager.zuwachs.museum.kreisel_nah(welt.ich.ort):
+		t = "E: Auf den Kreisel setzen"
 	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):
 		var sw := welt.schichtwelt
 		var faden := sw.knoten.ende_nah(welt.ich.ort) if sw.knoten else -1
@@ -289,6 +295,8 @@ func _aufforderung_zeigen() -> void:
 			t = sw.blase.aufforderung()
 		elif sw.gross and sw.gross.nah(welt.ich.ort) >= 0:
 			t = sw.gross.aufforderung()
+		elif sw.trommel.nah(welt.ich.ort) and sw.trommel.aufforderung() != "":
+			t = sw.trommel.aufforderung()
 		elif sw.karte and sw.karte.nah(welt.ich.ort):
 			t = sw.karte.aufforderung()
 		elif sw.murmel and sw.murmel.nah(welt.ich.ort):
@@ -341,6 +349,31 @@ var _umbau_benutzt := false
 var _spuelung_benutzt := false
 var _rutsche_benutzt := false
 
+var _schon: Dictionary = {}           # was in der Fundgrube schon einmal benutzt wurde
+
+## Fundgrube: Jedes neue Können wird einmal kurz erklärt und verschwindet, sobald man es benutzt hat.
+func _lehre_fundgrube(s: Spieler) -> String:
+	var sw := welt.schichtwelt
+	var art := s.magnet.art()
+	for d: Array in [
+		["magnet", s.magnet.an and s.magnet.ziel >= 0, "Auf einen Haufen zielen und linke Maustaste halten: Das Metall steht auf und fliegt heraus" if s.werkzeug == "magnet" else "2 drücken: Magnet nehmen"],
+		["roentgen", s.steuerung.brille_neu, "X drücken: Röntgenbrille aufsetzen. Sterne sind Funde"],
+		["haken", s.steuerung.haken, "Y halten: Angelhaken schießen und hinfliegen"],
+		["greifstrahl", s.magnet.an and art == "greifstrahl", "Neu am Magneten: linke Maustaste halten und das Riesending in die Haufen schwingen" if art == "greifstrahl" else ""],
+		["magnetsturm", s.magnet.stuermt(), "Neu am Magneten: linke Maustaste halten und mitten durch die Haufen laufen" if art == "magnetsturm" else ""],
+		["deorakete", s.rakete.an, "In der Luft Umschalt halten: Deo-Rakete"],
+		["bauchtrommel", sw.trommel.laeuft(), "Neben dem Trichter steht die Bauchtrommel: E drücken, wenn sie leuchtet"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and d[2] != "" and not s.sitzt:
+			return d[2]
+	if Umbau.hat(Spiel.stand, "splitterschlag") and not _schon.has("splitterschlag"):
+		if s.splitter.laedt():
+			_schon["splitterschlag"] = true
+		return "Linke Maustaste halten, bis er voll geladen ist: Alles im Umkreis zerspringt" if s.werkzeug == "splitterschlag" else "5 drücken: Splitterschlag nehmen"
+	return ""
+
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
 	var s := welt.ich
@@ -383,13 +416,15 @@ func _lehre_zeigen() -> void:
 		elif Spiel.frei("frost") and s.werkzeug == "frost" and not _wurf_benutzt and s.frost.klumpen() and s.frost.glas_im_blick(s.frost.klumpen()) >= 0:
 			t = "Voll gefroren! Rechte Maustaste: Eiswürfel hinschnippen"
 		elif not st.umbauten.is_empty() and not _umbau_benutzt:
-			t = "5 drücken: Eislawine nehmen" if s.werkzeug != "umbau" else "Linke Maustaste halten: Schaum, der sofort gefriert. Danach auf der Eisbahn rutschen"
+			t = "5 drücken: Eislawine nehmen" if not s.werkzeug in Umbau.GEBAUT else "Linke Maustaste halten: Schaum, der sofort gefriert. Danach auf der Eisbahn rutschen"
 		elif Spiel.frei("rueckspuelung") and not _spuelung_benutzt:
 			t = "C halten: in einen weichen Klumpen pusten, bis er aufsteigt"
 		elif Spiel.frei("schleimrutsche") and welt.schichtwelt.rutschen.liste.is_empty() and not _rutsche_benutzt:
 			t = "Umschalt und T: Schleimrutsche dorthin spannen, wo du hinschaust"
 		elif not _geklettert and float(st.lage()["zeit"]) > 60.0:
 			t = "Umschalt halten: an Fäden und Klumpen kleben und klettern"
+	elif st.schicht_nr == 6 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_fundgrube(s)
 	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
 		t = "3 drücken: Kitzelfeder nehmen"
 	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:

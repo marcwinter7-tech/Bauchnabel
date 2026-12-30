@@ -12,9 +12,9 @@ const RENNSTRECKE := 13.0
 const SPRUCH_S := 40.0
 const STAPEL_S := 60.0                # so viel Arbeit trägt einer höchstens mit sich herum
 
-enum Z { SUCHT, PUTZT, BRINGT, GIBT, FREUT, KIPPT, LIEGT, STEHT_AUF, GENIESST, WARTET, RENNT, STRUDEL }
+enum Z { SUCHT, PUTZT, BRINGT, GIBT, FREUT, KIPPT, LIEGT, STEHT_AUF, GENIESST, WARTET, RENNT, STRUDEL, SCHNUEFFELT, ZEIGT }
 
-const TANZ := {Z.PUTZT: "saugen", Z.GIBT: "abgeben", Z.FREUT: "freuen", Z.KIPPT: "umkippen", Z.LIEGT: "umgekippt", Z.STEHT_AUF: "aufstehen", Z.GENIESST: "streicheln", Z.STRUDEL: "umgekippt"}
+const TANZ := {Z.PUTZT: "saugen", Z.GIBT: "abgeben", Z.FREUT: "freuen", Z.KIPPT: "umkippen", Z.LIEGT: "umgekippt", Z.STEHT_AUF: "aufstehen", Z.GENIESST: "streicheln", Z.STRUDEL: "umgekippt", Z.SCHNUEFFELT: "schnueffeln"}
 
 const SPRUECHE := ["Blubb. Eklig. Schön.", "Das war MEIN Batzen.", "Ich hatte mal einen Deckel.", "Hier war ich schon. Glaube ich.", "Früher waren Erbsen in mir.",
 	"Bürste links. Bürste rechts. Bürste hinten.", "Mein Auge tränt. Das ist Öl.", "Wer hat hier so rumgekrümelt?", "Ordnung ist das halbe Blech.", "Nicht drängeln, Fusseln!",
@@ -23,6 +23,7 @@ const SPRUECHE_SIE := ["Fertig. Nächster.", "Die Schleife bleibt sauber.", "Sch
 	"Früher war ich Pfirsiche.", "Das nennt der gebürstet?", "Schneller ist auch gründlich.", "Ich zähle mit. Ich führe.", "Schöner Nabel. Schlecht gepflegt."]
 const SAGT := {"kippt": ["Hilfe! Die Decke ist unten!", "Ich mache Pause. Unfreiwillig."], "danke": ["Danke! Jetzt aber schnell!", "Du hast was gut bei mir!"],
 	"genug": ["Dann eben allein. Hmpf.", "Geschafft. Hat keiner gesehen."], "kraulen": ["Ooooh. Da. Genau da.", "Mehr. Bitte. Mehr.", "Ich schnurre nicht."],
+	"kiste": ["Guck mal! Eine Kiste! Meine Kiste!", "Ich habe eine Nase. Sie ist aus Papier.", "Schnüffel. Schnüffel. GOLD!"],
 	"sieg": ["ERSTER!", "Und das mit drei Beinen!"], "verloren": ["Ich hatte Gegenwind.", "Ich wollte nur nett sein."]}
 
 class Robo:
@@ -42,6 +43,9 @@ class Robo:
 	var jubel := 0.0
 	var kratzt_in := 5.0              # Eiskratzer: bis zum nächsten Klumpen
 	var klumpen := -1
+	var schnueffelt_in := 45.0        # Spürnase: bis zur nächsten Kiste
+	var traegt := false
+	var kiste: Node3D
 	# nur Bild
 	var bild: Node3D
 	var ap: AnimationPlayer
@@ -88,7 +92,7 @@ func _process(dt: float) -> void:
 		if Netz.verbunden and _sende > SENDEN_S:
 			_sende = 0.0
 			for r in liste:
-				_lage.rpc(r.nr, r.ort, r.gier, r.zustand, r.schub > 0.0)
+				_lage.rpc(r.nr, r.ort, r.gier, r.zustand, r.schub > 0.0, r.traegt)
 	var laut := 0.0
 	for r in liste:
 		_zeigen(r, dt)
@@ -110,6 +114,7 @@ func _dazu() -> void:
 	r.ap = r.bild.find_child("AnimationPlayer", true, false)
 	for a: String in ["ruhe", "laufen", "schwimmen", "saugen", "umgekippt", "reden"]:
 		r.ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	r.kiste = r.bild.find_child("Kiste", true, false)
 	r.mund = r.bild.find_child("Muendung", true, false)
 	r.licht = OmniLight3D.new()
 	r.licht.light_color = Color("ffb455")
@@ -267,7 +272,23 @@ func _rechnen(r: Robo, dt: float) -> void:
 		r.kippt_in = float(_zahlen()["klemmt_alle_s"]) * randf_range(0.85, 1.2)
 		_wechsel(r, Z.KIPPT)
 		_sag.rpc(r.nr, "kippt", randi())
+	r.schnueffelt_in -= dt
+	if r.nr == 0 and r.schnueffelt_in <= 0.0 and r.zustand == Z.SUCHT and not _rennt and _im_nabel() and arbeitet and Spiel.frei("roboter_funde"):
+		r.schnueffelt_in = float(Fundgrube.zahlen(Spiel.bal)["spuernase"]["alle_s"])
+		_wechsel(r, Z.SCHNUEFFELT)
 	match r.zustand:
+		Z.SCHNUEFFELT:
+			r.gier += sin(r.uhr * 3.0) * dt * 1.2
+			if r.uhr > 1.7:
+				r.traegt = true
+				_wechsel(r, Z.ZEIGT)
+				_gefunden.rpc(r.nr, randi())
+		Z.ZEIGT: # erst zeigt er sie dem Nächsten, dann bringt er sie weg
+			if _gehe(r, _naechster(r.ort), dt, 2.4, 1.5) or r.uhr > 7.0:
+				r.jubel += dt * 2.0
+				_drehen(r, _naechster(r.ort) - r.ort, dt)
+				if r.jubel > 1.4 or r.uhr > 7.0:
+					_wechsel(r, Z.BRINGT)
 		Z.SUCHT:
 			if _gehe(r, r.ziel, dt, 0.6) or r.uhr > 9.0:
 				if r.klumpen >= 0:
@@ -286,6 +307,9 @@ func _rechnen(r: Robo, dt: float) -> void:
 			_drehen(r, _trichter() - r.ort, dt)
 			if r.uhr > 0.6:
 				_gutschreiben(r)
+				if r.traegt:
+					r.traegt = false
+					Spiel.fund_auszahlen(Fundstuecke.wert(), welt.schichtwelt.funde.art_ziehen() if welt.schichtwelt else "hemdknopf")
 				_wechsel(r, Z.FREUT if randf() < 0.3 else Z.SUCHT)
 		Z.FREUT, Z.STEHT_AUF, Z.GENIESST:
 			if r.uhr > {Z.FREUT: 1.0, Z.STEHT_AUF: 0.8, Z.GENIESST: 1.6}[r.zustand]:
@@ -307,6 +331,23 @@ func _rechnen(r: Robo, dt: float) -> void:
 				_im_ziel(r)
 		Z.STRUDEL:
 			_wechsel(r, Z.SUCHT)
+
+func _naechster(o: Vector3) -> Vector3:
+	var best := welt.ich.ort
+	for s: Spieler in welt.spieler.values():
+		if s.ort.distance_to(o) < best.distance_to(o):
+			best = s.ort
+	return best
+
+@rpc("authority", "call_local", "reliable")
+func _gefunden(nr: int, saat: int) -> void:
+	if nr >= liste.size():
+		return
+	var r := liste[nr]
+	Klang.spiele("fund", r.ort)
+	welt.effekte.zeigen("funken", r.ort + Vector3.UP)
+	r.wippt.stoss(Vector3(0, 5.0, 0))
+	_sag(nr, "kiste", saat)
 
 func _drehen(r: Robo, hin: Vector3, dt: float) -> void:
 	if Vector2(hin.x, hin.z).length() > 0.05:
@@ -505,13 +546,14 @@ func _kreiseln(r: Robo, dt: float) -> void:
 # ---------- Bild ----------
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _lage(nr: int, o: Vector3, gier: float, zustand: int, schnell: bool) -> void:
+func _lage(nr: int, o: Vector3, gier: float, zustand: int, schnell: bool, traegt: bool) -> void:
 	if nr < liste.size():
 		var r := liste[nr]
 		r.soll = o
 		r.soll_gier = gier
 		r.zustand = zustand as Z
 		r.schub = 1.0 if schnell else 0.0
+		r.traegt = traegt
 
 func _zeigen(r: Robo, dt: float) -> void:
 	if not Spiel.bin_gastgeber():
@@ -540,6 +582,7 @@ func _zeigen(r: Robo, dt: float) -> void:
 				Klang.spiele("landen", r.ort, 1.5)
 				if schwimmt: welt.effekte.zeigen("schlammspritzer", r.ort + Vector3.UP * 0.4)
 	r.gezeigt = r.zustand
+	r.kiste.visible = r.traegt
 	r.ap.speed_scale = tempo
 	welt.fusselfeld.muendungen[-1 - r.nr] = {"ort": r.mund.global_position - Vector3.UP * v, "richtung": Vector3(-sin(r.gier), -0.2, -cos(r.gier))}
 	if r.schub > 0.0 and randf() < dt * 7.0:

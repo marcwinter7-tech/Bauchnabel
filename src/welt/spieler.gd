@@ -38,6 +38,7 @@ var kleben: Kleben
 var roentgen: Roentgen
 var rakete: Deorakete
 var lawine: Eislawine
+var splitter: Splitterschlag
 var presse: Presse
 var spuelung: Rueckspuelung
 var tritt := Tritt.new()
@@ -79,6 +80,7 @@ func _ready() -> void:
 	roentgen = Roentgen.new(self)
 	rakete = Deorakete.new(self)
 	lawine = Eislawine.new(self)
+	splitter = Splitterschlag.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
 	if lokal:
@@ -175,6 +177,7 @@ func _process(dt: float) -> void:
 			frost.schritt(dt)
 			magnet.schritt(dt)
 			lawine.schritt(dt)
+			splitter.schritt(dt)
 			feder.schritt(dt)
 			angel.schritt(dt)
 			if steuerung.werfen_neu and welt.schichtwelt:

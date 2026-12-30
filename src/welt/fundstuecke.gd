@@ -44,6 +44,9 @@ func vorziehen(x: float, z: float) -> void:
 func ueberspringen() -> void:
 	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
 
+func art_ziehen() -> String:
+	return _art()[0]
+
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
 	var arten: Array = ARTEN[nr if ARTEN.has(nr) and Modelle.da("funde_%d" % nr) else 2]
@@ -128,7 +131,7 @@ func nehmen() -> void:
 	_bild.visible = false
 	welt.effekte.zeigen("funken", ort)
 	if Spiel.bin_gastgeber():
-		Spiel.bonus_geben(wert(), id)
+		Spiel.fund_auszahlen(wert(), id)
 		if Fundgrube.noch_einer(Spiel.bal, Spiel.werte("gastgeber"), _tiefe, randf()):
 			var t := _tiefe + 1
 			var wo := ort

@@ -9,7 +9,13 @@ const TEILE := {
 	"badeteich": [Vector2(8.0, 41.5), 5.6, 4, 3.6],
 	"lampions": [Vector2(-15.6, 33.4), 4.4, 5, 0.0],
 	"trampolin": [Vector2(-10.2, 38.4), 3.0, 5, 0.0],
+	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
+	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
+	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
+	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
+	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
 }
+const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const TUCH_HOCH := 0.92                # Sprungtuch des Trampolins
 const TUCH_R := 1.65
 const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens und höchstens hoch
@@ -17,12 +23,22 @@ const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens un
 var welt: Welt
 var _matte: Node3D
 var _da: Dictionary = {}               # Name -> [Node3D, Ruheort, Feder]
+var museum := Museum.new()
+
+## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
+static func _verdient(name: String, geschafft: int) -> bool:
+	if name.begins_with("grossfund_"):
+		return Spiel.stand.funde.has(name)
+	return geschafft >= int(TEILE[name][2]) or name == "fundbuero" and Kaeufe.stufe(Spiel.stand, "versteigerung") > 0
 
 static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
 	var l: Array[Vector3] = []
 	for name: String in TEILE:
-		if geschafft >= int(TEILE[name][2]):
+		if _verdient(name, geschafft):
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][1], TEILE[name][0].y))
+	if _verdient("fundregal", geschafft): # der Münzweg bleibt frei
+		for p in Museum.WEG:
+			l.append(Vector3(p.x, 1.9, p.y))
 	if Spiel.stand.nieser > 0:
 		l.append(Vector3(Waescheleine.ORT.x, 2.9, Waescheleine.ORT.y))
 	if geschafft >= 4: # hier kommt die Umbaubank hin, sobald sie gekauft ist
@@ -37,8 +53,15 @@ func hindernisse() -> Array[Vector3]:
 	return l
 
 func aufbauen() -> void:
+	museum.welt = welt
+	museum.name = "Museum"
+	add_child(museum)
+	for d: Array in [[Spiel.gekauft, "versteigerung"], [Spiel.fund_gemacht, "grossfund_"]]:
+		(d[0] as Signal).connect(func(id: String, _x: Variant) -> void:
+			if id.begins_with(d[1]):
+				welt.lager_wachsen())
 	for name: String in TEILE:
-		if Spiel.stand.geschafft >= int(TEILE[name][2]):
+		if _verdient(name, Spiel.stand.geschafft):
 			_stellen(name)
 
 ## Mitten im Spiel: Neues ploppt auf, Haare an der Stelle machen Platz.
@@ -47,10 +70,13 @@ func wachsen() -> bool:
 	if Spiel.stand.geschafft == 4:
 		_platz_machen(Umbaubank.ORT, 3.0)
 	for name: String in TEILE:
-		if not _da.has(name) and Spiel.stand.geschafft >= int(TEILE[name][2]):
+		if not _da.has(name) and _verdient(name, Spiel.stand.geschafft):
 			neu = true
 			var o: Vector2 = TEILE[name][0]
 			_platz_machen(o, TEILE[name][1])
+			if name == "fundregal":
+				for p in Museum.WEG:
+					_platz_machen(p, 1.9)
 			_stellen(name)
 			(_da[name][2] as Feder).x = Vector3.ONE * -1.0
 	return neu
@@ -86,7 +112,9 @@ func _stellen(name: String) -> void:
 	# Der Bauch ist rund: nach der Neigung über die ganze Breite kippen, sonst versinkt eine Seite
 	var neigung := Vector3(g.hoehe(o.x - 3.0, o.y) - g.hoehe(o.x + 3.0, o.y), 6.0, g.hoehe(o.x, o.y - 3.0) - g.hoehe(o.x, o.y + 3.0)).normalized()
 	n.basis = Basis(Quaternion(Vector3.UP, neigung)) * Basis(Vector3.UP, atan2(Gelaende.START.x - o.x, Gelaende.START.y - o.y))
+	n.basis = n.basis.scaled(Vector3.ONE * float(KLEINER.get(name, 1.0)))
 	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - Lager.SENKEN, o.y), Feder.new(150.0, 9.0), n.basis]
+	museum.dazu(name, n)
 	match name:
 		"garage":
 			if Kaeufe.stufe(Spiel.stand, "saugmobil") > 0 and Spiel.stand.schicht_nr != 4:

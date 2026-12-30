@@ -495,7 +495,7 @@ func _process(dt: float) -> void:
 		_lage_uhr += dt
 		if _lage_uhr > 0.06:
 			_lage_uhr = 0.0
-			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an))
+			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()))
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -535,14 +535,25 @@ func _dauerklang() -> void:
 	# Beim Knurren und Schnarchen macht die Musik Platz
 	Klang.musik.stimmung(1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
 
+## Nach einer Schicht, einem Großfund oder dem Kauf der Versteigerung: Oben kommt etwas dazu.
+func lager_wachsen() -> void:
+	if lager.zuwachs.wachsen():
+		bank.wachsen()
+		_hindernisse.append_array(lager.zuwachs.hindernisse())
+		get_tree().create_timer(9.0, false).timeout.connect(func() -> void: hinweis.emit("Oben im Lager steht etwas Neues."))
+
 func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
+	if ich.steuerung.hammer_neu:
+		Spiel.versteigern()
 	if ich.steuerung.feder_neu and Spiel.stand.feder > 0.0:
 		Spiel.feder_loslassen()
 	if ich.steuerung.benutzen_neu and not anfall.laeuft and (kanone.zielt() or (not ich.gebunden and kanone.nah(ich.ort))):
 		kanone.benutzen()
 	elif ich.steuerung.benutzen_neu and not ich.gebunden and not ich.sitzt and schrubbi.nah(ich) >= 0:
 		schrubbi.benutzen(schrubbi.nah(ich))
+	elif ich.steuerung.benutzen_neu and not ich.gebunden and not ich.sitzt and lager.zuwachs.museum.kreisel_nah(ich.ort):
+		lager.zuwachs.museum.aufsitzen()
 	elif schichtwelt:
 		_benutzen_im_nabel()
 	if kanone.zielt():
@@ -575,6 +586,11 @@ func _benutzen_im_nabel() -> void:
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
+	elif schichtwelt.trommel.dabei():
+		_am_faden = true
+		ich.gebunden = true
+	elif st.benutzen_neu and schichtwelt.trommel.bereit() and schichtwelt.trommel.nah(ich.ort):
+		schichtwelt.trommel.beginnen()
 	elif schichtwelt.karte and schichtwelt.karte.nah(ich.ort) and st.benutzen:
 		schichtwelt.kreuz_graben.rpc()
 	elif schichtwelt.murmel and (schichtwelt.murmel.am_schieben(ich.ort, ich.laufwunsch) or st.benutzen and schichtwelt.murmel.nah(ich.ort)):
@@ -1020,10 +1036,7 @@ func _durchbruch_zeigen(nr: int) -> void:
 				s.ort.y = schichtwelt.see.masse.spiegel - 1.6
 	elif nr < Spiel.LETZTE_SCHICHT:
 		schicht_oeffnen(nr + 1)
-	if lager.zuwachs.wachsen():
-		bank.wachsen()
-		_hindernisse.append_array(lager.zuwachs.hindernisse())
-		get_tree().create_timer(9.0, false).timeout.connect(func() -> void: hinweis.emit("Oben im Lager steht etwas Neues."))
+	lager_wachsen()
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
 	if not Netz.verbunden and nr != 3:
@@ -1089,7 +1102,7 @@ func _werkzeug(name: String) -> void:
 		s.werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete
+func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm
 	var id := multiplayer.get_remote_sender_id()
 	if not spieler.has(id):
 		_spieler_anlegen(id, false)
@@ -1097,6 +1110,7 @@ func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeit
 	(spieler[id] as Spieler).figur.blase = tut & 2 != 0
 	(spieler[id] as Spieler).figur.blaest = tut & 4 != 0
 	(spieler[id] as Spieler).figur.raketet = tut & 8 != 0
+	(spieler[id] as Spieler).figur.stuermt = tut & 16 != 0
 
 func _mitspieler_da(id: int) -> void:
 	hinweis.emit("Ein Mitspieler ist da!")

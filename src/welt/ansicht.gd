@@ -288,10 +288,12 @@ func _animieren(dt: float) -> void:
 			(_modelle["magnet"].find_child("kauf_" + n, true, false) as Node3D).visible = art == n
 	elif aktuell == "eislawine":
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
+	elif aktuell == "splitterschlag":
+		_laden_zeigen()
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "splitterschlag": false}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
@@ -329,6 +331,23 @@ func _reif_zeigen(m: Node3D, kalt: bool, dt: float) -> void:
 		var s := n.get_active_material(0) as ShaderMaterial
 		if s:
 			s.set_shader_parameter("staerke", _reif_dick)
+
+## Splitterschlag: Beim Laden steht die Animation genau so weit wie die Ladung.
+func _laden_zeigen() -> void:
+	var ap: AnimationPlayer = _animationen["splitterschlag"]
+	if spieler.splitter.laedt():
+		if ap.current_animation != "aufladen":
+			ap.play("aufladen", 0.1)
+		ap.seek(spieler.splitter.ladung * ap.get_animation("aufladen").length * 0.99, true)
+	elif ap.current_animation == "aufladen":
+		_spiele("ruhe", 0.2)
+
+func zuschlagen() -> void:
+	var ap: AnimationPlayer = _animationen.get(aktuell)
+	if ap and ap.has_animation("schlag"):
+		ap.stop()
+		ap.play("schlag")
+		ap.queue("ruhe")
 
 func jetzt_benutzt(ap: AnimationPlayer) -> bool:
 	return ap.current_animation == "benutzen"

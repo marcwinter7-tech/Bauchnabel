@@ -12,6 +12,7 @@ var ziel_nick := 0.0
 var arbeitet := false
 var blaest := false                   # hält die Rückspülung
 var blase := false
+var stuermt := false                  # Magnetsturm: der Schwarm kreist um ihn
 var raketet := false                  # Deo-Rakete schiebt
 var _dose: Node3D
 var _dose_ap: AnimationPlayer

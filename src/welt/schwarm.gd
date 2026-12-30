@@ -152,6 +152,10 @@ func _mitte(wer: int) -> Vector3:
 static func zieht(s: Spieler) -> bool:
 	return s.werkzeug == "magnet" and (s.magnet.an if s.lokal else s.figur.arbeitet)
 
+## Magnetsturm: weit um den Spieler herum statt als Knäuel davor
+static func stuermt(s: Spieler) -> bool:
+	return s.magnet.stuermt() if s.lokal else s.figur.stuermt
+
 func _process(dt: float) -> void:
 	_uhr += dt
 	_ton_uhr -= dt
@@ -186,6 +190,12 @@ func bewegen(i: int, dt: float) -> bool:
 	var r := 0.5 + 0.85 * fmod(eigen * 5.3, 1.0)
 	var neig := (fmod(eigen * 3.7, 1.0) - 0.5) * 1.9
 	var ziel := m + Vector3(cos(w) * r, sin(w) * r * neig + 0.12 * sin(_uhr * 3.0 + eigen * 9.0), sin(w) * r)
+	if stuermt(welt.spieler[wer]):
+		var s: Spieler = welt.spieler[wer]
+		w = eigen * TAU * 7.0 + _uhr * (3.6 + 0.8 * eigen)
+		r = float(Fundgrube.zahlen(Spiel.bal)["magnetsturm"]["radius_m"]) * (0.72 + 0.3 * fmod(eigen * 5.3, 1.0))
+		ziel = s.ort + Vector3(cos(w) * r, 0.5 + 2.4 * fmod(eigen * 3.7, 1.0) + 0.25 * sin(w * 2.0), sin(w) * r)
+		ziel.y = maxf(ziel.y, welt.gelaende.hoehe(ziel.x, ziel.z) + 0.5)
 	var d := ziel - f._ort[i]
 	var los := smoothstep(0.12, 0.7, t)
 	var v := f._tempo[i]

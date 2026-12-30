@@ -111,10 +111,22 @@ func _risse_zeigen(b: Berg) -> void:
 	(b.bild.get_node("Stachel") as Node3D).visible = b.auf > 0.02
 
 func roentgen(an: bool) -> void:
+	_durchleuchtet = an
 	for b in liste:
 		(b.bild.get_node("Zeichen") as Node3D).visible = an
 
+var _durchleuchtet := false
+
+## Aus der Nähe kleiner, sonst verdecken die Zeichen alles
+func _zeichen_messen() -> void:
+	var auge := welt.ich.auge()
+	for b in liste:
+		if b.frei:
+			(b.bild.get_node("Zeichen") as Node3D).scale = Vector3.ONE * clampf(b.bild.global_position.distance_to(auge) / 15.0, 0.12, 0.8)
+
 func _process(dt: float) -> void:
+	if _durchleuchtet:
+		_zeichen_messen()
 	for b in liste:
 		b.auf = move_toward(b.auf, 1.0 if b.zug_uhr > 0.0 else 0.0, dt / AUFSTEHEN_S)
 		if b.wo == WAND and b.arbeit >= REISST_AB:

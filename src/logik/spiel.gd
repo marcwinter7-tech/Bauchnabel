@@ -15,6 +15,8 @@ signal fund_gemacht(id: String, betrag: float)
 signal kaufbar_geworden(id: String)
 signal stand_ersetzt
 signal nachrieseln(anzahl: int)
+signal auktionen_geaendert
+signal zugeschlagen(id: String, betrag: float, mal: float)     # der Hammer im Fundbüro ist gefallen
 signal feder_los(betrag: float)                               # die Uhrfeder des Schwungspeichers springt
 signal nieser_beginnt                                         # der Schuss sitzt, Bruno holt Luft
 signal runde_neu(hatschis: int)                               # neuer Stand nach dem Nieser, die Welt muss neu gebaut werden
@@ -168,6 +170,7 @@ func _process(dt: float) -> void:
 	stand.spielzeit += dt
 	if stand.feder > 0.0:
 		stand.feder_zeit += dt
+	_auktionen_altern(dt)
 	_wuensche_altern(dt)
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
 	if stand.schicht_nr >= 2:
@@ -294,14 +297,68 @@ func bonus_geben(betrag: float, fund := "") -> void:
 	if bin_gastgeber() and betrag > 0.0:
 		_bonus.rpc(roundf(betrag), fund)
 
+## Ein Fundstück ist geborgen. Mit der Versteigerung hat man kurz Zeit, es stattdessen unter den Hammer zu bringen.
+func fund_auszahlen(betrag: float, id: String) -> void:
+	if not bin_gastgeber() or betrag <= 0.0:
+		return
+	if float(werte("gastgeber").get("versteigerung", 0.0)) <= 0.0 or stand.auktionen.size() + stand.angebote.size() >= Versteigerung.PLAETZE:
+		bonus_geben(betrag, id)
+		return
+	stand.angebote.append([id, roundf(betrag), Versteigerung.BEDENKEN_S])
+	_auktionen_melden()
+
+## H: das älteste Angebot versteigern lassen
+func versteigern() -> void:
+	if not stand.angebote.is_empty():
+		_versteigern_anfragen.rpc_id(1)
+
+@rpc("any_peer", "call_local", "reliable")
+func _versteigern_anfragen() -> void:
+	if bin_gastgeber() and not stand.angebote.is_empty():
+		var a: Array = stand.angebote.pop_front()
+		stand.auktionen.append([a[0], a[1], Versteigerung.warten_s(bal), Versteigerung.ausgang(bal, randf())])
+		_auktionen_melden()
+		sichern()
+
+func _auktionen_melden() -> void:
+	_auktionen_setzen.rpc(stand.angebote, stand.auktionen)
+
 @rpc("authority", "call_local", "reliable")
-func _bonus(betrag: float, fund: String) -> void:
+func _auktionen_setzen(angebote: Array, auktionen: Array) -> void:
+	stand.angebote = angebote.duplicate(true)
+	stand.auktionen = auktionen.duplicate(true)
+	auktionen_geaendert.emit()
+
+func _auktionen_altern(dt: float) -> void:
+	for a: Array in stand.angebote:
+		a[2] = maxf(0.0, float(a[2]) - dt)
+	for a: Array in stand.auktionen:
+		a[2] = maxf(0.0, float(a[2]) - dt)
+	if not bin_gastgeber():
+		return
+	if not stand.angebote.is_empty() and float(stand.angebote[0][2]) <= 0.0:
+		var a: Array = stand.angebote.pop_front()
+		_auktionen_melden()
+		bonus_geben(float(a[1]), str(a[0]))
+	if not stand.auktionen.is_empty() and float(stand.auktionen[0][2]) <= 0.0:
+		var a: Array = stand.auktionen.pop_front()
+		_auktionen_melden()
+		_zuschlag.rpc(str(a[0]), roundf(float(a[1]) * float(a[3])), float(a[3]))
+
+@rpc("authority", "call_local", "reliable")
+func _zuschlag(id: String, betrag: float, mal: float) -> void:
+	_bonus(betrag, id, true)
+	zugeschlagen.emit(id, betrag, mal)
+
+@rpc("authority", "call_local", "reliable")
+func _bonus(betrag: float, fund: String, leise := false) -> void:
 	stand.geld += betrag
 	stand.verdient += betrag
 	if fund != "":
 		stand.funde[fund] = int(stand.funde.get(fund, 0)) + 1
 		_werte_puffer.clear() # das Fundalbum zählt jede neue Art
-		fund_gemacht.emit(fund, betrag)
+		if not leise:
+			fund_gemacht.emit(fund, betrag)
 	geld_geaendert.emit(stand.geld, betrag)
 	_kaufbar_pruefen()
 

@@ -3,6 +3,7 @@ extends Node
 ## Argumente nach "--": szene=<name> aus=<ordner> bilder=<anzahl> abstand=<sekunden>
 
 var welt: Welt
+var _brille_ab := false
 var _arg := {"szene": "start", "aus": "/tmp/bilder", "bilder": "1", "abstand": "0.12"}
 
 
@@ -919,8 +920,16 @@ func szene_tafel_danach() -> void:
 ## Das gewachsene Lager. was=garage|hundehuette|badeteich|alle, waechst=1 zeigt das Aufploppen
 func szene_lagerneu() -> void:
 	Spiel.stand.stufen["saugmobil"] = 1
-	Spiel.stand.geschafft = 4
-	welt.lager.zuwachs.wachsen()
+	Spiel.stand.geschafft = int(_arg.get("geschafft", "4"))
+	if _arg.has("museum"):
+		for g in ["uhr", "ritter", "kreisel"]:
+			Spiel.stand.funde["grossfund_" + g] = 1
+		for nr: int in Fundstuecke.ARTEN:
+			for a: Array in Fundstuecke.ARTEN[nr]:
+				if Museum.fach(a[0]) % 4 != 1:
+					Spiel.stand.funde[a[0]] = 1
+		Spiel.stand.auktionen = [["medaille", 4.2e9, 31.0, 1.5], ["zinnsoldat", 1.7e9, 80.0, 1.0], ["kirmeskarte", 9.0e9, 12.0, 0.5]]
+	welt.lager_wachsen()
 	await warte(1.6)
 	for w: String in (str(_arg.get("was", "garage,hundehuette,badeteich"))).split(","):
 		var o: Vector2 = Lagerausbau.TEILE[w][0]
@@ -1053,6 +1062,7 @@ func szene_grube() -> void:
 			ich.steuerung.brille_neu = true
 			await get_tree().process_frame
 			ich.steuerung.brille_neu = false
+			_brille_ab = true
 		elif was == "haken":
 			ich.steuerung.haken = true
 		else:
@@ -1083,6 +1093,52 @@ func szene_grube() -> void:
 			ich.steuerung.benutzen_neu = false
 		if _arg.has("frei"):
 			sw.gross.befreien()
+	if was in ["maus", "tasche", "trommel", "fundkarte", "greifstrahl", "magnetsturm", "splitterschlag", "nase"]:
+		kaufen(["magnet", "schrubbi"])
+		if was == "maus":
+			var p := ich.ort + ich.blick() * Vector3(5, 0, 5)
+			sw.maus._springt(p.x, p.z, ich.gier + PI * 0.7)
+		elif was == "tasche":
+			sw.tasche._starten(int(_arg.get("saat", "5")), welt.fusselfeld.kennungen_holen(54))
+			var o := sw.tasche._orte[0]
+			stelle(-o.x * 0.35, -o.z * 0.35, o + Vector3.UP * 3.0)
+		elif was == "trommel":
+			kaufen(["bauchtrommel"])
+			await warte(0.5)
+			var o := sw.trommel._ort
+			stelle(o.x * 0.68, o.z * 0.68, o + Vector3.UP * 0.8)
+			sw.trommel.wartet = 0.0
+			if not _arg.has("ruht"):
+				sw.trommel.beginnen()
+		elif was == "fundkarte":
+			kaufen(["versteigerung"])
+			Spiel.fund_auszahlen(4.2e9, "medaille")
+			Spiel.versteigern()
+			Spiel.fund_auszahlen(1.7e9, "zinnsoldat")
+			Spiel.versteigern()
+			Spiel.stand.auktionen[0][2] = 31.0
+			Spiel.fund_auszahlen(2.6e9, "matroschka")
+		elif was == "nase":
+			kaufen(["schrubbis_spuernase"])
+			var r := welt.schrubbi.liste[0]
+			var o := ich.ort + ich.blick() * Vector3(3.4, 0, 3.4)
+			r.ort = Vector3(o.x, welt.gelaende.hoehe(o.x, o.z), o.z)
+			r.ansicht = r.ort
+			r.gier = ich.gier + PI * 0.8
+			r.traegt = _arg.has("kiste")
+			welt.schrubbi._wechsel(r, Schrubbi.Z.ZEIGT if r.traegt else Schrubbi.Z.SCHNUEFFELT)
+		elif was == "splitterschlag":
+			Spiel.stand.umbauten.assign(["splitterschlag"])
+			kaufen(["umbaubank", "presslufthammer", "frostsprueher"])
+			ich.werkzeug_waehlen(7)
+			await warte(0.9)
+			ich.steuerung.saugen = true
+		else:
+			kaufen([was])
+			Spiel.waehlen("magnet", was)
+			ich.werkzeug_waehlen(2)
+			await warte(0.9)
+			ich.steuerung.saugen = true
 	if was == "karte":
 		kaufen(["schatzkarte"])
 		sw.karte.besitz = [1, 1, 1] as Array[int]
@@ -1110,3 +1166,8 @@ func szene_grube() -> void:
 		await warte(float(t) - vorher)
 		vorher = float(t)
 		await knips("g_%s_%05.1f" % [_arg.get("name", was), float(t)])
+	if _brille_ab: # sonst bleibt sie bei den nächsten Bildern auf der Nase
+		_brille_ab = false
+		ich.steuerung.brille_neu = true
+		await get_tree().process_frame
+		ich.steuerung.brille_neu = false

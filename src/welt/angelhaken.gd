@@ -76,6 +76,10 @@ func _schiessen() -> void:
 	_zeigen.rpc(_ziel, true)
 
 ## Boden, Wand, Haufen oder Höhlendecke
+## Ist die Hakenspitze gerade hier angekommen? (Aufziehmaus)
+func trifft(o: Vector3, r: float) -> bool:
+	return zustand != Z.FREI and _faeden.has(welt.ich.id) and (_faeden[welt.ich.id]["haken"] as Node3D).visible and (_faeden[welt.ich.id]["haken"] as Node3D).global_position.distance_to(o) < r
+
 func _fest(p: Vector3) -> bool:
 	if p.y <= welt.standhoehe(p.x, p.z) + 0.05:
 		return true

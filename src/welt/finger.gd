@@ -44,7 +44,8 @@ func starten() -> void:
 	Klang.spiele_flach("finger_kommt")
 	var schmal := 0.62 if _hoehle() else 1.0 # er muss durchs Abflussloch
 	_bild.scale = Vector3(schmal, 1.0, schmal)
-	welt.hinweis.emit("Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
+	_klammer_zeigen()
+	welt.hinweis.emit("Bruno sucht etwas in der Hosentasche … und im Nabel." if welt.schichtwelt.thema.fundgrube else "Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
 
 func _see() -> Schlammsee:
 	return welt.schichtwelt.see
@@ -80,9 +81,26 @@ func _bahn(f: float) -> Vector2:
 		return Vector2(8.0, 0).rotated(_winkel + f * RUNDEN * TAU)
 	return Vector2(lerpf(-15.0, 15.0, f), 9.0 - 3.0 * sin(f * PI)).rotated(_winkel)
 
+## In der Fundgrube findet er die Magnete spannend. Seitdem klebt ihm eine Büroklammer am Nagel, für immer.
+func _klammer_zeigen() -> void:
+	if not Spiel.stand.klammer or _bild == null or _bild.has_node("Klammer"):
+		return
+	var k := Fundstuecke.modell("bueroklammer")
+	k.name = "Klammer"
+	k.scale = Vector3.ONE * 3.4
+	k.position = Vector3(0.3, 3.4, -3.5)
+	k.rotation = Vector3(0.12, 0.0, 0.5)
+	_bild.add_child(k)
+
 func _process(dt: float) -> void:
 	if _t < 0.0:
 		return
+	if welt.schichtwelt.thema.fundgrube and not Spiel.stand.klammer and _t > KOMMT_S + KRATZT_S * 0.75:
+		Spiel.stand.klammer = true
+		_klammer_zeigen()
+		Klang.spiele_flach("schwarm_pling", 0.8)
+		Klang.spiele_flach("haken_trifft", 0.8)
+		welt.hinweis.emit("Klack. Jetzt klebt ihm eine Büroklammer am Nagel.")
 	_t += dt
 	var m := welt.schichtwelt.masse
 	var dunkel := smoothstep(0.0, 3.0, _t) * (1.0 - smoothstep(KOMMT_S + _dauer(), KOMMT_S + _dauer() + GEHT_S, _t))

@@ -51,6 +51,10 @@ func schritt(dt: float) -> void:
 		modus = M.PFROPF
 	elif welt._knopf and modus != M.KNOPF:
 		modus = M.KNOPF
+	if not Spiel.stand.angebote.is_empty():
+		Spiel.versteigern()
+	if sp.im_nabel() and _bergen(dt):
+		return
 	match modus:
 		M.HINUNTER: _geradeaus(Vector3(0, 0, 12), dt)
 		M.HARKEN: _harken(dt)
@@ -124,6 +128,33 @@ func _einkaufen(dt: float) -> bool:
 	_kauf_uhr = 0.7 # was noch bezahlbar ist, wird im selben Besuch gekauft
 	_pause = pause_je_kauf
 	return true
+
+## Großfund am Seil herausziehen oder am Kreuz der Karte graben. Drei von vier Schlägen trifft er.
+var _schlag_nr := -1
+
+func _bergen(dt: float) -> bool:
+	var sw := welt.schichtwelt
+	var sp := welt.ich
+	if sw.gross == null or Spiel.stand.unten_offen():
+		return false
+	if sw.gross.liegt():
+		var k := 0
+		for i in 4:
+			if sw.gross._enden[i].distance_to(sp.ort) < sw.gross._enden[k].distance_to(sp.ort):
+				k = i
+		if _geradeaus(sw.gross._enden[k], dt, 1.4):
+			sp.steuerung.benutzen = true
+			var takt := float(Hauruck.zahlen(Spiel.bal)["takt_s"])
+			var nr := roundi(sw.gross._uhr / takt)
+			if nr != _schlag_nr and Hauruck.im_takt(sw.gross._uhr, takt):
+				_schlag_nr = nr
+				sp.steuerung.benutzen_neu = nr % 4 != 0
+		return true
+	if sw.karte.kreuz.is_finite():
+		if _geradeaus(Vector3(sw.karte.kreuz.x, 0, sw.karte.kreuz.y), dt, 1.6):
+			sp.steuerung.benutzen = true
+		return true
+	return false
 
 func _schau(ziel: Vector3, dt: float) -> float:
 	var sp := welt.ich

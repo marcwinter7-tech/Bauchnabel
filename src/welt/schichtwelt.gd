@@ -41,6 +41,10 @@ var rutschen := Schleimrutsche.new()
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
 var karte: Schatzkarte
+var trommel := Bauchtrommel.new()
+var maus: Aufziehmaus             # Ereignisse von Schicht 6
+var tasche: Hosentasche
+var birne: Abrissbirne            # Greifstrahl
 var werk := Muenzwerk.new()       # Prägestempel und Uhrfeder am Trichter, Geldregen
 
 var _abgleich := 0.0
@@ -103,7 +107,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -147,6 +151,15 @@ func aufbauen(w: Welt, nr: int) -> void:
 		karte = Schatzkarte.new()
 		add_child(karte)
 		karte.aufbauen(w, d.get("karte", {}))
+		maus = Aufziehmaus.new()
+		tasche = Hosentasche.new()
+		birne = Abrissbirne.new()
+		for n: Node in [maus, tasche, birne]:
+			n.set("welt", w)
+			n.name = (n.get_script() as Script).get_global_name()
+			add_child(n)
+		maus.uhr = float(d.get("maus", maus.uhr))
+		tasche.vorbei = d.get("tasche", false)
 	elif nr == 5:
 		hoehle = Hoehle.new()
 		add_child(hoehle)
@@ -154,6 +167,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 		blase = Riesenblase.new()
 		add_child(blase)
 		blase.aufbauen(w, float(d.get("blase", 0.0)))
+	trommel.wartet = float(d.get("trommel", trommel.wartet))
 	kugel.auspacken(d.get("kugel", {}))
 	rutschen.aufbauen(w, d.get("rutschen", []))
 	boot.gesichert = d.get("boot", [])
@@ -173,6 +187,7 @@ func packen() -> Dictionary:
 	d["mobil"] = mobil.packen()
 	d["kugel"] = kugel.packen()
 	d["rutschen"] = rutschen.packen()
+	d["trommel"] = trommel.packen()
 	if knoten:
 		d["faeden"] = knoten.packen()
 	if finger:
@@ -188,6 +203,8 @@ func packen() -> Dictionary:
 		d["murmel"] = murmel.packen()
 		d["gross"] = gross.packen()
 		d["karte"] = karte.packen()
+		d["maus"] = snappedf(maus.uhr, 1.0)
+		d["tasche"] = tasche.vorbei
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -217,9 +234,9 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = knoten.hindernis_weg(p, r)
 	if haufen or hoehle: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
-	p = trichter.hindernis_weg(p, r)
+	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	if murmel:
-		p = gross.hindernis_weg(murmel.hindernis_weg(p, r), r)
+		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -254,7 +271,7 @@ func _process(dt: float) -> void:
 		if _schweiss <= 0.0:
 			_schweiss = Schweissregen.ALLE_S
 			_schwitzen.rpc()
-	if _magen <= 0.0 and not welt.nacht.laeuft() and not (finger and finger.laeuft()) and not (regen and regen.laeuft()):
+	if _magen <= 0.0 and ruhig() and not trommel.laeuft():
 		_magen = randf_range(240.0, 360.0)
 		if kekse:
 			var n := 40
@@ -268,6 +285,41 @@ func _process(dt: float) -> void:
 		finger.vorbei = false
 	if finger and not finger.vorbei and Spiel.stand.anteil(Spiel.bal) > FINGER_AB and not (regen and regen.laeuft()) and not welt.kitzel.lacht() and not welt.nacht.laeuft():
 		_finger.rpc()
+
+## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
+func ruhig() -> bool:
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft())
+
+## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
+func knurren_ausloesen() -> void:
+	_magen = maxf(_magen, 90.0)
+	_magenknurren.rpc(randi(), true)
+
+## Ein paar Teile spritzen um diese Stelle herum hoch
+func spritzen(o: Vector3, n: int, basis: int, saat: int) -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = saat
+	var wert := float(Spiel.bal.schicht(thema.nr)["wert"])
+	for k in n:
+		var a := z.randf() * TAU
+		var v := Vector3(sin(a) * z.randf_range(2.0, 7.0), z.randf_range(8.0, 15.0), cos(a) * z.randf_range(2.0, 7.0))
+		var menge := Spiel.bal.flocke(thema.nr) * z.randf_range(1.0, 4.0)
+		welt.fusselfeld.anlegen(o + Vector3(sin(a), 0.6, cos(a)), v, menge, menge * wert, thema.farbe(z), Tank.art_fuer(0, thema.nr), basis + k)
+
+@rpc("any_peer", "call_local", "reliable")
+func splittern(o: Vector3, wucht: float) -> void:
+	if not o.is_finite():
+		return
+	wucht = clampf(wucht, 0.0, 1.0)
+	Klang.spiele("splitter_kette", o, 1.0, 0.5 + 0.5 * wucht)
+	Klang.spiele("trommel_schlag", o, 0.75, wucht)
+	for k in 7:
+		var a := k * TAU / 7.0
+		var r := 0.0 if k == 0 else 3.6
+		var p := o + Vector3(sin(a) * r, 0, cos(a) * r)
+		p.y = welt.gelaende.hoehe(p.x, p.z) + 0.6
+		welt.effekte.zeigen("eisstaub", p)
+	welt.fusselfeld.stossen(o, 6.0, Vector3.UP * 11.0 * wucht)
 
 @rpc("authority", "call_remote", "reliable")
 func _masse_setzen(t: String) -> void:
@@ -598,14 +650,14 @@ func _muerbe_werden(mal: float, saat: int) -> void:
 		welt.effekte.zeigen("staub", Vector3(sin(a) * r, masse.hoehe(sin(a) * r, cos(a) * r) + 0.5, cos(a) * r))
 
 @rpc("authority", "call_local", "reliable")
-func _magenknurren(saat: int) -> void:
+func _magenknurren(saat: int, getrommelt := false) -> void:
 	var hungrig := Spiel.stand.stufen.has("hungriger_bauch")
-	if hungrig:
+	if hungrig and not getrommelt:
 		welt.hinweis.emit("Bruno hat Hunger. Gleich knurrt es …")
 		welt.vorwarnung = 10.0
 		await get_tree().create_timer(10.0, false).timeout
 	welt.knurren(8.0)
-	welt.hinweis.emit("Brunos Magen knurrt! Es rieselt.")
+	welt.hinweis.emit("Ein Volltreffer! Brunos Magen antwortet." if getrommelt else "Brunos Magen knurrt! Es rieselt.")
 	var z := RandomNumberGenerator.new()
 	z.seed = saat
 	if see: # der See schwappt hin und her

@@ -1,7 +1,7 @@
 class_name Magnet
 extends RefCounted
 ## Magnet: linke Taste halten. Das Metall im Haufen steht auf, zittert und löst sich Schub für Schub, alles Lose fliegt in den Schwarm.
-## Rechte Taste wirft den Schwarm.
+## Rechte Taste wirft den Schwarm. Greifstrahl: ein Riesending als Abrissbirne. Magnetsturm: der Schwarm kreist um einen und schmirgelt.
 
 const SAMMEL_S := 0.12                # so oft wird nach losem Metall gesucht
 const JE_MAL := 4                     # so viele Teile stehen dabei höchstens auf
@@ -25,6 +25,44 @@ func _init(s: Spieler) -> void:
 func schwarm() -> Schwarm:
 	return sp.welt.schichtwelt.schwarm if sp.welt.schichtwelt else null
 
+func art() -> String:
+	return Kaeufe.gewaehlt(Spiel.bal, Spiel.stand, Spiel.profil, "magnet")
+
+func stuermt() -> bool:
+	return an and art() == "magnetsturm"
+
+## Alle Haufen, die der Sturm gerade streift
+func _im_sturm(sw: Schichtwelt) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	var r := float(Fundgrube.zahlen(Spiel.bal)["magnetsturm"]["radius_m"])
+	for k in sw.brocken.liste.size():
+		var b := sw.brocken.liste[k]
+		if b.frei and sw.brocken.ort(k).distance_to(sp.ort + Vector3.UP) < r + sw.brocken.groesse(b) * 0.8:
+			l.append(k)
+	return l
+
+func _stuermen(sw: Schichtwelt, dt: float) -> void:
+	var ziele := _im_sturm(sw)
+	ziel = ziele[0] if not ziele.is_empty() else -1
+	if ziele.is_empty():
+		_puffer = 0.0
+		return
+	for k in ziele:
+		sw.brocken.zieht_an(k, sp.ort)
+	sp.wackeln(0.05)
+	_puffer += _kraft() * dt
+	_uhr -= dt
+	if _uhr <= 0.0:
+		_uhr = 0.12
+		for k in ziele:
+			sw.arbeit_melden(k, _puffer / ziele.size(), _puffer / ziele.size() / 0.12)
+		_puffer = 0.0
+		var o := sw.brocken.ort(ziele[randi() % ziele.size()])
+		sp.welt.effekte.zeigen("funken", o.lerp(sp.ort + Vector3.UP, 0.4))
+
+func _kraft() -> float:
+	return Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"])
+
 func schritt(dt: float) -> void:
 	var sw := sp.welt.schichtwelt
 	var s := schwarm()
@@ -35,6 +73,8 @@ func schritt(dt: float) -> void:
 	if vorher > 0.0 or anlauf > 0.0:
 		Klang.schleife("magnet_summt", anlauf * 0.8, 0.85 + 0.2 * anlauf + (0.06 if ziel >= 0 else 0.0))
 		Look.magnet_setzen(sp.muendung()["ort"] if anlauf > 0.0 else Vector3(0, -999, 0))
+	if sw and sw.birne and (not dran or art() != "greifstrahl"):
+		sw.birne.schwingen(dt, false, -1, 0.0)
 	if not dran:
 		ziel = -1
 		_steht = 0.0
@@ -43,10 +83,19 @@ func schritt(dt: float) -> void:
 	_werfen(s, dt)
 	var weite := float(Fundgrube.zahlen(Spiel.bal)["magnet"]["reichweite_m"])
 	var neu := sw.brocken.im_blick(sp.auge(), sp.blick(), weite)
+	if stuermt():
+		_sammeln(s, dt, weite)
+		_stuermen(sw, dt)
+		return
 	if neu != ziel:
 		ziel = neu
 		_steht = 0.0
 	_sammeln(s, dt, weite)
+	if art() == "greifstrahl":
+		if ziel >= 0:
+			sw.brocken.zieht_an(ziel, sp.ort)
+		sw.birne.schwingen(dt, an, ziel, _kraft())
+		return
 	if not an or ziel < 0:
 		_steht = 0.0
 		return
@@ -55,7 +104,7 @@ func schritt(dt: float) -> void:
 	if _steht < float(Fundgrube.zahlen(Spiel.bal)["magnet"]["aufrichten_s"]):
 		return
 	sp.wackeln(0.05)
-	_puffer += Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"]) * dt
+	_puffer += _kraft() * dt
 	_uhr -= dt
 	if _uhr <= 0.0:
 		_uhr = 0.1

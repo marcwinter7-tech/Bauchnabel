@@ -351,6 +351,49 @@ func test_doppelter_boden() -> void:
 	wahr(not Fundgrube.noch_einer(Spiel.bal, w, 4, 0.0), "höchstens vier ineinander")
 	wahr(not Fundgrube.noch_einer(Spiel.bal, {}, 1, 0.0), "nur mit Knopf")
 
+func test_versteigerung() -> void:
+	var b := Spiel.bal
+	var summe := 0.0
+	for k in 1000:
+		summe += Versteigerung.ausgang(b, (k + 0.5) / 1000.0)
+	wahr(absf(summe / 1000.0 - 1.15) < 0.003, "im Schnitt 15 % mehr")
+	gleich([Versteigerung.ausgang(b, 0.1), Versteigerung.ausgang(b, 0.6), Versteigerung.ausgang(b, 0.95)], [1.5, 1.0, 0.5], "drei Ausgänge")
+	gleich([Versteigerung.schritt(b, 90.0), Versteigerung.schritt(b, 44.0), Versteigerung.schritt(b, 0.0)], [0, 3, 5], "sechs Gebote in 90 s")
+	var vorher := Spiel.stand
+	Spiel.stand = _frisch()
+	var geld := Spiel.stand.geld
+	Spiel.fund_auszahlen(1000.0, "zinnsoldat")
+	gleich(Spiel.stand.geld - geld, 1000.0, "ohne Knopf zahlt der Fund sofort")
+	Spiel.stand.stufen["versteigerung"] = 1
+	Spiel._werte_puffer.clear()
+	Spiel.fund_auszahlen(1000.0, "zinnsoldat")
+	gleich([Spiel.stand.geld - geld, Spiel.stand.angebote.size()], [1000.0, 1], "mit Knopf wartet er auf die Entscheidung")
+	Spiel._auktionen_altern(Versteigerung.BEDENKEN_S + 0.1)
+	gleich([Spiel.stand.geld - geld, Spiel.stand.angebote.size()], [2000.0, 0], "keine Entscheidung heißt normal verkaufen")
+	Spiel.fund_auszahlen(1000.0, "medaille")
+	Spiel._versteigern_anfragen()
+	gleich([Spiel.stand.angebote.size(), Spiel.stand.auktionen.size()], [0, 1], "H bringt ihn unter den Hammer")
+	var mal := float(Spiel.stand.auktionen[0][3])
+	Spiel._auktionen_altern(40.0)
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(Spiel.stand.als_daten())))
+	gleich([t.auktionen[0][0], float(t.auktionen[0][2]), float(t.auktionen[0][3])], ["medaille", 50.0, mal], "Ausgang steht fest und übersteht das Laden")
+	Spiel._auktionen_altern(51.0)
+	gleich([Spiel.stand.geld - geld, Spiel.stand.auktionen.size(), Spiel.stand.funde.get("medaille", 0)], [2000.0 + 1000.0 * mal, 0, 1], "der Hammer zahlt aus und der Fund zählt")
+	for k in 8:
+		Spiel.fund_auszahlen(10.0, "medaille")
+	gleich(Spiel.stand.angebote.size(), Versteigerung.PLAETZE, "nie mehr als sechs zugleich, der Rest wird verkauft")
+	Spiel.stand = vorher
+	Spiel._werte_puffer.clear()
+
+func test_museum() -> void:
+	var belegt := {}
+	for nr: int in Fundstuecke.ARTEN:
+		for a: Array in Fundstuecke.ARTEN[nr]:
+			var k := Museum.fach(a[0])
+			wahr(k >= 0 and k < 40 and not belegt.has(k), "eigenes Fach für %s" % a[0])
+			belegt[k] = true
+	gleich(Museum.fach("grossfund_uhr"), -1, "Großfunde passen nicht ins Regal")
+
 func test_hauruck() -> void:
 	var takt := float(Hauruck.zahlen(Spiel.bal)["takt_s"])
 	wahr(Hauruck.im_takt(takt * 3.0 + 0.1, takt) and Hauruck.im_takt(takt * 3.0 - 0.1, takt), "knapp daneben zählt")
