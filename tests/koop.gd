@@ -65,7 +65,8 @@ func _process(dt: float) -> void:
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
 	if _kram and _t < dauer:
-		_kram_schritt(dt)
+		if _schicht == 4: _kram4(dt)
+		else: _kram_schritt(dt)
 	elif _t < dauer:
 		auto.schritt(dt)
 	elif not _ruhe: # alles loslassen und ankommen lassen
@@ -154,7 +155,7 @@ func _kram_schritt(dt: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _kram_kaufen() -> void:
-	for id: String in ["chips_schlitten", "glueckskeks"]:
+	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KRAM_4):
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
@@ -279,3 +280,85 @@ func _weg_schritt() -> bool:
 
 func _einmalige(s: Spielstand) -> int:
 	return s.stufen.keys().filter(func(id: String) -> bool: return Kaeufe.ist_einmalig(Spiel.bal.nach_id[id])).size()
+
+const KRAM_4: Array[String] = ["schaumkanone", "tauchpumpe", "schrubbi", "kronkorken_boot", "saugmobil", "kitzelfeder", "kicherpunkte", "fusselangel", "seifenblasen", "schlammkugeln"]
+
+## Schicht 4 zu zweit: Der Gast wirft die Pumpe, beide fahren im Saugmobil, der Gast kitzelt Bruno, danach regnet es.
+func _kram4(dt: float) -> void:
+	var ich := welt.ich
+	var st := ich.steuerung
+	var chef := rolle == "gastgeber"
+	var sw := welt.schichtwelt
+	st.benutzen_neu = false
+	st.pumpe_neu = false
+	st.kitzeln_neu = false
+	if welt.spieler.size() < 2 or sw == null:
+		return
+	_k_uhr += dt
+	var m := sw.mobil
+	match _stufe:
+		0:
+			_kram_kaufen()
+			_stufe = 1
+		1:
+			if _k_uhr > 3.0 and m.da:
+				ich.ort = Vector3(2.0 if chef else -2.0, welt.gelaende.hoehe(0, 12) + 0.5, 12)
+				ich.werkzeug_waehlen(1)
+				ich.gier = 0.0
+				st.pumpe_neu = not chef
+				_stufe = 2
+		2:
+			if _k_uhr > 6.5:
+				print("KRAM %s: Pumpen liegen bei %s, bereit für Gast: %s" % [rolle, sw.pumpen.get_children().filter(func(n: Node) -> bool: return n is Node3D).map(func(n: Node3D) -> Vector3: return n.position.snappedf(0.1)).slice(0, 3), welt.spieler.keys().map(func(id: int) -> bool: return sw.pumpen.bereit(id))])
+				ich.ort = m.ort + Vector3(1.4 if chef else -1.4, 0.4, 1.0)
+				_stufe = 3
+		3:
+			if _k_uhr > (7.0 if chef else 7.8):
+				ich.ort = m.ort + Vector3(1.4 if chef else -1.4, 0.4, 1.0)
+				st.benutzen_neu = true
+				_stufe = 4
+				_alt = m.ort
+		4:
+			_weit += m.ort.distance_to(_alt)
+			_alt = m.ort
+			st.laufen = Vector2(0.5, 1.0) if chef and _k_uhr > 8.5 else Vector2.ZERO
+			st.saugen = chef
+			if _k_uhr > 15.0:
+				print("KRAM %s: Mobil fuhr %.0f m, steht bei %s, Plätze %s, ich %.1f m daneben, Tank %.0f" % [rolle, _weit, m.ort.snappedf(0.1), m.sitze, ich.ort.distance_to(m.ort), ich.tank.menge])
+				st.laufen = Vector2.ZERO
+				st.saugen = false
+				st.benutzen_neu = true
+				_stufe = 5
+		5:
+			if _k_uhr > 16.0:
+				var o: Vector3 = welt.kitzel._orte[0]
+				ich.ort = Vector3(o.x * 0.86, welt.gelaende.hoehe(o.x * 0.86, o.z * 0.86), o.z * 0.86)
+				ich.blicke_zu(o)
+				if not chef: ich.werkzeug_waehlen(5)
+				_stufe = 6
+		6:
+			ich.blicke_zu(welt.kitzel._orte[0])
+			st.saugen = not chef and _k_uhr > 17.0
+			if not chef and welt.kitzel.regel.voll(welt.kitzel.zahlen()):
+				print("KRAM gast: Anzeige voll nach %.1f s" % (_k_uhr - 17.0))
+				st.kitzeln_neu = true
+				_stufe = 7
+			if chef and welt.kitzel.lacht():
+				_stufe = 7
+			if _k_uhr > 34.0:
+				print("FEHLER %s: Kitzelanzeige nur %.0f" % [rolle, welt.kitzel.regel.anzeige])
+				_stufe = 7
+			_weit = _k_uhr
+		7:
+			st.saugen = false
+			if _k_uhr > _weit + 4.0:
+				print("KRAM %s: lacht %s, schwebt %.2f, Wunsch %.0f s, Preis ×%.1f, Pause %.0f" % [rolle, welt.kitzel.lacht(), welt.kitzel.schweben, Spiel.wunsch_rest(), Spiel.wert("preis"), welt.kitzel.regel.pause])
+				_stufe = 8
+		8:
+			if _k_uhr > _weit + 24.0:
+				if chef: sw._schweiss = 0.01
+				_stufe = 9
+		9:
+			if _k_uhr > _weit + 30.0:
+				print("KRAM %s: regnet %s, Schirm offen %s, Schrubbi bei %s" % [rolle, sw.regen.laeuft(), sw.regen._schirm != null and sw.regen._schirm.visible, welt.schrubbi.liste.map(func(r: Variant) -> Vector3: return r.ansicht.snappedf(1.0))])
+				_stufe = 10

@@ -73,7 +73,7 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
 	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete, schrubbi, kitzel]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
