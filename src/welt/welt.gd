@@ -278,8 +278,7 @@ func _bepflanzen() -> void:
 				break
 		p.y = gelaende.hoehe(p.x, p.z)
 		_haar_einsetzen(p, false, k, z, st.haare_duenn[k])
-	if not Riese.bei_rocko():
-		lianen.aufbauen(self)
+	lianen.aufbauen(self)
 	haarfeld.fertigstellen()
 	for f in Lagerausbau.freie_stellen(st.geschafft):
 		haarfeld.raeumen(Vector3(f.x, 0, f.z), f.y)
