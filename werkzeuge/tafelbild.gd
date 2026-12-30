@@ -12,6 +12,7 @@ func _ready() -> void:
 	get_window().size = Vector2i(int(gr[0]), int(gr[1]))
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
+	Spiel.laeuft = false   # nur Bilder, die Uhr steht
 	tafel = Tafel.new()
 	add_child(tafel)
 	for l: String in str(_arg["lage"]).split(","):
@@ -29,6 +30,8 @@ func knips(name: String) -> void:
 func stand(schicht: int, anteil: float, geld_mal := 1.0) -> void:
 	## Kauft alles bis zu dieser Schicht und einen Teil der offenen
 	Spiel.stand.schicht_nr = schicht
+	Spiel.stand.tiefste = schicht
+	Spiel.stand.letzter_knopf = Spiel.stand.spielzeit
 	Spiel.stand.stufen.clear()
 	var offen: Array[Dictionary] = []
 	for u in Spiel.bal.upgrades:
@@ -96,6 +99,7 @@ func lage_durchbruch() -> void:
 	await auf()
 	tafel.schliessen()
 	Spiel.stand.schicht_nr = 3
+	Spiel.stand.tiefste = 3
 	tafel.oeffnen()
 	for i in 8:
 		await warte(0.4)
@@ -107,3 +111,60 @@ func lage_detail() -> void:
 	tafel._ziel_zoom = 150.0; tafel._ziel_ort = k.position / 100.0
 	await warte(0.9)
 	await knips("9-detail")
+## Schicht 3 fertig, dann der erste Große Nieser über die echten Regeln
+func _nach_nieser() -> void:
+	Spiel.neues_spiel(97)
+	Spiel.laeuft = false
+	Ausgangsstand.setzen(4)
+	for id: String in ["rotzrakete", "troepfchenlupe"]: Spiel.stand.stufen.erase(id)
+	Spiel.stand.nieser = 0
+	Spiel.stand.verdient = 9e6
+	Spiel.stand.schicht_nr = 3
+	Spiel.stand.tiefste = 3
+	Spiel.stand.lagen.erase(4)
+func lage_vornieser() -> void:
+	_nach_nieser()
+	Spiel._werte_puffer.clear()
+	Spiel.stand_ersetzt.emit()
+	await auf()
+	tafel._waehlen(tafel._brett.knoepfe["troepfchenlupe"])
+	await warte(0.5)
+	await knips("12-vor-dem-nieser")
+func lage_nachnieser() -> void:
+	_nach_nieser()
+	Spiel.stand_ersetzt.emit()
+	Nieser.neue_runde(Spiel.bal, Spiel.stand)
+	Spiel.runde_neu.emit(1)
+	Spiel._werte_puffer.clear()
+	tafel.schliessen(); tafel.oeffnen()
+	for i in 6:
+		await warte(0.25)
+		await knips("nieser_%02d" % i)
+	await warte(1.0)
+	await knips("13-nach-dem-nieser")
+	tafel._waehlen(tafel._brett.knoepfe["klinge"])
+	await warte(0.5)
+	await knips("13b-zettel-rueckkauf")
+	tafel._waehlen(null)
+	Spiel.alles_zurueckkaufen()
+	await warte(0.35)
+	await knips("14-zurueckgekauft")
+func lage_angebot() -> void:
+	stand(5, 0.5)
+	Spiel.stand.tiefste = 5
+	Spiel.stand.spielzeit = 5000.0
+	Spiel.stand.letzter_knopf = 5000.0 - 300.0 - 55.0
+	await auf()
+	tafel._waehlen(tafel._brett.knoepfe["zuruecksaugen"] if tafel._brett.knoepfe.has("zuruecksaugen") else tafel._naechster_kauf("funde"))
+	await warte(0.5)
+	await knips("15-sonderangebot")
+func lage_ueber() -> void:
+	stand(3, 1.0)
+	Spiel.stand.tiefste = 3
+	Spiel.stand.stufen.merge({"motor": 8, "tank": 9, "saugerklasse": 15, "druckkessel": 6, "klinge": 9, "mahlwerk": 8}, true)
+	Spiel._werte_puffer.clear()
+	Spiel.stand.geld = 8e6
+	await auf()
+	tafel._waehlen(tafel._brett.knoepfe["motor"])
+	await warte(0.6)
+	await knips("16-ueberstufen")
