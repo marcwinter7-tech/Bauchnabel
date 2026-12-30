@@ -103,7 +103,11 @@ func _halm_legen(s: Stelle) -> void:
 	c.add_point(unten, Vector3.ZERO, zur * 0.9)
 	c.add_point(seite, -zur * 1.2 + Vector3.DOWN * 0.5, zur * 0.4 + Vector3.UP * 1.6)
 	var oben := Vector3(lerpf(s.x, 0.0, 0.5), maxf(4.2, s.y + 5.0), 19.0)
-	if s.y < Hoehle.DECKE: # der Halm muss durch das Abflussloch in der Decke
+	if welt.gelaende.himmel: # im Freien außen herum, sonst steht er mitten in der Aussicht
+		c.add_point(Vector3(5.0, s.y + 2.5, 21.5), Vector3(0, -2.5, -4.0), Vector3(0, 6.0, 1.5))
+		c.add_point(Vector3(5.0, lerpf(s.y, Gelaende.DECKE, 0.6), 24.0), Vector3(0, -9.0, 0), Vector3(0, 9.0, 0))
+		c.add_point(Vector3(1.5, Gelaende.DECKE + 3.0, 16.0), Vector3(1.0, -7.0, 3.0), Vector3(-0.5, 7.0, 0))
+	elif s.y < Hoehle.DECKE: # der Halm muss durch das Abflussloch in der Decke
 		var rand := Vector3(s.x, 0, s.z).normalized() * 1.4
 		c.add_point(Vector3(rand.x * 1.5, Hoehle.DECKE - 5.5, rand.z * 1.5), Vector3(rand.x * 1.8, -3.0, rand.z * 1.8), Vector3(0, 2.6, 0))
 		c.add_point(Vector3(rand.x, Hoehle.DECKE + 2.0, rand.z), Vector3(0, -3.0, 0), Vector3(0, 6.0, 0))
@@ -116,13 +120,14 @@ func _halm_legen(s: Stelle) -> void:
 		var st2 := ShaderMaterial.new()
 		st2.shader = load("res://src/welt/halm.gdshader")
 		s.halm.material_override = st2
-	s.halm.mesh = _halm_netz(c)
+	(s.halm.material_override as ShaderMaterial).set_shader_parameter("tageslicht", 0.75 if welt.gelaende.himmel else 0.0)
+	s.halm.mesh = _halm_netz(c, 0.55 if welt.gelaende.himmel else 1.0)
 
 const HALM_RING := 24
 static var _halm_index := PackedInt32Array()
 
 ## Der Trichter sinkt beim Saugen ständig, dann wird der Halm neu gebaut. Darum direkt in fertige Listen, das geht schnell.
-static func _halm_netz(c: Curve3D) -> ArrayMesh:
+static func _halm_netz(c: Curve3D, dick := 1.0) -> ArrayMesh:
 	var punkte := c.get_baked_points()
 	var hoch := c.get_baked_up_vectors()
 	var je := HALM_RING + 1
@@ -140,7 +145,7 @@ static func _halm_netz(c: Curve3D) -> ArrayMesh:
 		var vorn := (punkte[mini(i + 1, punkte.size() - 1)] - punkte[maxi(i - 1, 0)]).normalized()
 		var quer := vorn.cross(hoch[i]).normalized()
 		var auf := quer.cross(vorn)
-		var r := HALM_R + BALG_TIEFE * _balg(lang)
+		var r := (HALM_R + BALG_TIEFE * _balg(lang)) * lerpf(1.0, dick, smoothstep(2.0, 7.0, lang) * smoothstep(0.0, 25.0, -5.0 - p.y))
 		var kipp := vorn * ((_balg(lang + 0.04) - _balg(lang - 0.04)) * BALG_TIEFE / 0.08)
 		for k in je:
 			var nrm := quer * kreis[k].x + auf * kreis[k].y

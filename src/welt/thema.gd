@@ -291,7 +291,7 @@ static func fuer(nr_: int) -> Thema:
 			t.himmel = true
 			for k in 5: # drei Flocken, zwei Ballen
 				var name := "Watte%s" if k < 3 else "Ballen%s"
-				t.sorten.append(_sorte("wolken", [name % "Nah%d" % k, name % "Fern%d" % k, name % "Fern%d" % k], "watte", "watte", 1.0))
+				t.sorten.append(_sorte("wolken", [name % "Nah%d" % (k % 3), name % "Fern%d" % (k % 3), name % "Fern%d" % (k % 3)], "watte", "watte", 1.0))
 			t.grosse.append(_sorte("wolken", ["GewitterNah0", "GewitterFern0", "GewitterFern0"], "gewitter", "gewitter", 1.0))
 			t.stoff_boden = "wolken_boden"
 			t.je_m2 = 1.5
