@@ -12,6 +12,8 @@ const KNOECHEL := [Vector3(7.7, 32.6, -1.0), Vector3(18.0, 30.6, 0.0), Vector3(1
 const DAUMENACHSE := Vector3(-0.5, 0.3, 0.8)
 const KUPPE := Vector3(0, 0.2, 0.9)    # Punkt der Fingerbeere, der aufsetzt
 
+const NAGEL := {"platte": Color("#c58a78"), "mond": Color("#d6a898"), "kante": Color("#d2b89c")}
+
 var beuge := Vector3.ZERO              # Zeigefinger: Grund-, Mittel-, Endgelenk
 var faust := 0.0                       # die übrigen Finger, 0 = Ruhe
 var daumen := 0.0
@@ -38,6 +40,19 @@ func _init() -> void:
 			n.set_surface_override_material(0, stoff)
 		else:
 			_ruhe[n] = n.transform
+			if n.name.begins_with("Nagel"):
+				_naegel_toenen(n)
+
+## Die Nägel sind für das helle Licht am Bauch gemischt, im Dämmerlicht beim Kratzen leuchteten sie fast weiß.
+func _naegel_toenen(n: MeshInstance3D) -> void:
+	for s in n.mesh.get_surface_count():
+		var alt := n.get_active_material(s) as ShaderMaterial
+		if alt == null or not alt.shader.resource_path.ends_with("nagel.gdshader"):
+			continue
+		var neu := alt.duplicate() as ShaderMaterial
+		for f: String in NAGEL:
+			neu.set_shader_parameter(f, NAGEL[f])
+		n.set_surface_override_material(s, neu)
 
 static func _um(m: Vector3, achse: Vector3, w: float) -> Transform3D:
 	return Transform3D(Basis(achse, w), m) * Transform3D(Basis(), -m)
