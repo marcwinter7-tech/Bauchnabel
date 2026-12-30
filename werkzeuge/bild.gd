@@ -2322,7 +2322,7 @@ func szene_ring() -> void:
 			p.laeuten._weiter(Laeuten.P.PENDELT)
 			p.laeuten.stoesse = 3 if was == "laeuten" else 4
 			if was != "laeuten":
-				p.laeuten._geschubst(5)
+				p.laeuten._geschubst(5, 0)
 			if was in ["schlag", "stern"]:
 				p.laeuten.uhr = Laeuten.FLUG_S
 			if was == "stern":

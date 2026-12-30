@@ -110,14 +110,14 @@ func _zeigen(dt: float) -> void:
 	_schwingt = maxf(0.0, _schwingt - dt / 3.0)
 	var o := klein_ort()
 	if o != Vector3.INF and _bild == null:
-		_bild = RockoPlatzhalter.modell("glockenring")
+		_bild = Modelle.laden("glockenring")
 		_bild.scale = Vector3.ONE * 1.3
 		add_child(_bild)
 	if _bild:
 		_bild.visible = o != Vector3.INF
 		if _bild.visible:
 			_bild.position = o + Vector3.UP * (welt.gelaende.versatz(o.x, o.z) + 0.45)
-			_bild.rotation = Vector3(sin(_schwingt * 26.0) * 0.6 * _schwingt, 0, 0)
+			(_bild.find_child("Ring", true, false) as Node3D).rotation.x = sin(_schwingt * 26.0) * 0.6 * _schwingt # der Halter bleibt stehen
 	if not Spiel.frei("glockenschlag") or welt.schichtwelt == null or welt.schichtwelt.trichter.liste.is_empty():
 		return
 	if _milbe == null:

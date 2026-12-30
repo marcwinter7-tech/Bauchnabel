@@ -39,7 +39,7 @@ func _modell(name: String) -> Node3D:
 		return _modelle[name]
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	m = RingPlatzhalter.in_haenden(datei) if name in ["stimmgabel", "klangprisma"] else RockoPlatzhalter.werkzeug(datei) if name in ["discokugel"] else Look.werkzeug_laden(datei)
+	m = RockoPlatzhalter.werkzeug(datei) if name in ["discokugel"] else Look.werkzeug_laden(datei)
 	_halter.add_child(m)
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein

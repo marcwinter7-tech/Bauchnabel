@@ -25,6 +25,8 @@ var _frisur := -1
 var _haare: BoneAttachment3D
 var _flocken := 0.0
 var werkzeug: Handwerkzeug
+var schubst := 0.0                    # so lange schiebt er noch die große Kugel an
+var _schuhe: Array[BoneAttachment3D] = []
 
 func _ready() -> void:
 	_modell = Modelle.laden("mitspieler")
@@ -81,7 +83,10 @@ func _process(dt: float) -> void:
 	var weg := spieler.ort - vorher
 	_tempo = lerpf(_tempo, (weg if _am_ring else Vector3(weg.x, 0, weg.z)).length() / maxf(dt, 0.001), 1.0 - exp(-dt * 12.0))
 	var a := "ruhe"
-	if not _am_ring and weg.y / maxf(dt, 0.001) > SPRUNG_AB or (_ap.current_animation == "springen" and _ap.is_playing()):
+	schubst = maxf(0.0, schubst - dt)
+	if schubst > 0.0:
+		a = "schubsen"
+	elif not _am_ring and weg.y / maxf(dt, 0.001) > SPRUNG_AB or (_ap.current_animation == "springen" and _ap.is_playing()):
 		a = "springen"
 	elif _tempo > 0.6:
 		a = "laufen"
@@ -96,6 +101,7 @@ func _process(dt: float) -> void:
 		_flocken -= spieler.welt.beifussel.im_sog(spieler.auge(), spieler.blick(), 4.0, 0.7, spieler.id, int(_flocken))
 	_dose_zeigen(dt)
 	_frisur_zeigen()
+	_schuhe_zeigen()
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
 
 ## Die Deodose hängt auf dem Rücken, sobald sie gekauft ist.
@@ -116,6 +122,18 @@ func _dose_zeigen(dt: float) -> void:
 			spieler.welt.effekte.zeigen("bluete", spieler.ort + Vector3.UP * 0.8)
 	elif _dose_ap.current_animation == "schub":
 		_dose_ap.play("leer")
+
+func _schuhe_zeigen() -> void:
+	if not _schuhe.is_empty() or not Spiel.frei("magnetschuhe"):
+		return
+	var paar := Modelle.laden("magnetschuhe")
+	for seite: String in ["L", "R"]:
+		var fuss := paar.find_child("Fuss" + seite, true, false) as Node3D
+		var schuh := fuss.get_child(0) as Node3D
+		fuss.remove_child(schuh)
+		schuh.owner = null
+		_schuhe.append(_am_knochen("Fuss" + seite, schuh, fuss.transform))
+	paar.free()
 
 ## Aus dem Friseursalon, sitzt mitten auf dem Helm
 func _frisur_zeigen() -> void:

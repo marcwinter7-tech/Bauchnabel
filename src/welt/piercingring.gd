@@ -504,6 +504,7 @@ func anschlagen(o: Vector3, _staerke: float) -> void:
 			rost.surren(k, 0.8)
 	if Spiel.bin_gastgeber() and rost.schoen:
 		_flugrost_los = true
+		rost.alles_faellt = true
 
 ## Hat der Ring schon einmal geläutet, genügt ein Schlag: Der Rost fällt dort, wo die Welle gerade ankommt. Was noch im Boden steckt, fällt ab, sobald es auftaucht.
 func _flugrost_fallen() -> void:
@@ -535,7 +536,13 @@ func _seilschaft(dt: float) -> void:
 			for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge"]:
 				for h: Node3D in m.find_children(n, "Node3D", true, false):
 					h.visible = false
-			RockoPlatzhalter.teil(m, RockoPlatzhalter.reif(0.30, 0.04), "Koralle", Vector3(0, 0.42, 0))
+			var seilzeug := Modelle.laden("kletterseil").find_child("Koerper", true, false) as Node3D
+			for t: Node3D in seilzeug.get_children():
+				t.owner = null
+				t.reparent(m.find_child("Koerper", true, false), false)
+			var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			ap.play("haengen_reichen")
+			ap.speed_scale = 0.0 # läuft im Takt der Musik, siehe unten
 			add_child(m)
 			_kette.append(m)
 		_seil = Seil.new()
@@ -554,7 +561,8 @@ func _seilschaft(dt: float) -> void:
 		var hieb := exp(-fposmod(schlag - k * 0.15, 1.0) * 5.0)
 		_kette[k].visible = true
 		_kette[k].position = p + Vector3.UP * (welt.gelaende.luft - 0.55 + 0.12 * hieb)
-		_kette[k].rotation = Vector3(0, atan2(-t.x, -t.z) + (0.7 if k % 2 else -0.7) * hieb, 0.25 * hieb)
+		_kette[k].rotation = Vector3(0, atan2(-t.x, -t.z), 0.1 * hieb)
+		(_kette[k].find_child("AnimationPlayer", true, false) as AnimationPlayer).seek(fposmod((schlag - k * 0.15) * 0.5, 1.0), true)
 	_hepp -= dt
 	if _hepp <= 0.0:
 		_hepp = 3.0

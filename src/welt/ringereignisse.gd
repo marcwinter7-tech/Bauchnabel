@@ -27,6 +27,7 @@ var falsch_in: float = ANFANG_S[1]
 var gestimmt := 0                     # nur zum Messen
 var _stimmt := 0.0
 var _poliert := 0.0
+var _geputzt := 0
 var _bild: Node3D
 var _finger: Node3D
 var _takt := 0.0
@@ -235,24 +236,20 @@ func _schloss_da() -> void:
 		welt.hinweis.emit("Da hängt etwas Kleines am Ring. Ein Schloss?")
 
 func _schloss_bauen() -> void:
-	_bild = RockoPlatzhalter.modell("schloss")
+	_bild = Modelle.laden("schloss")
 	_bild.scale = Vector3.ONE * 1.5
 	add_child(_bild)
-	_schloss_farbe()
+	_geputzt = -1
+	_schloss_putzen()
 
-func _schloss_farbe() -> void:
-	for mi: MeshInstance3D in _bild.find_children("*", "MeshInstance3D", true, false):
-		mi.material_overlay = null if schloss == S.POLIERT else _rosthauch()
-
-static var _hauch: StandardMaterial3D
-
-static func _rosthauch() -> StandardMaterial3D:
-	if _hauch == null:
-		_hauch = StandardMaterial3D.new()
-		_hauch.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_hauch.albedo_color = Color(0.33, 0.15, 0.07, 0.78)
-		_hauch.roughness = 0.9
-	return _hauch
+## Dreizehn Rostflecken sitzen darauf. Beim Polieren geht einer nach dem anderen ab.
+func _schloss_putzen() -> void:
+	var weg := 13 if schloss == S.POLIERT else int(13.0 * _poliert / POLIEREN_S)
+	if weg == _geputzt:
+		return
+	_geputzt = weg
+	for k in 13:
+		(_bild.find_child("Rost_%02d" % (k + 1), true, false) as Node3D).visible = k >= weg
 
 func _schloss_ort() -> Vector3:
 	return Piercing.punkt(Spiel.bal, SCHLOSS_W + piercing.rost.dreh, PI * 0.5, 0.25)
@@ -263,10 +260,11 @@ func _schloss_nah() -> bool:
 func _schloss_zeigen(dt: float) -> void:
 	if _bild == null:
 		return
-	_bild.position = _schloss_ort() + Vector3.UP * (welt.gelaende.luft - 0.3)
+	_bild.position = _schloss_ort() + Vector3.UP * (welt.gelaende.luft + 0.2)
 	_bild.rotation = Vector3(0, 0, 0.12 * sin(uhr * 1.7) + (0.25 * sin(_poliert * 24.0) if _poliert > 0.0 else 0.0))
 	if not (welt.ich.steuerung.benutzen and _schloss_nah()):
 		_poliert = maxf(0.0, _poliert - dt)
+	_schloss_putzen()
 
 @rpc("any_peer", "call_local", "reliable")
 func _blank_gerieben() -> void:
@@ -274,7 +272,6 @@ func _blank_gerieben() -> void:
 		return
 	schloss = S.POLIERT
 	_poliert = 0.0
-	_schloss_farbe()
 	Klang.spiele("glocke_klein", _schloss_ort(), 1.3)
 	welt.effekte.zeigen("glitzer", _schloss_ort())
 	welt.hinweis.emit("„R + Gitarre“ steht darauf, mit einem Herz. Das bleibt hier hängen.")

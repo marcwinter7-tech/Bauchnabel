@@ -116,6 +116,7 @@ func _beginnt() -> void:
 	if phase != P.WARTET:
 		return
 	_weiter(P.STILL)
+	welt.schichtwelt.raum.tiefer(_wand_bis()) # die Wand unter dem Boden schon jetzt, beim Absenken gäbe es einen Hänger
 	_wartet = 0.0
 	welt.takt.stumm = true
 	Klang.spiele("rost_springt", Piercing.punkt(Spiel.bal, 0.0, 0.0), 0.7)
@@ -172,12 +173,15 @@ func _pendeln(dt: float) -> void:
 func _stoss() -> void:
 	if Spiel.bin_gastgeber() and phase == P.PENDELT and _gestossen > Piercing.PENDEL_S * 0.6:
 		_gestossen = 0.0
-		_geschubst.rpc(stoesse + 1)
+		_geschubst.rpc(stoesse + 1, multiplayer.get_remote_sender_id())
 
 @rpc("authority", "call_local", "reliable")
-func _geschubst(n: int) -> void:
+func _geschubst(n: int, wer: int) -> void:
 	if phase != P.PENDELT:
 		return
+	var s: Spieler = welt.spieler.get(wer)
+	if s and s.figur:
+		s.figur.schubst = 0.8
 	stoesse = n
 	_gestossen = 0.0
 	_pendel = 0.0 # alle Rechner haben jetzt dieselbe Uhr
@@ -216,6 +220,7 @@ static func _treffer_w() -> float:
 func _klingen(dt: float) -> void:
 	var vor := _welle
 	_welle += dt / WELLE_S
+	piercing.rost.alles_faellt = true
 	if vor < 1.0 and Spiel.bin_gastgeber(): # der ganze restliche Rost springt ab, sobald die Welle da ist
 		for k in piercing.rost.ring.size():
 			if piercing.rost.sitzt(k) and absf(angle_difference(_treffer_w(), piercing.rost.ring[k].x + piercing.rost.dreh)) < _welle * PI:
@@ -261,10 +266,13 @@ func _absenken() -> void:
 	_sink_uhr = 0.0
 	sw.decke.leeren()
 	sw.brocken.abstuerzen()
-	sw.raum.tiefer(-sw.thema.tiefe - TIEF - 8.0)
+	sw.raum.tiefer(_wand_bis())
 	for k in 6:
 		var a := k * TAU / 6.0
 		welt.effekte.zeigen("staub", Vector3(sin(a) * 9.0, sw.masse.hoehe(sin(a) * 9.0, cos(a) * 9.0), cos(a) * 9.0))
+
+func _wand_bis() -> float:
+	return -welt.schichtwelt.thema.tiefe - TIEF - 8.0
 
 ## Der Boden fährt in kleinen Stufen hinab, wer daraufsteht, fährt mit.
 func _sinken(dt: float) -> void:

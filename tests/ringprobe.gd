@@ -49,8 +49,12 @@ func _alles() -> void:
 	var da := p.rost.erreichbare().size()
 	wahr(da == 70, "70 Platten erreichbar: %d" % da)
 	wahr(p.rost.felsen().size() == 51, "51 Felsen am Boden: %d" % p.rost.felsen().size())
-	if OS.get_cmdline_user_args().has("nur=runde"):
-		await _naechste_runde()
+	if OS.get_cmdline_user_args().has("nur=runde") or OS.get_cmdline_user_args().has("nur=laeuten"): # Teile einzeln, laufen auch nebeneinander
+		if OS.get_cmdline_user_args().has("nur=runde"):
+			await _naechste_runde()
+		else:
+			await _laeuten()
+			await _turm()
 		_ende()
 		return
 	if OS.get_cmdline_user_args().has("kurz=1"):
@@ -58,9 +62,6 @@ func _alles() -> void:
 		await _prisma()
 		await _rad()
 		await _laden()
-		await _laeuten()
-		await _turm()
-		await _naechste_runde()
 		_ende()
 		return
 	await _herantreten()

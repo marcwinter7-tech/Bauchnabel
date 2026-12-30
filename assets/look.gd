@@ -34,6 +34,7 @@ const KAUGUMMI_TOENE := [["#ef7fb8", 7.0], ["#f5a8cd", 4.0], ["#d44a92", 3.0], [
 const HONIG := {"farbe": "#f08a12", "leuchten": 0.5}
 # Name: [Farbe, Rauheit, Metall, Klarlack, Abriebfarbe, Abriebstärke, Zusatz]
 const STOFFE := {
+	"Rost": ["#8f4a22", 0.95, 0.0, 0.0, "#c9793f", 0.7, {}], "Rosthell": ["#b9682f", 0.95, 0.0, 0.0, "#e09a5a", 0.7, {}],
 	"Creme": ["#efe3cc", 0.30, 0.0, 0.7, "#8d8378", 0.8, {}], "Petrol": ["#0f5c63", 0.30, 0.0, 0.7, "#c9b48a", 0.8, {}], "Koralle": ["#e2502f", 0.34, 0.0, 0.6, "#f2c9a5", 0.8, {}],
 	"Weiss": ["#f4efe6", 0.45, 0.0, 0.2, "#b9ab98", 0.5, {}], "Gelb": ["#f0ab3c", 0.34, 0.0, 0.6, "#fbe3ae", 0.8, {}],
 	"Messing": ["#c8913f", 0.26, 1.0, 0.0, "#f3cf86", 0.7, {}], "Stahl": ["#8f979c", 0.30, 1.0, 0.0, "#dfe5e8", 0.7, {}], "Gold": ["#f7b84a", 0.16, 1.0, 0.0, "#ffe3a0", 0.4, {}],

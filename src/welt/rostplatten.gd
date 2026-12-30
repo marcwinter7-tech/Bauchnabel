@@ -12,6 +12,7 @@ const FREI_VOM_RING := 3.2            # Felsen lassen Platz, damit man an den Ri
 
 var ring := PackedVector2Array()      # [w, v] der Platten, danach kommen die Felsen
 var dreh := 0.0                       # so weit hat das Riesenrad gedreht
+var alles_faellt := false             # vom ganzen Ring auf einmal: wenige, dafür schwere Schuppen, sonst ruckelt es
 var schoen := false                   # der Ring hat schon einmal geläutet: nur noch dünner Flugrost
 var geaendert := true                 # eine Platte ist weg oder der Ring hat sich gedreht
 var surrt := PackedFloat32Array()     # zittert gerade, 0 bis 1
@@ -204,7 +205,7 @@ func arbeiten(k: int, geleistet: float, _kraft_je_s: float, von: Vector3) -> voi
 	_neu[k] = true
 	var soll := voll * (1.0 - Piercing.geloest(b.arbeit))
 	if b.rest - soll > 0.5 or (b.arbeit >= 1.0 and b.rest > 0.0):
-		welt.schichtwelt.schub_senden(k, b.rest - soll, b.arbeit >= 1.0, von, 6 if schoen and am_ring(k) else 26) # Flugrost fällt vom ganzen Ring auf einmal: wenige, dafür schwere Schuppen
+		welt.schichtwelt.schub_senden(k, b.rest - soll, b.arbeit >= 1.0, von, 6 if alles_faellt and am_ring(k) else 26)
 
 ## Helfer tragen einen Schub ab, ohne dass etwas herunterfällt. Reichen die Flocken noch nicht, bleibt alles, wie es ist.
 func abknabbern(k: int, flocken: float) -> bool:
