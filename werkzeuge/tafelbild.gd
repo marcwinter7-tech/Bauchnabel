@@ -100,3 +100,10 @@ func lage_durchbruch() -> void:
 	for i in 8:
 		await warte(0.4)
 		await knips("durchbruch_%02d" % i)
+func lage_detail() -> void:
+	stand(8, 0.6)
+	await auf()
+	var k: TafelKnopf = tafel._naechster_kauf("milben")
+	tafel._ziel_zoom = 150.0; tafel._ziel_ort = k.position / 100.0
+	await warte(0.9)
+	await knips("9-detail")
