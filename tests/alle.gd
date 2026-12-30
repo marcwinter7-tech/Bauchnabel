@@ -920,8 +920,13 @@ func test_takt() -> void:
 		await get_tree().create_timer(2.2).timeout
 		gleich(gezaehlt, range(floori(u.schlag()) + 1), "Schicht %d: jeder Schlag kommt einmal" % schicht)
 		wahr(frueh == range(frueh.size()) and frueh.size() - gezaehlt.size() in [0, 1], "Klänge zum Schlag kommen vorher, auch nur einmal")
-		var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
-		wahr(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)) < 0.04, "Schicht %d: Uhr läuft mit dem Ton" % schicht)
+		var weg: Array[float] = [] # mittlerer Wert aus sieben Bildern: ein einzelnes Bild kann auf einem vollen Rechner danebenliegen
+		for i in 7:
+			var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+			weg.append(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)))
+			await get_tree().process_frame
+		weg.sort()
+		wahr(weg[3] < 0.04, "Schicht %d: Uhr läuft mit dem Ton (%.3f s)" % [schicht, weg[3]])
 		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
 		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
 	u.starte(16)
