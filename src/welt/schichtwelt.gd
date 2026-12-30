@@ -29,6 +29,8 @@ var hoehle: Hoehle                # Schicht 5
 var blase: Riesenblase            # Ende von Schicht 5
 var murmel: Riesenmurmel          # Ende von Schicht 6
 var raum := Nabelraum.new()
+var stuerme: Stuerme                  # ab Schicht 10: Wirbel aus dem Glas
+var nest: Urfusselnest                    # Schicht 10
 var ringe := Feuerring.new()
 var glueck := Glueckskeks.new()
 var schlitten := Schlitten.new()
@@ -77,6 +79,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
 		Stadt.staub_stoff()
+	elif thema.urnest:
+		brocken = Fell.new()
 	masse = SeeMasse.new() if thema.schlamm else StadtMasse.new() if thema.milben else Masse.new()
 	if thema.schlamm:
 		(masse as SeeMasse).grund_anlegen(thema.oberflaeche, lose * menge)
@@ -87,7 +91,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	elif thema.milben:
 		(masse as StadtMasse).stadt_anlegen(lose * menge, stadt.plan)
 	elif nr >= 5:
-		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
+		masse.anlegen(thema.grund, thema.oberflaeche, lose * menge)
 	else:
 		masse.anlegen(g.haut, thema.oberflaeche, lose * menge)
 	if nr in [3, 6]: # Die Hälfte des Raums gehört den Felsen: Er sinkt ein, wo einer herausbricht
@@ -196,6 +200,16 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brett.name = "Brett"
 		add_child(brett)
 		brett.aufbauen(w, d.get("brett", {}))
+	if thema.nr >= 10:
+		stuerme = Stuerme.new()
+		stuerme.name = "Stuerme"
+		add_child(stuerme)
+		stuerme.aufbauen(w)
+	if thema.urnest:
+		nest = Urfusselnest.new()
+		nest.name = "Urfusselnest"
+		add_child(nest)
+		nest.aufbauen(w, brocken as Fell, d.get("nest", {}))
 	trommel.wartet = float(d.get("trommel", trommel.wartet))
 	kugel.auspacken(d.get("kugel", {}))
 	rutschen.aufbauen(w, d.get("rutschen", []))
@@ -238,6 +252,8 @@ func packen() -> Dictionary:
 		d["ereignisse"] = ereignisse.packen()
 		d["fest"] = fest.packen()
 		d["brett"] = brett.packen()
+	if nest:
+		d["nest"] = nest.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -268,6 +284,8 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if haufen or hoehle or stadt: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
+	if nest:
+		p = nest.hindernis_weg(p, r)
 	if murmel:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
 	return see.ente.hindernis_weg(p) if see else p
@@ -321,7 +339,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or nest and nest.beschaeftigt() or fest and fest.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -366,7 +384,7 @@ func _lose_abgleichen(l: PackedInt64Array) -> void:
 func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
 	if Spiel.bin_gastgeber():
 		_haus_wunsch(k, geleistet, welt.ich)
-		brocken.arbeiten(k, geleistet, kraft, welt.ich.ort)
+		brocken.arbeiten(k, geleistet * brocken.werkzeug_mal(k, welt.ich.werkzeug), kraft, welt.ich.ort)
 	else:
 		_arbeit.rpc_id(1, k, geleistet, kraft)
 	if Netz.verbunden:
@@ -378,7 +396,7 @@ func _arbeit(k: int, geleistet: float, kraft: float) -> void:
 	if Spiel.bin_gastgeber() and s and k >= 0 and k < brocken.liste.size() and geleistet > 0.0 and is_finite(geleistet) and is_finite(kraft):
 		geleistet = minf(geleistet, Spiel.wert("loesekraft") * 6.0)
 		_haus_wunsch(k, geleistet, s)
-		brocken.arbeiten(k, geleistet, kraft, s.ort)
+		brocken.arbeiten(k, geleistet * brocken.werkzeug_mal(k, s.werkzeug), kraft, s.ort)
 
 ## Manche Milben wünschen sich ein bestimmtes Werkzeug
 func _haus_wunsch(k: int, geleistet: float, s: Spieler) -> void:

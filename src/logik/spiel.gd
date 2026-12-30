@@ -23,7 +23,7 @@ signal runde_neu(hatschis: int)                               # neuer Stand nach
 signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 7           # so weit ist das Spiel gebaut
+const LETZTE_SCHICHT := 10          # so weit ist das Spiel gebaut
 
 var bal: Balancing
 var stand := Spielstand.new()

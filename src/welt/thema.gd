@@ -26,6 +26,7 @@ var schlamm := false               # zäh: löst sich mit Schaum und fließt dav
 var fundgrube := false             # Metall und Spielzeug: Magnet statt Hammer, siehe geruempel.gd
 var kaugummi := false              # klebt und friert: Klumpen hängen auch an Wand und Fäden, siehe klumpen.gd
 var milben := false                # die Stadt: Häuser bleiben stehen, nur die Kruste geht, siehe stadt.gd und kruste.gd
+var urnest := false                # Schicht 10: Kessel, in der Mitte der Urfussel, siehe nest.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -43,6 +44,10 @@ const METALL := [0, 1, 3]              # Plätze in KRAM, die der Magnet mitnimm
 const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Silber, Kupfer, wie im Glas zu sehen
 
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
+
+const FELLTON := [Color("8f9199"), Color("a9abb2"), Color("c6c5c4"), Color("75767f")]
+const KESSEL_AB := 8.5                 # ab hier steigt der Boden rund zur Wand an
+const KESSEL_HOCH := 6.5
 
 static var _netze: Dictionary = {}
 
@@ -143,6 +148,22 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 19.2
 			t.frisch = -96.5
 			t.trichter = Vector2(-1.0, 4.6)
+		10:
+			t.titel = "Schicht 10: Das Nest des Urfussels"
+			t.unter = "Ganz unten. Hier atmet etwas."
+			t.urnest = true
+			for k in 5:
+				t.sorten.append(_sorte("fussel", ["FusselNah%d" % k, "FusselFern%d" % k, "Knubbel%d" % k], "fussel", "fussel", 1.0))
+			for k in 3:
+				t.grosse.append(_sorte("fusselballen", ["Ballen%d" % k, "Ballen%d" % k, "Ballen%dFern" % k], "fussel", "fussel", 1.0))
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.45, 0.85)
+			t.groesse_mittel = Vector2(1.1, 1.6)
+			t.klang_bruch = "fell_loest"
+			t.tiefe = 140.0
+			t.rand = 19.0
+			t.frisch = -138.8
+			t.trichter = Vector2(0.0, 9.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -199,6 +220,8 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Look.kaugummi_farbe(z)
 	if fundgrube:
 		return MUENZEN[mini(2, int(z.randf() * 3.0))]
+	if urnest: # sehr alt, grau und silbrig, dazwischen Reste aus allen Schichten
+		return Look.fussel_farbe(z) if z.randf() < 0.14 else FELLTON[mini(3, int(z.randf() * 4.0))]
 	if milben:
 		return STAUB[mini(3, int(z.randf() * 4.0))]
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
@@ -213,8 +236,21 @@ static func muenzton(f: Color) -> Color:
 		return Color(0.95, 1.15, 1.9)
 	return Color.WHITE if f.g > 0.5 else Color(0.92, 0.62, 0.62)
 
+## Fester Grund unter der Masse, ab Schicht 5.
+func grund(x: float, z: float) -> float:
+	if not urnest:
+		return -tiefe
+	var r := maxf(0.0, sqrt(x * x + z * z) - KESSEL_AB) / (rand - KESSEL_AB)
+	return -tiefe + KESSEL_HOCH * r * r
+
 ## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
+	if urnest: # der Nestwall: ein lockerer Ring, in der Mitte und am Trichter flach
+		var r := sqrt(x * x + z * z)
+		var w := atan2(x, z)
+		var wall := exp(-pow((r - 12.6 - 0.8 * sin(w * 3.0)) / 2.6, 2.0)) * (1.5 + 0.5 * sin(w * 5.0 + 1.0))
+		wall *= smoothstep(0.12, 0.45, absf(w))
+		return grund(x, z) + 0.35 + wall + 0.12 * sin(x * 1.3) * cos(z * 1.1)
 	if nr == 6:
 		return _duenen(x, z)
 	if nr == 5:

@@ -634,6 +634,9 @@ func _benutzen_im_nabel() -> void:
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
+	elif schichtwelt.nest and schichtwelt.nest.tau.ziehen(ich, get_process_delta_time()):
+		_am_faden = true
+		ich.gebunden = true
 	elif schichtwelt.trommel.dabei():
 		_am_faden = true
 		ich.gebunden = true
