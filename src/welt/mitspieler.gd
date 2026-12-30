@@ -20,6 +20,7 @@ var _duft := 0.0
 var _modell: Node3D
 var _ap: AnimationPlayer
 var _tempo := 0.0
+var _flocken := 0.0
 
 func _ready() -> void:
 	_modell = Modelle.laden("mitspieler")
@@ -58,6 +59,9 @@ func _process(dt: float) -> void:
 		a = "winken"
 	if _ap.current_animation != a:
 		_ap.play(a, 0.18)
+	if arbeitet and spieler.werkzeug == "sauger":
+		_flocken = minf(_flocken + dt * Saugen.FLOCKEN_JE_S, 4.0)
+		_flocken -= spieler.welt.beifussel.im_sog(spieler.auge(), spieler.blick(), 4.0, 0.7, spieler.id, int(_flocken))
 	_dose_zeigen(dt)
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
 

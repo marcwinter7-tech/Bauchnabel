@@ -414,6 +414,23 @@ func test_hauruck() -> void:
 	gleich(Hauruck.faellig(Spiel.bal, ["uhr"], 0.3), "ritter", "dann der Ritter")
 	gleich(Hauruck.faellig(Spiel.bal, ["uhr", "ritter", "kreisel"], 0.9), "", "alle geborgen")
 
+## Rollt eine Fussel weg, bleiben ihre Flöckchen liegen. Auch die müssen in den Sauger, ohne die anderen.
+func test_flocken_einsaugbar() -> void:
+	var b := Beifussel.new()
+	b.gelaende = Gelaende.new()
+	b.muendungen = {1: {"ort": Vector3(0, 6, 30), "richtung": Vector3.DOWN}}
+	add_child(b)
+	b.streuen([[7, Vector3(4, 0, 30), Color.RED], [8, Vector3(12, 0, 30), Color.BLUE]])
+	var je: int = b._liegend[7].size()
+	var o := Vector3(4, b.gelaende.hoehe(4, 30) + 1.6, 30)
+	gleich(b.im_sog(o, Vector3.DOWN, 4.0, 0.0, 1, 999), je, "alle Flöckchen der weggerollten Fussel kommen mit")
+	gleich(b.im_sog(o, Vector3.DOWN, 4.0, 0.0, 1, 999), 0, "und keines zweimal")
+	b._flug.clear()
+	b.mitreissen(7, 1)
+	b.mitreissen(8, 1)
+	gleich(b._flug.size(), je, "die andere Fussel nimmt nur ihre eigenen mit")
+	b.queue_free()
+
 func test_riesenmurmel() -> void:
 	var z: Dictionary = Fundgrube.zahlen(Spiel.bal)["murmel"]
 	var zeiten: Array[float] = []
@@ -452,8 +469,8 @@ func test_grosser_nieser() -> void:
 	var gesamt := s.gesamt
 	var preis_neu := float(b.nach_id["motor"]["preis"])
 	var plus := Nieser.neue_runde(b, s)
-	gleich(plus, 9, "erster Nieser bringt etwa neun")
-	gleich(s.hatschi_frei, 9, "frei")
+	gleich(plus, 10, "erster Nieser bringt etwa zehn")
+	gleich(s.hatschi_frei, 10, "frei")
 	gleich(s.nieser, 1, "gezählt")
 	gleich(s.geld, Nieser.startgeld(b, s), "nur das Startgeld ist da")
 	gleich(Kaeufe.stufe(s, "presslufthammer"), 1, "Können bleibt")
@@ -476,14 +493,14 @@ func test_grosser_nieser() -> void:
 	s.lage_beginnen(b, 2)
 	s.tiefste = 2
 	gleich(s.lagen[2]["noetig"], float(b.schicht(2)["masse"]) * 0.3, "Schicht 2 auch")
-	gleich(Kaeufe.werte(b, s, "gastgeber")["preis"] / (1.0 + float(b.start()["knopf_rot"]["bonus_preis"])) / b.grundwerte()["preis"], 1.9, "neun Hatschis: +90 Prozent")
+	gleich(Kaeufe.werte(b, s, "gastgeber")["preis"] / (1.0 + float(b.start()["knopf_rot"]["bonus_preis"])) / b.grundwerte()["preis"], 2.0, "zehn Hatschis: +100 Prozent")
 	wahr(Nieser.reiz(b, s) < 0.01, "Niesreiz wieder leer")
 	gleich(Nieser.ertrag(b, s), 1, "dieselbe Runde lohnt nicht noch einmal")
 	var r := Nieser.rueckkaeufe(b, s)
 	gleich(r.size(), 6 + 1, "alle Stufen von Motor und Tank stehen zum Rückkauf")
 	wahr(Nieser.kaufen(b, s, "warm_angezogen"), "Nieswurz wächst")
-	gleich(s.hatschi_frei, 5, "vier Hatschis gesteckt")
-	gleich(s.hatschi_gesamt, 9, "der Bonus bleibt")
+	gleich(s.hatschi_frei, 6, "vier Hatschis gesteckt")
+	gleich(s.hatschi_gesamt, 10, "der Bonus bleibt")
 	wahr(not Nieser.kaufen(b, s, "offene_falten"), "zu teuer")
 	gleich(Nieser.startstufen(b, s), 3, "drei Gratis-Stufen")
 	Nieser.stufen_schenken(b, s, 3)
