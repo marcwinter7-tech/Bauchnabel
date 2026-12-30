@@ -74,7 +74,7 @@ func _gutschrift(betrag: float, _menge_neu: float, schwung: float) -> void:
 	if _muenz_uhr <= 0.0:
 		_muenz_uhr = lerpf(0.16, 0.07, schwung)
 		welt.effekte.zeigen("muenzen", ruhe + (_teile["Muenzauswurf"] as Node3D).position)
-		Klang.spiele("muenze", global_position, randf_range(0.95, 1.1), 0.7)
+		Klang.spiele("muenze", global_position, 1.0, 0.7) # gestimmt wie die Spieluhr, darum ohne zufällige Tonhöhe
 
 func _spieluhr(schwung: float) -> void:
 	var halb := MELODIE[_ton % MELODIE.size()]
@@ -105,6 +105,8 @@ func _process(dt: float) -> void:
 	_schild.text = Zahlen.geld(Spiel.stand.geld)
 	_modell.position.y = -EINSINKEN + sin(Time.get_ticks_msec() * 0.03) * 0.012 * schwung
 	Klang.schleife("muehle", 0.25 + 0.6 * schwung if global_position.distance_to(welt.ich.position) < 30.0 else 0.0, 0.8 + 0.5 * schwung)
+	# Läuft die Mühle rund, werden aus einzelnen Münzen ein Strom
+	Klang.schleife("muenz_strom", smoothstep(0.2, 0.9, schwung) * treffer * clampf(1.4 - global_position.distance_to(welt.ich.position) / 25.0, 0.0, 1.0), 0.95 + 0.15 * schwung)
 	_summe_uhr -= dt
 	var g := 1.0 + _zahl_feder.schritt(dt).y
 	_zahl.scale = Vector3.ONE * clampf(g, 0.6, 1.7)

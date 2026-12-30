@@ -1,20 +1,34 @@
 extends Node
 ## Alle Geräusche laufen über diese Stelle (Autoload "Klang").
 ## Die Welt ruft nur Namen auf: Klang.spiele("schnitt", ort). Welche Datei dahinter steckt,
-## steht in assets/klaenge/klaenge.json: {"name": {"dateien": [...], "db": 0, "streuung": 0.05, "bus": "Effekte"}}
+## steht in assets/klaenge/klaenge.json: {"name": {"dateien": [...], "db": 0, "streuung": 0.05, "bus": "Welt"}}
+## Freiwillig dazu: "leiter": [Halbtöne] steigt bei schneller Wiederholung, "duckt": 0..1 drückt solange die Musik.
+## Busse: "Welt" bekommt den Hall des Nabels, "Hand" bleibt trocken (eigenes Werkzeug, Menüs), beide laufen in "Effekte".
 
 const TABELLE := "res://assets/klaenge/klaenge.json"
 const STIMMEN := 40
+const STIMMEN_FLACH := 24
+const GLEICHE := 7              # so viele gleiche Klänge höchstens auf einmal, danach verstummt der älteste davon
+const LADEN_MS := 1.5           # so lange darf das Laden im Hintergrund je Bild dauern
+const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
 
+var musik := Musik.new()
 var _tabelle: Dictionary = {}
 var _dateien: Dictionary = {}
+var _offen: Array[String] = []  # noch nicht geladene Dateien
 var _raum: Array[AudioStreamPlayer3D] = []
 var _flach: Array[AudioStreamPlayer] = []
-var _schleifen: Dictionary = {}
-var _naechste := 0
-var musik := Musik.new()
+var _wer_raum: Array[String] = []
+var _wer_flach: Array[String] = []
+var _seit_raum: PackedInt64Array = []
+var _seit_flach: PackedInt64Array = []
+var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg]
 var _zuletzt: Dictionary = {}
-var _naechste_flach := 0
+var _leitern: Dictionary = {}   # Name -> [Stufe, Zeitpunkt]
+var _hall: AudioEffectReverb
+var _hall_ist := 0.0
+var _hall_soll := 0.0
+var _hall_bus := -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -22,20 +36,58 @@ func _ready() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(TABELLE))
 		if d is Dictionary:
 			_tabelle = d
+	for name: String in _tabelle:
+		for datei: String in _tabelle[name]["dateien"]:
+			_offen.append(name + "/" + datei)
+	_offen.reverse()
 	add_child(musik)
 	for i in STIMMEN:
 		var p := AudioStreamPlayer3D.new()
-		p.bus = &"Effekte"
+		p.bus = &"Welt"
 		p.unit_size = 9.0
 		p.max_distance = 140.0
 		p.attenuation_filter_cutoff_hz = 9000.0
 		add_child(p)
 		_raum.append(p)
-	for i in 12:
+	for i in STIMMEN_FLACH:
 		var q := AudioStreamPlayer.new()
-		q.bus = &"Effekte"
 		add_child(q)
 		_flach.append(q)
+	_wer_raum.resize(STIMMEN)
+	_seit_raum.resize(STIMMEN)
+	_wer_flach.resize(STIMMEN_FLACH)
+	_seit_flach.resize(STIMMEN_FLACH)
+	_hall_bus = AudioServer.get_bus_index(&"Welt")
+	if _hall_bus >= 0:
+		_hall = AudioServer.get_bus_effect(_hall_bus, 0) as AudioEffectReverb
+
+func _process(dt: float) -> void:
+	if not _offen.is_empty():
+		_vorladen()
+	for name: String in _schleifen:
+		_schleife_schritt(_schleifen[name], dt)
+	if _hall and _hall_ist != _hall_soll:
+		_hall_ist = move_toward(_hall_ist, _hall_soll, dt * 0.35)
+		_hall.wet = _hall_ist
+		AudioServer.set_bus_effect_enabled(_hall_bus, 0, _hall_ist > 0.004)
+
+## Lädt nach und nach alle Klänge, solange noch niemand sie braucht. So stockt beim ersten Abspielen nichts.
+func _vorladen() -> void:
+	var bis := Time.get_ticks_usec() + int(LADEN_MS * 1000.0)
+	while not _offen.is_empty() and Time.get_ticks_usec() < bis:
+		var paar := (_offen.pop_back() as String).split("/")
+		_laden(paar[0], paar[1])
+
+func _laden(name: String, datei: String) -> AudioStream:
+	if not _dateien.has(datei):
+		var pfad := "res://assets/klaenge/" + datei
+		var w := load(pfad) as AudioStream if ResourceLoader.exists(pfad) else null
+		if w is AudioStreamWAV and _tabelle[name].get("schleife", false):
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(roundf(w.get_length() * w.mix_rate))
+		_dateien[datei] = w
+	return _dateien[datei]
 
 func kennt(name: String) -> bool:
 	return _tabelle.has(name)
@@ -51,28 +103,58 @@ func _datei(name: String) -> AudioStream:
 	if liste.size() > 1 and nr == int(_zuletzt.get(name, -1)):
 		nr = (nr + 1) % liste.size()
 	_zuletzt[name] = nr
-	var pfad: String = "res://assets/klaenge/" + str(liste[nr])
-	if not _dateien.has(pfad):
-		_dateien[pfad] = load(pfad) if ResourceLoader.exists(pfad) else null
-		var w := _dateien[pfad] as AudioStreamWAV
-		if w and _tabelle[name].get("schleife", false):
-			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			w.loop_begin = 0
-			w.loop_end = int(roundf(w.get_length() * w.mix_rate))
-	return _dateien[pfad]
+	return _laden(name, liste[nr])
+
+## Sucht eine Stimme: zuerst eine freie. Läuft derselbe Klang schon zu oft, weicht sein ältester,
+## sonst der Klang, der schon am weitesten durch ist. So reißt ein Regen aus Plopps nie eine Melodie ab.
+func _stimme(spieler: Array, wer: Array[String], seit: PackedInt64Array, name: String) -> int:
+	var jetzt := Time.get_ticks_msec()
+	var frei := -1
+	var gleiche := 0
+	var aelteste := -1
+	var fast_fertig := 0
+	var weiteste := -1.0
+	for i in spieler.size():
+		if not spieler[i].playing:
+			frei = i
+			continue
+		if wer[i] == name:
+			gleiche += 1
+			if aelteste < 0 or seit[i] < seit[aelteste]:
+				aelteste = i
+		var anteil := float(jetzt - seit[i]) / maxf(1.0, spieler[i].stream.get_length() * 1000.0)
+		if anteil > weiteste:
+			weiteste = anteil
+			fast_fertig = i
+	if gleiche >= GLEICHE:
+		return aelteste
+	return frei if frei >= 0 else fast_fertig
+
+func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
+	var h := tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04)))
+	if t.has("leiter"):
+		var jetzt := Time.get_ticks_msec()
+		var l: Array = _leitern.get(name, [-1, -100000])
+		var stufe: int = 0 if jetzt - int(l[1]) > LEITER_S * 1000.0 else mini(int(l[0]) + 1, t["leiter"].size() - 1)
+		_leitern[name] = [stufe, jetzt]
+		h *= pow(2.0, float(t["leiter"][stufe]) / 12.0)
+	return clampf(h, 0.05, 8.0)
 
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
 func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var s := _datei(name)
 	if s == null:
 		return
-	var p := _raum[_naechste]
-	_naechste = (_naechste + 1) % _raum.size()
+	var i := _stimme(_raum, _wer_raum, _seit_raum, name)
+	var p := _raum[i]
+	_wer_raum[i] = name
+	_seit_raum[i] = Time.get_ticks_msec()
 	var t: Dictionary = _tabelle[name]
 	p.stream = s
+	p.bus = StringName(str(t.get("bus", "Welt")))
 	p.global_position = ort
 	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
-	p.pitch_scale = clampf(tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04))), 0.05, 8.0)
+	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 
 ## Geräusch ohne Ort, für Oberfläche und eigenes Werkzeug.
@@ -80,38 +162,65 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var s := _datei(name)
 	if s == null:
 		return
-	var p := _flach[_naechste_flach]
-	_naechste_flach = (_naechste_flach + 1) % _flach.size()
+	var i := _stimme(_flach, _wer_flach, _seit_flach, name)
+	var p := _flach[i]
+	_wer_flach[i] = name
+	_seit_flach[i] = Time.get_ticks_msec()
 	var t: Dictionary = _tabelle[name]
 	p.stream = s
-	p.bus = StringName(str(t.get("bus", "Effekte")))
+	p.bus = StringName(str(t.get("bus", "Welt")))
 	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
-	p.pitch_scale = clampf(tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04))), 0.05, 8.0)
+	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
+	if t.has("duckt"):
+		musik.leiser(float(t["duckt"]), s.get_length() * 0.7)
 
 ## Dauergeräusch: jeden Frame mit gewünschter Stärke und Tonhöhe aufrufen, 0 = weich ausblenden.
 ## ab = Stelle in Sekunden, falls der Klang zu einer Bewegung passen muss.
 func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
-	if not _schleifen.has(name):
+	var l: Array = _schleifen.get(name, [])
+	if l.is_empty():
+		if staerke <= 0.002: # noch nie gehört und auch jetzt nicht gewünscht
+			return
 		var s := _datei(name)
 		if s == null:
 			return
 		var p := AudioStreamPlayer.new()
 		p.stream = s
-		p.bus = StringName(str(_tabelle[name].get("bus", "Effekte")))
+		p.bus = StringName(str(_tabelle[name].get("bus", "Welt")))
 		p.volume_db = -80.0
 		add_child(p)
-		_schleifen[name] = p
-	var pl: AudioStreamPlayer = _schleifen[name]
-	pl.pitch_scale = clampf(tonhoehe, 0.05, 8.0)
-	if staerke <= 0.002:
-		if pl.playing:
-			pl.stop()
+		l = [p, 0.0, 0.0, float(_tabelle[name].get("db", 0.0)), 0.0]
+		_schleifen[name] = l
+	l[1] = staerke if staerke > 0.002 else 0.0
+	l[4] = ab
+	if l[1] > 0.0:
+		(l[0] as AudioStreamPlayer).pitch_scale = clampf(tonhoehe, 0.05, 8.0)
+
+## Lautstärke gleitet, damit An und Aus nie knacken: schnell da, etwas langsamer weg.
+func _schleife_schritt(l: Array, dt: float) -> void:
+	var soll: float = l[1]
+	var ist: float = l[2]
+	if soll == 0.0 and ist == 0.0:
 		return
-	pl.volume_db = float(_tabelle[name].get("db", 0.0)) + linear_to_db(staerke)
-	if not pl.playing:
-		pl.play(ab)
+	ist = lerpf(ist, soll, 1.0 - exp(-dt * (26.0 if soll > ist else 11.0)))
+	if soll == 0.0 and ist < 0.003:
+		ist = 0.0
+	l[2] = ist
+	var p: AudioStreamPlayer = l[0]
+	if ist == 0.0:
+		p.stop()
+		return
+	p.volume_db = float(l[3]) + linear_to_db(ist)
+	if not p.playing:
+		p.play(l[4])
 
 func alle_schleifen_aus() -> void:
-	for p: AudioStreamPlayer in _schleifen.values():
-		p.stop()
+	for l: Array in _schleifen.values():
+		l[1] = 0.0
+		l[2] = 0.0
+		(l[0] as AudioStreamPlayer).stop()
+
+## Wie viel Hall die Umgebung hat: 0 draußen auf dem Bauch, bis etwa 0.3 tief im Nabel.
+func hall(staerke: float) -> void:
+	_hall_soll = clampf(staerke, 0.0, 0.6)

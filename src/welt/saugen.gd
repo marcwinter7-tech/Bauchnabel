@@ -91,6 +91,10 @@ func _schwarm() -> Array:
 	l.sort_custom(func(a: int, b: int) -> bool: return s.welt.fusselfeld._ort[a].distance_squared_to(m) < s.welt.fusselfeld._ort[b].distance_squared_to(m))
 	return l
 
+## Ist gerade etwas auf dem Weg in die Düse?
+func zieht() -> bool:
+	return _unterwegs > 0.0 or _nest_nr >= 0 or _fels_uhr > 0.0
+
 func _platz() -> bool:
 	return sp.tank.menge + _unterwegs < tankgroesse() - 0.001
 

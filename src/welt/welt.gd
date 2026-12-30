@@ -25,6 +25,7 @@ var lager := Lager.new()
 var pfropf := Haarpfropf.new()
 var lianen := Haarliane.new()
 var effekte := Effekte.new()
+var sogklang := Sogklang.new(self)
 var kulisse := Kulisse.new()
 var kanone := Pfefferkanone.new()
 var anfall := Niesanfall.new()
@@ -54,8 +55,6 @@ var _schnitt_uhr := 0.0
 var _knurr := 0.0
 var _knurr_soll := 0.0
 var _schnarch := 0.0
-var _plopp_ton := 0
-var _plopp_uhr := 0.0
 var _knick_uhr := 0.0
 var _schluerf_uhr := 0.0
 var _fall_rest := 0.0
@@ -401,7 +400,7 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 	s.saugen.geschossen.connect(func() -> void:
 		s.ansicht.schuss()
 		s.ansicht.rueckstoss(Vector3(randf_range(-0.12, 0.12), 0.12, 0.75), Vector3(0.5, 0, 0))
-		Klang.spiele_flach("schuss" if s.werkzeug == "sauger" else "werfen", randf_range(0.96, 1.05) * (1.0 + 0.3 * Spiel.muehlenwerk.schwung)))
+		sogklang.schiessen(s.saugen.fuellung(), s.werkzeug != "sauger"))
 	s.schneiden.schnitt.connect(func(da: bool, o: Vector3) -> void:
 		Klang.spiele_flach("schere", 1.0 if da else 1.12, 1.0 if da else 0.6)
 		if da:
@@ -481,7 +480,6 @@ func _process(dt: float) -> void:
 	if _gold_rest > 0.0:
 		_gold_regnen(dt)
 	_dauerklang()
-	_plopp_uhr -= dt
 	_salve_nachschiessen(dt)
 	_knick_uhr -= dt
 	_schluerf_uhr -= dt
@@ -515,9 +513,8 @@ func _umgebung(dt: float) -> void:
 	kulisse.wind(dt * anfall.windtempo(), 1.0 + (5.0 * sin(clampf(_schnarch / 5.0, 0.0, 1.0) * PI) if _schnarch > 0.0 else 0.0))
 
 func _dauerklang() -> void:
-	var s := ich.saugen
-	var f := s.fuellung()
-	Klang.schleife("sauger", s.anlauf, 0.75 + 0.25 * s.anlauf + 0.35 * f)
+	sogklang.schritt(get_process_delta_time())
+	Klang.hall(0.0 if not ich.im_nabel() else 0.1 + 0.14 * clampf(-ich.ort.y / 12.0, 0.0, 1.0))
 	Klang.schleife("rasierer", ich.schneiden.anlauf, 1.0 - 0.18 * ich.schneiden.last)
 	Klang.schleife("harke_zug", 1.0 if ich.harke.an else 0.0, 0.9 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
 	Klang.schleife("schaum_lauf", 1.0 if ich.schaum.an else 0.7 * ich.schaum.ladung, 1.0 + 0.5 * ich.schaum.ladung + 0.03 * sin(Time.get_ticks_msec() * 0.007))
@@ -655,22 +652,18 @@ func _sog(kennung: int, wer: int) -> void:
 		dauer *= 0.5
 	fusselfeld.ansaugen(kennung, wer, dauer)
 
-func _angekommen(wer: int, teil: Dictionary, ort: Vector3) -> void:
+func _angekommen(wer: int, teil: Dictionary, _ort: Vector3) -> void:
 	if wer != ich.id:
 		return
 	ich.saugen.angekommen(teil)
-	_plopp(teil["menge"], ort)
+	_plopp(teil)
 
-func _plopp(menge: float, _ort: Vector3) -> void:
+func _plopp(teil: Dictionary) -> void:
 	if ich.werkzeug == "hand":
 		Klang.spiele_flach("aufheben")
 		return
-	ich.ansicht.rueckstoss(Vector3(randf_range(-0.05, 0.05), 0.05, minf(0.12 * menge, 0.45)))
-	if _plopp_uhr <= 0.0:
-		_plopp_uhr = 1.0 / 12.0
-		var leiter: Array[int] = [0, 2, 4, 7, 9, 12, 9, 7]
-		_plopp_ton = (_plopp_ton + 1 + (randi() % 2)) % leiter.size()
-		Klang.spiele_flach("plopp_klein", pow(2.0, leiter[_plopp_ton] / 12.0))
+	ich.ansicht.rueckstoss(Vector3(randf_range(-0.05, 0.05), 0.05, minf(0.12 * teil["menge"], 0.45)))
+	sogklang.schlucken(teil, ich.saugen.fuellung())
 
 func teil_schiessen(ort: Vector3, tempo: Vector3, teil: Dictionary) -> void:
 	var nr := fusselfeld.schiessen(ich.id, ort, tempo, teil)
@@ -689,6 +682,7 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 	if Spiel.frei("schlammkugeln") and Tank.schicht_von(teil["art"]) >= 4:
 		_kugel_schlaegt_ein(_ort, trichter_nr)
 	if wer == ich.id:
+		sogklang.treffen(_ort)
 		_salve_merken(teil["wert"], _ort)
 		Spiel.treffer_melden(teil["menge"], teil["wert"], Tank.schicht_von(teil["art"]))
 
@@ -843,7 +837,7 @@ func _haar_verschluckt(nr: int, wer: int) -> void:
 	if h.dick:
 		Klang.spiele_flach("haar_weg", 0.8)
 	else:
-		_plopp(1.0, Vector3.ZERO)
+		_plopp({"menge": 1.0, "art": 0})
 
 # ---------- Nester ----------
 

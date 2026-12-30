@@ -14,3 +14,4 @@
 - 30.12.2026 Laufen: Auf liegende Haufen steigt man weich hinauf (src/welt/tritt.gd), statt an ihnen abzuprallen, die Kamera folgt an einer Feder. Marc wurde beim Laufen durch die Fusseln herumgeschleudert. Nachmessen mit tests/laufprobe.tscn.
 - 30.12.2026 Haarkatapult entfernt (Wunsch von Marc). An den fünf Stellen stehen normale dicke Haare, Spielstand-Version 4 nimmt den Knopf aus alten Ständen.
 - 30.12.2026 Ein Knopf wird erst käuflich, wenn jemand seine Schicht betreten hat, nicht schon beim Durchbruch.
+- 30.12.2026 Saugen klingt wie ein Instrument: Die Plopps steigen mit dem Füllstand des Tanks und fallen beim Schießen, höchstens 9 je Sekunde einzeln, der Rest ist leises Gerassel. So hört man den Fortschritt, ohne dass es auf Dauer nervt.
