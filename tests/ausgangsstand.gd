@@ -7,6 +7,10 @@ const MIT_1 := ["handsauger", "motor", "tank", "mahlwerk", "schuhe", "rasierer",
 const MIT_2 := {"motor": 5, "tank": 5, "mahlwerk": 6, "klinge": 6, "schwungmasse": 2, "fusselharke": 1, "rucksacksauger": 1, "saugerklasse": 7, "druckkessel": 4, "handpresse": 1, "wollsocken": 1,
 	"goldene_fusseln": 1, "zweiter_fangtrichter": 1, "haarliane": 1, "gegenstrom": 1, "spuernase": 1, "zweite_stimme": 1, "sogschweif": 1, "hungriger_bauch": 1, "lawinenspalter": 1}
 
+## nach dem ersten Großen Nieser und der zweiten, schnellen Runde durch Schicht 1 bis 3
+const MIT_3 := {"mahlwerk": 9, "motor": 7, "schuhe": 2, "tank": 7, "klinge": 11, "saugerklasse": 14, "druckkessel": 7, "presslufthammer": 1, "breitmeissel": 1, "sprengbrause": 1, "doppelsprung": 1, "zuckeradern": 1,
+	"feuerring": 1, "glueckskeks": 1, "fundalbum": 1, "hamsterbacken": 1, "kruemelsieb": 1, "chips_schlitten": 1, "pfefferkanone": 1, "rotzrakete": 1, "schwerer_schwung": 1}
+
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
 	for id: String in MIT_1:
@@ -14,10 +18,14 @@ static func setzen(nr: int, geld := -1.0) -> void:
 	if nr >= 3:
 		for id: String in MIT_2:
 			st.stufen[id] = MIT_2[id]
+	if nr >= 4:
+		for id: String in MIT_3:
+			st.stufen[id] = MIT_3[id]
+		st.nieser = 1
 	st.durchbruch = true
 	st.schicht_nr = nr
 	st.geschafft = nr - 1
-	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0}.get(nr, 0.0)
+	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6}.get(nr, 0.0)
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr

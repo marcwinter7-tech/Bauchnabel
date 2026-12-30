@@ -907,5 +907,137 @@
   "db": 3.0,
   "streuung": 0.05,
   "bus": "Effekte"
+ },
+ "schlamm_blase": {
+  "dateien": [
+   "schlamm_blase_0.wav",
+   "schlamm_blase_1.wav",
+   "schlamm_blase_2.wav",
+   "schlamm_blase_3.wav",
+   "schlamm_blase_4.wav",
+   "schlamm_blase_5.wav",
+   "schlamm_blase_6.wav"
+  ],
+  "db": -10.8,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "schlamm_schritt": {
+  "dateien": [
+   "schlamm_schritt_0.wav",
+   "schlamm_schritt_1.wav",
+   "schlamm_schritt_2.wav",
+   "schlamm_schritt_3.wav",
+   "schlamm_schritt_4.wav"
+  ],
+  "db": -10.7,
+  "streuung": 0.07,
+  "bus": "Effekte"
+ },
+ "schlamm_eintauchen": {
+  "dateien": [
+   "schlamm_eintauchen.wav"
+  ],
+  "db": 0.5,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "schlamm_bach": {
+  "dateien": [
+   "schlamm_bach.wav"
+  ],
+  "db": -11.1,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "insel_sackt": {
+  "dateien": [
+   "insel_sackt_0.wav",
+   "insel_sackt_1.wav",
+   "insel_sackt_2.wav"
+  ],
+  "db": -4.3,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ },
+ "spiegel_sinkt": {
+  "dateien": [
+   "spiegel_sinkt_0.wav",
+   "spiegel_sinkt_1.wav"
+  ],
+  "db": -13.0,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "schaum_lauf": {
+  "dateien": [
+   "schaum_lauf.wav"
+  ],
+  "db": -10.7,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "schaum_frisst": {
+  "dateien": [
+   "schaum_frisst.wav"
+  ],
+  "db": -18.8,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "flutwelle": {
+  "dateien": [
+   "flutwelle.wav"
+  ],
+  "db": -2.5,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "ente_quietscht": {
+  "dateien": [
+   "ente_quietscht_0.wav",
+   "ente_quietscht_1.wav",
+   "ente_quietscht_2.wav"
+  ],
+  "db": -3.3,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "stoepsel_ruck": {
+  "dateien": [
+   "stoepsel_ruck_0.wav",
+   "stoepsel_ruck_1.wav",
+   "stoepsel_ruck_2.wav"
+  ],
+  "db": -5.2,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "stoepsel_plopp": {
+  "dateien": [
+   "stoepsel_plopp.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "strudel": {
+  "dateien": [
+   "strudel.wav"
+  ],
+  "db": -0.7,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "abfluss_ruelps": {
+  "dateien": [
+   "abfluss_ruelps.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
  }
 }

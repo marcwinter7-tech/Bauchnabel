@@ -10,7 +10,7 @@ const FELS_RAUM := 0.5            # Anteil der Schicht, der erst mit den Felsen 
 
 var welt: Welt
 var thema: Thema
-var masse := Masse.new()
+var masse: Masse
 var bild := MasseBild.new()
 var decke := Decke.new()
 var brocken := Brocken.new()
@@ -21,6 +21,8 @@ var knoten: Knoten                # Ende von Schicht 2
 var finger: Finger                # Ereignis von Schicht 2
 var chip: Chipboden               # Ende von Schicht 3
 var kekse: Keksregen              # Ereignis von Schicht 3
+var see: Schlammsee               # Schicht 4
+var stoepsel: Stoepsel            # Ende von Schicht 4
 var raum := Nabelraum.new()
 var ringe := Feuerring.new()
 var glueck := Glueckskeks.new()
@@ -43,7 +45,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 	# Lose liegt nur so viel, dass man für den Durchbruch auch große Brocken lösen muss (Anteil "fest_anteil")
 	var lose := float(l["masse"]) / Spiel.bal.flocke(nr) * (1.0 - float(l["fest_anteil"])) * RESERVE
 	Masse.rand = thema.rand
-	if nr == 3:
+	masse = SeeMasse.new() if thema.schlamm else Masse.new()
+	if thema.schlamm:
+		(masse as SeeMasse).grund_anlegen(thema.oberflaeche, lose * menge)
+	elif nr == 3:
 		chip = Chipboden.new()
 		var grund := Chipboden.grund_bauen()
 		masse.anlegen(func(x: float, z: float) -> float: return grund[masse._punkt(x, z)], thema.oberflaeche, lose * menge)
@@ -60,6 +65,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 	bild.aufbauen(masse, thema)
 	add_child(raum)
 	raum.aufbauen(w, thema)
+	if thema.schlamm:
+		see = Schlammsee.new()
+		add_child(see)
+		see.aufbauen(w, masse, d.get("see", {}))
 	add_child(bild)
 	add_child(decke)
 	add_child(brocken)
@@ -91,6 +100,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		kekse = Keksregen.new()
 		kekse.welt = w
 		add_child(kekse)
+	elif nr == 4:
+		stoepsel = Stoepsel.new()
+		add_child(stoepsel)
+		stoepsel.aufbauen(w, see, float(d.get("stoepsel", 0.0)))
 	_magen = float(d.get("magen", 200.0))
 
 func packen() -> Dictionary:
@@ -107,11 +120,15 @@ func packen() -> Dictionary:
 		d["finger"] = finger.vorbei
 	if chip:
 		d["chip"] = chip.packen()
+	if see:
+		d["see"] = see.packen()
+		d["stoepsel"] = floorf(stoepsel.arbeit)
 	return d
 
 ## Was mitten im Nabel im Weg steht.
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
-	return trichter.hindernis_weg(brocken.hindernis_weg(knoten.hindernis_weg(p, r) if knoten else p, r), r)
+	p = trichter.hindernis_weg(brocken.hindernis_weg(knoten.hindernis_weg(p, r) if knoten else p, r), r)
+	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
 func lose_zurueck() -> void:
@@ -172,7 +189,7 @@ func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
 func _arbeit(k: int, geleistet: float, kraft: float) -> void:
 	var s: Spieler = welt.spieler.get(multiplayer.get_remote_sender_id())
 	if Spiel.bin_gastgeber() and s and k >= 0 and k < brocken.liste.size() and geleistet > 0.0 and is_finite(geleistet) and is_finite(kraft):
-		brocken.arbeiten(k, minf(geleistet, Spiel.wert("loesekraft") * 3.0), kraft, s.ort)
+		brocken.arbeiten(k, minf(geleistet, Spiel.wert("loesekraft") * 6.0), kraft, s.ort)
 
 @rpc("any_peer", "call_remote", "unreliable")
 func _zieht_an(k: int) -> void:
@@ -183,7 +200,9 @@ func _zieht_an(k: int) -> void:
 func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3) -> void:
 	var mittel := 3.0 if Spiel.frei("lawinenspalter") else 12.0
 	var teile := clampi(roundi(flocken * 0.45 / mittel), 1, 26 if Spiel.frei("lawinenspalter") else 12)
-	if thema.stein: # Fels zerfällt ganz in Stücke
+	if thema.schlamm: # das meiste läuft als Bach davon
+		teile = clampi(roundi(flocken * 0.08), 1, 5)
+	elif thema.stein: # Fels zerfällt ganz in Stücke
 		teile = clampi(roundi(flocken / 4.5), 2, mini(26, welt.fusselfeld.plaetze_frei() - 300))
 	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(maxi(teile, 0)), maxi(teile, 0))
 
@@ -235,6 +254,66 @@ func _chip_hauen(k: int, s: float) -> void:
 func chip_bricht() -> void:
 	chip.brechen()
 
+# ---------- Schlammsee ----------
+
+func schaum_melden(inseln: PackedInt32Array) -> void:
+	_schaum.rpc(inseln)
+
+@rpc("any_peer", "call_local", "unreliable")
+func _schaum(inseln: PackedInt32Array) -> void:
+	for k in inseln:
+		if thema.schlamm and k >= 0 and k < brocken.liste.size():
+			brocken.einschaeumen(k)
+
+func fleck_melden(ort: Vector3) -> void:
+	if ort != Vector3.INF:
+		_fleck.rpc(ort)
+
+@rpc("any_peer", "call_local", "unreliable")
+func _fleck(ort: Vector3) -> void:
+	if see and ort.is_finite():
+		see.flecken.dazu(ort)
+
+func welle_melden(ort: Vector3, hin: Vector3, inseln: PackedInt32Array) -> void:
+	_welle.rpc(ort, hin, inseln)
+
+@rpc("any_peer", "call_local", "reliable")
+func _welle(ort: Vector3, hin: Vector3, inseln: PackedInt32Array) -> void:
+	if see and ort.is_finite() and hin.is_finite():
+		see.flutwelle(ort, hin, inseln)
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func brei_setzen(b: float) -> void:
+	if see:
+		see.masse.brei = b
+
+@rpc("authority", "call_local", "reliable")
+func insel_taucht_auf(k: int) -> void:
+	brocken.auftauchen(k)
+
+@rpc("any_peer", "call_local", "reliable")
+func ente_quietscht() -> void:
+	if see:
+		see.ente.quietschen()
+
+@rpc("any_peer", "call_local", "reliable")
+func ente_ausraeumen() -> void:
+	if Spiel.bin_gastgeber() and see and not see.ente.geleert:
+		_ente_leer.rpc(welt.fusselfeld.kennungen_holen(5))
+
+@rpc("authority", "call_local", "reliable")
+func _ente_leer(basis: int) -> void:
+	see.ente.ausraeumen(basis)
+
+@rpc("any_peer", "call_local", "unreliable_ordered")
+func kette_zieht() -> void:
+	if stoepsel:
+		stoepsel.zieht(welt._absender())
+
+@rpc("authority", "call_local", "reliable")
+func stoepsel_los() -> void:
+	stoepsel.ziehen_fertig()
+
 # ---------- Sprengbrause ----------
 
 func brause_werfen(ort: Vector3, tempo: Vector3) -> void:
@@ -272,7 +351,9 @@ func _magenknurren(saat: int) -> void:
 	welt.hinweis.emit("Brunos Magen knurrt! Es rieselt.")
 	var z := RandomNumberGenerator.new()
 	z.seed = saat
-	for k in 2: # zwei Hänge rutschen von selbst
+	if see: # der See schwappt hin und her
+		see.anstossen(Vector3(z.randf_range(-1, 1), 0, z.randf_range(-1, 1)).normalized() * 9.0)
+	for k in (0 if see else 2): # zwei Hänge rutschen von selbst
 		var a := z.randf() * TAU
 		masse.lockern(sin(a) * 12.0, cos(a) * 12.0, 6.0, 3.0)
 	Klang.spiele(thema.klang_rutsch, Vector3(0, masse.hoehe(0, 0), 0), 0.9, 0.7)
@@ -357,10 +438,13 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen()}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
 	masse.geaendert.clear()
+	if see:
+		see.masse.brei = float(d["see"]["brei"])
+		see.ente.leer_zeigen(bool(d["see"].get("ente", false)))
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

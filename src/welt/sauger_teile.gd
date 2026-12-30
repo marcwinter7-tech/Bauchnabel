@@ -39,10 +39,11 @@ func schritt(dt: float) -> void:
 		var w := _feder.schritt(dt).y * 0.05
 		tank.scale = Vector3(1.0 - w * 0.5, _hoehe * (1.0 + w), 1.0 - w * 0.5)
 	var voll := ceili(_s.saugen.fuellung() * _fuellung.size() - 0.01)
-	var sorte := 3 if voll > 0 and not _s.tank.inhalt.is_empty() and Tank.schicht_von(_s.tank.inhalt[-1]["art"]) == 3 else 1
+	var sorte := Tank.schicht_von(_s.tank.inhalt[-1]["art"]) if voll > 0 and not _s.tank.inhalt.is_empty() else 1
+	sorte = sorte if sorte >= 3 else 1
 	if voll > 0 and sorte != _sorte:
 		_sorte = sorte
-		_umfuellen(sorte == 3)
+		_umfuellen(sorte)
 	if voll != _zeigt:
 		_zeigt = voll
 		for i in _fuellung.size():
@@ -54,8 +55,8 @@ func _sichtbar(name: String, ja: bool) -> void:
 		n.visible = ja
 
 ## Im Glas liegt, was man wirklich gesaugt hat: Fusseln oder Kekskrümel, Zwieback, Chips und Zucker.
-func _umfuellen(kruemel: bool) -> void:
-	var t := Thema.fuer(3)
+func _umfuellen(sorte: int) -> void:
+	var t := Thema.fuer(maxi(sorte, 3))
 	for i in _fuellung.size():
 		var f := _fuellung[i] as MeshInstance3D
 		if f == null:
@@ -63,9 +64,9 @@ func _umfuellen(kruemel: bool) -> void:
 		f.mesh = _fussel[i][0]
 		f.material_override = _fussel[i][1]
 		f.scale = _fussel[i][2]
-		if kruemel:
+		if sorte >= 3:
 			var alt := f.mesh.get_aabb().size
 			var neu := t.sorten[i % 5].netz(1)
 			f.mesh = neu
 			f.scale = Vector3.ONE * (_fussel[i][2] as Vector3).x * 0.95 * maxf(alt.x, alt.z) / maxf(neu.get_aabb().size.x, neu.get_aabb().size.z)
-			f.material_override = Look.stoff({"gestein_kristall": "Weiss", "gestein_chips": "Gelb"}.get(t.sorten[i % 5].datei, "Glueckskeks"), true)
+			f.material_override = Look.stoff({"gestein_kristall": "Weiss", "gestein_chips": "Gelb", "gestein_batzen": "Schlamm"}.get(t.sorten[i % 5].datei, "Glueckskeks"), true)

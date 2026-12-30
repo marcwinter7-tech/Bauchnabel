@@ -90,6 +90,43 @@ func stelle(x: float, z: float, ziel: Vector3) -> void:
 	welt.ich._hoehe_weich = welt.ich.ort.y
 	welt.ich.blicke_zu(ziel)
 
+## Schlammsee. teil=ankunft|see|schaum|bach|unten|ente|stoepsel anteil=0..1
+func szene_see() -> void:
+	var sw := welt.schichtwelt
+	var see := sw.see
+	Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * float(_arg.get("anteil", "0"))
+	see.masse.spiegel = see._soll() + 0.02
+	see._nass = see.masse.spiegel + float(_arg.get("nass", "1.2"))
+	see.ente.gesehen = true
+	kaufen(["schaumkanone"])
+	var von: PackedStringArray = str(_arg.get("von", "4,14.5")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-6,-4.6")).split(",")
+	var o := Vector3(float(von[0]), 0, float(von[1]))
+	var z := Vector3(float(zu[0]), see.masse.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "0")), float(zu[1]))
+	stelle(o.x, o.z, z)
+	welt.ich.werkzeug_waehlen(2 if _arg.has("schaum") else 1)
+	await warte(1.2)
+	if _arg.has("insel"): # an die nächste Insel stellen und einschäumen
+		var best := -1
+		for k in sw.brocken.liste.size():
+			if sw.brocken.liste[k].frei and (best < 0 or sw.brocken.ort(k).distance_to(z) < sw.brocken.ort(best).distance_to(z)):
+				best = k
+		var i := sw.brocken.ort(best)
+		var weg := (Vector3(i.x, 0, i.z) * float(_arg["insel"])).normalized()
+		stelle(i.x + weg.x * 5.5, i.z + weg.z * 5.5, i)
+		welt.ich.blicke_zu(i)
+	welt.ich.steuerung.saugen = _arg.has("schaum")
+	if _arg.has("zug"):
+		sw.stoepsel.arbeit = float(_arg["zug"])
+		for k in 40:
+			sw.stoepsel.zieht(welt.ich.id)
+			await warte(0.03)
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "0.5")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		await knips("see_%s_%05.1f" % [_arg.get("name", "a"), float(t)])
+
 func szene_start() -> void:
 	await warte(0.8)
 	await knips()

@@ -89,6 +89,12 @@ func mitreissen(kennung: int, spieler: int) -> void:
 	_liegend.erase(kennung)
 
 ## Ein paar zusätzliche Flöckchen, die ein größeres Teil mitreißt.
+## So viele Flocken reißt ein eingesaugtes Teil mit. Nur Bild und Klang, gerechnet wird ein Teil.
+static func je_teil(schicht: int, flocken: float) -> int:
+	var b: Dictionary = Spiel.bal.roh["beifussel"]
+	var n := int(b["je_teil"].get(str(schicht), b["danach"]))
+	return n if flocken < 2.0 else n * 2
+
 func dazu(ort: Vector3, farbe: Color, spieler: int, anzahl: int, weit: float) -> void:
 	for k in anzahl:
 		if _flug.size() < FLUG_MAX:

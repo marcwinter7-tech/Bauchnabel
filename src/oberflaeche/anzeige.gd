@@ -252,6 +252,12 @@ func _aufforderung_zeigen() -> void:
 			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
 		elif welt.ich.presse.fortschritt > 0.02:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
+		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
+			t = sw.stoepsel.aufforderung()
+		elif sw.see and sw.see.ente.schatz_nah(welt.ich.ort):
+			t = "E: In die Ente greifen"
+		elif welt.ich.schaum.ziel >= 0 and (welt.ich.schaum.an or sw.brocken.liste[welt.ich.schaum.ziel].arbeit > 0.0):
+			t = "Einschäumen …  %d %%" % int(sw.brocken.liste[welt.ich.schaum.ziel].arbeit * 100.0)
 		elif welt.ich.harke.an and welt.ich.harke.ziel >= 0:
 			t = "Lösen …  %d %%" % int(sw.brocken.liste[welt.ich.harke.ziel].arbeit * 100.0)
 		elif welt.ich.werkzeug == "harke" and welt.ich.harke.ziel >= 0:
@@ -276,6 +282,7 @@ func _aufforderung_zeigen() -> void:
 ## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt.
 var _harke_benutzt := false
 var _hammer_benutzt := false
+var _schaum_benutzt := false
 var _brause_benutzt := false
 
 func _lehre_zeigen() -> void:
@@ -309,6 +316,10 @@ func _lehre_zeigen() -> void:
 			t = "2 drücken: Presslufthammer nehmen, linke Maustaste halten" if s.werkzeug != "hammer" else "Auf einen Keksfelsen zielen und linke Maustaste halten"
 		elif Spiel.frei("sprengbrause") and not _brause_benutzt:
 			t = "G drücken: Sprengbrause werfen, und dann weglaufen"
+	elif st.schicht_nr == 4 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		if Spiel.frei("schaum") and not _schaum_benutzt:
+			t = "2 drücken: Schaumkanone nehmen" if s.werkzeug != "schaum" else "Eine Schlamminsel einschäumen: linke Maustaste halten"
+	_schaum_benutzt = _schaum_benutzt or (s.schaum.an and s.schaum.ziel >= 0)
 	_harke_benutzt = _harke_benutzt or s.harke.an
 	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)
 	_brause_benutzt = _brause_benutzt or s.steuerung.werfen_neu

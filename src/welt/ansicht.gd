@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -186,13 +186,19 @@ func _animieren(dt: float) -> void:
 		var wahl := spieler.hammer.meissel()
 		for n: String in ["Zahnstocher", "kauf_breitmeissel", "kauf_spitzmeissel"]:
 			(_modelle["hammer"].find_child(n, true, false) as Node3D).visible = n == ("kauf_" + wahl if wahl != "" else "Zahnstocher")
+	elif aktuell == "schaum":
+		var art := spieler.schaum.art()
+		for n: String in ["Schaum", "Schaum_dick", "Schaum_flut", "kauf_dicker_schaum", "kauf_flutschaum"]:
+			var teil := _modelle["schaum"].find_child(n, true, false) as Node3D
+			if teil:
+				teil.visible = n == {"dicker_schaum": "Schaum_dick", "flutschaum": "Schaum_flut"}.get(art, "Schaum") or n == "kauf_" + art
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
-	if aktuell in ["sauger", "rasierer", "harke", "hammer"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum"]:
 		if laeuft and jetzt not in ["start", "benutzen"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):

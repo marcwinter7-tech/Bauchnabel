@@ -12,6 +12,8 @@ const ARTEN := {
 	"muenzen": {"n": 5, "zeit": 0.75, "tempo": 5.0, "streu": 32.0, "schwere": 13.0, "gross": 0.2, "farbe": Color("f7b84a"), "vorrat": 10, "form": "muenze"},
 	"flusen": {"n": 10, "zeit": 1.2, "tempo": 2.6, "streu": 90.0, "schwere": 1.6, "gross": 0.12, "farbe": Color("6fa09a"), "vorrat": 8, "form": "span"},
 	"kruemel": {"n": 18, "zeit": 0.9, "tempo": 6.0, "streu": 70.0, "schwere": 14.0, "gross": 0.2, "farbe": Color("c98a45"), "vorrat": 10, "form": "broesel"},
+	"schlammspritzer": {"n": 16, "zeit": 0.9, "tempo": 5.5, "streu": 60.0, "schwere": 13.0, "gross": 0.3, "farbe": Color("4a2f1c"), "vorrat": 12, "form": "klecks"},
+	"schaumwolke": {"n": 12, "zeit": 0.9, "tempo": 2.4, "streu": 70.0, "schwere": 1.5, "gross": 0.5, "farbe": Color("f3ece0"), "vorrat": 10, "form": "schaum"},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
@@ -84,6 +86,17 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			m.hue_variation_min = -0.03
 			m.hue_variation_max = 0.03
 			m.color = a["farbe"]
+		"klecks":
+			var k := SphereMesh.new()
+			k.radius = g * 0.3; k.height = g * 0.75; k.radial_segments = 8; k.rings = 4
+			netz = k
+			mat.roughness = 0.25
+			m.particle_flag_align_y = true
+		"schaum":
+			var k := SphereMesh.new()
+			k.radius = g * 0.4; k.height = g * 0.75; k.radial_segments = 10; k.rings = 5
+			netz = k
+			fertig = Schaumstrahl.stoff()
 		"funke":
 			var k := SphereMesh.new()
 			k.radius = g * 0.4; k.height = g * 0.8; k.radial_segments = 6; k.rings = 3

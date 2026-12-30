@@ -87,6 +87,9 @@ func _setzen(p: int, wachsen: bool) -> bool:
 	var i := _feld.decke_anlegen(Vector3(o.x, masse.hoehe(o.x, o.y) + g * 0.12, o.y), g, menge, wert, farbe, Tank.art_fuer(4 if gold else (5 if mittel else 0), thema.nr), KENNUNG + p * 1000 + zaehler[p] % 1000)
 	if i < 0:
 		return false
+	if thema.schlamm: # Batzen schwimmen flach
+		_feld._dreh[i] = Basis(Vector3.UP, _wuerfel.randf() * TAU) * Basis(Vector3.RIGHT, _wuerfel.randf_range(-0.12, 0.12))
+		_feld._zeigen(i, _feld._dreh[i].scaled(Vector3.ONE * g))
 	teil[p] = i
 	_platz_von[i] = p
 	if wachsen:
@@ -105,7 +108,7 @@ func genommen(i: int) -> void:
 	zaehler[p] += 1
 	var ort := _feld._ort[i]
 	var flocken := _feld._menge[i] / _flocke
-	welt.beifussel.dazu(ort, _feld._farbe[i], _feld._wer_saugt, 2 if flocken < 2.0 else 6, _feld._groesse[i] * 0.4)
+	welt.beifussel.dazu(ort, _feld._farbe[i], _feld._wer_saugt, Beifussel.je_teil(thema.nr, flocken), _feld._groesse[i] * 0.4)
 	masse.nehmen(ort.x, ort.z, flocken, 2.0 if flocken < 2.0 else 3.0) # breit und flach, sonst gräbt man sich ein Loch
 	_leer.append([p, NACHKOMMEN_S])
 
@@ -126,6 +129,10 @@ func zupfen(i: int, staerke: float) -> void:
 	if not _bewegt.has(i):
 		_bewegt[i] = [0.0, 0.0, 9.0]
 	_bewegt[i][1] = minf(1.0, _bewegt[i][1] + staerke)
+
+func alle_wecken() -> void:
+	for i: int in _platz_von:
+		wecken(i)
 
 func wecken(i: int) -> void:
 	if not _bewegt.has(i):
@@ -191,6 +198,8 @@ func _bewegen(dt: float) -> void:
 		if b[2] < 0.0: # schrumpft weg, um an seinem Platz wieder zu erscheinen
 			gr = g * clampf(-b[2] / WACHSEN_S, 0.02, 1.0)
 			if b[2] + dt >= 0.0:
+				if not _platz_von.has(i):
+					continue
 				var h := heim[_platz_von[i]]
 				o = Vector3(h.x, masse.hoehe(h.x, h.y) + g * 0.12, h.y)
 				b[0] = 0.0

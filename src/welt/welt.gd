@@ -5,6 +5,7 @@ extends Node3D
 
 signal hinweis(text: String)
 signal einblendung(titel: String, unter: String)
+signal eingetaucht                 # das Bild versinkt kurz im Schlamm
 signal knopf_da
 
 const SAAT := 20261230
@@ -319,7 +320,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -354,8 +355,11 @@ func hindernisse_weg(p: Vector3, r: float) -> Vector3:
 
 ## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
 func standhoehe(x: float, z: float) -> float:
-	var h := gelaende.hoehe(x, z)
-	return schichtwelt.brocken.standhoehe(x, z, h) if schichtwelt and x * x + z * z < 400.0 else h
+	if schichtwelt == null or x * x + z * z >= 400.0:
+		return gelaende.hoehe(x, z)
+	if schichtwelt.see and Masse.liegt_drin(x, z): # im Schlamm sinkt man ein
+		return schichtwelt.see.ente.standhoehe(x, z, schichtwelt.brocken.standhoehe(x, z, schichtwelt.see.masse.tritt(x, z)), ich.ort.y if ich else 0.0)
+	return schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
 
 ## Öffnet den Nabel für eine Schicht ab Nummer 2 und baut auf, was darin liegt.
 func schicht_oeffnen(nr: int) -> void:
@@ -438,6 +442,8 @@ func _dauerklang() -> void:
 	Klang.schleife("sauger", s.anlauf, 0.75 + 0.25 * s.anlauf + 0.35 * f)
 	Klang.schleife("rasierer", ich.schneiden.anlauf, 1.0 - 0.18 * ich.schneiden.last)
 	Klang.schleife("harke_zug", 1.0 if ich.harke.an else 0.0, 0.9 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
+	Klang.schleife("schaum_lauf", 1.0 if ich.schaum.an else 0.7 * ich.schaum.ladung, 1.0 + 0.5 * ich.schaum.ladung + 0.03 * sin(Time.get_ticks_msec() * 0.007))
+	Klang.schleife("schaum_frisst", minf(1.0, 0.4 + 0.1 * ich.schaum.frisst_noch()) if ich.schaum.frisst_noch() > 0 else 0.0)
 	if not lianen.haengt():
 		Klang.schleife("rutschen", clampf(ich.tempo.length() / 12.0, 0.0, 1.0) if ich.rutscht else 0.0, 0.8 + ich.tempo.length() * 0.03)
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
@@ -471,6 +477,12 @@ func _benutzen_im_nabel() -> void:
 	if _am_faden:
 		ich.gebunden = true
 		schichtwelt.faden_zieht.rpc(faden)
+	elif schichtwelt.stoepsel and schichtwelt.stoepsel.nah(ich.ort) and st.benutzen:
+		_am_faden = true
+		ich.gebunden = true
+		schichtwelt.kette_zieht.rpc()
+	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
+		schichtwelt.ente_ausraeumen.rpc()
 	elif st.benutzen_neu and not ich.gebunden:
 		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
 		if nr >= 0:
@@ -839,6 +851,9 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "fusselharke" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Harke: an einen großen Brocken gehen, linke Maustaste halten und rückwärts ziehen.")
+	elif id == "schaumkanone" and ich.im_nabel():
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Schaumkanone: Insel einschäumen und kurz warten. Der Schlamm läuft von selbst los.")
 	elif id == "handpresse":
 		hinweis.emit("F halten: Je 100 Fusseln im Tank werden ein Knäuel, 2,5-mal so viel wert.")
 	elif id == "wollsocken":
@@ -866,11 +881,21 @@ func _durchbruch_zeigen(nr: int) -> void:
 			effekte.zeigen("flusen", Vector3(randf_range(-12, 12), 2, randf_range(4, 20)))
 		if Spiel.bin_gastgeber():
 			_regen.rpc(60, randi(), fusselfeld.kennungen_holen(60))
+	elif nr == 3 and Spiel.LETZTE_SCHICHT > 3: # im Fallen in den Schlamm: Bild schwarzbraun, dann taucht man im neuen See auf
+		eingetaucht.emit()
+		Klang.spiele_flach("schlamm_eintauchen")
+		for k in 2:
+			await get_tree().process_frame
+		schicht_oeffnen(4)
+		for s: Spieler in spieler.values():
+			if s.lokal and s.ort.y < Gelaende.LIPPE:
+				s.tempo = Vector3.ZERO
+				s.ort.y = schichtwelt.see.masse.spiegel - 1.6
 	elif nr < Spiel.LETZTE_SCHICHT:
 		schicht_oeffnen(nr + 1)
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
-	if not Netz.verbunden:
+	if not Netz.verbunden and nr != 3:
 		Engine.time_scale = 0.3
 		get_tree().create_timer(0.4, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
 	if nr < Spiel.LETZTE_SCHICHT:
@@ -903,6 +928,8 @@ func _von_selbst(nr: int) -> void:
 	if nr == 2 and schichtwelt.knoten:
 		schichtwelt.knoten.geloest.fill(true)
 		schichtwelt.knoten.rollen()
+	elif nr == 4 and schichtwelt.stoepsel:
+		schichtwelt.stoepsel.ziehen_fertig()
 
 # ---------- Mitspieler ----------
 

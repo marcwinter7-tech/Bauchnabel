@@ -56,10 +56,15 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 				summe += t["menge"]
 			else:
 				rest.append(t)
-		var anzahl := int(floorf(summe / stueck + 0.0001))
-		if anzahl == 0:
+		if summe < stueck:
 			continue
-		var offen := anzahl * stueck
+		# Ein Knäuel fasst mindestens eine ganze Flocke der Schicht, sonst würden aus 30 Teilen hunderte
+		var gross := stueck * maxf(1.0, ceilf(float(flocke.get(schicht_von(lose[-1]["art"]), 1.0)) / stueck))
+		var anzahl := int(floorf(summe / gross + 0.0001))
+		if anzahl == 0:
+			anzahl = 1
+			gross = stueck * floorf(summe / stueck + 0.0001)
+		var offen := anzahl * gross
 		var wert := 0.0
 		var neu: Array[Dictionary] = []
 		for t in lose:
@@ -71,7 +76,7 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 				neu.append({"menge": t["menge"] * (1.0 - teil), "wert": t["wert"] * (1.0 - teil), "farbe": t["farbe"], "art": t["art"]})
 		var schicht := schicht_von(lose[-1]["art"])
 		for k in anzahl:
-			rest.append({"menge": stueck, "wert": wert / anzahl, "farbe": lose[k * lose.size() / anzahl]["farbe"], "art": art_fuer(0, schicht, s)})
+			rest.append({"menge": gross, "wert": wert / anzahl, "farbe": lose[k * lose.size() / anzahl]["farbe"], "art": art_fuer(0, schicht, s)})
 		fertig += anzahl
 		inhalt.assign(rest + neu)
 	return fertig

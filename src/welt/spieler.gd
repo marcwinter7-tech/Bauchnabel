@@ -28,6 +28,7 @@ var saugen: Saugen
 var schneiden: Schneiden
 var harke: Harke
 var hammer: Hammer
+var schaum: Schaum
 var presse: Presse
 var tank := Tank.new()
 var werkzeug := "hand"
@@ -57,6 +58,7 @@ func _ready() -> void:
 	schneiden = Schneiden.new(self)
 	harke = Harke.new(self)
 	hammer = Hammer.new(self)
+	schaum = Schaum.new(self)
 	presse = Presse.new(self)
 	if lokal:
 		kamera = Camera3D.new()
@@ -93,7 +95,7 @@ func blicke_zu(ziel: Vector3) -> void:
 
 func werkzeug_waehlen(platz: int) -> void:
 	if platz == 3:
-		platz = 1 if werkzeug in ["schere", "rasierer", "harke", "hammer"] else 2
+		platz = 1 if werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum"] else 2
 	var neu := werkzeug
 	if platz == 1:
 		neu = "sauger" if Spiel.frei("handsauger") else "hand"
@@ -103,6 +105,8 @@ func werkzeug_waehlen(platz: int) -> void:
 			neu = "harke"
 			if Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
 				neu = "hammer"
+				if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
+					neu = "schaum"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
@@ -128,6 +132,7 @@ func _process(dt: float) -> void:
 			schneiden.schritt(dt)
 			harke.schritt(dt)
 			hammer.schritt(dt)
+			schaum.schritt(dt)
 			if steuerung.werfen_neu and welt.schichtwelt:
 				welt.schichtwelt.brause.eigene_werfen()
 			presse.schritt(dt)
@@ -158,7 +163,7 @@ func _laufen(dt: float) -> void:
 		_dickicht_uhr = 0.12
 		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
-	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht)
+	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt)
 	var flach := Vector3(tempo.x, 0, tempo.z)
 	if rutscht:
 		pass # die Wollsocken bestimmen das Tempo
@@ -233,6 +238,25 @@ func _laufen(dt: float) -> void:
 	if _stoss_uhr <= 0.0 and weg / maxf(dt, 0.001) > 1.0:
 		_stoss_uhr = 0.09
 		welt.fusselfeld.stossen(ort + Vector3.UP * 0.25, 0.75, tempo)
+
+## Schlamm bremst: waten, und wo er tief ist, schwimmen. Beim Eintauchen macht es "Blubb".
+var _im_schlamm := 0.0
+
+func _matsch(dt: float) -> float:
+	var see := welt.schichtwelt.see if welt.schichtwelt else null
+	var tief := see.masse.spiegel - maxf(see.masse.grund(ort.x, ort.z), ort.y) if see and im_nabel() else 0.0
+	if tief > 0.25 and _im_schlamm <= 0.25 and tempo.y < -2.0:
+		Klang.spiele("schlamm_eintauchen", ort, 1.0)
+		welt.effekte.zeigen("schlammspritzer", Vector3(ort.x, see.masse.spiegel, ort.z))
+		_kopf.stoss(Vector3(0, -2.6, 0))
+	_im_schlamm = move_toward(_im_schlamm, maxf(tief, 0.0), dt * 4.0) if tief < _im_schlamm else tief
+	if tief < 0.12:
+		return 1.0
+	var m: Dictionary = Schlamm.zahlen(Spiel.bal)["matsch"]
+	return float(m["schwimmen_mal"]) if see.masse.spiegel - see.masse.grund(ort.x, ort.z) > SeeMasse.WATEN + 0.1 else float(m["tempo_mal"])
+
+func im_schlamm() -> bool:
+	return _im_schlamm > 0.2
 
 ## Wollsocken: auf dem Hang gleiten wie auf Skiern, der Blick lenkt. Auf flachem Boden schlittert man aus.
 func _rutschen(n: Vector3, dt: float) -> void:

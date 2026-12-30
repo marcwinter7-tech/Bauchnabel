@@ -125,7 +125,7 @@ func _sorte_bauen(schicht: int) -> void:
 
 func _toenung(i: int) -> Color:
 	var a := _art[i]
-	return _farbe[i] if Tank.schicht_von(a) != 3 or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
+	return _farbe[i] if not Tank.schicht_von(a) in [3, 4] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
 
 func _nachfaerben(i: int) -> void:
 	if _in[i] < 0:

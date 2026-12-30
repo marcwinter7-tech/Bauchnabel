@@ -9,7 +9,7 @@ const RISS_S := 8.0               # so lange dauert ein Riss mit dem Hammer
 const RUTSCHEN_S := 4.0
 const STILLE_S := 1.1
 const SEE := -64.0                # Spiegel des Schlammsees darunter
-const FALL_S := 2.6
+const FALL_S := 2.3
 
 var welt: Welt
 var masse: Masse

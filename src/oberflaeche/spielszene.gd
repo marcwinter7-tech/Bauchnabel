@@ -17,6 +17,7 @@ func _ready() -> void:
 	anzeige = Anzeige.new()
 	anzeige.welt = welt
 	add_child(anzeige)
+	welt.eingetaucht.connect(func() -> void: add_child(Schlammblende.new()))
 	tafel = Tafel.new()
 	add_child(tafel)
 	var rueck := Rueckkauf.new()

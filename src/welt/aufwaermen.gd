@@ -31,7 +31,8 @@ static func alles(baum: SceneTree) -> void:
 	await baum.process_frame
 	var stoffe: Array[Material] = [Formen.mat(Color.WHITE)]
 	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
-			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern"]:
+			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern",
+			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf"]:
 		stoffe.append(Look.material(name))
 	for d in ResourceLoader.list_directory("res://src/welt/"):
 		if d.ends_with(".gdshader"):
@@ -55,6 +56,10 @@ static func alles(baum: SceneTree) -> void:
 	wm.shader = load("res://src/oberflaeche/druckwelle.gdshader")
 	welle.material = wm
 	bild.add_child(welle)
+	var schlamm := Schlammblende.new()
+	schlamm.set_process(false)
+	bild.add_child(schlamm)
+	stoffe.append(Schaumstrahl.stoff())
 	bild.add_child(Effekte.new()) # Staub und Funken bringen eigene Oberflächen mit
 	for i in 3:
 		await baum.process_frame

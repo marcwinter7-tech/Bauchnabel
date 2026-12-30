@@ -7,6 +7,7 @@ const ADERN := 12
 const SCHLUCK_AB := 0.5           # ab diesem Riss passt ein Fels am Stück in die Hamsterbacken
 const ABSTAND := 1.04             # so nah kommt man heran, bezogen auf die Größe
 const KAMERA_LUFT := 0.95         # wer ihn mit der Nase berührt, drückt ihn ein, statt hineinzusehen
+const INSELN_OBEN := 24            # so viele Schlamminseln ragen von Anfang an heraus
 const FREIE_MITTE := 6.5          # dort liegt der Große Knoten
 
 class Berg:
@@ -30,6 +31,8 @@ class Berg:
 	var glut := 0.0
 	var stuerzt := false
 	var ader := -1
+	var schaum := 0.0             # 0 bis 1: so dick liegt Schaum darauf
+	var weich := 0.0              # gezeigter Wert: so weit zusammengesackt
 
 var welt: Welt
 var masse: Masse
@@ -53,6 +56,9 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, adern_
 	z.seed = 900 + t.nr
 	var innen := FREIE_MITTE if t.nr == 2 else 0.0
 	var aussen := minf(16.6, t.rand - 1.8)
+	if t.schlamm:
+		_inseln_legen(z, anzahl, gesichert)
+		return
 	for k in anzahl:
 		var b := Berg.new()
 		b.sorte = t.grosse[k % t.grosse.size()]
@@ -87,6 +93,52 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, adern_
 		_stellen(b)
 	if t.nr == 3:
 		_adern_legen(adern_gesichert)
+
+## Schlamminseln: einige ragen von Anfang an heraus, die anderen stecken im See und tauchen mit sinkendem Spiegel auf.
+func _inseln_legen(z: RandomNumberGenerator, anzahl: int, gesichert: Array) -> void:
+	var see := masse as SeeMasse
+	for k in anzahl:
+		var b := Berg.new()
+		b.sorte = thema.grosse[k % thema.grosse.size()]
+		b.radius = z.randf_range(1.4, 2.4)
+		var oben := k < INSELN_OBEN
+		var hoch := b.radius * b.sorte.dicke
+		for versuch in 60:
+			var r := sqrt(z.randf_range(16.0, 256.0))
+			var a := z.randf() * TAU
+			b.x = sin(a) * r
+			b.z = cos(a) * r
+			var frei := Vector2(b.x - Fangtrichter.ERSTER.x, b.z - Fangtrichter.ERSTER.y).length() > 3.4 and Vector2(b.x - Badeente.LAGE.x, b.z - Badeente.LAGE.z).length() > 6.4
+			if not oben:
+				frei = frei and see.grund(b.x, b.z) < thema.frisch - 2.0 * hoch
+			for c in liste:
+				if Vector2(c.x - b.x, c.z - b.z).length() < (4.2 if oben else 1.8) * (1.0 - versuch / 90.0):
+					frei = false
+			if frei:
+				break
+		var grund := see.grund(b.x, b.z)
+		b.y0 = INF if oben else lerpf(grund + 0.3 * hoch, maxf(grund, thema.frisch - 1.3 * hoch), z.randf())
+		b.rest = voll
+		if k < gesichert.size():
+			b.rest = float(gesichert[k][0])
+			b.arbeit = float(gesichert[k][1])
+			b.schuebe = int(gesichert[k][2])
+		b.weich = b.arbeit
+		b.bild = _bild_bauen(k, z)
+		add_child(b.bild)
+		liste.append(b)
+		b.y = _soll(b)
+		_stellen(b)
+
+## Eine versteckte Insel kommt sofort hoch.
+func auftauchen(k: int) -> void:
+	var b := liste[k]
+	b.y0 = INF
+	Klang.spiele("schlamm_blase", Vector3(b.x, masse.hoehe(b.x, b.z), b.z), 0.6)
+	welt.effekte.zeigen("schlammspritzer", Vector3(b.x, masse.hoehe(b.x, b.z), b.z))
+
+func einschaeumen(k: int) -> void:
+	liste[k].schaum = minf(1.0, liste[k].schaum + 0.09)
 
 ## Zuckeradern: Ketten aus vier bis acht nahen Felsen, durch die eine weiße Linie läuft.
 func _adern_legen(gesichert: Array) -> void:
@@ -175,7 +227,7 @@ func _bild_bauen(k: int, z: RandomNumberGenerator) -> Node3D:
 	var n := Node3D.new()
 	var so := thema.grosse[k % thema.grosse.size()]
 	# Fussel liegen kreuz und quer, Steinplatten eher flach
-	n.rotation = Vector3(z.randf(), z.randf(), z.randf()) * TAU * (Vector3(0.09, 1.0, 0.09) if thema.stein else Vector3.ONE)
+	n.rotation = Vector3(0, z.randf() * TAU, 0) if thema.schlamm else Vector3(z.randf(), z.randf(), z.randf()) * TAU * (Vector3(0.09, 1.0, 0.09) if thema.stein else Vector3.ONE)
 	var farbe := thema.farbe(z)
 	for fern in 2:
 		var mm := MultiMesh.new()
@@ -184,7 +236,7 @@ func _bild_bauen(k: int, z: RandomNumberGenerator) -> Node3D:
 		mm.use_custom_data = thema.stein
 		mm.mesh = so.netz(fern * (2 if not thema.stein else 1))
 		mm.instance_count = 1
-		mm.set_instance_transform(0, Transform3D())
+		mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3(1, so.flach, 1))))
 		mm.set_instance_color(0, thema.toenung(farbe, false))
 		if thema.stein:
 			mm.set_instance_custom_data(0, Color(0, 0, 0, z.randf()))
@@ -217,6 +269,9 @@ func _stellen(b: Berg) -> void:
 func _risse_zeigen(b: Berg) -> void:
 	if not thema.stein:
 		return
+	if thema.schlamm:
+		_schlamm_zeigen(b)
+		return
 	var glut := b.glut
 	if b.ader >= 0 and ader_da[b.ader]:
 		glut = maxf(glut, 0.35 + 0.25 * sin(_uhr * 2.4 + b.ader))
@@ -228,9 +283,21 @@ func _risse_zeigen(b: Berg) -> void:
 		var c := mi.multimesh.get_instance_custom_data(0)
 		mi.multimesh.set_instance_custom_data(0, Color(st / 100 * 0.25, glut, 0, c.a))
 
+## Erst liegt Schaum darauf, dann sackt sie zusammen.
+func _schlamm_zeigen(b: Berg) -> void:
+	var st := roundi(b.weich * 40.0) * 100 + roundi(b.schaum * 20.0)
+	if st == b.stufe:
+		return
+	b.stufe = st
+	for mi: MultiMeshInstance3D in b.bild.get_children():
+		var c := mi.multimesh.get_instance_custom_data(0)
+		mi.multimesh.set_instance_custom_data(0, Color(b.weich, b.schaum, 0, c.a))
+
 func _process(dt: float) -> void:
 	_uhr += dt
 	for b in liste:
+		b.schaum = maxf(0.0, b.schaum - dt / 20.0)
+		b.weich = move_toward(b.weich, b.arbeit * 0.85, dt * 0.35)
 		if b.rest <= 0.0:
 			b.bild.visible = false
 			continue
@@ -243,7 +310,7 @@ func _process(dt: float) -> void:
 			if b.y <= soll + 0.02 and b.stuerzt:
 				b.rest = 0.0
 			elif b.y <= soll + 0.02:
-				if b.fall > 3.0:
+				if b.fall > 3.0 and not thema.schlamm:
 					Klang.spiele("landen", Vector3(b.x, b.y, b.z), 0.5, clampf(b.fall / 9.0, 0.2, 1.0))
 					welt.effekte.zeigen("staub", Vector3(b.x, b.y, b.z))
 				b.fall = 0.0
@@ -363,6 +430,9 @@ func zieht_an(k: int, von: Vector3) -> void:
 ## Bei allen: ein Stück bricht heraus und rutscht als Hang herunter.
 func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teile: int) -> void:
 	var b := liste[k]
+	if thema.schlamm:
+		_abfliessen(k, flocken, letzter, von, basis, teile)
+		return
 	b.rest = maxf(0.0, b.rest - flocken)
 	b.schuebe += 1
 	if letzter:
@@ -404,6 +474,33 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 		var weg := welt.ich.ort - o
 		if weg.length() < 8.0 and welt.ich.am_boden: # die Welle trägt einen ein Stück mit
 			welt.ich.schleudern((weg * Vector3(1, 0, 1)).normalized() * 5.0 + Vector3.UP * 3.2)
+
+## Schlamm bricht nicht, er läuft davon: ein paar Batzen klatschen heraus, der Rest wird ein Bach.
+func _abfliessen(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teile: int) -> void:
+	var b := liste[k]
+	var g := groesse(b)
+	var o := ort(k)
+	b.rest = 0.0 if letzter else maxf(0.0, b.rest - flocken)
+	b.schuebe += 1
+	if letzter:
+		b.frei = false
+	var hin := ((von - o) * Vector3(1, 0, 1)).normalized()
+	var z := RandomNumberGenerator.new()
+	z.seed = k * 977 + b.schuebe
+	var flocke := Spiel.bal.flocke(thema.nr)
+	var wert := float(Spiel.bal.schicht(thema.nr)["wert"])
+	for q in teile:
+		var seite := hin.rotated(Vector3.UP, z.randf_range(-1.3, 1.3))
+		welt.fusselfeld.anlegen(o + seite * g * 0.8 + Vector3.UP * g * 0.4, seite * z.randf_range(1.5, 3.5) + Vector3.UP * z.randf_range(1.5, 3.5), flocke, flocke * wert, thema.farbe(z), Tank.art_fuer(0, thema.nr), basis + q)
+	welt.schichtwelt.see.fliessen(o + hin.rotated(Vector3.UP, z.randf_range(-0.5, 0.5)) * g * 0.7, flocken - teile)
+	b.neig.stoss(Vector3.DOWN * 1.5)
+	var anteil := flocken / voll
+	welt.effekte.zeigen("schlammspritzer", o + hin * g * 0.8 + Vector3.UP * 0.3)
+	if letzter:
+		welt.effekte.zeigen("schlammspritzer", o)
+	Klang.spiele("insel_sackt" if letzter else "schlamm_blase", o, randf_range(0.92, 1.08) * (1.0 if letzter else 0.8), 1.0 if letzter else 0.5 + anteil)
+	var nah := clampf(1.0 - welt.ich.ort.distance_to(o) / 20.0, 0.0, 1.0)
+	welt.ich.wackeln((0.5 if letzter else 0.12) * nah)
 
 func packen() -> Array:
 	var a := []
