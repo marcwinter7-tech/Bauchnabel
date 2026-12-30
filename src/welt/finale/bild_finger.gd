@@ -6,7 +6,8 @@ extends Finalebild
 enum P {FLUG, ROLLT, SUCHT, STECKT}
 
 const FLUG_S := 2.6
-const WEG := [Vector2(-8.6, 20.6), Vector2(-13.2, 25.4), Vector2(-15.4, 31.0), Vector2(-13.6, 35.6), Vector2(-11.0, 38.2)]
+const WEG := [Vector2(-4.5, 21.2), Vector2(-9.0, 19.8), Vector2(-13.6, 18.8), Vector2(-17.8, 19.2), Vector2(-20.0, 21.6)] # am Rand entlang, am Lager vorbei auf die freie Wiese
+const WEG_M := 17.0
 const HAKT_BEI := [0.30, 0.58, 0.82]  # hier hängt er an einem Haar fest
 const HAKT_VON_SELBST_S := 9.0
 const SCHIEBEN_NAH := 5.6
@@ -58,13 +59,13 @@ func beginnen() -> void:
 	add_child(finger)
 	finger.visible = false
 	var w := WEG[0] as Vector2
-	var p := w + Vector2(3.4, 5.6) + Vector2(1.3, 0.2) * mein_platz()
+	var p := w + Vector2(4.2, 1.6) + Vector2(1.2, 0.2) * mein_platz()
 	hinsetzen(_boden(p), _boden(w) + Vector3.UP * 3.0)
-	welt.haarfeld.raeumen(_boden(WEG[4]), 5.5)
+	welt.haarfeld.raeumen(_boden(WEG[4]), 7.0)
 	Klang.spiele_flach("plopp_gross", 0.7)
 	Klang.spiele_flach("milben_hey")
 	for k in 6:
-		welt.effekte.zeigen("konfetti", _boden(Vector2(randf_range(-9, 3), randf_range(20.5, 25))) + Vector3.UP * 2.0)
+		welt.effekte.zeigen("konfetti", _boden(Vector2(randf_range(-9, 3), randf_range(20.5, 23))) + Vector3.UP * 2.0)
 	welt.ich.wackeln(1.2)
 
 func _boden(p: Vector2) -> Vector3:
@@ -131,7 +132,7 @@ func _rollen(dt: float) -> void:
 	else:
 		_tempo = move_toward(_tempo, 0.05 + 0.022 * schub, dt * 0.05)
 		s_weg = minf(1.0, s_weg + _tempo * dt)
-		_roll += _tempo * dt * 24.0 / HALBMESSER
+		_roll += _tempo * dt * WEG_M / HALBMESSER
 		if _haken_nr < HAKT_BEI.size() and s_weg >= HAKT_BEI[_haken_nr]:
 			_hakt = 0.0
 			s_weg = HAKT_BEI[_haken_nr]
@@ -197,7 +198,7 @@ func _suchen(dt: float) -> void:
 			schub += _wuensche[wer]
 	var hilft := uhr > float(Urnest.zahlen(Spiel.bal)["finale"]["finger_nach_s"])
 	_lage += schub.limit_length(1.0) * 2.6 * dt
-	_lage = WEG[4] + (_lage - WEG[4]).limit_length(6.5)
+	_lage = WEG[4] + (_lage - WEG[4]).limit_length(5.0)
 	var soll := RING_HOCH if not _heber.is_empty() or hilft else 0.0
 	_hub_v += ((soll - _hub) * 46.0 - _hub_v * 8.5) * dt
 	_hub += _hub_v * dt
@@ -267,7 +268,7 @@ func _klein_laeuft(dt: float) -> void:
 	if phase in [P.FLUG, P.ROLLT]:
 		ziel = _punkt(maxf(0.0, s_weg - 0.16)) + Vector2(1.6, 1.2)
 	else:
-		ziel = _lage + Vector2(5.9, 1.4)
+		ziel = _lage + Vector2(5.6, 1.8)
 	var o := Vector2(klein.position.x, klein.position.z)
 	if klein.position == Vector3.ZERO:
 		o = ziel

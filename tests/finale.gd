@@ -248,6 +248,7 @@ func _b4(b: BildFinger) -> void:
 			ich.gier = atan2(-hin.x, -hin.y)
 			if hin.length() > 0.4: ich.steuerung.laufen = Vector2(0, 1)
 		BildFinger.P.STECKT:
+			_ansehen(b.ring.position)
 			if _einmal("steckt"): _wahr(b._griff <= 8, "Pling beim %d. Griff" % b._griff)
 
 func _b5(b: BildAufwachen) -> void:
@@ -347,6 +348,8 @@ func _bei_rocko() -> void:
 		welt.ich.gier += get_process_delta_time() * 0.3
 	if _runde_seit > 38.0 and _einmal_je("da"):
 		_wahr(Riese.bei_rocko() and s.nieser == 5 and s.schicht_nr == 11, "bei Rocko: Nieser %d, Schicht %d" % [s.nieser, s.schicht_nr])
+		if _vorher.is_empty(): # der Gast hat den alten Stand nie selbst geladen
+			return
 		for k: String in _vorher["funde"]:
 			if not s.funde.has(k): _wahr(false, "Fund %s fehlt" % k)
 		_wahr(s.perlmutt >= int(_vorher["perlmutt"]) and s.hatschi_gesamt > int(_vorher["hatschi"]), "Perlmutt %d und Hatschis %d sind mitgekommen" % [s.perlmutt, s.hatschi_gesamt])

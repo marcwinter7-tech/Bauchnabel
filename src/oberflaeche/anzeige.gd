@@ -483,11 +483,12 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Rakete anzünden"
 		elif welt.blickwahl.ist("halm"):
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
-	if t == "" and welt.seilbahn.aufforderung() != "":
+	var frei := t == "" and not welt.finale.laeuft()
+	if frei and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
-	if t == "" and welt.blickwahl.ist("basar"):
+	if frei and t == "" and welt.blickwahl.ist("basar"):
 		t = "E: Basar ansehen"
-	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
+	zeigt_reitmilbe = frei and t == "" and welt.reitmilbe.aufforderung() != ""
 	if zeigt_reitmilbe:
 		t = welt.reitmilbe.aufforderung()
 	t = Riese.beim_namen(t)

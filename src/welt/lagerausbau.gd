@@ -26,6 +26,7 @@ const TEILE := {
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
 	"umzugskiste": [Vector2(-10.4, 41.6), 1.6, 99, 1.0],
 }
+const NACH_BRUNO := ["ringplatz", "dankesbrief", "eierbecherbett"]
 const TIEF := {"milbenviertel": -0.1, "ringplatz": 0.06, "dankesbrief": 0.06, "eierbecherbett": 0.03} # so weit eingesunken, sonst Lager.SENKEN
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
@@ -49,6 +50,8 @@ static func _verdient(name: String, geschafft: int) -> bool:
 		return Spiel.stand.funde.has(name)
 	if name == "umzugskiste": # Brunos Funde ziehen mit um
 		return Kaeufe.stufe(Spiel.stand, name) > 0 and Riese.nummer(Spiel.bal, Spiel.stand) != Riese.BRUNO
+	if name in NACH_BRUNO: # Ring, Brief und Eierbecher gibt es erst, wenn Bruno geheiratet hat
+		return Riese.nummer(Spiel.bal, Spiel.stand) != Riese.BRUNO
 	return geschafft >= int(TEILE[name][2]) or name == "fundbuero" and Kaeufe.stufe(Spiel.stand, "versteigerung") > 0
 
 static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
