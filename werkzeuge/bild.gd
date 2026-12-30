@@ -1751,4 +1751,6 @@ func szene_moor() -> void:
 			vorher += 0.05
 			if was in ["kugel", "tanz", "bombe", "regen"]:
 				m.kugeln.anleuchten(welt.ich.id, 1.0)
+		if _arg.has("zaehl"):
+			print("Bild Lichtpunkte ", m.kugeln._nr, " hell ", m.kugeln.liste[welt.ich.id].hell if m.kugeln.liste.has(welt.ich.id) else -1.0, " ", m.kugeln._flecken.slice(0, 3).map(func(d: Decal) -> Array: return [d.visible, d.global_transform, d.modulate, d.emission_energy]))
 		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])

@@ -157,7 +157,9 @@ func zeigen(art: String, ort: Vector3, farbe := Color.TRANSPARENT) -> void:
 	_dran[art] = (int(_dran[art]) + 1) % liste.size()
 	p.position = ort + Vector3.UP * gelaende.versatz(ort.x, ort.z)
 	if farbe.a > 0.0:
-		((p.draw_pass_1 as PrimitiveMesh).material as StandardMaterial3D).albedo_color = farbe
+		var stoff := (p.material_override if p.material_override else (p.draw_pass_1 as PrimitiveMesh).material) as StandardMaterial3D
+		if stoff:
+			stoff.albedo_color = farbe
 	p.restart()
 
 ## Eine Säule aus Luft oder Wasser, die senkrecht aus dem Boden schießt. Läuft, bis man sie wegnimmt.

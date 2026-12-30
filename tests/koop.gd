@@ -8,6 +8,7 @@ var welt: Welt
 var rolle := "gastgeber"
 var dauer := 45.0
 var _t := 0.0
+var _t0 := -1.0
 var _naechst := 10.0
 var _ruhe := false
 var _schicht := 1
@@ -63,9 +64,12 @@ func _process(dt: float) -> void:
 		_nies_schritt(dt)
 		return
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
-	_t = Spiel.stand.spielzeit
+	if _t0 < 0.0:
+		_t0 = 0.0 if Spiel.stand.spielzeit < 600.0 else roundf(Spiel.stand.spielzeit) # ein Ausgangsstand hat schon Stunden hinter sich
+	_t = Spiel.stand.spielzeit - _t0
 	if _kram and _t < dauer:
-		if _schicht == 7: _kram7_schritt(dt)
+		if _schicht == 12: _kram12_schritt(dt)
+		elif _schicht == 7: _kram7_schritt(dt)
 		elif _schicht == 6: _kram6_schritt(dt)
 		elif _schicht == 5: _kram5(dt)
 		elif _schicht == 4: _kram4(dt)
@@ -158,7 +162,7 @@ func _kram_schritt(dt: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _kram_kaufen() -> void:
-	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KoopKram7.KNOEPFE if _schicht == 7 else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
+	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KoopKram12.KNOEPFE if _schicht == 12 else KoopKram7.KNOEPFE if _schicht == 7 else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
@@ -373,6 +377,17 @@ var _k5: Array[int] = []
 
 var _kram6: KoopKram6
 var _kram7: KoopKram7
+var _kram12: KoopKram12
+
+func _kram12_schritt(dt: float) -> void:
+	if welt.spieler.size() < 2 or welt.schichtwelt == null:
+		return
+	if _kram12 == null:
+		_kram12 = KoopKram12.new()
+		_kram12.welt = welt
+		_kram12.chef = rolle == "gastgeber"
+	if _kram12.schritt(dt):
+		_kram_kaufen()
 
 func _kram7_schritt(dt: float) -> void:
 	if welt.spieler.size() < 2 or welt.schichtwelt == null:

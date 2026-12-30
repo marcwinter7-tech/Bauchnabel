@@ -11,7 +11,8 @@ const LICHT_HAELT_S := 0.4            # so lange gilt eine Meldung "ich leuchte 
 const DREHT_JE_S := 0.55
 const UMHAENGEN_S := 60.0             # so lange ohne Klumpen im Licht, dann rückt sie weiter
 const FLUG_S := 0.55
-const HELL := 2.2                     # Leuchtkraft eines Lichtpunkts
+const HELL := 1.3                     # Leuchtkraft eines Lichtpunkts
+const FLECK_BREIT := 1.5
 const FLECKEN := 72                   # höchstens so viele werden gezeichnet
 const BUNT := [Color(1.0, 0.45, 0.8), Color(0.5, 0.85, 1.0), Color(1.0, 0.85, 0.45), Color(0.75, 0.6, 1.0), Color(0.6, 1.0, 0.8)]
 const LASER_HOCH := 3.1               # so weit schwebt der Discolaser über den Füßen
@@ -61,7 +62,7 @@ func aufbauen(w: Welt, t: Trockenkarte) -> void:
 		var d := Decal.new()
 		d.texture_emission = fleckbild()
 		d.albedo_mix = 0.0
-		d.size = Vector3(2.6, 3.0, 2.6)
+		d.size = Vector3(FLECK_BREIT, 3.0, FLECK_BREIT)
 		d.upper_fade = 0.2
 		d.lower_fade = 0.2
 		d.visible = false
@@ -343,7 +344,7 @@ func _bewegen(k: Kugel, dt: float) -> void:
 		k.bild.scale = Vector3.ONE * (0.42 if k.laser else lerpf(0.5, 1.0, smoothstep(0.0, 0.4, k.alter - FLUG_S)))
 	k.bild.position = o + Vector3.UP * welt.gelaende.luft
 	k.bild.rotation = Vector3(0, k.winkel, 0)
-	k.lampe.light_energy = 2.6 * k.hell
+	k.lampe.light_energy = (1.0 if k.laser else 2.6) * k.hell # der Laser schwebt gleich über den Handschuhen
 	for q in k.seile.size():
 		if k.seile[q].visible:
 			k.seile[q].spannen(k.haken[q], o + Vector3.UP * 1.2, 0.45, dt)
@@ -353,13 +354,13 @@ func _bewegen(k: Kugel, dt: float) -> void:
 ## Die Lichtpunkte wandern über Boden, Klumpen und Wand. Wo sie den Boden treffen, trocknet er.
 func _leuchten(k: Kugel, dt: float) -> void:
 	var anzahl := int(Glitzermoor.zahlen(Spiel.bal)["umbau"]["strahlen"] if k.laser else zahlen()["strahlen"])
-	var malen := mini(anzahl, FLECKEN / maxi(1, liste.size()))
+	var malen := mini(anzahl * 2, FLECKEN / maxi(1, liste.size())) # doppelt so viele Lichtpunkte wie Strahlen, sonst sieht man zu wenige
 	k.trocknet += dt
 	var jetzt := k.trocknet >= TROCKNET_S
 	var weit := reichweite(k)
 	var klumpen := (welt.schichtwelt.brocken as Moorklumpen).im_kreis(k.ort, weit) if malen > 0 else PackedInt32Array()
 	for i in malen:
-		var d := Glitzermoor.strahl(i, anzahl, k.winkel)
+		var d := Glitzermoor.strahl(i, malen, k.winkel)
 		var t := _treffer(k.ort, d, weit, klumpen)
 		if t.is_empty():
 			continue
@@ -372,7 +373,7 @@ func _leuchten(k: Kugel, dt: float) -> void:
 			var schraeg := clampf(1.0 / maxf(0.35, absf(n.dot(d))), 1.0, 2.2)
 			var f := _flecken[_nr]
 			f.transform = Transform3D(Basis(seite, n, seite.cross(n)), o + Vector3.UP * welt.gelaende.versatz(o.x, o.z))
-			f.size.z = 2.6 * schraeg
+			f.size.z = FLECK_BREIT * schraeg
 			f.modulate = BUNT[i % BUNT.size()]
 			f.emission_energy = HELL * minf(1.2, k.hell)
 			f.visible = true

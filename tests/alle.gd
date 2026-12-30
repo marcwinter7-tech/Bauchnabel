@@ -1166,3 +1166,11 @@ func test_trockenkarte() -> void:
 	wahr(not t.traegt(-8.0, 0.0), "und vergeht")
 	t.alles()
 	gleich(t.anteil(), 1.0, "alles Tanzfläche")
+
+func test_moor_ring_passt_zu_schicht_13() -> void:
+	var r: Dictionary = Spiel.bal.roh["piercingring"]["ring"]
+	gleich(Moor.BOGEN_MITTE, float(r["mitte_y_m"]), "der Scheitel gehört zum selben Ring")
+	gleich(Moor.BOGEN_R, float(r["radius_m"]), "gleich groß")
+	gleich(Moor.BOGEN_DICK, float(r["rohr_radius_m"]), "gleich dick")
+	gleich(Moor.bogen_hoehe(0.0, 0.0), -36.0, "der Scheitel ragt zwei Meter aus dem Moor")
+	gleich(Moor.bogen_hoehe(0.0, 3.0), -INF, "daneben ist kein Ring")
