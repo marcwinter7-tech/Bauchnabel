@@ -205,10 +205,7 @@ func _bogen_bauen() -> void:
 	add_child(_bogenbild)
 	_topf = WolkenPlatzhalter.regenbogentopf()
 	add_child(_topf)
-	_badegast = Moorereignisse.tanzmilbe(false)
-	_topf.add_child(_badegast)
-	_badegast.position.y = 0.95
-	_badegast.scale = Vector3.ONE * 0.8
+	_badegast = _topf.find_child("Gast", true, false)
 	_bogen_zeichnen()
 
 const FARBEN := [Color("e8465a"), Color("f48a3c"), Color("f7cf4a"), Color("6fc26a"), Color("4aa9dc"), Color("5a6fd0"), Color("9a62c8")]
@@ -256,8 +253,8 @@ func _topf_besucht() -> void:
 	Klang.spiele("besetzt", _topf.position)
 	welt.hinweis.emit("Im Topf badet jemand. „Besetzt!“ Etwas herausgereicht bekommt ihr trotzdem.")
 	var t := create_tween()
-	t.tween_property(_badegast, "position:y", 1.25, 0.15)
-	t.tween_property(_badegast, "position:y", 0.7, 0.4)
+	t.tween_property(_badegast, "position:y", 1.42, 0.15)
+	t.tween_property(_badegast, "position:y", 1.0, 0.4)
 	if Spiel.bin_gastgeber():
 		welt.schichtwelt.funde.vorziehen(_topf.position.x - 2.4, _topf.position.z + 2.0)
 

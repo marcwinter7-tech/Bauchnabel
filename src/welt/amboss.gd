@@ -91,9 +91,15 @@ func aufforderung(s: Spieler) -> String:
 		if s.blitzgabel.glas.is_empty():
 			return "Fangt Blitze aus den kleinen grauen Wolken!  %d von 12" % zusammen()
 		return "Linke Maustaste: Blitz zum Amboss schicken!  %d von 12" % zusammen()
-	if phase == P.SPIEGEL and uhr > 3.0:
-		return "E: Hineinfallen lassen" if not _drin.has(s.id) else "Warten auf die anderen …"
+	if phase == P.SPIEGEL and _drin.has(s.id):
+		return "Warten auf die anderen …"
+	if am_spiegel(s):
+		return "E: Hineinfallen lassen"
 	return ""
+
+## Steht auf der Pfütze und schaut hinunter in die Sterne
+func am_spiegel(s: Spieler) -> bool:
+	return phase == P.SPIEGEL and uhr > 3.0 and s.am_boden and s.ort.y < _wasser_y + 0.6 and s.nick < -0.3
 
 # ---------- Ablauf ----------
 
@@ -158,16 +164,15 @@ func _bild_bauen() -> void:
 	_bild = Node3D.new()
 	add_child(_bild)
 	_bild.position = MITTE
-	for d: Array in [[Vector3(0, -0.12, 0), Vector3(0.62, 0.9, 0.7), 0], [Vector3(0.0, 0.33, 0.0), Vector3(1.15, 0.30, 0.95), 2], [Vector3(-0.30, 0.28, 0.05), Vector3(0.62, 0.34, 0.7), 1], [Vector3(0.32, 0.26, -0.05), Vector3(0.62, 0.36, 0.7), 3], [Vector3(0.05, -0.40, 0.08), Vector3(0.85, 0.30, 0.8), 4]]:
-		var m := WolkenPlatzhalter.woelkchen("GewitterNah%d" % d[2])
-		_bild.add_child(m)
-		m.position = d[0] * GROSS
-		m.scale = d[1] * GROSS
-		WolkenPlatzhalter.laune_setzen(m, 0.02)
-		(m.material_override as ShaderMaterial).set_shader_parameter("ader_mass", 0.022) # großes, weiches Leuchten, keine Flecken
-		(m.material_override as ShaderMaterial).set_shader_parameter("ader_weich", 0.22)
-		(m.material_override as ShaderMaterial).set_shader_parameter("dunst", 0.35) # schwarzblau, auch auf die Entfernung
-		_teile.append(m)
+	var m := WolkenPlatzhalter.woelkchen("Amboss")
+	_bild.add_child(m)
+	m.scale = GROSS
+	WolkenPlatzhalter.laune_setzen(m, 0.02)
+	var stoff := m.material_override as ShaderMaterial
+	stoff.set_shader_parameter("ader_mass", 0.022) # großes, weiches Leuchten, keine Flecken
+	stoff.set_shader_parameter("ader_weich", 0.22)
+	stoff.set_shader_parameter("dunst", 0.35) # schwarzblau, auch auf die Entfernung
+	_teile.append(m)
 	_bild.scale = Vector3.ONE * 0.02
 
 func _bild_zeigen(dt: float) -> void:
@@ -305,7 +310,7 @@ func _still_sein(dt: float) -> void:
 			s.am_boden = true
 	if uhr > STILLE_S:
 		_weiter(P.SPIEGEL)
-		welt.hinweis.emit("Unter euch spiegeln sich Sterne. Oben ist kein einziger.")
+		welt.hinweis.emit("Unter euch spiegeln sich Sterne. Oben ist kein einziger. Schaut mal hinunter!")
 
 func ring(o: Vector3) -> void:
 	_ringe.pop_front()
@@ -316,7 +321,7 @@ func _spiegeln(_dt: float) -> void:
 	var ich := welt.ich
 	if ich.am_boden and ich.tempo.length() > 1.0 and fmod(uhr, 1.1) < _dt:
 		ring(ich.ort)
-	if ich.steuerung.benutzen_neu and uhr > 3.0 and not _drin.has(ich.id):
+	if ich.steuerung.benutzen_neu and am_spiegel(ich) and not _drin.has(ich.id):
 		_hineinfallen.rpc()
 	if Spiel.bin_gastgeber():
 		var alle: bool = welt.spieler.keys().all(func(id: int) -> bool: return _drin.has(id))
