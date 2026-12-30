@@ -179,67 +179,6 @@ func _plattenladen() -> Node3D:
 	n.add_child(glas)
 	return n
 
-func _scheinwerfermilbe() -> Node3D:
-	var n := Node3D.new()
-	teil(n, rolle(0.42, 0.62, 1.1, 24), "Kohle", Vector3(0, 0, 0), Vector3(PI * 0.5, 0, 0))
-	teil(n, reif(0.6, 0.05), "Messing", Vector3(0, 0, 0.55), Vector3(PI * 0.5, 0, 0))
-	farbteil(n, rolle(0.55, 0.55, 0.03), Color("fff0c4"), Vector3(0, 0, 0.56), Vector3(PI * 0.5, 0, 0), Vector3.ONE, "Schein", 0.2, 3.0)
-	teil(n, kasten(0.5, 0.08, 0.5), "Koralle", Vector3(0, 0.62, -0.2))
-	teil(n, kasten(0.5, 0.45, 0.08), "Koralle", Vector3(0, 0.82, -0.45))
-	return n
-
-func _kuchenkruemel() -> Node3D:
-	var n := Node3D.new()
-	var z := RandomNumberGenerator.new()
-	z.seed = 12
-	for k in 16:
-		var d := Vector3(z.randf_range(-1, 1), z.randf_range(-0.2, 1), z.randf_range(-1, 1)).normalized()
-		farbteil(n, kugel(1.0), Color("e8bd72") if k % 3 else Color("7a4526"), d * z.randf_range(0.6, 1.2) + Vector3.UP * 1.2, Vector3(z.randf(), z.randf(), 0) * 3.0, Vector3(z.randf_range(0.7, 1.2), z.randf_range(0.6, 0.9), z.randf_range(0.7, 1.2)), "", 0.95)
-	for k in 9:
-		var a := z.randf() * TAU
-		farbteil(n, kugel(0.4), Color("fffaf2"), Vector3(sin(a) * z.randf() * 1.2, 2.45 + z.randf() * 0.2, cos(a) * z.randf() * 1.2), Vector3.ZERO, Vector3(1.6, 0.35, 1.6), "", 1.0)
-	return n
-
-## Kissen auf der karierten Decke, darauf Goldenes Plektrum, Ohrwurm im Glas und Tourplakat
-func _andenken_2() -> Node3D:
-	var n := Node3D.new()
-	var tuch := StandardMaterial3D.new()
-	var bild := Image.create(8, 8, false, Image.FORMAT_RGB8)
-	for x in 8:
-		for y in 8:
-			bild.set_pixel(x, y, [Color("fbf1e2"), Color("e98a78"), Color("c93a35")][x % 2 + y % 2])
-	tuch.albedo_texture = ImageTexture.create_from_image(bild)
-	tuch.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	tuch.uv1_scale = Vector3(2, 2, 2)
-	tuch.roughness = 0.9
-	eigen(n, rolle(3.1, 3.1, 0.05, 48), tuch, Vector3(0, 0.02, 0), Vector3.ZERO, Vector3.ONE, "Decke")
-	var alt := Modelle.laden("andenken_1")
-	var kissen := alt.find_child("Kissen", true, false) as Node3D
-	kissen.get_parent().remove_child(kissen)
-	kissen.owner = null
-	n.add_child(kissen)
-	for k in 3:
-		var p := Marker3D.new()
-		p.name = "Platz_%d" % (k + 1)
-		p.position = (alt.find_child("Platz_%d" % (k + 1), true, false) as Node3D).position
-		n.add_child(p)
-	alt.free()
-	var plek := Node3D.new()
-	plek.name = "Andenken_plektrum"
-	n.add_child(plek)
-	eigen(plek, _plektrum(0.52, 0.10), Look.stoff("Gold"), Vector3(0, 0.55, 0))
-	var glas := holen("einmachglas")
-	glas.name = "Andenken_glas"
-	n.add_child(glas)
-	var plakat := Node3D.new()
-	plakat.name = "Andenken_plakat"
-	n.add_child(plakat)
-	farbteil(plakat, rolle(0.15, 0.15, 1.15, 24), Color("f3e3c4"), Vector3(0, 0.32, 0), Vector3(0, 0, PI / 2), Vector3.ONE, "", 0.9)
-	for s: float in [-1.0, 1.0]:
-		farbteil(plakat, rolle(0.155, 0.155, 0.16, 24), Color("d9502f"), Vector3(s * 0.36, 0.32, 0), Vector3(0, 0, PI / 2), Vector3.ONE, "", 0.9)
-	teil(plakat, reif(0.16, 0.035), "Petrol", Vector3(0, 0.32, 0), Vector3(0, 0, PI / 2))
-	return n
-
 ## Ein abgerundetes Dreieck, stehend, die Spitze unten
 static func _plektrum(r: float, dick: float) -> ArrayMesh:
 	var st := SurfaceTool.new()

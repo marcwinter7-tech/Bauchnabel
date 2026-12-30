@@ -78,6 +78,7 @@ func weg_bei(t: float) -> float:
 	return TEMPO * t - TEMPO * bremst * bremst / 14.0
 
 func schritt(dt: float) -> void:
+	haltung("sitzen_kante")
 	var t := f.t
 	weg = weg_bei(t)
 	var tempo := (weg_bei(t + 0.1) - weg) * 10.0 / TEMPO

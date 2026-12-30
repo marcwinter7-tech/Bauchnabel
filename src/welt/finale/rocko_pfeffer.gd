@@ -14,6 +14,8 @@ const ENDE := 65.0
 const HOCH := Vector2(42.0, 8250.0)   # Meter über der Straße, am Anfang und am Ende
 const ZURUECK := 7875.0               # so weit treibt die Arche dabei zur Seite
 const ATEM_S := 9.0
+const REELING := {1: Vector3(-1.0, 0.45, 0.55), 14: Vector3(-1.0, 0.45, 0.0), 15: Vector3(-0.8, 0.45, 1.1), 3: Vector3(-0.9, 0.45, -1.0)} # draußen sitzen alle an der Seite, das Segel im Rücken
+const BLICK := -0.62                  # so weit schaut man beim Aufstieg von selbst hinunter
 const LUFT_ORT := Vector3(0, 400, 0)  # hier oben ist nichts, was man noch sehen könnte
 
 var _kugel := MeshInstance3D.new()
@@ -54,7 +56,7 @@ func beginnen() -> void:
 	add_child(_kugel)
 	_mond.light_color = Color("b9ccff")
 	_mond.light_energy = 0.0
-	_mond.basis = Basis.looking_at(Vector3(0.42, -0.62, 0.62).normalized())
+	_mond.basis = Basis.looking_at(Vector3(0.42, -0.52, 0.62).normalized()) # steht dort, wo ihn der Himmel in aufstieg.gdshader malt
 	_mond.visible = false
 	add_child(_mond)
 
@@ -141,12 +143,13 @@ func _hinaus() -> void:
 	for s: Spieler in welt.spieler.values():
 		s.visible = true
 	var e := welt.kulisse.umgebung()
-	e.ambient_light_energy = 0.55
+	e.ambient_light_color = Color("8ea2e0")
+	e.ambient_light_energy = 0.42
 	e.background_energy_multiplier = 0.10
 	welt.kulisse.sonne().visible = false
 	_kugel.visible = true
 	_mond.visible = true
-	_mond.light_energy = 1.1
+	_mond.light_energy = 1.7
 	(arche.find_child("Fallschirm", true, false) as Node3D).visible = true
 
 func _steigen() -> void:
@@ -164,8 +167,11 @@ func _steigen() -> void:
 		Klang.schleife("atem_riese", 0.9 * smoothstep(0.0, 1.0, still) * (1.0 - smoothstep(ENDE - 2.5, ENDE - 0.6, u)))
 	_kugel.global_position = welt.ich.kamera.global_position
 	Klang.schleife("wind", 0.5 * (1.0 - smoothstep(4.0, STEIGT_S, her)), 1.1)
-	if her < 2.4: # der Blick geht von selbst nach unten zur Straße
-		welt.ich.nick = lerpf(welt.ich.nick, -0.75, 0.05)
+	if u < ruhig_ab: # der Blick geht von selbst über die Reling hinunter zur Straße
+		welt.ich.nick = lerpf(welt.ich.nick, BLICK, 0.12)
+
+func _sitz(k: int) -> Vector3:
+	return REELING.get(k, _platz(k)) if _draussen else _platz(k)
 
 ## Am Lager, durch den Spalt, dann ruhig im leeren Himmel
 func _lage() -> Transform3D:
@@ -179,7 +185,7 @@ func _lage() -> Transform3D:
 		var bug := Basis.looking_at(Vector3(0, 0.25, -1).normalized())
 		return Transform3D(_grund.slerp(bug, smoothstep(0.0, 0.5, her)), _ort.lerp(Ausguck.MITTE, x) + Vector3.UP * sin(x * PI) * 5.0)
 	var ruhig := exp(-(her - HINAUS) * 0.35)
-	return Transform3D(Basis.from_euler(Vector3(0.05 * sin(her * 0.9) + 0.28 * ruhig, 0.10 * sin(her * 0.23), 0.05 * sin(her * 0.7) + 0.3 * ruhig * sin(her * 2.0))), LUFT_ORT + Vector3(0, 0.3 * sin(her * 0.8), 0))
+	return Transform3D(Basis.from_euler(Vector3(0.05 * sin(her * 0.9) + 0.28 * ruhig, -PI / 2.0 + 0.10 * sin(her * 0.23), 0.05 * sin(her * 0.7) + 0.3 * ruhig * sin(her * 2.0))), LUFT_ORT + Vector3(0, 0.3 * sin(her * 0.8), 0))
 
 ## Der Ohrwurm steht vorn auf dem Deck.
 func _glas_an_bord() -> void:

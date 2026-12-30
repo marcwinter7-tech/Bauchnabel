@@ -75,17 +75,22 @@ func _jetzt(wann: float, dt: float) -> bool:
 func _platz(k: int) -> Vector3:
 	return (arche.find_child("Platz_%02d" % k, true, false) as Node3D).position
 
+## Wo ein Spieler sitzt
+func _sitz(k: int) -> Vector3:
+	return _platz(k)
+
 func _mitfahren(_dt: float) -> void:
 	var ich := welt.ich
 	ich.sitzt = true
-	ich.ort = arche.transform * (_platz(_an_bord[ich.id]) + Vector3(0, -0.35, 0)) - Vector3.UP * welt.gelaende.versatz(ich.ort.x, ich.ort.z)
+	ich.ort = arche.transform * (_sitz(_an_bord[ich.id]) + Vector3(0, -0.35, 0)) - Vector3.UP * welt.gelaende.versatz(ich.ort.x, ich.ort.z)
 	haelt = ich.steuerung.benutzen and u > HA[0]
 	if u > TSCHI: # wer hält, dem bleibt der Blick ruhig, die anderen wirbelt es herum
 		var wild := (0.10 if haelt else 0.45) * (1.0 if Einstellungen.hole("wackeln") else 0.2) * (1.0 - smoothstep(ruhig_ab - 0.6, ruhig_ab, u))
 		var her := u - TSCHI
 		ich.schieflage = Vector3(sin(her * 3.1) * wild * 0.6, 0, sin(her * 2.2) * wild)
-		ich.gier = lerp_angle(ich.gier, 0.0, 0.06)
-		ich.nick = lerpf(ich.nick, 0.0, 0.05)
+		if u < ruhig_ab: # danach darf jeder schauen, wohin er will
+			ich.gier = lerp_angle(ich.gier, 0.0, 0.06)
+			ich.nick = lerpf(ich.nick, 0.0, 0.05)
 
 func _milben_rennen() -> void:
 	for k in milben.size():

@@ -646,7 +646,7 @@ func _lehre_nest(s: Spieler) -> String:
 	var sw := welt.schichtwelt
 	var wirbelt := sw.stuerme.eigener(s.id) != null
 	for d: Array in [
-		["wirbelsturm", wirbelt and s.steuerung.saugen, "2 drücken: Wirbelsturm im Glas nehmen" if not s.werkzeug in ["wirbelglas", "schatztornado"] else "Linke Maustaste halten: Er folgt deinem Blick. Führ ihn über den Trichter!" if wirbelt else "Linke Maustaste halten, bis der Deckel klappert, dann loslassen"],
+		["wirbelsturm", wirbelt and s.steuerung.saugen, "2 drücken: Wirbelsturm im Glas nehmen" if not s.werkzeug in Stuerme.BAUTEN else "Linke Maustaste halten: Er folgt deinem Blick. Führ ihn über den Trichter!" if wirbelt else "Linke Maustaste halten, bis der Deckel klappert, dann loslassen"],
 		["sturmritt", sw.stuerme.reitet(), "Lauf mitten in deinen Wirbel hinein: Du lenkst ihn von innen"],
 		["hochzeitsglocken", sw.glocken.geklungen > 0 or sw.glocken.reis > 0.0, "Genau in die Mitte des Trichters zielen: Jeder perfekte Schuss läutet eine Glocke"],
 		["ringschlitten", s.schlitten.runden > 0.6, "Umschalt halten und im Kreis rodeln: Jede Runde macht dich schneller"],

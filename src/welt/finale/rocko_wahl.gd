@@ -28,15 +28,19 @@ func _raum() -> void:
 	f.glas_holen().visible = false
 
 func _dinge_holen() -> void:
-	kissen = WurmPlatzhalter.holen("andenken_2")
-	for n: String in ["Andenken_plektrum", "Andenken_glas", "Andenken_plakat"]:
-		_dinge.append(kissen.find_child(n, true, false) as Node3D)
+	kissen = Modelle.laden("andenken_1") # dasselbe Kissen wie bei Bruno, nur liegt anderes darauf
+	for n: Node3D in kissen.find_children("Andenken_*", "Node3D", true, false):
+		n.get_parent().remove_child(n)
+		n.queue_free()
+	var neu := Modelle.laden("andenken_2")
+	for n: String in ["Andenken_plektrum", "Andenken_wurmglas", "Andenken_plakat"]:
+		var d := neu.find_child(n, true, false) as Node3D
+		d.get_parent().remove_child(d)
+		d.owner = null
+		kissen.add_child(d)
+		_dinge.append(d)
+	neu.queue_free()
 	welt.haarfeld.raeumen(Vector3(_wo().x, 0, _wo().y), 3.6)
-	var wurm := Wurmfigur.new()
-	_dinge[1].find_child("Wurm", true, false).add_child(wurm)
-	wurm.gross = Wurmglas.WURM
-	wurm.miene = "schlafen"
-	wurm.legen(Wurmfigur.rolle_legen(0.19, 0.14), 0.016)
 
 func _begruessen() -> void:
 	f.hinweis("Rocko schläft. Jemand hat ihm eine Decke umgelegt. Eins davon dürft ihr behalten.")

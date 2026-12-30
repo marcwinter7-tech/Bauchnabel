@@ -635,6 +635,15 @@ func test_umbaubank() -> void:
 		wahr(u["aus"].size() == 2 and int(u["knoepfe"]) >= 3, "Bauplan vollständig: " + str(u["id"]))
 		for e: String in u["aus"]:
 			wahr(b.nach_id.has(e) or not Umbau.eintrag(b, e).is_empty(), "%s braucht %s" % [u["id"], e])
+	for id: String in Umbau.GEBAUT:
+		wahr(not Umbau.eintrag(b, id).is_empty(), "Umbau %s hat einen Bauplan" % id)
+	for id: String in Stuerme.BAUTEN:
+		wahr(Modelle.da(id) and Modelle.da(id + "_fern"), "Glas %s in der Hand und im Flug" % id)
+	# Der Haarhurrikan tanzt, kommt aber an: Nach sechs Schritten ist er ein gutes Stück weiter und kaum zur Seite gewandert
+	var weg := Vector3.ZERO
+	for k in 360:
+		weg += Feuerwirbel.walzer(k / 60.0 * 0.6, 0.6, Vector3.BACK, 5.0, 1.0) * 0.6 / 60.0
+	wahr(weg.z > 5.0 and absf(weg.x) < weg.z * 0.25, "der Walzer führt ans Ziel (%.1f vor, %.1f quer)" % [weg.z, weg.x])
 	Nieser.neue_runde(b, s)
 	gleich(s.umbauten.size(), 1, "Umbauten überstehen den Nieser")
 	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))

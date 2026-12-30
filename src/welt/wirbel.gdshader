@@ -10,6 +10,7 @@ instance uniform float kraft : hint_range(0.0, 1.0) = 1.0;
 instance uniform float beugt : hint_range(0.0, 1.0) = 0.0; // verbeugt sich zum Trichter hin
 instance uniform vec3 wohin = vec3(0.0, 0.0, 1.0);
 instance uniform float zufall = 0.0;
+instance uniform float feuer : hint_range(0.0, 1.0) = 0.0; // Haarhurrikan: er brennt von unten nach oben, innen am hellsten
 varying float hoch;
 
 float breite(float u) { return 0.20 + 0.42 * u + 0.52 * u * u * u; }
@@ -55,5 +56,10 @@ void fragment() {
 	float nah = smoothstep(0.6, 4.0, -VERTEX.z); // wer drinsteht, sieht noch hinaus
 	float rund = sqrt(max(1.0 - x * x, 0.0));
 	ALBEDO = mix(dunkel, hell, clamp(0.25 + 0.55 * vorn + 0.35 * dicht * rund - 0.25 * (1.0 - rund), 0.0, 1.0));
+	float hitze = clamp(1.15 - 0.95 * u + (vorn - 0.5) * 1.5 - 0.35 * (1.0 - rund), 0.0, 1.0);
+	vec3 brennt = mix(vec3(0.16, 0.03, 0.06), vec3(1.0, 0.13, 0.16), smoothstep(0.05, 0.40, hitze));
+	brennt = mix(brennt, vec3(1.35, 0.52, 0.10), smoothstep(0.35, 0.72, hitze));
+	brennt = mix(brennt, vec3(1.75, 1.25, 0.55), smoothstep(0.74, 1.0, hitze));
+	ALBEDO = mix(ALBEDO, brennt, feuer);
 	ALPHA = clamp(f * 0.74 * weich * mix(0.18, 1.0, nah) * smoothstep(0.0, 0.2, kraft), 0.0, 1.0);
 }

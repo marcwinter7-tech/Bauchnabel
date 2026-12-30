@@ -102,6 +102,7 @@ func starten() -> void:
 func _zeigen(nr: int) -> void:
 	if akt:
 		akt.enden()
+		akt.haltung("")
 		akt.queue_free()
 	for n: String in ton:
 		Klang.schleife(n, 0.0)
@@ -136,6 +137,7 @@ func _schluss() -> void:
 	if d:
 		d.store_string("ja")
 	akt.enden()
+	akt.haltung("")
 	bild = 0
 	set_process(false)
 	Nieserblende.holen(get_tree()).halten(true)

@@ -77,7 +77,7 @@ const DUESE := Vector3(0, -0.415, -0.087)
 
 func _process(dt: float) -> void:
 	var sp := figur.spieler
-	var will := "" if _lenkt() else sp.werkzeug
+	var will := "" if _lenkt() or figur.haltung != "" else sp.werkzeug
 	if will != _aktuell:
 		if _zug > 0.0 and _ap and _ap.current_animation != "wegstecken" and _ap.has_animation("wegstecken"):
 			_ap.play("wegstecken", 0.05)

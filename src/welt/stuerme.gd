@@ -11,6 +11,7 @@ const TAKT_S := 0.2
 const BEUGT_S := 1.5
 const RUNDEN_S := 3.2                 # so lange trägt er einen Spieler herum
 const FLUG := 17.0
+const BAUTEN := ["wirbelglas", "schatztornado", "haarhurrikan"]
 
 class Sturm:
 	var nr := 0
@@ -25,7 +26,9 @@ class Sturm:
 	var arbeit := 0.0                 # was noch zu verteilen ist, nur beim Gastgeber
 	var arbeit_ganz := 0.0
 	var kraft := 0.0
-	var sortiert := false
+	var bau := "wirbelglas"           # aus welchem Glas er kam, siehe BAUTEN
+	var feuer: Feuerwirbel
+	var tempo := 6.0
 	var zwilling: Sturm
 	var bild: MeshInstance3D
 	var ton: AudioStreamPlayer3D
@@ -78,23 +81,23 @@ func blickziel(s: Spieler, weit: float) -> Vector3:
 
 # ---------- Werfen ----------
 
-func werfen(von: Vector3, nach: Vector3, arbeit: float, kraft: float, art: String, sortiert: bool) -> void:
-	_geworfen.rpc(von, nach, arbeit, kraft, art, sortiert)
+func werfen(von: Vector3, nach: Vector3, arbeit: float, kraft: float, art: String, bau: String) -> void:
+	_geworfen.rpc(von, nach, arbeit, kraft, art, bau)
 
 @rpc("any_peer", "call_local", "reliable")
-func _geworfen(von: Vector3, nach: Vector3, arbeit: float, kraft: float, art: String, sortiert: bool) -> void:
-	if not von.is_finite() or not nach.is_finite() or not is_finite(arbeit) or not is_finite(kraft):
+func _geworfen(von: Vector3, nach: Vector3, arbeit: float, kraft: float, art: String, bau: String) -> void:
+	if bau not in BAUTEN or not von.is_finite() or not nach.is_finite() or not is_finite(arbeit) or not is_finite(kraft):
 		return
 	var wer := welt._absender()
 	kraft = clampf(kraft, 0.0, Spiel.wert("loesekraft") * 8.0)
 	arbeit = clampf(arbeit, 0.0, kraft * float(_zahlen()["arbeit_speicher_s"]))
 	var g := Glas.new()
-	g.bild = Modelle.laden("wirbelglas_fern" if not sortiert else "schatztornado_fern")
+	g.bild = Modelle.laden(bau + "_fern")
 	add_child(g.bild)
 	g.von = von
 	g.nach = nach
 	g.dauer = clampf(von.distance_to(nach) / FLUG, 0.2, 1.1)
-	g.daten = [wer, arbeit, kraft, art, sortiert]
+	g.daten = [wer, arbeit, kraft, art, bau]
 	_glaeser.append(g)
 	Klang.spiele("werfen", von)
 
@@ -134,15 +137,26 @@ func _entstehen(g: Glas) -> void:
 		s.arbeit = float(g.daten[1]) / (2.0 if zwei else 1.0)
 		s.arbeit_ganz = s.arbeit
 		s.kraft = float(g.daten[2]) / (2.0 if zwei else 1.0)
-		s.sortiert = g.daten[4]
+		s.bau = g.daten[4]
+		s.tempo = float(z["wirbel"]["tempo_m_s"])
 		s.r = float(z["zwilling"]["radius_m"] if zwei else (z["ruessel"]["radius_m"] if ruessel else z["wirbel"]["radius_m"]))
 		s.lebt = float(z["ruessel"]["lebt_s"] if ruessel else z["wirbel"]["lebt_s"])
+		if s.bau == "haarhurrikan": # so viel breiter, langlebiger und gemächlicher als ein gewöhnlicher Sturm
+			var h: Dictionary = Haarspray.zahlen(Spiel.bal)["umbau"]
+			s.r *= float(h["radius_m"]) / float(z["wirbel"]["radius_m"])
+			s.lebt *= float(h["lebt_s"]) / float(z["wirbel"]["lebt_s"])
+			s.tempo = float(h["tempo_m_s"])
 		s.hoch = RUESSEL_HOCH if ruessel else HOCH * (0.8 if zwei else 1.0)
 		s.dreh = -1.0 if k == 1 else 1.0
 		s.ort = g.nach + (Vector3(1.6, 0, 0) * (1.0 if k == 0 else -1.0) if zwei else Vector3.ZERO)
 		s.ziel = g.nach
 		s.bild = _bild(s)
 		add_child(s.bild)
+		if s.bau == "haarhurrikan":
+			s.bild.set_instance_shader_parameter("feuer", 1.0)
+			s.feuer = Feuerwirbel.new()
+			add_child(s.feuer)
+			s.feuer.aufbauen(s.r, minf(s.hoch, HOCH), s.dreh)
 		liste.append(s)
 		neu.append(s)
 	if zwei:
@@ -210,7 +224,7 @@ func _process(dt: float) -> void:
 		_tragen(s, dt, arbeiten)
 		if arbeiten and Spiel.bin_gastgeber():
 			_loesen(s)
-			if s.sortiert:
+			if s.bau == "schatztornado":
 				_sortieren(s)
 		_zeigen(s)
 		laut = maxf(laut, clampf(1.2 - welt.ich.ort.distance_to(s.ort) / 26.0, 0.0, 1.0) * _staerke(s))
@@ -234,19 +248,22 @@ func _wandern(s: Sturm, dt: float) -> void:
 			s.trichter = -1
 		return
 	var z := Urnest.zahlen(Spiel.bal)
-	var tempo := float(z["wirbel"]["tempo_m_s"])
+	var tempo := s.tempo
 	var geritten := _reiter(s)
 	if geritten != null and Spiel.frei("sturmritt"):
 		tempo = float(z["sturmritt"]["tempo_m_s"])
 	var hin := (s.ziel - s.ort) * Vector3(1, 0, 1)
 	var soll := hin.limit_length(1.0) * tempo
+	if s.feuer and geritten == null and s.pause <= 0.0:
+		var takt := Klang.takt
+		soll = Feuerwirbel.walzer(s.uhr, takt.schlag_s() if takt.laeuft() else Feuerwirbel.SCHRITT_S, hin.limit_length(1.0), tempo, s.dreh)
 	if s.zwilling and is_instance_valid(s.zwilling.bild) and s.zwilling in liste: # sie umkreisen einander und stoßen kichernd zusammen
 		var ab := (s.ort - s.zwilling.ort) * Vector3(1, 0, 1)
 		var weit := maxf(ab.length(), 0.1)
 		soll += ab / weit * (3.4 - weit) * 1.6 + Vector3(-ab.z, 0, ab.x) / weit * 4.0
 		if weit < 1.2 and s.dreh > 0.0 and randf() < dt * 6.0:
 			Klang.spiele("milbe_kichert", s.ort + Vector3.UP * 3.0, 0.55, 0.7)
-	else:
+	elif s.feuer == null:
 		soll += Vector3(sin(s.uhr * 2.3), 0, cos(s.uhr * 1.9)) * 0.9
 	s.v = s.v.lerp(soll, 1.0 - exp(-dt * 2.6))
 	var neu := s.ort + s.v * dt
@@ -271,6 +288,9 @@ func _reiter(s: Sturm) -> Spieler:
 func _zeigen(s: Sturm) -> void:
 	s.bild.position = s.ort + Vector3.UP * (welt.gelaende.versatz(s.ort.x, s.ort.z) + 0.5 * 0.0)
 	s.bild.set_instance_shader_parameter("kraft", _staerke(s))
+	if s.feuer:
+		s.feuer.position = s.bild.position
+		s.feuer.zeigen(s.uhr, _staerke(s))
 	var b := sin(clampf(s.beugt / BEUGT_S, 0.0, 1.0) * PI) if s.beugt >= 0.0 else 0.0
 	s.bild.set_instance_shader_parameter("beugt", b)
 	if s.beugt >= 0.0 and s.trichter >= 0 and s.trichter < welt.schichtwelt.trichter.liste.size():
@@ -362,8 +382,10 @@ func _loesen(s: Sturm) -> void:
 		for q in n:
 			var k: int = l[q]
 			sw.brocken.zieht_an(k, s.ort)
-			var teil := jetzt / n * sw.brocken.werkzeug_mal(k, "schatztornado" if s.sortiert else "wirbelglas")
+			var teil := jetzt / n * sw.brocken.werkzeug_mal(k, s.bau)
 			sw.brocken.arbeiten(k, teil, maxf(s.kraft, teil / TAKT_S), s.ort)
+			if s.feuer and sw.haarspray:
+				sw.haarspray.feuer_springt(k)
 	if s.teile.size() < TRAEGT / 2 and feld.lose < 700:
 		var kennungen := PackedInt64Array()
 		for i in feld.im_kegel(s.ort + Vector3.UP, Vector3.UP, s.r * 0.8, -1.0):
@@ -448,6 +470,8 @@ func _verbeugt(nr: int, zweiter: bool, trichter: int, alle: PackedInt64Array, hi
 func _vergehen(s: Sturm) -> void:
 	welt.effekte.zeigen("staub", s.ort + Vector3.UP * 1.0)
 	s.bild.queue_free()
+	if s.feuer:
+		s.feuer.queue_free()
 	if s.zwilling:
 		s.zwilling.zwilling = null
 	if _reitet == s:

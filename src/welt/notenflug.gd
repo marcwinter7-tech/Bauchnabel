@@ -74,6 +74,7 @@ func _process(dt: float) -> void:
 				if geladen.size() < LADUNG:
 					geladen.append(n.ton)
 				Klang.spiele_flach("note_saug_%d" % n.ton)
+				ich.ansicht.note_gefangen()
 				n.alter = INF
 		n.ort += n.tempo * dt
 		if n.alter > LEBT_S:

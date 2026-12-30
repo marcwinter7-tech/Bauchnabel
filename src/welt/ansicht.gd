@@ -141,6 +141,11 @@ func _spiele(anim: String, ueber := 0.08) -> void:
 	if ap and ap.has_animation(anim) and ap.current_animation != anim:
 		ap.play(anim, ueber)
 
+## Der Notenfänger am Sauger hat eine Note erwischt.
+func note_gefangen() -> void:
+	if _sauger:
+		_sauger.note_gefangen()
+
 func greifen() -> void:
 	_griff = 0.45
 	var ap: AnimationPlayer = _animationen.get(aktuell)
@@ -325,7 +330,7 @@ func _animieren(dt: float) -> void:
 			(_modelle["magnet"].find_child("kauf_" + n, true, false) as Node3D).visible = art == n
 	elif aktuell == "eislawine":
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
-	elif aktuell in ["wirbelglas", "schatztornado"]:
+	elif aktuell in Stuerme.BAUTEN:
 		_glas_zeigen()
 	elif aktuell == "splitterschlag":
 		_laden_zeigen()
@@ -381,15 +386,15 @@ func _animieren(dt: float) -> void:
 			_spiele("schwenken", 0.15)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "blitzgabel": spieler.blitzgabel.an, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "wirbelglas": spieler.glas.an(), "schatztornado": spieler.glas.an(), "spieluhr": spieler.spieluhr.an, "stimmgabel": spieler.gabel.an, "klangprisma": spieler.gabel.an, "beutel": spieler.beutel.aussen, "zuckerwattenmaschine": spieler.beutel.aussen, "mottenlampe": spieler.mottenlampe.an, "mottenschwarm": spieler.mottenlampe.an}.get(aktuell, spieler.schneiden.laeuft)
-	if aktuell not in ["wirbelglas", "schatztornado"]:
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "blitzgabel": spieler.blitzgabel.an, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "wirbelglas": spieler.glas.an(), "schatztornado": spieler.glas.an(), "haarhurrikan": spieler.glas.an(), "spieluhr": spieler.spieluhr.an, "stimmgabel": spieler.gabel.an, "klangprisma": spieler.gabel.an, "beutel": spieler.beutel.aussen, "zuckerwattenmaschine": spieler.beutel.aussen, "mottenlampe": spieler.mottenlampe.an, "mottenschwarm": spieler.mottenlampe.an}.get(aktuell, spieler.schneiden.laeuft)
+	if aktuell not in Stuerme.BAUTEN:
 		ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel", "sprayfackel", "wirbelglas", "schatztornado", "stimmgabel", "klangprisma", "blitzgabel", "beutel", "zuckerwattenmaschine"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel", "sprayfackel", "wirbelglas", "schatztornado", "haarhurrikan", "stimmgabel", "klangprisma", "blitzgabel", "beutel", "zuckerwattenmaschine"]:
 		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -487,7 +492,7 @@ func _glas_zeigen() -> void:
 		elif name_ == "Glas":
 			n.visible = endung == ""
 		else:
-			for teil: String in ["Deckel", "Kram", "Wirbel"]:
+			for teil: String in ["Deckel", "Dose", "Kram", "Wirbel"]:
 				if name_ == teil:
 					n.visible = endung == ""
 				elif name_.begins_with(teil + "_"):

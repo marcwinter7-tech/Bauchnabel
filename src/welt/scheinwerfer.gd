@@ -119,7 +119,14 @@ func _ruft(ja: bool, o: Vector3) -> void:
 
 func _bauen() -> Lampe:
 	var l := Lampe.new()
-	l.bild = WurmPlatzhalter.holen("scheinwerfermilbe")
+	l.bild = Modelle.laden("scheinwerfermilbe")
+	var ap := l.bild.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	ap.get_animation("schwenken").loop_mode = Animation.LOOP_LINEAR
+	ap.play("schwenken")
+	var milbe := Modelle.laden("milbe")
+	for n: Node3D in milbe.find_children("Hut_*", "Node3D", true, false) + milbe.find_children("Koffer", "Node3D", true, false) + milbe.find_children("Traegt", "Node3D", true, false) + milbe.find_children("Klammer", "Node3D", true, false):
+		n.visible = false
+	l.bild.find_child("Milbe", true, false).add_child(milbe)
 	add_child(l.bild)
 	l.kegel = MeshInstance3D.new()
 	var m := RockoPlatzhalter.rolle(1.1, 0.42, 1.0, 28)

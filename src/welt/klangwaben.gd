@@ -253,6 +253,27 @@ func schub(k: int, flocken: float, letzter: bool, _von: Vector3, basis: int, tei
 		Klang.spiele(thema.klang_rutsch, o, 1.0, 0.6)
 	welt.ich.wackeln((0.35 if letzter else 0.15) * clampf(1.0 - welt.ich.ort.distance_to(o) / 16.0, 0.0, 1.0))
 
+## Eine lockere Wabe verschwindet am Stück im Sauger und klingt dabei noch einmal.
+func verschlucken(k: int, wer: int, kennung: int) -> void:
+	var b := liste[k]
+	var menge := b.rest * Spiel.bal.flocke(thema.nr)
+	var z := RandomNumberGenerator.new()
+	z.seed = k
+	b.rest = 0.0
+	b.arbeit = 1.0
+	b.schuebe = Ohrwurm.SCHUEBE
+	b.frei = false
+	_zeigt[k] = 1.0
+	_ton[k] = 1.0
+	var o := ort(k)
+	var i := welt.fusselfeld.anlegen(o, Vector3.ZERO, menge, menge * float(Spiel.bal.schicht(thema.nr)["wert"]), thema.farbe(z), Tank.art_fuer(5, thema.nr), kennung)
+	if i >= 0:
+		welt.fusselfeld._groesse[i] = 1.6
+		welt.fusselfeld.ansaugen(kennung, wer, 0.8)
+	Klang.spiele("glomp", o)
+	Klang.spiele("wabe_schub_%d" % tonhoehe(k), o)
+	welt.effekte.zeigen("wabensplitter", o)
+
 ## Der gefangene Ton leuchtet auf
 func leuchten(k: int, wie := 1.0) -> void:
 	_ton[k] = maxf(_ton[k], wie)

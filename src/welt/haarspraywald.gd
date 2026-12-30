@@ -121,6 +121,10 @@ func getroffen_zeigen(k: int, reihe: bool, wie: int, laut := 1.0) -> void:
 		for q in wald.reihe_von(k):
 			wald.aufblitzen(q, 0.8)
 
+## Der Haarhurrikan streift ein Haar: Es brennt bei allen, die Arbeit bucht der Sturm selbst.
+func feuer_springt(k: int) -> void:
+	_feuer_zeigen.rpc(k)
+
 ## Die Flamme brennt an einem Haar und springt auf die Nachbarn über.
 func feuer_melden(k: int, geleistet: float) -> void:
 	if Spiel.bin_gastgeber():

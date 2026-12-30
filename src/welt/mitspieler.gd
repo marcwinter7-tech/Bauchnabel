@@ -27,6 +27,7 @@ var _frisur := -1
 var _haare: BoneAttachment3D
 var _flocken := 0.0
 var werkzeug: Handwerkzeug
+var haltung := ""                     # Finale: sitzt an der Kante oder spielt ein Instrument, die Hände sind dann leer
 var schubst := 0.0                    # so lange schiebt er noch die große Kugel an
 var _schuhe: Array[BoneAttachment3D] = []
 
@@ -36,7 +37,7 @@ func _ready() -> void:
 	(_modell.find_child("Helm", true, false) as MeshInstance3D).material_override = Look.stoff(HELME[maxi(0, Netz.mitspieler.find(spieler.id)) % HELME.size()])
 	_ap = _modell.find_child("AnimationPlayer", true, false)
 	for a: String in _ap.get_animation_list():
-		_ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in ["ruhe", "laufen", "saugen"] else Animation.LOOP_NONE
+		_ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in ["ruhe", "laufen", "saugen", "sitzen_kante", "musizieren"] else Animation.LOOP_NONE
 	_ap.play("winken")
 	_ap.queue("ruhe")
 	ziel_ort = spieler.ort
@@ -87,7 +88,9 @@ func _process(dt: float) -> void:
 	_tempo = lerpf(_tempo, (weg if _am_ring else Vector3(weg.x, 0, weg.z)).length() / maxf(dt, 0.001), 1.0 - exp(-dt * 12.0))
 	var a := "ruhe"
 	schubst = maxf(0.0, schubst - dt)
-	if schubst > 0.0:
+	if haltung != "":
+		a = haltung
+	elif schubst > 0.0:
 		a = "schubsen"
 	elif fliegt:
 		pass
@@ -107,6 +110,7 @@ func _process(dt: float) -> void:
 		_flocken = minf(_flocken + dt * Saugen.FLOCKEN_JE_S, 4.0)
 		_flocken -= spieler.welt.beifussel.im_sog(spieler.auge(), spieler.blick(), 4.0, 0.7, spieler.id, int(_flocken))
 	_dose_zeigen(dt)
+	_beutel_zeigen()
 	spieler.schlitten.fremd(rodelt, weg / maxf(dt, 0.001), dt)
 	_frisur_zeigen()
 	_schuhe_zeigen()
@@ -139,6 +143,13 @@ func _dose_zeigen(dt: float) -> void:
 			spieler.welt.effekte.zeigen("bluete", spieler.ort + Vector3.UP * 0.8)
 	elif _dose_ap.current_animation == "schub":
 		_dose_ap.play("leer")
+
+## Der Beutel ohne Boden hängt hinten auf seinem Rucksack.
+var _beutel: BoneAttachment3D
+
+func _beutel_zeigen() -> void:
+	if _beutel == null and int(Spiel.stand.stufen.get("beutel_ohne_boden", 0)) > 0:
+		_beutel = _am_knochen("Brust", Modelle.laden("beutel_ohne_boden"), Transform3D(Basis.from_scale(Vector3.ONE * 0.8), Vector3(0, 0.78, 0.33 if _dose == null else 0.42)))
 
 func _schuhe_zeigen() -> void:
 	if not _schuhe.is_empty() or not Spiel.frei("magnetschuhe"):

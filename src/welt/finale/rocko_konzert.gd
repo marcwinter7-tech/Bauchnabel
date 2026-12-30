@@ -122,6 +122,7 @@ static func _instrument(k: int) -> Node3D:
 	return n
 
 func schritt(dt: float) -> void:
+	haltung("musizieren", _hat.keys() if not _hat.is_empty() else [-1])
 	var t := f.t
 	if jetzt(1.0):
 		welt.einblendung.emit("Ihr seid die Band", "Jeder nimmt sich ein Instrument vom Tisch.")

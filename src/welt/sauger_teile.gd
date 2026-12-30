@@ -2,6 +2,8 @@ class_name SaugerTeile
 extends RefCounted
 ## Zeigt am Sauger, was gekauft wurde (Düsen, Motoren, größerer Tank) und wie voll er ist.
 
+const BEUTEL := Transform3D(Basis(Vector3(0, -0.5, 0), Vector3(0, 0, -0.5), Vector3(0.5, 0, 0)), Vector3(0.13, 0.08, -0.02)) # links am Gehäuse, dort sieht man ihn
+
 var _s: Spieler
 var _wurzel: Node3D
 var _teile: Dictionary = {}
@@ -36,7 +38,8 @@ func schritt(dt: float) -> void:
 	var breit := int(st.get("duese_breit", 0)) > 0
 	var lang := int(st.get("duese_lang", 0)) > 0
 	# Rüssel und Trichter schließen sich aus; wer nichts davon hat, sieht die normale Düse
-	var wal := _stachelschlucker() or _walfisch(dt)
+	_beutel_zeigen()
+	var wal := _notenfaenger() or _stachelschlucker() or _walfisch(dt)
 	_sichtbar("Duese_breit", breit and not lang and not wal)
 	_sichtbar("Duese_lang", lang and not wal)
 	_sichtbar("Duese_normal", not breit and not lang and not wal)
@@ -60,6 +63,48 @@ func schritt(dt: float) -> void:
 		_zeigt = voll
 		for i in _fuellung.size():
 			_fuellung[i].visible = i < voll
+
+## Notenfänger: fünf Notenständer als Trichter um die Düse, nur in der Höhle des Ohrwurms, wo es Noten zu fangen gibt
+var _noten: AnimationPlayer
+
+func _notenfaenger() -> bool:
+	var ja := Spiel.frei("notenfaenger") and _s.welt.schichtwelt != null and _s.welt.schichtwelt.wurmhoehle != null
+	if _noten == null and ja:
+		var n := Modelle.laden("notenfaenger", true)
+		(_wurzel.find_child("Duese", true, false) as Node3D).add_child(n)
+		_noten = n.find_child("AnimationPlayer", true, false)
+		_noten.get_animation("ruhe").loop_mode = Animation.LOOP_LINEAR
+		_noten.play("auf")
+		_noten.queue("ruhe")
+	if _noten:
+		(_noten.get_parent() as Node3D).visible = ja
+	for a: AnimationPlayer in [_maul, _locken]:
+		if a:
+			(a.get_parent() as Node3D).visible = not ja
+	return ja
+
+## Eine Note ist drin: Die Notenständer schnappen kurz zu.
+func note_gefangen() -> void:
+	if _noten:
+		_noten.stop()
+		_noten.play("fangen")
+		_noten.queue("ruhe")
+
+## Beutel ohne Boden: hängt seitlich am Tank. Unter Sog steht die Klappe offen, und man sieht hinein, ohne einen Boden zu finden.
+var _beutel: AnimationPlayer
+
+func _beutel_zeigen() -> void:
+	if int(Spiel.stand.stufen.get("beutel_ohne_boden", 0)) == 0:
+		return
+	if _beutel == null:
+		var n := Modelle.laden("beutel_ohne_boden", true)
+		(_wurzel.find_child("Koerper", true, false) as Node3D).add_child(n)
+		n.transform = BEUTEL
+		_beutel = n.find_child("AnimationPlayer", true, false)
+		_beutel.play("schliessen")
+	var soll := "oeffnen" if _s.saugen.an else "schliessen"
+	if _beutel.assigned_animation != soll and not (_beutel.assigned_animation == "schlucken" and _beutel.is_playing()):
+		_beutel.play(soll, 0.1)
 
 ## Walfischmaul und später der Schlund ersetzen jede andere Düse. Sie klappen auf, solange der Sog läuft.
 func _walfisch(dt: float) -> bool:
@@ -138,6 +183,9 @@ func _ofen_zeigen() -> void:
 	(_ofen.find_child("Nieten_glut", true, false) as Node3D).visible = _s.saugen.an
 
 func schlucken() -> void:
+	if _beutel and _s.saugen.an:
+		_beutel.stop()
+		_beutel.play("schlucken")
 	if _ofen_ap and not _ofen_ap.is_playing():
 		_ofen_ap.play("schlucken")
 	if _maul:

@@ -168,7 +168,7 @@ func _kuchen(dt: float) -> void:
 		return
 	var ziel := _boden(KUCHEN_ORT.x, KUCHEN_ORT.y)
 	if _kruemel == null:
-		_kruemel = WurmPlatzhalter.holen("kuchenkruemel")
+		_kruemel = Modelle.laden("kuchenkruemel")
 		add_child(_kruemel)
 		welt.haarfeld.raeumen(ziel, 3.0)
 	var u := smoothstep(0.0, 1.0, (t - KUCHEN) / 4.6)

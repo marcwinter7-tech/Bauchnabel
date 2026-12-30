@@ -167,7 +167,7 @@ func _stellen(name: String) -> void:
 		laden.aufbauen()
 		n = laden
 	elif name == "kuchenkruemel":
-		n = WurmPlatzhalter.holen(name)
+		n = Modelle.laden(name)
 		_naschen(n)
 	elif name == "glockenturm":
 		turm = Glockenturm.new()

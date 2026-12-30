@@ -38,6 +38,12 @@ func auspacken(_d: Dictionary) -> void:
 func ganz_ansehen() -> bool:
 	return false
 
+## Wie die anderen dabei aussehen. "" = wie immer
+func haltung(name: String, wer: Array = []) -> void:
+	for s: Spieler in welt.spieler.values():
+		if s.figur:
+			s.figur.haltung = name if wer.is_empty() or s.id in wer else ""
+
 func jetzt(wann: float) -> bool:
 	return f.vorher < wann and f.t >= wann
 

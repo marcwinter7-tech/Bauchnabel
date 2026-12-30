@@ -56,7 +56,10 @@ func licht(kraft: float, farbe := Color("ffd9a6")) -> void:
 	var k := welt.kulisse
 	k.sonne().light_energy = _vorher.x * (0.05 + 0.16 * kraft)
 	k.umgebung().background_energy_multiplier = _vorher.y * 0.12
-	k.umgebung().ambient_light_energy = _vorher.z * (0.22 + 0.45 * kraft)
+	var e := k.umgebung() # der Himmel ist hier dunkel, darum kommt das Streulicht aus dem Raum
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = farbe.lerp(Color("8f96d0"), 0.35)
+	e.ambient_light_energy = 0.10 + 0.55 * kraft
 
 ## Ein gemaltes Rundbild hinstellen. ueber = Sekunden, in denen es das alte ablöst
 func rundbild(was: String, ueber := 0.0) -> MeshInstance3D:
@@ -127,5 +130,6 @@ func abbauen() -> void:
 	k.sonne().light_energy = _vorher.x
 	k.umgebung().background_energy_multiplier = _vorher.y
 	k.umgebung().ambient_light_energy = _vorher.z
+	k.umgebung().ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	jacke(1.0)
 	queue_free()

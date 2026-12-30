@@ -2138,6 +2138,24 @@ func szene_rocko() -> void:
 				await warte(0.7)
 				ich.steuerung.saugen = true
 				await warte(1.2)
+			"hurrikanglas", "hurrikan", "hurrikan_nah", "hurrikan_innen":
+				if "haarhurrikan" not in Spiel.stand.umbauten: # erst das Glas in der Hand, dann der brennende Wirbel
+					Spiel.stand.umbauten.append("haarhurrikan")
+				if ich.werkzeug != "haarhurrikan":
+					_vor_haar(40, 7.0, 3.0)
+					ich.werkzeug = "haarhurrikan"
+					ich.ansicht.wechseln("haarhurrikan")
+					await warte(1.2)
+				ich.steuerung.saugen = was == "hurrikanglas"
+				if was != "hurrikanglas" and welt.schichtwelt.stuerme.liste.is_empty():
+					var art := "zwillingssturm" if _arg.has("zwei") else ""
+					welt.schichtwelt.stuerme.werfen(ich.muendung()["ort"], ich.ort + ich.blick() * Vector3(1, 0, 1).normalized() * 9.0 - Vector3.UP * 1.0, ich.glas.kraft() * 8.0, ich.glas.kraft(), art, "haarhurrikan")
+				await warte(1.5 if was == "hurrikanglas" else 2.6)
+				if was == "hurrikan_nah" or was == "hurrikan_innen":
+					var st := welt.schichtwelt.stuerme.liste[0]
+					var weg := (ich.ort - st.ort) * Vector3(1, 0, 1)
+					stelle((st.ort + weg.normalized() * (6.0 if was == "hurrikan_nah" else 1.6)).x, (st.ort + weg.normalized() * (6.0 if was == "hurrikan_nah" else 1.6)).z, st.ort + Vector3.UP * 3.4)
+					await warte(0.3)
 			"tolle":
 				ich.steuerung.saugen = false
 				welt.schichtwelt.haarspray.finger_vorbei = true
@@ -2530,6 +2548,8 @@ const WURMSERIEN := {
 		{"was": "nachhall", "name": "a", "lage": "0.3", "zeiten": "1.4", "trichter": 1, "kauf": "dauerschleife"},
 		{"was": "strahler", "name": "a", "lage": "0.3", "von": "-6,14", "zu": "0,0", "hoch": "8", "zeiten": "1.1,1.6", "kauf": "stagehand_sprung"},
 		{"was": "rausch", "name": "a", "lage": "0.45", "von": "-6,14", "zu": "3,0", "hoch": "1.5", "zeiten": "3.4,5.0", "kauf": "gaensehaut,ohrwurmkur"}],
+	"neu": [{"was": "frei", "name": "sauger", "kauf": "beutel_ohne_boden,notenfaenger", "saugt": "1", "zeiten": "1.4"},
+		{"was": "strahler", "name": "strahler", "lage": "0.3", "von": "-6,14", "zu": "0,0", "hoch": "8", "kauf": "stagehand_sprung", "zeiten": "1.2"}],
 	"dinge": [{"was": "fund", "fund": "milchzahn", "name": "zahn", "von": "4,13", "zu": "1,13", "hoch": "1"}, {"was": "fund", "fund": "notenblatt", "name": "blatt", "von": "4,13", "zu": "1,13", "hoch": "1"},
 		{"was": "kassette", "name": "a", "von": "4,13", "zu": "1.5,13", "hoch": "1"}, {"was": "refrain", "name": "a", "gesicht": 9, "lage": "0.02", "zeiten": "1.2,3.5", "kauf": "notenfaenger"}]}
 
@@ -2561,6 +2581,7 @@ func szene_wurm() -> void:
 	welt.ich.werkzeug_waehlen(2 if _arg.has("uhr") else 1)
 	h.ereignisse.kassette = Wurmereignisse.K.GENOMMEN
 	await warte(0.4)
+	welt.ich.steuerung.saugen = _arg.has("saugt")
 	match was:
 		"solo": Spiel.stand.spielzeit = snappedf(Spiel.stand.spielzeit, 40.0) + 18.0
 		"rausch": welt.kitzel._los(60.0, 3, false)
