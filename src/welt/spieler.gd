@@ -41,9 +41,20 @@ var roentgen: Roentgen
 var rakete: Deorakete
 var lawine: Eislawine
 var splitter: Splitterschlag
+var ballon: Gasballon              # Schicht 8, dazu gehört der Zünder
+var blubber: Blubberbombe
+var laser: Laserpointer            # Schicht 9
+var handspiegel: Taschenspiegel
+var sense: Lichtsense
+var peitsche: Peitsche
+var segel: Kristallsegel
 var mineure: Mineure
 var presse: Presse
 var spuelung: Rueckspuelung
+var kamm: Kamm
+var fackel: Sprayfackel
+var kugelwerfer: Kugelwerfer
+var gleitet := false              # auf Spiegelstiefeln übers Moor
 var tritt := Tritt.new()
 var tank := Tank.new()
 var werkzeug := "hand"
@@ -86,9 +97,18 @@ func _ready() -> void:
 	rakete = Deorakete.new(self)
 	lawine = Eislawine.new(self)
 	splitter = Splitterschlag.new(self)
+	ballon = Gasballon.new(self)
+	blubber = Blubberbombe.new(self)
+	laser = Laserpointer.new(self)
+	handspiegel = Taschenspiegel.new(self)
+	sense = Lichtsense.new(self)
+	peitsche = Peitsche.new(self)
 	mineure = Mineure.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
+	kamm = Kamm.new(self)
+	fackel = Sprayfackel.new(self)
+	kugelwerfer = Kugelwerfer.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -108,6 +128,9 @@ func _ready() -> void:
 	var bl := Rucksackblase.new()
 	bl.sp = self
 	add_child(bl)
+	segel = Kristallsegel.new()
+	segel.sp = self
+	add_child(segel)
 	_hoehe_weich = ort.y
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -132,9 +155,12 @@ func werkzeug_waehlen(platz: int) -> void:
 		if Spiel.frei("angel"): reihe.append(6)
 		if not Spiel.stand.umbauten.is_empty(): reihe.append(7)
 		if Spiel.frei("milben"): reihe.append(8)
-		var oben := Spiel.frei("glattrasur") and not im_nabel()
+		var oben := Spiel.frei("glattrasur") and not im_nabel() and not Riese.bei_rocko()
 		if oben: reihe.append_array([9, 10])
-		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "pfeife": 8, "schaum": 9 if oben else 2, "hobel": 10}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
+		var salz := im_nabel() and welt.schichtwelt.thema.salz
+		if salz and Spiel.frei("spiegel"): reihe.append(11)
+		if im_nabel() and Spiel.frei("nasenhaarpeitsche"): reihe.append(12)
+		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "pfeife": 8, "schaum": 9 if oben else 2, "hobel": 10, "taschenspiegel": 11, "peitsche": 12}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
 		platz = reihe[posmod(jetzt + (1 if platz == 3 else -1), reihe.size())]
 	var neu := werkzeug
 	if platz == 1:
@@ -151,6 +177,10 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "schaum"
 	elif platz == 10:
 		neu = "hobel"
+	elif platz == 11:
+		neu = "taschenspiegel"
+	elif platz == 12:
+		neu = "peitsche"
 	elif platz == 2:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
@@ -161,10 +191,20 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "schaum"
 				elif welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
 					neu = "frost"
+				elif welt.schichtwelt.thema.schlote and Spiel.frei("gasballon"): # noch einmal 2: nur der Zünder
+					neu = "zuender" if werkzeug == "gasballon" and Spiel.frei("zuender") else "gasballon"
+				elif welt.schichtwelt.thema.salz and Spiel.frei("laser"): # noch einmal 2: der Spiegel
+					neu = "taschenspiegel" if werkzeug == "laserpointer" and Spiel.frei("spiegel") else "laserpointer"
 				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 					neu = "magnet"
+				elif welt.schichtwelt.thema.lack and Spiel.frei("scheitelschlag"):
+					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
+				elif welt.schichtwelt.thema.moor and Spiel.frei("discokugel") and werkzeug != "discokugel": # noch einmal 2: der alte Hammer
+					neu = "discokugel"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
+		if Spiel.frei("nasenhaarpeitsche") and im_nabel() and (neu == werkzeug or werkzeug in ["taschenspiegel", "zuender"]): # als Letztes in der Reihe
+			neu = "peitsche"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
@@ -194,13 +234,22 @@ func _process(dt: float) -> void:
 			hobel.schritt(dt)
 			frost.schritt(dt)
 			magnet.schritt(dt)
+			kamm.schritt(dt)
+			fackel.schritt(dt)
+			kugelwerfer.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
+			ballon.schritt(dt)
+			blubber.schritt(dt)
+			laser.schritt(dt)
+			handspiegel.schritt(dt)
+			sense.schritt(dt)
+			peitsche.schritt(dt)
 			mineure.schritt(dt)
 			feder.schritt(dt)
 			pfeife.schritt(dt)
 			angel.schritt(dt)
-			if steuerung.werfen_neu and welt.schichtwelt:
+			if steuerung.werfen_neu and welt.schichtwelt and not (welt.schichtwelt.moor and welt.schichtwelt.moor.bombe_werfen(self)):
 				welt.schichtwelt.brause.eigene_werfen()
 			presse.schritt(dt)
 		spuelung.schritt(dt)
@@ -223,9 +272,17 @@ func _laufen(dt: float) -> void:
 	if gebunden or sitzt:
 		tempo = Vector3.ZERO
 		return
+	if Admin.fliegt:
+		Freiflug.schritt(self)
+		return
+	if welt.dive.schritt(self, dt):
+		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
 	if kleben.schritt(dt) or welt.haken.schritt(self, dt):
+		return
+	var schlote := welt.schichtwelt.schlote if welt.schichtwelt else null
+	if schlote and schlote.surfen(self, dt):
 		return
 	var g := welt.gelaende
 	var vorn := Vector3(-sin(gier), 0, -cos(gier))
@@ -239,14 +296,17 @@ func _laufen(dt: float) -> void:
 		_dickicht_uhr = 0.12
 		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
-	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal()
+	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal() * welt.takt.lauf_mal()
 	if hobel.an:
 		wunsch = wunsch.limit_length(hobel.tempo())
+	gleitet = welt.schichtwelt != null and welt.schichtwelt.moor != null and welt.schichtwelt.moor.gleitet(self)
+	if gleitet:
+		wunsch = laufwunsch * welt.schichtwelt.moor.gleittempo()
 	var flach := Vector3(tempo.x, 0, tempo.z)
 	if rutscht:
 		pass # die Wollsocken bestimmen das Tempo
 	elif am_boden:
-		flach = flach.lerp(wunsch, 1.0 - exp(-dt * (13.0 if wunsch.length_squared() > 0.1 else 11.0)))
+		flach = flach.lerp(wunsch, 1.0 - exp(-dt * (4.5 if gleitet else 13.0 if wunsch.length_squared() > 0.1 else 11.0)))
 	elif geschleudert:
 		flach += wunsch * 0.7 * dt
 	else:
@@ -269,15 +329,15 @@ func _laufen(dt: float) -> void:
 	# Springen verzeiht: kurz nach der Kante und kurz vor dem Aufkommen zählt es auch
 	_sprungwunsch = 0.13 if steuerung.springen else maxf(0.0, _sprungwunsch - dt)
 	if _sprungwunsch > 0.0 and _luftzeit < 0.12:
-		tempo.y = SPRUNG
+		tempo.y = SPRUNG * welt.takt.sprung_mal()
 		_sprungwunsch = 0.0
 		_luftzeit = 1.0
 		am_boden = false
 		_kopf.stoss(Vector3(0, -0.7, 0))
 		gesprungen.emit()
 	tempo = Vector3(flach.x, tempo.y, flach.z)
-	if not rakete.schritt(dt):
-		tempo.y -= FALL * dt
+	if not rakete.schritt(dt) and not segel.schritt(dt):
+		tempo.y -= FALL * ballon.leichter() * dt
 	var neu := ort + tempo * dt
 	neu = _sanft(neu, g.begrenzen(_in_den_schlund(neu), 0.7), dt)
 	if kleben.hoehle():
@@ -285,10 +345,15 @@ func _laufen(dt: float) -> void:
 		neu = kleben.hoehle().schranke(neu, ort)
 		if neu.y < oben:
 			tempo.y = minf(tempo.y, 0.0)
+	elif schlote and im_nabel():
+		var oben := neu.y
+		neu = schlote.schranke(neu, ort)
+		if neu.y < oben:
+			tempo.y = minf(tempo.y, 0.0)
 	var frei := welt.hindernisse_weg(neu, 0.4, false, ort, (SCHUB_GEHT if wunsch.length_squared() > 0.1 else SCHUB) * dt)
 	frei = _sanft(neu, frei, dt)
 	# Wer gegen einen hängenden Klumpen läuft, klettert daran hoch. Auf liegende Haufen steigt man einfach (Tritt).
-	if kleben.hoehle() and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
+	if (kleben.hoehle() or schlote) and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
 		tempo.y = maxf(tempo.y, KLETTERN)
 		frei.y = maxf(neu.y, ort.y + KLETTERN * dt)
 		am_boden = false
@@ -330,7 +395,7 @@ func _laufen(dt: float) -> void:
 		var eis := welt.schichtwelt.bahnen.unter(neu) if welt.schichtwelt else Vector3.ZERO
 		if eis != Vector3.ZERO and (steuerung.laufen.y > 0.0 or rutscht):
 			_rutschen((n + eis * 0.5).normalized(), dt) # auf der Eisbahn rutscht jeder, auch ohne Wollsocken
-		elif steuerung.rutschen and Spiel.frei("rutschen") and im_nabel():
+		elif steuerung.rutschen and Spiel.frei("rutschen") and im_nabel() and not gleitet:
 			_rutschen(n, dt)
 		else:
 			rutscht = false
@@ -384,6 +449,8 @@ func _in_den_schlund(p: Vector3) -> Vector3:
 var _im_schlamm := 0.0
 
 func _matsch(dt: float) -> float:
+	if welt.schichtwelt and welt.schichtwelt.moor:
+		return welt.schichtwelt.moor.tempo_mal(self)
 	var see := welt.schichtwelt.see if welt.schichtwelt else null
 	var tief := see.masse.spiegel - maxf(see.masse.grund(ort.x, ort.z), ort.y) if see and im_nabel() else 0.0
 	if tief > 0.25 and _im_schlamm <= 0.25 and tempo.y < -2.0:
@@ -429,6 +496,8 @@ func kraftschub() -> void:
 	wackeln(0.9)
 	ansicht.rueckstoss(Vector3(0, 0.5, 1.9), Vector3(1.4, 0, 0))
 
+var schunkeln := 0.0                   # Neigung des Bildes im Kitzelrausch, Bogenmaß
+
 func kopfstoss(v: Vector3) -> void:
 	_kopf.stoss(v)
 
@@ -465,7 +534,7 @@ func _kamera_stellen(dt: float) -> void:
 	var w := _wackel * _wackel
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
-	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012)
+	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln)
 	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
 	_schub = maxf(0.0, _schub - dt / 1.6)
@@ -496,6 +565,9 @@ func muendung() -> Dictionary:
 	var mobil := welt.schichtwelt.mobil if welt.schichtwelt else null
 	if mobil and mobil.da and mobil.sitze[0] == id and werkzeug == "sauger": # geschossen wird aus dem Auswurf des Wagens
 		return {"ort": mobil.auswurf(), "richtung": blick()}
+	var laeufer := welt.schichtwelt.laeufer if welt.schichtwelt else null
+	if laeufer and laeufer.da and laeufer.sitze.has(id) and werkzeug == "sauger":
+		return {"ort": laeufer.auswurf(), "richtung": blick()}
 	var m := auge() + blick() * 1.1
 	if lokal and ansicht and kamera:
 		m = ansicht.muendung_welt() - Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)

@@ -22,6 +22,9 @@ const RUNDEN := 2.5
 const AUFBRECHEN := 3
 const KLEBT_S := 7.0              # in der Höhle: kleben, ziehen, schütteln
 const FALLEN := 3                 # so viele Klumpen reißt er dabei los
+const HAELT_S := 7.5              # bei den Schloten: einen zuhalten, zurückzucken, Luft zufächeln
+const TIPPT_S := 15.0             # Salzkristalle: Er tippt die größte Säule an, noch einmal, und spielt dann drei Töne
+const TIPPER := [[1.6, 0], [4.6, 0], [8.4, 1], [10.6, 2], [12.8, 0]]
 const LOSE := 60                  # so viele Teile liegen danach in der Furche
 
 var welt: Welt
@@ -53,22 +56,42 @@ func starten() -> void:
 	_bild.visible = true
 	_licht_alt = welt.kulisse.sonne().light_energy
 	Klang.spiele_flach("finger_kommt")
-	var schmal := 0.62 if _hoehle() else 1.0 # er muss durchs Abflussloch
+	_nr = 3 if _schlote() else 0
+	_pfiff = 0
+	if _salz():
+		_saeulen = _groesste()
+		_getippt = 0
+	var schmal := 0.5 if _salz() else 0.62 if _schlote() or _hoehle() else 1.0 # er muss durchs Abflussloch
 	_bild.scale = Vector3(schmal, 1.0, schmal)
 	_klammer_zeigen()
-	welt.hinweis.emit("Bruno sucht etwas in der Hosentasche … und im Nabel." if welt.schichtwelt.thema.fundgrube else "Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
+	welt.hinweis.emit("Ganz langsam kommt etwas von oben …" if _salz() else "Bruno sucht etwas in der Hosentasche … und im Nabel." if welt.schichtwelt.thema.fundgrube else "Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch die Luke …" if _schlote() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
 
 func _see() -> Schlammsee:
 	return welt.schichtwelt.see
+
+func _schlote() -> Schlote:
+	return welt.schichtwelt.schlote
+
+func _salz() -> Kristalle:
+	return welt.schichtwelt.brocken as Kristalle
+
+## Durch Loch oder Luke passt nur der gestreckte Finger
+func _eng() -> bool:
+	return _hoehle() != null or _schlote() != null or _salz() != null
 
 func _hoehle() -> Hoehle:
 	return welt.schichtwelt.hoehle
 
 func _dauer() -> float:
-	return RUEHRT_S if _see() else KLEBT_S if _hoehle() else KRATZT_S
+	return TIPPT_S if _salz() else HAELT_S if _schlote() else RUEHRT_S if _see() else KLEBT_S if _hoehle() else KRATZT_S
 
 ## Wo die Kuppe beim Kratzen ist: drei Züge zur Schulter hin, dazwischen hebt er ab und setzt daneben neu an
 func _bahn(f: float) -> Vector2:
+	if _salz():
+		return Vector2(sin(0.5 + f), cos(0.5 + f)) * 4.0
+	if _schlote():
+		var m := _schlote().muendung[_nr]
+		return Vector2(m.x, m.z)
 	if _hoehle():
 		return Vector2.ZERO
 	if _see():
@@ -123,7 +146,7 @@ func _process(dt: float) -> void:
 	var f := clampf((_t - KOMMT_S) / _dauer(), 0.0, 1.0)
 	var p := _bahn(f)
 	var h := welt.gelaende.hoehe(p.x, p.y) - 1.6
-	if not _see() and not _hoehle(): # die eigene Furche zählt nicht mit, sonst gräbt er sich immer tiefer ein
+	if not _see() and not _eng(): # die eigene Furche zählt nicht mit, sonst gräbt er sich immer tiefer ein
 		var rund := 0.0
 		for k in 6:
 			var q := (p + Vector2.from_angle(k * TAU / 6.0) * 5.5).limit_length(17.0)
@@ -135,24 +158,32 @@ func _process(dt: float) -> void:
 	_haltung(f, dt)
 	var st := _stoss.schritt(dt)
 	var ort := Vector3(p.x, h + hoch + st.x, p.y)
-	if _t < KOMMT_S and not _hoehle(): # tastet und zielt
+	if _t < KOMMT_S and not _eng(): # tastet und zielt
 		var such := smoothstep(TASTET_AB - 0.6, TASTET_AB, _t) * (1.0 - smoothstep(HOLT_AUS - 0.2, SCHLAEGT, _t))
 		var q := ARM * sin(_t * 3.4) * 2.6 + QUER * cos(_t * 2.3) * 2.2
 		var aus := ARM * -2.5 * smoothstep(HOLT_AUS, SCHLAEGT, _t) * (1.0 - smoothstep(SCHLAEGT, KOMMT_S, _t))
 		ort += Vector3(q.x * such + aus.x, 0, q.y * such + aus.y)
-	_stellen(ort)
-	_bild.arm_zur(Vector3(ARM.x * 75.0, 42.0, ARM.y * 75.0), dt)
-	if _hoehle():
+	if not _salz() and not _schlote(): # dort stellen _tippen und _zuhalten die Hand selbst
+		_stellen(ort)
+		_bild.arm_zur(Vector3(ARM.x * 75.0, 42.0, ARM.y * 75.0), dt)
+	if _salz():
+		_tippen(f, hoch)
+	elif _schlote():
+		_zuhalten(f, hoch)
+	elif _hoehle():
 		_kleben(f, h)
 	elif _see():
 		_ruehren(f, p, dt)
 	elif f > 0.0 and f < 1.0:
 		_kratzen(f, p, h, richtung, m)
 	if _t >= KOMMT_S and _t - dt < KOMMT_S:
-		Klang.spiele_flach("finger_kratzt", 3.4 / KRATZT_S if _dauer() == KRATZT_S else 1.0)
+		if not _salz():
+			Klang.spiele_flach("finger_kratzt", 3.4 / KRATZT_S if _dauer() == KRATZT_S else 1.0)
 	if _t >= KOMMT_S + _dauer() and _t - dt < KOMMT_S + _dauer() and Spiel.bin_gastgeber():
 		if _see():
 			_aufbrechen()
+		elif _schlote() or _salz():
+			pass
 		elif _hoehle():
 			pass # die Klumpen fallen schon beim Schütteln
 		else:
@@ -164,14 +195,14 @@ func _process(dt: float) -> void:
 
 ## Höhe der Kuppe über ihrem tiefsten Punkt: herunter, schweben, ausholen, zuschlagen, wieder weg
 func _hoehe(f: float) -> float:
+	if _eng():
+		return 70.0 * pow(1.0 - clampf(_t / KOMMT_S, 0.0, 1.0), 2.0) + 120.0 * pow(maxf(0.0, _t - KOMMT_S - _dauer()) / GEHT_S, 2.0)
 	if _t < KOMMT_S:
-		if _hoehle():
-			return 70.0 * pow(1.0 - clampf(_t / KOMMT_S, 0.0, 1.0), 2.0)
 		var von := 150.0 * pow(1.0 - clampf(_t / TASTET_AB, 0.0, 1.0), 2.0) + SCHWEBT
 		von += 5.5 * smoothstep(HOLT_AUS, SCHLAEGT, _t) + sin(_t * 2.6) * 0.8
 		return von * (1.0 - pow(clampf((_t - SCHLAEGT) / (KOMMT_S - SCHLAEGT), 0.0, 1.0), 2.2))
 	if f < 1.0:
-		return 0.0 if _see() or _hoehle() else _abstand(f)
+		return 0.0 if _see() else _abstand(f)
 	var g := (_t - KOMMT_S - _dauer()) / GEHT_S # hebt ab, schüttelt die Krümel ab und zieht sich zurück
 	return 9.0 * smoothstep(0.02, 0.2, g) + 165.0 * pow(maxf(0.0, g - 0.34) / 0.66, 2.0)
 
@@ -179,8 +210,10 @@ func _hoehe(f: float) -> float:
 func _haltung(f: float, dt: float) -> void:
 	var soll := Vector3(0.16, 0.42, 0.16)
 	var faust := 0.0
-	if _hoehle():
+	if _eng():
 		soll = Vector3(0.0, 0.05, 0.03)
+		if _schlote() and f > 0.7 and f < 1.0: # wedelt sich Luft zu
+			soll += Vector3(0.05, 0.22, 0.12) * (1.0 + sin(_t * 17.0))
 	elif _t < KOMMT_S:
 		var such := smoothstep(TASTET_AB - 0.8, TASTET_AB, _t)
 		soll += Vector3(0.10, 0.22, 0.12) * sin(_t * 6.5) * such
@@ -252,6 +285,103 @@ func _kratzen(f: float, p: Vector2, h: float, richtung: Vector2, m: Masse) -> vo
 	var d := Vector2(welt.ich.ort.x, welt.ich.ort.z) - p
 	if d.length() < DICK + 1.2 and welt.ich.am_boden: # sanft zur Seite, ohne Schaden
 		welt.ich.schleudern(Vector3(d.normalized().x * 7.0, 4.0, d.normalized().y * 7.0))
+
+## Er stupst die größte Säule an. "Diiing." Er mag es. Noch einmal, dann ein kleines Lied aus drei Tönen, und er geht zufrieden.
+var _saeulen: Array[int] = []
+var _getippt := 0
+
+func _groesste() -> Array[int]:
+	var ks := _salz()
+	var l: Array[int] = []
+	for k in ks.liste.size():
+		if ks.raum.hoch[k] > 2.0:
+			l.append(k)
+	l.sort_custom(func(a: int, b: int) -> bool: return ks.raum.hoch[a] > ks.raum.hoch[b])
+	var aus: Array[int] = []
+	for k in l: # drei verschiedene Farben, damit es ein Lied wird
+		if aus.size() < 3 and aus.all(func(q: int) -> bool: return ks.farbe_nr(q) != ks.farbe_nr(k)):
+			aus.append(k)
+	return aus
+
+## Hier steht die Fingerkuppe, bevor sie die Säule berührt
+func _neben(k: int) -> Vector3:
+	var ks := _salz()
+	var m := ks.raum.mitte[k]
+	var innen := Vector3(-m.x, 0, -m.z)
+	innen = innen.normalized() if innen.length() > 1.0 else Vector3.RIGHT
+	return m + innen * (ks.raum.dick[k] + DICK * 0.5 + 0.15) + Vector3.UP * maxf(2.0, ks.raum.hoch[k] * 0.55)
+
+func _tippen(f: float, hoch: float) -> void:
+	if _saeulen.is_empty():
+		return
+	var t := f * TIPPT_S
+	var i := 0
+	while i < TIPPER.size() - 1 and t > float(TIPPER[i][0]) + 0.9:
+		i += 1
+	var nah: int = _saeulen[mini(int(TIPPER[i][1]), _saeulen.size() - 1)]
+	var o := _neben(nah)
+	if i > 0: # zur nächsten Säule in einem ruhigen Bogen obenherum
+		var alt := _neben(_saeulen[mini(int(TIPPER[i - 1][1]), _saeulen.size() - 1)])
+		var weg := smoothstep(float(TIPPER[i - 1][0]) + 0.9, float(TIPPER[i][0]) - 0.45, t)
+		o = alt.lerp(o, weg) + Vector3.UP * sin(weg * PI) * clampf(alt.distance_to(o) * 0.6, 0.0, 9.0)
+	# Der Stupser: ausholen, antippen, zurückfedern
+	var zu := t - float(TIPPER[i][0])
+	var hin := _salz().raum.mitte[nah] - o
+	hin.y = 0.0
+	hin = hin.normalized()
+	o -= hin * (0.7 * smoothstep(-0.9, -0.3, zu) * (1.0 - smoothstep(-0.16, 0.0, zu)) + 0.5 * smoothstep(0.02, 0.5, zu) * (1.0 - smoothstep(0.5, 0.9, zu)) * float(f < 1.0))
+	if f > 0.0 and _getippt <= i and zu >= 0.0:
+		_getippt = i + 1
+		var ks := _salz()
+		ks.klingen(nah, 1.0)
+		if i == 0: # Diiing
+			Klang.spiele("salz_ton_%d" % ks.farbe_nr(nah), ks.ort_oben(nah), 0.5, 1.0)
+		welt.ich.wackeln(0.25)
+		welt.effekte.zeigen("eisstaub", o + hin * DICK * 0.5)
+	_bild.position = o + Vector3.UP * hoch
+	_bild.rotation = Vector3(0, atan2(hin.x, hin.z), 0)
+	_bild.rotate_object_local(Vector3.RIGHT, 0.12 * sin(t * 1.3))
+	_bild.setzen()
+
+## Er drückt einen Schlot zu. Die anderen vier pfeifen doppelt so hoch, dann rutscht er ab, zuckt zurück und wedelt sich Luft zu.
+var _nr := 0
+var _pfiff := 0
+
+func _zuhalten(f: float, hoch: float) -> void:
+	var s := _schlote()
+	var m := s.muendung[_nr]
+	var t := f * HAELT_S
+	var haelt := t > 0.0 and t < 4.6
+	s.haelt_zu = _nr if haelt else -1
+	# durch die Luke in der Mitte herein und schräg hinüber
+	var schraeg := clampf(hoch / 30.0, 0.0, 1.0)
+	var o := Vector3(m.x * (1.0 - schraeg), m.y - 0.35 + hoch, m.z * (1.0 - schraeg))
+	_bild.rotation = Vector3(0, atan2(m.x, m.z), 0)
+	if haelt:
+		var druck := smoothstep(0.0, 4.4, t)
+		o += Vector3(sin(t * 47.0), 0.0, cos(t * 53.0)) * 0.07 * druck + Vector3.UP * (0.12 * druck * absf(sin(t * 9.0)) - 0.25 * smoothstep(0.0, 0.2, t))
+		if _pfiff < 5 and t > 0.5 + _pfiff * 0.82:
+			if _pfiff != _nr:
+				s.pfeifen(_pfiff)
+			_pfiff += 1
+	elif t > 0.0:
+		if _pfiff < 9: # plopp
+			_pfiff = 9
+			Klang.spiele("schlot_puff_%d" % _nr, m, 0.8)
+			welt.effekte.zeigen("russ", m + Vector3.UP)
+			welt.effekte.zeigen("staub", m + Vector3.UP)
+			if welt.ich.ort.distance_to(m) < 9.0:
+				welt.ich.wackeln(0.8)
+		var u := t - 4.6
+		o.y += 4.6 * (1.0 - exp(-u * 9.0)) + 0.4 * sin(u * 4.0)
+		var faechelt := smoothstep(0.35, 0.7, u) * (1.0 - smoothstep(2.4, 2.9, u))
+		_bild.rotation.z = 0.32 * sin(u * 17.0) * faechelt
+		if faechelt > 0.4 and Engine.get_process_frames() % 6 == 0:
+			welt.effekte.zeigen("gaswoelkchen", m + Vector3.UP * 1.5)
+			if welt.ich.am_boden and welt.ich.ort.distance_to(m) < 8.0:
+				welt.fusselfeld.stossen(welt.ich.ort, 4.0, Vector3(3.0 * sin(u * 17.0), 1.0, 0))
+	_bild.position = o
+	_bild.setzen()
 
 ## Er tippt auf, klebt fest, zieht und wackelt. Der Strang wird länger und dünner, bis er reißt.
 var _strang: MeshInstance3D

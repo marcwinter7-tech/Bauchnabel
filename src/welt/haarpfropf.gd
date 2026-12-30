@@ -30,11 +30,6 @@ func aufbauen() -> void:
 	add_child(_modell)
 	_stoff = ShaderMaterial.new()
 	_stoff.shader = load("res://src/welt/pfropf.gdshader")
-	var vorbild := Look.material("fussel") as ShaderMaterial
-	for p in vorbild.shader.get_shader_uniform_list():
-		var wert: Variant = vorbild.get_shader_parameter(p["name"])
-		if wert != null:
-			_stoff.set_shader_parameter(p["name"], wert)
 	for n: MeshInstance3D in Look.netze(_modell):
 		_netz = n
 		n.extra_cull_margin = 14.0
@@ -145,9 +140,16 @@ func _reisst(nr: int) -> void:
 
 func _formen(h: Vector3, w: Vector3, flattern: float) -> void:
 	var ruht := absf(h.x) + absf(h.y) + absf(w.x) + absf(w.y) + flattern < 0.002
-	_netz.set_surface_override_material(0, Look.material("fussel") if ruht else _stoff) # solange nichts zieht, genügt der einfache Filz
-	if ruht:
+	if ruht: # solange nichts zieht, genügt der einfache Filz
+		_netz.set_surface_override_material(0, Look.material("fussel"))
 		return
+	if _netz.get_surface_override_material(0) != _stoff:
+		var vorbild := Look.material("fussel") as ShaderMaterial
+		for p in vorbild.shader.get_shader_uniform_list():
+			var wert: Variant = vorbild.get_shader_parameter(p["name"])
+			if wert != null:
+				_stoff.set_shader_parameter(p["name"], wert)
+		_netz.set_surface_override_material(0, _stoff)
 	_stoff.set_shader_parameter("heben", Vector4(h.x, h.z, h.y, w.z))
 	_stoff.set_shader_parameter("form", Vector3(clampf(1.0 + w.x, 0.5, 1.9), w.y, flattern))
 	_stoff.set_shader_parameter("schlag", _uhr * 13.0)
