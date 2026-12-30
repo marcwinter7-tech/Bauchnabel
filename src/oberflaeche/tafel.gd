@@ -1,89 +1,534 @@
 class_name Tafel
 extends CanvasLayer
-## Die Upgrade-Tafel. Öffnet mit Tab überall und mit E an der Werkstatt.
+## Der Skilltree: ein Stück Filz, auf das Knöpfe genäht werden, geformt wie der Nabel von oben.
+## Öffnet mit Tab überall und an den Orten im Lager: oeffnen("muehle") fährt gleich zum Zweig.
+## Regeln und Preise stehen in Kaeufe, Lage der Knöpfe in tafel_lage.gd, das Aussehen in tafel_brett.gd.
 
 signal geschlossen
 
-const ZWEIGE := {"sauger": "Sauger", "werkzeuge": "Werkzeuge", "muehle": "Fusselmühle", "bewegung": "Bewegung"}
+const ZWEIGE: Array[String] = ["sauger", "werkzeuge", "muehle", "bewegung", "milben", "riese", "funde"]
+const E := TafelBrett.E
+const LEISTE := 150.0          # Breite der Garnrollen links
+const ZOOM_MAX := 150.0
+const ZOOM_NAH := 56.0
 
-var _grund: Control
-var _spalten: HBoxContainer
+var _wurzel: Control
+var _grund: ColorRect
+var _mat: ShaderMaterial
+var _welt: Node2D
+var _bretter: Dictionary = {}
+var _brett: TafelBrett
+var _schilder: Control
+var _zettel: TafelZettel
 var _geld: Label
-var _karten: Dictionary = {}
+var _titel: Label
+var _untertitel: Label
+var _spulen: VBoxContainer
+var _leiste: Filzstueck
+var _riesen: HBoxContainer
+var _hilfe: Label
+
+var _ort := Vector2.ZERO      # Blickpunkt in Tafel-Einheiten
+var _zoom := 60.0             # Bildpunkte je Einheit
+var _ziel_ort := Vector2.ZERO
+var _ziel_zoom := 60.0
+var _zieht := false
+var _zieh_weg := 0.0
+var _aktiv: TafelKnopf
+var _halten_taste := false
+var _zeigt := 0.0
+var _geld_gezeigt := 0.0
+var _gezeigt: Dictionary = {}  # Brett -> zuletzt gezeigte Schicht
+var _tasten := false           # Auswahl kommt von Tasten, nicht von der Maus
+var _blende: Tween
 
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	_grund = Control.new()
+	set_process(false)
+	_wurzel = Control.new()
+	_wurzel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wurzel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_wurzel.gui_input.connect(_eingabe)
+	add_child(_wurzel)
+	_mat = ShaderMaterial.new()
+	_mat.shader = load("res://src/oberflaeche/tafel_grund.gdshader")
+	_mat.set_shader_parameter("filz", load("res://assets/tafel/filz.png"))
+	_grund = ColorRect.new()
+	_grund.material = _mat
 	_grund.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_grund)
-	var dunkel := ColorRect.new()
-	dunkel.color = Color(0.06, 0.03, 0.02, 0.55)
-	dunkel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_grund.add_child(dunkel)
-	var k := Stil.kasten(Stil.FILZ, 40.0)
-	k.set_anchors_preset(Control.PRESET_FULL_RECT)
-	k.offset_left = 90; k.offset_right = -90; k.offset_top = 60; k.offset_bottom = -60
-	_grund.add_child(k)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 18)
-	k.add_child(v)
-	var kopf := HBoxContainer.new()
-	v.add_child(kopf)
-	var titel := Stil.schrift("Werkstatt", 52, Stil.CREME, true, 8)
-	titel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kopf.add_child(titel)
-	_geld = Stil.schrift("", 48, Stil.GARN, true, 8)
-	kopf.add_child(_geld)
-	_spalten = HBoxContainer.new()
-	_spalten.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_spalten.add_theme_constant_override("separation", 22)
-	v.add_child(_spalten)
-	for z: String in ZWEIGE:
-		var s := VBoxContainer.new()
-		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		s.add_theme_constant_override("separation", 12)
-		var l := Stil.schrift(ZWEIGE[z], 30, Stil.HAUT, true)
-		s.add_child(l)
-		_spalten.add_child(s)
-		for u in Spiel.bal.upgrades:
-			if u["zweig"] == z:
-				var karte := UpgradeKarte.new()
-				karte.id = u["id"]
-				s.add_child(karte)
-				_karten[u["id"]] = karte
+	_grund.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wurzel.add_child(_grund)
+	_welt = Node2D.new()
+	_wurzel.add_child(_welt)
+	_schilder = Control.new()
+	_schilder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_schilder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_schilder.draw.connect(_schilder_malen)
+	_wurzel.add_child(_schilder)
+	_rahmen_bauen()
+	_zettel = TafelZettel.bauen()
+	_zettel.visible = false
+	_wurzel.add_child(_zettel)
 	Spiel.geld_geaendert.connect(func(_n: float, _d: float) -> void: auffrischen())
 	Spiel.werte_geaendert.connect(auffrischen)
-	Spiel.gekauft.connect(func(id: String, _s: int) -> void:
-		if _karten.has(id): (_karten[id] as UpgradeKarte).feiern())
+	Spiel.gekauft.connect(_gekauft)
+	Spiel.stand_ersetzt.connect(func() -> void:
+		_gezeigt.clear()
+		if visible: _brett_waehlen(_bestes_brett(), true))
+
+func _rahmen_bauen() -> void:
+	var links := Filzstueck.neu(Color("164e57"), 24.0, Vector4(30, 14, 34, 18))
+	links.position = Vector2(34, 30)
+	links.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wurzel.add_child(links)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -4)
+	links.add_child(v)
+	_titel = Stil.schrift("", 38, Stil.CREME, true)
+	v.add_child(_titel)
+	_untertitel = Stil.schrift("", 21, Color("f2c79a"))
+	v.add_child(_untertitel)
+	_riesen = HBoxContainer.new()
+	_riesen.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_riesen.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_riesen.offset_right = -40; _riesen.offset_left = -40; _riesen.offset_top = 150
+	_riesen.add_theme_constant_override("separation", 14)
+	_wurzel.add_child(_riesen)
+	var rechts := Filzstueck.neu(Color("b8432a"), 24.0, Vector4(34, 14, 34, 20))
+	rechts.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	rechts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	rechts.offset_right = -34; rechts.offset_left = -34; rechts.offset_top = 30
+	rechts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wurzel.add_child(rechts)
+	_geld = Stil.schrift("", 50, Color("ffe2a0"), true)
+	rechts.add_child(_geld)
+	_leiste = Filzstueck.neu(Color("123f47"), 24.0, Vector4(12, 18, 12, 14))
+	_leiste.position = Vector2(34, 150)
+	_wurzel.add_child(_leiste)
+	_spulen = VBoxContainer.new()
+	_spulen.add_theme_constant_override("separation", 0)
+	_leiste.add_child(_spulen)
+	for z in ZWEIGE:
+		var s := TafelSpule.new()
+		s.zweig = z
+		s.pressed.connect(func() -> void: zum_zweig(z))
+		_spulen.add_child(s)
+	var unten := Filzstueck.neu(Color("123f47"), 18.0, Vector4(22, 7, 22, 10))
+	unten.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	unten.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	unten.offset_left = 34; unten.offset_bottom = -20; unten.offset_top = -20
+	unten.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wurzel.add_child(unten)
+	_hilfe = Stil.schrift("Halten: annähen   ·   Ziehen: verschieben   ·   Mausrad: Zoom   ·   Tab: zurück", 17, Color(Stil.CREME, 0.9))
+	unten.add_child(_hilfe)
+
+# ---------- Öffnen und Schließen ----------
 
 func umschalten() -> void:
 	if visible: schliessen()
 	else: oeffnen()
 
-func oeffnen() -> void:
+func oeffnen(zweig := "") -> void:
+	if visible and zweig != "":
+		zum_zweig(zweig)
+		return
 	visible = true
+	set_process(true)
+	_zieht = false
+	_halten_taste = false
+	_waehlen(null)
+	_geld_gezeigt = Spiel.stand.geld
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Klang.spiele_flach("tafel_auf")
-	auffrischen()
-	_grund.modulate.a = 0.0
-	_grund.position.y = 40.0
-	var t := create_tween().set_parallel()
-	t.tween_property(_grund, "modulate:a", 1.0, 0.12)
-	t.tween_property(_grund, "position:y", 0.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_brett_waehlen(_bestes_brett(), true)
+	if zweig != "":
+		zum_zweig(zweig)
+		_ort = _ziel_ort
+	_wurzel.modulate.a = 0.0
+	_zoom = _ziel_zoom * 0.86
+	if _blende:
+		_blende.kill()
+	_blende = create_tween()
+	_blende.tween_property(_wurzel, "modulate:a", 1.0, 0.16)
+	# Die 3D-Welt ist verdeckt, sie muss nicht mitgezeichnet werden
+	_blende.tween_callback(func() -> void: get_viewport().disable_3d = true)
 
 func schliessen() -> void:
 	if not visible:
 		return
+	if _blende:
+		_blende.kill()
+	get_viewport().disable_3d = false
+	_loslassen()
 	visible = false
+	set_process(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Klang.spiele_flach("tafel_zu")
 	geschlossen.emit()
 
+func _exit_tree() -> void:
+	if get_viewport():
+		get_viewport().disable_3d = false
+
+# ---------- Bretter ----------
+
+func _brett_von(nr: int) -> TafelBrett:
+	if not _bretter.has(nr):
+		var b := TafelBrett.neu(nr, _mat)
+		b.visible = false
+		_welt.add_child(b)
+		for k: TafelKnopf in b.knoepfe.values():
+			k.fertig_genaeht.connect(func(x: TafelKnopf) -> void: Spiel.kaufen(x.id))
+			k.stich_gesetzt.connect(func(x: TafelKnopf, n: int) -> void:
+				Klang.spiele_flach("naht_stich", [1.0, 1.122, 1.26, 1.498][clampi(n - 1, 0, 3)] * minf(1.0 + 0.06 * (x.tempo - 1.0), 1.5))
+				b.delle(x.position, 0.28))
+			k.aufgetrennt.connect(func(_x: TafelKnopf) -> void: Klang.spiele_flach("naht_auf"))
+		_bretter[nr] = b
+	return _bretter[nr]
+
+func _bestes_brett() -> int:
+	var nr := 1
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) <= Spiel.stand.schicht_nr:
+			nr = maxi(nr, int(u["tafel"]["brett"]))
+	return nr
+
+func _brett_waehlen(nr: int, springen: bool) -> void:
+	for b: TafelBrett in _bretter.values():
+		b.visible = false
+		b.set_process(false)
+	_brett = _brett_von(nr)
+	_brett.visible = true
+	_brett.set_process(true)
+	_loslassen()
+	var schicht := maxi(_brett.lage.offen(Spiel.stand.schicht_nr), _brett.lage.schichten[0])
+	var alt := int(_gezeigt.get(nr, schicht))
+	_gezeigt[nr] = schicht
+	_brett.auffrischen()
+	if alt < schicht:
+		_brett.durchbruch(alt, schicht)
+	else:
+		_brett.schicht_setzen(schicht)
+		_brett.fussel_legen()
+	var ziel := _naechster_kauf("")
+	_ziel_zoom = _grundzoom()
+	_ziel_ort = ziel.position / E if ziel else Vector2.ZERO
+	if springen:
+		_ziel_ort = _begrenzt(_ziel_ort, _ziel_zoom)
+		_ort = _ziel_ort
+		_zoom = _ziel_zoom
+	_kopf_auffrischen()
+	_spulen_auffrischen()
+
+func _kopf_auffrischen() -> void:
+	var name: String = TafelBrett.NAMEN[_brett.lage.brett]
+	_titel.text = ("%ss Nabel" % name) if _brett.lage.brett < 3 else "Der größte Nabel"
+	var s: int = clampi(Spiel.stand.schicht_nr, _brett.lage.schichten[0], _brett.lage.schichten[-1])
+	var sname := ""
+	for d: Dictionary in Spiel.bal.roh.get("schichten", []):
+		if int(d["nr"]) == s:
+			sname = d["name"]
+	var genaeht := 0
+	for k: TafelKnopf in _brett.knoepfe.values():
+		if k.stufe > 0: genaeht += 1
+	_untertitel.text = "Schicht %d: %s  ·  %d Knöpfe angenäht" % [s, sname, genaeht]
+	var hoechstes := _bestes_brett()
+	if _riesen.get_child_count() != (hoechstes if hoechstes > 1 else 0):
+		for c in _riesen.get_children(): c.queue_free()
+		if hoechstes > 1:
+			for i in range(1, hoechstes + 1):
+				var b := Stil.knopf(TafelBrett.NAMEN[i], 24, Color("1c5a62"))
+				b.focus_mode = Control.FOCUS_NONE
+				b.pressed.connect(func() -> void: _brett_waehlen(i, true))
+				_riesen.add_child(b)
+
+func _spulen_auffrischen() -> void:
+	var zahl: Dictionary = {}
+	var gibt: Dictionary = {}
+	for k: TafelKnopf in _brett.knoepfe.values():
+		if k.visible: gibt[k.u["zweig"]] = true
+		if k.ist_kaufbar(): zahl[k.u["zweig"]] = int(zahl.get(k.u["zweig"], 0)) + 1
+	for s: TafelSpule in _spulen.get_children():
+		s.setzen(int(zahl.get(s.zweig, 0)), gibt.has(s.zweig))
+	_leiste.reset_size.call_deferred()
+
 func auffrischen() -> void:
+	if not visible or _brett == null:
+		return
+	_brett.auffrischen(true)
+	_kopf_auffrischen()
+	_spulen_auffrischen()
+	if _aktiv:
+		if _aktiv.visible: _zettel.zeigen(_aktiv)
+		else: _waehlen(null)
+
+func _gekauft(id: String, _stufe: int) -> void:
+	if not visible or _brett == null or not _brett.knoepfe.has(id):
+		return
+	var k: TafelKnopf = _brett.knoepfe[id]
+	k.festziehen()
+	k.tempo = minf(k.tempo * 1.25, 4.0) if k.halten else 1.0
+	_brett.delle(k.position, 1.0)
+	_flusen(k.position)
+	Klang.spiele_flach("naht_fest")
+	Klang.spiele_flach("kauf")
+
+func _flusen(ort: Vector2) -> void:
+	var p := CPUParticles2D.new()
+	p.texture = TafelKnopf.bild("flocke")
+	p.position = ort
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = 22
+	p.lifetime = 0.9
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE_SURFACE
+	p.emission_sphere_radius = 70.0
+	p.direction = Vector2.UP
+	p.spread = 180.0
+	p.gravity = Vector2(0, 140)
+	p.initial_velocity_min = 60.0
+	p.initial_velocity_max = 230.0
+	p.damping_min = 120.0
+	p.damping_max = 200.0
+	p.angular_velocity_min = -200.0
+	p.angular_velocity_max = 200.0
+	p.angle_max = 360.0
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.6
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color("fff1d6"), Color(1, 0.94, 0.84, 0.0)])
+	p.color_ramp = g
+	_brett.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
+# ---------- Blick ----------
+
+func _grundzoom() -> float:
+	var g := _wurzel.size
+	var passt := g.y / (2.0 * _brett.bauch() + 0.3)
+	var nah := ZOOM_NAH * g.y / 1080.0
+	return passt if passt > nah * 0.86 else nah
+
+func _kleinster_zoom() -> float:
+	return minf(_grundzoom(), (_wurzel.size.y - 120.0) / (2.0 * _brett.bauch() + 1.4))
+
+func _begrenzt(p: Vector2, zoom: float) -> Vector2:
+	var weit := Vector2.ONE * (_brett.bauch() + 0.2) - _wurzel.size * 0.5 / zoom
+	weit += Vector2.ONE * smoothstep(0.0, 1.5, weit.y)
+	return Vector2(clampf(p.x, -maxf(weit.x, 0.0), maxf(weit.x, 0.0)), clampf(p.y, -maxf(weit.y, 0.0), maxf(weit.y, 0.0)))
+
+func zum_zweig(zweig: String) -> void:
+	var k := _naechster_kauf(zweig)
+	if k == null:
+		return
+	_tasten = true
+	_waehlen(k)
+	_ziel_zoom = maxf(_ziel_zoom, _grundzoom())
+	_ziel_ort = _begrenzt(k.position / E, _ziel_zoom)
+	Klang.spiele_flach("ui_klick")
+
+## Der günstigste bezahlbare Knopf, sonst der nächste, auf den man spart.
+func _naechster_kauf(zweig: String) -> TafelKnopf:
+	var bester: TafelKnopf = null
+	var wert := INF
+	for k: TafelKnopf in _brett.knoepfe.values():
+		if not k.visible or (zweig != "" and k.u["zweig"] != zweig):
+			continue
+		var w := 1e90
+		match k.status:
+			Kaeufe.Status.KAUFBAR: w = Kaeufe.preis(Spiel.bal, Spiel.stand, k.id) * (0.6 if k.u["art"] != "zahl" else 1.0)
+			Kaeufe.Status.ZU_TEUER: w = 1e60 + Kaeufe.preis(Spiel.bal, Spiel.stand, k.id)
+			Kaeufe.Status.RAETSEL: w = 1e85
+		if w < wert:
+			wert = w
+			bester = k
+	return bester
+
+func _bildmitte() -> Vector2:
+	return _wurzel.size * 0.5 + Vector2(LEISTE * 0.5, 0.0)
+
+func _zur_tafel(p: Vector2) -> Vector2:
+	return (p - _bildmitte()) / _zoom + _ort
+
+func _zum_bild(p: Vector2) -> Vector2:
+	return (p - _ort) * _zoom + _bildmitte()
+
+# ---------- Bedienung ----------
+
+func _eingabe(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		var m := e as InputEventMouseButton
+		if m.button_index == MOUSE_BUTTON_WHEEL_UP and m.pressed: _zoomen(1.14, m.position)
+		elif m.button_index == MOUSE_BUTTON_WHEEL_DOWN and m.pressed: _zoomen(1.0 / 1.14, m.position)
+		elif m.button_index == MOUSE_BUTTON_LEFT:
+			if m.pressed:
+				_tasten = false
+				var k := _brett.naechster(_zur_tafel(m.position) * E)
+				_waehlen(k)
+				if k: _druecken(k)
+				else: _zieht = true
+			else:
+				_zieht = false
+				_loslassen()
+		elif m.button_index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT]:
+			_zieht = m.pressed
+	elif e is InputEventMouseMotion:
+		var b := e as InputEventMouseMotion
+		if _zieht:
+			_ziel_ort = _begrenzt(_ziel_ort - b.relative / _zoom, _ziel_zoom)
+			_ort = _begrenzt(_ort - b.relative / _zoom, _zoom)
+		elif b.relative.length() > 0.5:
+			_tasten = false
+			var k := _brett.naechster(_zur_tafel(b.position) * E)
+			if k != _aktiv:
+				if _aktiv and _aktiv.halten and k == null and _aktiv.position.distance_to(_zur_tafel(b.position) * E) < 1.3 * E:
+					return
+				_loslassen()
+				_waehlen(k)
+
+func _unhandled_key_input(e: InputEvent) -> void:
 	if not visible:
 		return
-	_geld.text = Zahlen.geld(Spiel.stand.geld)
-	for k: UpgradeKarte in _karten.values():
-		k.auffrischen()
+	for paar: Array in [["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT], ["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN]]:
+		if e.is_action_pressed(paar[0], true):
+			_weiter(paar[1])
+			get_viewport().set_input_as_handled()
+			return
+	var k := e as InputEventKey
+	if k and k.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not k.echo:
+		if k.pressed and _aktiv:
+			_halten_taste = true
+			_druecken(_aktiv)
+		elif not k.pressed:
+			_loslassen()
+		get_viewport().set_input_as_handled()
+
+func _weiter(richtung: Vector2) -> void:
+	_tasten = true
+	var von := _aktiv.position if _aktiv else _ort * E
+	var bester: TafelKnopf = null
+	var wert := INF
+	for k: TafelKnopf in _brett.knoepfe.values():
+		if not k.visible or k == _aktiv:
+			continue
+		var d := k.position - von
+		var vor := d.dot(richtung)
+		if vor < 20.0:
+			continue
+		var w := d.length() + absf(d.dot(richtung.orthogonal())) * 1.6
+		if w < wert:
+			wert = w
+			bester = k
+	if bester:
+		_loslassen()
+		_waehlen(bester)
+		_ziel_ort = _begrenzt(bester.position / E, _ziel_zoom)
+
+func _zoomen(f: float, um: Vector2) -> void:
+	var fest := (um - _bildmitte()) / _ziel_zoom + _ziel_ort
+	_ziel_zoom = clampf(_ziel_zoom * f, _kleinster_zoom(), ZOOM_MAX * _wurzel.size.y / 1080.0)
+	_ziel_ort = _begrenzt(fest - (um - _bildmitte()) / _ziel_zoom, _ziel_zoom)
+
+func _waehlen(k: TafelKnopf) -> void:
+	if k == _aktiv:
+		return
+	if _aktiv:
+		_aktiv.gewaehlt = false
+	_aktiv = k
+	_zettel.visible = k != null
+	if k:
+		k.gewaehlt = true
+		k.get_parent().move_child(k, -1)
+		_zettel.zeigen(k)
+		Klang.spiele_flach("ui_drueber", 1.0, 0.5)
+
+func _druecken(k: TafelKnopf) -> void:
+	if k.ist_kaufbar():
+		k.halten = true
+		k.tempo = 1.0
+	elif k.getauscht:
+		Spiel.waehlen(k.u["wahlgruppe"], k.id)
+		_brett.delle(k.position, 0.6)
+		Klang.spiele_flach("ui_klick")
+	elif k.status != Kaeufe.Status.FERTIG:
+		k.schuetteln()
+		Klang.spiele_flach("ui_nein")
+
+func _loslassen() -> void:
+	_halten_taste = false
+	if _aktiv:
+		_aktiv.halten = false
+		_aktiv.tempo = 1.0
+
+# ---------- Jedes Bild ----------
+
+func _process(dt: float) -> void:
+	if _brett == null:
+		return
+	if _brett.bewegt_sich():
+		_ziel_zoom = _grundzoom()
+		_ziel_ort = _begrenzt(_ziel_ort, _ziel_zoom)
+	var f := 1.0 - exp(-dt * 11.0)
+	_zoom = lerpf(_zoom, _ziel_zoom, f)
+	_ort = _ort.lerp(_ziel_ort, f)
+	var m := _zum_bild(Vector2.ZERO)
+	_welt.position = m
+	_welt.scale = Vector2.ONE * _zoom / E
+	_brett.namen_groesse(clampf(roundf(38.0 * _wurzel.size.y / 1080.0 / _zoom * 8.0) / 8.0, 1.0, 1.75))
+	_mat.set_shader_parameter("mitte", m)
+	_mat.set_shader_parameter("px", _zoom)
+	_mat.set_shader_parameter("bild", _wurzel.size)
+	_geld_gezeigt = lerpf(_geld_gezeigt, Spiel.stand.geld, 1.0 - exp(-dt * 14.0))
+	if absf(_geld_gezeigt - Spiel.stand.geld) < maxf(1.0, Spiel.stand.geld * 0.002):
+		_geld_gezeigt = Spiel.stand.geld
+	_geld.text = Zahlen.geld(_geld_gezeigt)
+	_schilder.queue_redraw()
+	if _aktiv:
+		_zettel_legen()
+
+func _zettel_legen() -> void:
+	var p := _zum_bild(_aktiv.position / E)
+	var r := (_aktiv.radius() + 0.42) * _zoom
+	var g := _zettel.size
+	# nach außen, damit die Nachbarknöpfe frei bleiben
+	var links := p.x < _zum_bild(Vector2.ZERO).x - 1.5 * _zoom
+	var x := p.x - r - g.x if links else p.x + r
+	if x < 180.0 or x + g.x > _wurzel.size.x - 24.0:
+		x = p.x + r if links else p.x - r - g.x
+	_zettel.position = Vector2(clampf(x, 24.0, _wurzel.size.x - g.x - 24.0), clampf(p.y - g.y * 0.42, 24.0, _wurzel.size.y - g.y - 24.0))
+
+func _schilder_malen() -> void:
+	## Preise in Bildgröße, damit sie bei jedem Zoom scharf bleiben
+	var schrift := Stil.anzeige()
+	var mass := _wurzel.size.y / 1080.0
+	if _zoom < 34.0 * mass:
+		return
+	var gr := int(clampf(_zoom * 0.33, 15.0 * mass, 25.0 * mass))
+	for k: TafelKnopf in _brett.knoepfe.values():
+		if not k.visible or k.da < 0.9 or k.naht > 0.0:
+			continue
+		var p := _zum_bild(k.position / E) + Vector2(0, k.radius() * 0.78 * _zoom)
+		if p.x < -100 or p.y < -40 or p.x > _wurzel.size.x + 100 or p.y > _wurzel.size.y + 40:
+			continue
+		match k.status:
+			Kaeufe.Status.KAUFBAR:
+				var b := schrift.get_string_size(k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
+				var r := Rect2(p + Vector2(-b * 0.5 - gr * 0.5, -gr * 0.36), Vector2(b + gr, gr * 1.42))
+				_etikett(r)
+				_schilder.draw_string(schrift, p + Vector2(-b * 0.5, gr * 0.73), k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("7c2c14"))
+			Kaeufe.Status.ZU_TEUER:
+				var b := schrift.get_string_size(k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
+				var q := p + Vector2(-b * 0.5, gr * 0.73)
+				_schilder.draw_string_outline(schrift, q, k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, int(gr * 0.42), Color(0.12, 0.05, 0.06, 0.6))
+				_schilder.draw_string(schrift, q, k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("f3e6cd"))
+
+## Kleines Webetikett, wie es in Kleidung eingenäht ist
+func _etikett(r: Rect2) -> void:
+	_schilder.draw_rect(Rect2(r.position + Vector2(2, 4), r.size), Color(0, 0, 0, 0.35))
+	_schilder.draw_rect(r, Color("f8ecd2"))
+	_schilder.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.12)), Color("fffaf0"))
+	for x: float in [r.position.x + 3.0, r.end.x - 3.0]:
+		_schilder.draw_dashed_line(Vector2(x, r.position.y + 2), Vector2(x, r.end.y - 2), Color("d2562f"), 2.0, 4.0)
