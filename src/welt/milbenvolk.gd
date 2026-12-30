@@ -474,6 +474,8 @@ func buchen(dt: float) -> void:
 	var lose := stuecke - am_haus
 	if welt.schichtwelt.piercing:
 		lose -= welt.schichtwelt.piercing.helfer_trug(lose)
+	elif welt.schichtwelt.graben:
+		lose -= welt.schichtwelt.graben.helfer_trug(lose)
 	_budget = minf(_budget + lose, lose * 4.0)
 	var masse := welt.schichtwelt.masse
 	var n := 4

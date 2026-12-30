@@ -1402,6 +1402,8 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.schlitten.vergessen(id)
 		schichtwelt.boot.raus(id)
 		schichtwelt.mobil.raus(id)
+		if schichtwelt.druck:
+			schichtwelt.druck.boxen.spieler_weg(id)
 		if schichtwelt.laeufer:
 			schichtwelt.laeufer.raus(id)
 			schichtwelt.orgel.mitspieler_weg(id)

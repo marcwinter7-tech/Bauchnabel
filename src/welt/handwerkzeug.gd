@@ -34,7 +34,7 @@ const AUFSATZ := {
 const ABLAUF := {
 	"kamm": ["ausholen", "halten", "schlag"],
 	"schere": ["benutzen", "benutzen", ""], HOBEL: ["ansetzen", "schieben", "abheben"], "pfeife": ["start", "lang", "stopp"], "angel": ["auswerfen", "warten", "einholen"],
-	"splitterschlag": ["aufladen", "", "schlag"], "blubberbombe": ["aufladen", "", "los"], "lichtsense": ["aufladen", "", "schwung"], "peitsche": ["ausholen", "", "schlag"],
+	"splitterschlag": ["aufladen", "", "schlag"], "blubberbombe": ["aufladen", "", "los"], "basskanone": ["aufladen", "", "los"], "donnerwolke": ["aufladen", "", "los"], "lichtsense": ["aufladen", "", "schwung"], "peitsche": ["ausholen", "", "schlag"],
 	"gasballon": ["start", "benutzen", "loslassen"], "zuender": ["benutzen", "", ""], "taschenspiegel": ["setzen", "", ""], "milben_mineure": ["losschicken", "", ""]}
 
 var figur: Mitspieler
@@ -111,6 +111,8 @@ func _nehmen(name: String) -> void:
 	var datei: String = Ansicht.DATEI.get(name, name)
 	var fern := Modelle.da(datei + "_fern")
 	_bild = Modelle.laden(datei + "_fern" if fern else datei)
+	if _bild == null:
+		_bild = RockoPlatzhalter.fuer_mitspieler(name)
 	if _bild == null:
 		return
 	_sk.add_child(_bild)

@@ -47,6 +47,7 @@ var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
 var piercing: Piercingring        # Schicht 13
 var graben: Graben                # Schicht 14
+var druck: Druckwelle             # Basskanone und Umbau Donnerwolke, ab Schicht 14 überall
 var brett: Brett                  # Wünsche der Milben
 var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
 var gas: Gas                      # Ballons, Funken, Knalle
@@ -245,6 +246,12 @@ func aufbauen(w: Welt, nr: int) -> void:
 		graben = Graben.new()
 		add_child(graben)
 		graben.aufbauen(w, d.get("graben", {}))
+	if maxi(nr, Spiel.stand.tiefste) >= Graben.NR:
+		druck = Druckwelle.new()
+		druck.name = "Druckwelle"
+		druck.welt = w
+		add_child(druck)
+		druck.boxen.auspacken(d.get("monitorboxen", []))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -343,6 +350,8 @@ func packen() -> Dictionary:
 		d["piercing"] = piercing.packen()
 	if graben:
 		d["graben"] = graben.packen()
+	if druck:
+		d["monitorboxen"] = druck.boxen.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -427,6 +436,8 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = Ringlauf.hindernis_weg(p, r)
 	if graben:
 		p = graben.hindernis_weg(p, r)
+	if druck:
+		p = druck.boxen.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -1030,7 +1041,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}, "graben": graben.welt_packen() if graben else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}, "graben": graben.welt_packen() if graben else {}, "monitorboxen": druck.boxen.welt_packen() if druck else []}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -1052,5 +1063,7 @@ func welt_auspacken(d: Dictionary) -> void:
 		piercing.welt_auspacken(d["piercing"])
 	if graben:
 		graben.welt_auspacken(d["graben"])
+	if druck:
+		druck.boxen.welt_auspacken(d["monitorboxen"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

@@ -139,15 +139,15 @@ static func fels(form: int) -> ArrayMesh:
 
 # ---------- Werkzeuge ----------
 
-static func in_haenden(datei: String) -> Node3D:
+static func in_haenden(datei: String, fremd := false) -> Node3D:
 	if RockoPlatzhalter.gibt_es(datei):
 		return Look.werkzeug_laden(datei)
-	var w := Look.werkzeug_laden("fusselharke")
+	var w := _griffe("fusselharke", fremd)
 	var stiel := w.find_child("Stiel", true, false) as MeshInstance3D
 	for n: String in ["Kamm", "Baumel"]:
 		(w.find_child(n, true, false) as Node3D).visible = false
 	stiel.mesh = _liegend(0.034, 0.62, 0.30)
-	stiel.material_override = Look.stoff("Leder", true)
+	_stoffen(stiel, "Leder")
 	_hand(stiel, _liegend(0.020, 0.34, -0.16), "Stahl")
 	_hand(stiel, kasten(0.26, 0.030, 0.045), "Stahl", Vector3(0, 0, -0.34))
 	var zinken := Node3D.new()
@@ -170,7 +170,7 @@ static func in_haenden(datei: String) -> Node3D:
 	if datei == "klangprisma":
 		var p := _hand(zinken, rolle(0.085, 0.085, 0.20, 3), "Spiegel", Vector3(0, 0, -0.62), Vector3.ZERO, "Prisma")
 		p.rotation.x = 0.3
-	return w
+	return _fremd(w) if fremd else w
 
 # ---------- Dinge ----------
 

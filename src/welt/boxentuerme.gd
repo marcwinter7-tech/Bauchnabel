@@ -116,7 +116,7 @@ func _bauen(_kaesten_zahl: int) -> void:
 	weste.cap_top = false
 	weste.cap_bottom = false
 	weste.radial_segments = 14
-	_westen = _viele(weste, SCHIEBER * SCHIEBEN_HOECHSTENS, Look.stoff("Kapsel") if Look.STOFFE.has("Kapsel") else Look.stoff("Messing"))
+	_westen = _viele(weste, SCHIEBER * SCHIEBEN_HOECHSTENS, Look.stoff("Bleistift"))
 	_westen.visible_instance_count = 0
 
 func _viele(netz: Mesh, n: int, stoff: Material = null) -> MultiMesh:

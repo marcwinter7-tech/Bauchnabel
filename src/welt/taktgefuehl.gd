@@ -238,7 +238,7 @@ func _process(dt: float) -> void:
 	_dauer = maxf(0.0, _dauer - dt)
 	_klatscht = maxf(0.0, _klatscht - dt)
 	_waerme = move_toward(_waerme, 1.0 if _klatscht > 0.0 else 0.0, dt * 0.6)
-	var drueckt := welt.ich.steuerung.saugen and not welt.ich.werkzeug in ["hand", "sauger", "kamm", "feder", "angel", "pfeife"] and not welt.ich.gebunden
+	var drueckt := welt.ich.steuerung.saugen and not welt.ich.werkzeug in ["hand", "sauger", "kamm", "feder", "angel", "pfeife", "basskanone", "donnerwolke"] and not welt.ich.gebunden
 	if drueckt and not _drueckte:
 		var wie := schlagen()
 		if wie > 0:

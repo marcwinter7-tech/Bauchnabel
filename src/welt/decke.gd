@@ -137,6 +137,20 @@ func genommen(i: int) -> void:
 	masse.nehmen(ort.x, ort.z, flocken, 2.0 if flocken < 2.0 else 3.0) # breit und flach, sonst gräbt man sich ein Loch
 	_leer.append([p, NACHKOMMEN_S])
 
+## Eine Druckwelle hebt es ab: Aus dem Teil wird ein loses, sein Staub ist damit aus dem Boden heraus.
+func hergeben(i: int, tempo: Vector3) -> bool:
+	var p: int = _platz_von.get(i, -1)
+	if p < 0:
+		return false
+	_platz_von.erase(i)
+	_bewegt.erase(i)
+	teil[p] = -1
+	zaehler[p] += 1
+	masse.nehmen(_feld._ort[i].x, _feld._ort[i].z, _feld._menge[i] / _flocke, 2.0)
+	_leer.append([p, NACHKOMMEN_S])
+	_feld.losmachen(i, tempo)
+	return true
+
 ## Der Grund rutscht weg: Was innerhalb von r liegt, kullert als loses Teil nach außen und kommt nicht wieder.
 func ausduennen(r: float) -> void:
 	_kahl = r

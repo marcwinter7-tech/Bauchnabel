@@ -341,6 +341,8 @@ func _schiessen(dt: float) -> void:
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
 	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
 		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
+	if Basskanone.in_der_hand(sp) and sp.im_nabel() and Spiel.frei("rueckkopplung"):
+		return # die rechte Taste stellt eine Monitorbox hin
 	if sp.werkzeug == "pfeife":
 		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:

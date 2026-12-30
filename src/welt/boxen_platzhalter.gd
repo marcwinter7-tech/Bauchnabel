@@ -1,9 +1,8 @@
 class_name BoxenPlatzhalter
 extends RockoPlatzhalter
 ## Einfache Netze für Schicht 14, solange es die Blender-Modelle nicht gibt: Boxen mit Staubmantel, Kabelsalat, Bühne, Gitter,
-## Basskanone, Funde. Alle Netze tragen ihre Farbe in den Eckpunkten, gezeichnet werden sie von boxkram.gdshader.
+## Dinge und Werkzeuge: graben_platzhalter.gd. Alle Netze tragen ihre Farbe in den Eckpunkten, gezeichnet werden sie von boxkram.gdshader.
 
-const ALLE := ["funde_14", "monitorbox", "plektrum_wurf", "lautstaerkeregler", "riesenstecker", "mikrofonstaender", "tourkoffer", "chormuehle", "trommelsatz", "lagerbuehne", "warnweste"]
 const FORMEN := 6                      # Ohrstöpsel, Kopfhörer, Taschenradio, Kassettenrekorder, Wecker, Handylautsprecher
 const PLEKTREN := [Color("ff5a4a"), Color("ffc93c"), Color("1fb5bd"), Color("ff4fa0"), Color("f3ead8")]
 const STAUBTON := [Color("8d8587"), Color("a39b9b"), Color("7b7478")]

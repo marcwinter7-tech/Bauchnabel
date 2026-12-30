@@ -29,6 +29,8 @@ const ARTEN := {
 	"glutregen": {"n": 34, "zeit": 1.7, "tempo": 9.0, "streu": 70.0, "schwere": 9.0, "gross": 0.09, "farbe": Color("ffa23e"), "vorrat": 12, "form": "funke"},
 	"qualm": {"n": 4, "zeit": 1.4, "tempo": 0.8, "streu": 25.0, "schwere": -1.2, "gross": 0.26, "farbe": Color(0.42, 0.40, 0.42, 0.3), "vorrat": 8, "form": "wolke"},
 	"glitzer": {"n": 26, "zeit": 1.6, "tempo": 5.5, "streu": 85.0, "schwere": 4.5, "gross": 0.11, "farbe": Color("ffffff"), "vorrat": 14, "form": "span", "bunt": true},
+	"staubrolle": {"n": 22, "zeit": 1.9, "tempo": 5.6, "streu": 90.0, "flach": 0.93, "schwere": -0.12, "gross": 1.25, "farbe": Color(0.60, 0.55, 0.56, 0.42), "vorrat": 10, "form": "wolke", "herkunft": 0.5},
+	"filzfetzen": {"n": 16, "zeit": 1.3, "tempo": 5.0, "streu": 100.0, "schwere": 7.0, "gross": 0.34, "farbe": Color("8d8587"), "vorrat": 8, "form": "schaum", "stoff": "matt", "herkunft": 0.6},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
@@ -52,6 +54,11 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 	var m := ParticleProcessMaterial.new()
 	m.direction = Vector3.UP
 	m.spread = a["streu"]
+	m.flatness = 0.0
+	if a.has("flach"): # rollt ringsum über den Boden statt nach oben
+		m.direction = Vector3.RIGHT
+		m.spread = 180.0
+		m.flatness = a["flach"]
 	m.initial_velocity_min = float(a["tempo"]) * 0.45
 	m.initial_velocity_max = a["tempo"]
 	m.gravity = Vector3(0, -float(a["schwere"]), 0)
@@ -110,7 +117,10 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			var k := SphereMesh.new()
 			k.radius = g * 0.4; k.height = g * 0.75; k.radial_segments = 10; k.rings = 5
 			netz = k
-			fertig = Schaumstrahl.stoff()
+			if a.has("stoff"):
+				mat.roughness = 1.0
+			else:
+				fertig = Schaumstrahl.stoff()
 		"funke":
 			var k := SphereMesh.new()
 			k.radius = g * 0.4; k.height = g * 0.8; k.radial_segments = 6; k.rings = 3
