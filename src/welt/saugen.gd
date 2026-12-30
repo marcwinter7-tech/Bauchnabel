@@ -187,6 +187,8 @@ func _sog(dt: float) -> void:
 	var alle := PackedInt32Array(_schwarm())
 	var schwarm := alle.size()
 	alle.append_array(funde)
+	if Spiel.frei("baendchen"):
+		alle = _einlass(alle, schwarm)
 	for k in mini(alle.size(), 60):
 		var i := alle[k]
 		var teil := feld.teil(i)
@@ -222,6 +224,22 @@ func _sog(dt: float) -> void:
 		_unterwegs += sp.welt.glatthaut.ansaugen(von, hin, weite + 1.2, c, _platz_rest(), dt)
 	if not taucht:
 		_nest_ziehen(dt, von, weite, c, kraft)
+
+## Bändchenkontrolle: Goldenes und Großes darf vor, Staub stellt sich hinten an. Der eigene Schwarm kommt trotzdem zuerst.
+var _kontrolle := 0.0
+
+func _einlass(alle: PackedInt32Array, schwarm: int) -> PackedInt32Array:
+	var feld := sp.welt.fusselfeld
+	var schlange := Array(alle.slice(schwarm, schwarm + 160))
+	if schlange.size() < 2:
+		return alle
+	schlange.sort_custom(func(a: int, b: int) -> bool: return feld._wert[a] > feld._wert[b])
+	if feld._wert[schlange[0]] > feld._wert[schlange[-1]] * 6.0 and Time.get_ticks_msec() * 0.001 > _kontrolle:
+		_kontrolle = Time.get_ticks_msec() * 0.001 + 14.0
+		Klang.spiele_flach("bitte_sehr", 1.0, 0.6)
+	var aus := alle.slice(0, schwarm)
+	aus.append_array(PackedInt32Array(schlange))
+	return aus
 
 ## Trockener Schlamm bleibt im Hals stecken: "Blörb". Kostet nichts, erklärt aber, wozu man Schaum braucht.
 var _bloerb := 0.0

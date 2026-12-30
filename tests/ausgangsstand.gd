@@ -38,6 +38,9 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		if geld >= 0.0:
 			st.geld = geld
 		return
+	if nr >= 15:
+		festival(geld)
+		return
 	if nr >= 11:
 		rocko()
 		if nr >= 12:
@@ -236,3 +239,38 @@ static func eingerichtet() -> void:
 		st.geld -= float(r[1])
 		st.stufen[r[0]] = Kaeufe.stufe(st, r[0]) + 1
 	Spiel._werte_puffer.clear()
+
+const VOR_FESTIVAL := {"motor": 20, "tank": 20, "klinge": 50, "mahlwerk": 37, "saugerklasse": 89, "druckkessel": 33, "robotertakt": 13, "milbenhaeuser": 18, "schwungmasse": 2, "schuhe": 2}
+const NIESWURZ_7 := ["kitzelgedaechtnis", "zwillingsbrocken", "treue_milben"]
+
+## Schicht 13 und 14 sind geschafft, der siebte Nieser ist vorbei und der Weg zurück auch. Zahlen aus tests/simulation.py.
+static func festival(geld := -1.0) -> void:
+	rocko()
+	moor()
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) in [12, 13, 14] and Kaeufe.ist_einmalig(u) and u["id"] not in ["hoher_ton", "backgroundchor"]:
+			st.stufen[u["id"]] = 1
+	for id: String in ["schalldaempfer", "buehnennebel", "tourkoffer"]: # die Knöpfe nach dem sechsten und siebten Nieser
+		st.stufen[id] = 1
+	st.stufen.merge(VOR_FESTIVAL, true)
+	for id: String in NIESWURZ_7:
+		if id not in st.nieswurz:
+			st.nieswurz.append(id)
+	if "discolaser" not in st.umbauten:
+		st.umbauten.append("discolaser")
+	st.nieser = 7
+	st.hatschi_gesamt = 1001
+	st.hatschi_frei = 0
+	st.milben = 2.0e6
+	for k in range(12, 16):
+		st.lage_beginnen(Spiel.bal, k)
+		st.lagen[k]["durchbruch"] = k < 15
+	st.schicht_nr = 15
+	st.geschafft = 14
+	st.tiefste = 15
+	st.geld = geld if geld >= 0.0 else 3.0e25
+	st.spielzeit = 8.98 * 3600.0
+	st.letzter_knopf = st.spielzeit
+	st.umschlag = 0.0
+	st.rocko["buehnenkugel"] = true

@@ -399,6 +399,8 @@ func _aufforderung_zeigen() -> void:
 			t = sw.zimmer.aufforderung()
 		elif welt.ich.beutel.aussen and welt.ich.beutel.ziel >= 0:
 			t = "Falten …  %d %%" % int(sw.brocken.liste[welt.ich.beutel.ziel].arbeit * 100.0)
+		elif sw.festplatz and sw.festplatz.aufforderung(welt.ich) != "":
+			t = sw.festplatz.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
@@ -452,6 +454,8 @@ func _aufforderung_zeigen() -> void:
 			t = wagen.anrede() if wagen else "" # der Blick ist einen Moment älter als der Ort
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
+		elif welt.blickwahl.ist("feuerwerk"):
+			t = "E: Rakete anzünden"
 		elif welt.blickwahl.ist("halm"):
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":

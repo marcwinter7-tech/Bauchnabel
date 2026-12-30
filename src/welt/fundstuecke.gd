@@ -16,6 +16,7 @@ const ARTEN := {
 	19: [["drachenschnur", "Drachenschnur", "drachen"], ["pilotenbrille", "Pilotenbrille", "pilotenbrille"], ["luftballon", "Verirrter Luftballon", "ballon"], ["wetterhahn", "Wetterhahn", "wetterhahn"], ["schirm", "Regenschirm von innen nach außen", "schirm_umgeklappt"], ["flaschenpost", "Flaschenpost mit einer Wolke darin", "flaschenpost"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
 	17: [["zahnbuerste", "Brunos Zahnbürste", "zahnbuerste"], ["pantoffel", "Pantoffel, der linke", "pantoffel"], ["tuerschluessel", "Haustürschlüssel", "schluessel"], ["ringschachtel", "Leere Ringschachtel", "ringschachtel"], ["schnarchtasse", "Tasse „Bester Schnarcher“", "tasse"], ["fernbedienung", "Fernbedienung. Weit weg geht etwas an", "fernbedienung"]],
+	15: [["gummistiefel", "Einzelner Gummistiefel", "gummistiefel"], ["hering", "Zelthering", "hering"], ["festivalhut", "Festivalhut", "hut"], ["grillzange", "Grillzange", "grillzange"], ["sofortbild", "Sofortbild von euch", "sofortbild"], ["stempel", "Stempel „Einlass“", "stempel"]],
 }
 
 const SIGNIERT := "autogramm_"
@@ -82,7 +83,7 @@ func _naechster() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 13, 17, 19]) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 13, 15, 17, 19]) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:

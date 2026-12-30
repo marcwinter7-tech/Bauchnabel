@@ -35,6 +35,7 @@ var zimmer := false                # Brunos Haus beim dritten Riesen: Möbel fal
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var rost := false                  # Rockos Piercingring: Platten sitzen am Ring, siehe piercingring.gd
 var himmel := false                # Wolkenwolle: eine Insel im Freien, siehe wolkenwolle.gd und gewitterberge.gd
+var festival := false              # Milben-Festival: Mottennester hängen über einer Menge, siehe festplatz.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -54,6 +55,7 @@ const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Sil
 const LACK := [Color("ff4fa0"), Color("1fb5bd"), Color("ffc93c"), Color("4a3a66"), Color("4a3a66")] # Spitzen in Pink, Petrol und Gelb, dazwischen Schwarz
 const GLITZER := [Color("b04fe0"), Color("ff5fc0"), Color("6f7bff"), Color("e8c1ff"), Color("ffd76a")] # Pailletten im Moor
 const HAUSRAT := [Color("d8674a"), Color("2f8f94"), Color("e6b64c"), Color("e9dcc4"), Color("8f6a4a"), Color("7f8fb8"), Color("c9a0a8")] # Socken, Bücher und Löffel aus Brunos Schränken
+const FESTMUELL := [Color("fff0c8"), Color("ffd88a"), Color("ff8fb4"), Color("48b8bc"), Color("e8603c")] # Popcorn, Becher, Konfetti
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
 
 static var _netze: Dictionary = {}
@@ -300,6 +302,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -90.0
 			t.trichter = Vector2(3.0, 3.4)
+		15:
+			t.titel = "Schicht 15: Das Milben-Festival"
+			t.unter = "Alle sind da. Und die Motten klauen, was nicht festgebunden ist."
+			t.stein = true
+			t.festival = true
+			# Platzhalter, bis es gestein_festmuell gibt: Popcorn, Becher, Kronkorken und verschnürte Säcke
+			t.sorten = [_stein("kugel", 0), _stein("kleinkram", 4), _stein("kugel", 2), _stein("kleinkram", 0)]
+			t.sorten.append(_sorte("staubfluse", ["BuendelNah0", "BuendelMittel0", "BuendelFern0"], "fluse", "fluse", 1.0))
+			t.grosse.append(_stein("kugel", 0)) # nur für Maße, die Nester zeichnet mottennester.gd
+			t.stoff_boden = "samtwiese"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.35, 0.7)
+			t.groesse_mittel = Vector2(0.95, 1.3)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "nest_schub_0"
+			t.tiefe = 98.0
+			t.rand = 17.0
+			t.frisch = -95.6
+			t.trichter = Vector2(3.4, 9.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -376,11 +398,13 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	if rost:
 		return ROSTTOENE[mini(ROSTTOENE.size() - 1, int(z.randf() * ROSTTOENE.size()))]
+	if festival:
+		return (FESTMUELL[mini(4, int(pow(z.randf(), 1.3) * 5.0))] as Color).srgb_to_linear()
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor or rost or zimmer else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or rost or zimmer or festival else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -408,6 +432,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _bruch(x, z) # drei Bänke mit einer Rampe, dieselbe Form wie im Steinbruch
 	if zimmer:
 		return _flusen(x, z)
+	if festival:
+		return _festwiese(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -504,3 +530,8 @@ func _wackelpudding(x: float, z: float) -> float:
 func _staubkringel(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
 	return frisch - 0.2 + 0.22 * cos(r * 1.9 + 0.6 * sin(atan2(x, z) * 6.0)) + 0.9 * smoothstep(9.0, 17.0, r)
+
+## Festwiese: eine weite, sanfte Senke. Zum Rand steigt sie an wie die Ränge eines Stadions, dort steht die Menge.
+func _festwiese(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	return frisch - 0.25 + 0.3 * sin(x * 0.31 + 1.1) * cos(z * 0.27) + 0.12 * sin(x * 0.8 + z * 0.6) + 2.6 * smoothstep(9.0, 17.5, r)

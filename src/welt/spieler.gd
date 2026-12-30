@@ -58,6 +58,7 @@ var blitzgabel: Blitzgabel        # Schicht 19
 var flug: Flug
 var windhose: Windhose
 var beutel: Lochbeutel
+var mottenlampe: Mottenlampe
 var gleitet := false              # auf Spiegelstiefeln übers Moor
 var gabel: Stimmgabel
 var ring: Ringlauf                # Magnetschuhe: oben ist, wo der Kopf hinzeigt
@@ -121,6 +122,7 @@ func _ready() -> void:
 	flug = Flug.new(self)
 	windhose = Windhose.new(self)
 	beutel = Lochbeutel.new(self)
+	mottenlampe = Mottenlampe.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -225,6 +227,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "discokugel"
 				elif welt.schichtwelt.thema.nr >= 17 and Spiel.frei("schwarzes_loch") and werkzeug != "beutel": # noch einmal 2: der alte Hammer
 					neu = "beutel"
+				elif welt.schichtwelt.thema.festival and Spiel.frei("mottenlampe") and werkzeug != "mottenlampe": # noch einmal 2: der alte Hammer
+					neu = "mottenlampe"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 		if Spiel.frei("nasenhaarpeitsche") and im_nabel() and (neu == werkzeug or werkzeug in ["taschenspiegel", "zuender"]): # als Letztes in der Reihe
@@ -265,6 +269,7 @@ func _process(dt: float) -> void:
 			gabel.schritt(dt)
 			blitzgabel.schritt(dt)
 			windhose.schritt(dt)
+			mottenlampe.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
 			ballon.schritt(dt)
@@ -309,6 +314,8 @@ func _laufen(dt: float) -> void:
 	if ring.schritt(dt) or flug.schritt(dt):
 		return
 	if welt.dive.schritt(self, dt):
+		return
+	if welt.surfen.schritt(self, dt):
 		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return

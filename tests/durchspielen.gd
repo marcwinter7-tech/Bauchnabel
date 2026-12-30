@@ -36,6 +36,8 @@ func _ready() -> void:
 	auto.tanzt = _arg.get("tanz", "1") == "1"
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
+		if int(_arg["schicht"]) == 15: # Gravur, Glockenschlag und Taktmühle aus 13 und 14 fehlen auf diesem Zweig: ihr Geld ersetzen
+			Spiel.wunsch_setzen({"preis": 1.9}, 1e9)
 		Spiel.stand.spielzeit = 0.0 # alle Zeiten zählen ab hier
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
@@ -124,6 +126,8 @@ func _abdruck() -> Dictionary:
 		z["rocko"] = JSON.stringify(Spiel.stand.rocko, "", true)
 	if sw and sw.zimmer:
 		z.merge({"zimmer": JSON.stringify(sw.zimmer.packen()), "groesster": JSON.stringify(Spiel.stand.groesster, "", true)})
+	if sw and sw.festplatz:
+		z.merge({"festplatz": JSON.stringify(sw.festplatz.packen(), "", true), "rocko": JSON.stringify(Spiel.stand.rocko, "", true)})
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
@@ -256,4 +260,8 @@ func _zeiten() -> String:
 	var pr := welt.schichtwelt.piercing if welt.schichtwelt else null
 	if pr:
 		t.append("Boden %d Flocken, Ring: blank %d %%, Platten frei %d, Felsen %d, senkrecht oder kopfüber %d %%, im Bauch %d %% der Gabelzeit (%d s), Glocke %d, gestimmt %d, Rad %s" % [welt.schichtwelt.masse.flocken(), pr.rost.sauber() * 100.0, pr.rost.erreichbare().size(), pr.rost.felsen().size(), 100.0 * auto.schraeg_s / maxf(1.0, auto.am_ring_s), 100.0 * auto.bauch_s / maxf(1.0, auto.gabel_s), auto.gabel_s, welt.glocke.schlaege, pr.ereignisse.gestimmt, pr.ereignisse.rad_war])
+	var fp := welt.schichtwelt.festplatz if welt.schichtwelt else null
+	if fp:
+		var br := welt.schichtwelt.brocken
+		t.append("Festival: Nester weg %d von %d, geführt %d mal %d s, abgelegt %d, nah am Trichter %d, Wellen %d, Raketen %d, Verstecke %d" % [br.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), br.liste.size(), auto.fuehrte[0], auto.fuehrte[1], fp.zug.abgelegt, fp.zug.abgelegt_nah, welt.surfen.geritten, welt.schichtwelt.rakete.gezuendet, fp.ereignisse.gefunden])
 	return ", ".join(t)
