@@ -11,7 +11,8 @@ const TUER := Vector2(-10.0, 5.0)       # Mitte der Tür in der linken Wand
 const TUER_BREIT := 3.0
 const DURCHGANG := Vector2(10.0, 4.6)   # und nach rechts ins Bad
 const FLUR := 3.2                       # vorne bleibt so weit nach links und rechts frei, da kommt man herein
-const TRICHTER_FREI := 3.0
+const TRICHTER := Vector2(1.2, 12.0)
+const TRICHTER_FREI := 3.6
 
 class Stueck:
 	var form := ""
@@ -65,11 +66,9 @@ static func plan(anzahl: int) -> Array[Stueck]:
 			l.append(s)
 	var w := RandomNumberGenerator.new()
 	w.seed = 1717
-	var stapel := 0
 	while l.size() < anzahl:
-		if stapel < 0 or not _stellen(l, w):
-			if not _stapeln(l, w):
-				_irgendwo(l, w)
+		if not _stellen(l, w) and not _stapeln(l, w) and not _dazwischen(l, w):
+			_irgendwo(l, w)
 	return l
 
 static func raum(x: float, z: float) -> int:
@@ -107,6 +106,8 @@ static func frei(l: Array[Stueck], s: Stueck, luft: float) -> bool:
 		return false
 	if s.z > 0.0 and absf(s.x) - b.x < FLUR and s.z + b.y > HALB.y: # der Weg vom Eingang
 		return false
+	if Vector2(maxf(0.0, absf(s.x - TRICHTER.x) - b.x), maxf(0.0, absf(s.z - TRICHTER.y) - b.y)).length() < TRICHTER_FREI:
+		return false
 	for q: Vector2 in [TUER, DURCHGANG]:
 		if absf(s.z - q.y) < b.y + TUER_BREIT * 0.5 and absf(s.x - q.x) < b.x + 2.0:
 			return false
@@ -141,6 +142,22 @@ static func _stapeln(l: Array[Stueck], w: RandomNumberGenerator) -> bool:
 
 static func _boden(l: Array[Stueck], k: int) -> float:
 	return l[k].hoch() + (_boden(l, l[k].unter) if l[k].unter >= 0 else 0.0)
+
+## In die letzten Lücken passen noch kleine Stühle und Nachttische. Überall nachsehen statt nur auf gut Glück.
+static func _dazwischen(l: Array[Stueck], w: RandomNumberGenerator) -> bool:
+	var s := Stueck.new()
+	s.form = ["stuhl", "nachttisch"][w.randi() % 2]
+	s.art = w.randi() % 3
+	s.mass = 0.52
+	var ab := w.randi() % 961
+	for k in 961:
+		var q := (ab + k * 7) % 961
+		s.x = -15.0 + (q % 31)
+		s.z = -15.0 + floorf(q / 31.0)
+		if frei(l, s, 0.04):
+			l.append(s)
+			return true
+	return false
 
 ## Ist wirklich alles voll (sehr viele Mitspieler), stehen Stühle dicht an der Außenwand.
 static func _irgendwo(l: Array[Stueck], w: RandomNumberGenerator) -> void:

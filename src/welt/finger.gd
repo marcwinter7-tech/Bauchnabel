@@ -25,7 +25,11 @@ const FALLEN := 3                 # so viele Klumpen reißt er dabei los
 const HAELT_S := 7.5              # bei den Schloten: einen zuhalten, zurückzucken, Luft zufächeln
 const TIPPT_S := 15.0             # Salzkristalle: Er tippt die größte Säule an, noch einmal, und spielt dann drei Töne
 const TIPPER := [[1.6, 0], [4.6, 0], [8.4, 1], [10.6, 2], [12.8, 0]]
-const LOSE := 60                  # so viele Teile liegen danach in der Furche
+const LOSE := 90                  # so viele Ballen wirft er beim Kratzen auf
+const SCHRITTE := 150             # so fein ist das Kratzen geteilt, bei jeder Bildrate und bei allen Mitspielern gleich
+const HAUFEN_HOCH := 2.6          # höher als das über dem Boden ringsum türmt er nichts auf
+const FURCHE_TIEF := 3.0
+const HAUFEN_ALLE := 5            # nach so vielen Schritten beginnt der nächste Haufen
 
 var welt: Welt
 var vorbei := false
@@ -37,6 +41,9 @@ var _stoss := Feder.new(260.0, 11.0)   # x: Hub der Hand, y: Druck der Kuppe, z:
 var _boden := INF
 var _drin := false                     # die Kuppe steckt gerade im Boden
 var _licht_alt := 1.0
+var _schritt := 0                      # so weit ist das Kratzen gerechnet
+var _basis := -1                       # Kennungen der Ballen, der Gastgeber schickt sie beim Ausholen
+var _geworfen := 0
 
 func laeuft() -> bool:
 	return _t >= 0.0
@@ -47,6 +54,9 @@ func starten() -> void:
 	vorbei = true
 	_t = 0.0
 	_drin = false
+	_schritt = 0
+	_basis = -1
+	_geworfen = 0
 	_boden = INF
 	if _bild == null:
 		_bild = Hand.new()
@@ -187,8 +197,10 @@ func _process(dt: float) -> void:
 			pass
 		elif _hoehle():
 			pass # die Klumpen fallen schon beim Schütteln
-		else:
-			_furche_fuellen()
+	if _t >= SCHLAEGT and _t - dt < SCHLAEGT and Spiel.bin_gastgeber() and not _see() and not _eng():
+		_furche_fuellen()
+	if _t > KOMMT_S + _dauer():
+		_werfen(1.0) # kamen die Kennungen zu spät, fliegt der Rest jetzt
 	if _t > KOMMT_S + _dauer() + GEHT_S:
 		_t = -1.0
 		_bild.visible = false
@@ -257,35 +269,73 @@ func _kratzen(f: float, p: Vector2, h: float, richtung: Vector2, m: Masse) -> vo
 	var zug := f * ZUEGE
 	var drueckt := zug - floorf(zug) < ZIEHT
 	_stoss.ziel = Vector3(0, 0.9 if drueckt else 0.0, 0)
-	if drueckt and not _drin: # Aufschlag: Die Kuppe sackt ein, federt, rundherum wulstet es auf
+	while _schritt < int(f * SCHRITTE):
+		_schritt += 1
+		_wuehlen(_schritt, m)
+	_werfen(f)
+	if drueckt and not _drin: # Aufschlag: Die Kuppe sackt ein und federt
 		_stoss.stoss(Vector3(-16.0, 9.0, 0))
 		welt.ich.wackeln(1.0)
-		var weg := m.nehmen(p.x, p.y, 34.0, 3.4)
 		for k in 6:
-			var q := p + Vector2.from_angle(k * TAU / 6.0) * 5.0
-			if Masse.liegt_drin(q.x, q.y):
-				m.schuetten(q.x, q.y, weg / 6.0, 1.7)
-			else:
-				m.schuetten(p.x, p.y, weg / 6.0, 2.5)
-			welt.effekte.zeigen("staub", Vector3(q.x, h + 2.2, q.y))
+			var q := p + Vector2.from_angle(k * TAU / 6.0) * 4.5
+			_stieben(Vector3(q.x, h + 2.4, q.y))
 	_drin = drueckt
 	if not drueckt:
 		return
 	welt.ich.wackeln(0.5)
-	if Engine.get_process_frames() % 2 == 0:
-		# schiebt auf, was im Weg liegt: vor sich her und zur Seite
-		var weg := m.nehmen(p.x, p.y, 14.0, 2.6)
-		for s: float in [-1.0, 1.0]:
-			var q := p + richtung.orthogonal() * s * 4.2 + richtung * 1.5
-			if Masse.liegt_drin(q.x, q.y):
-				m.schuetten(q.x, q.y, weg * 0.5, 1.8)
-			else:
-				m.schuetten(p.x + richtung.x * 3.0, p.y + richtung.y * 3.0, weg * 0.5, 2.0)
-		if randf() < 0.3:
-			welt.effekte.zeigen("staub", Vector3(p.x, h + 2.0, p.y))
+	if randf() < 0.3:
+		_stieben(Vector3(p.x + richtung.x * 2.0, h + 2.4, p.y + richtung.y * 2.0))
 	var d := Vector2(welt.ich.ort.x, welt.ich.ort.z) - p
 	if d.length() < DICK + 1.2 and welt.ich.am_boden: # sanft zur Seite, ohne Schaden
 		welt.ich.schleudern(Vector3(d.normalized().x * 7.0, 4.0, d.normalized().y * 7.0))
+
+func _stieben(o: Vector3) -> void:
+	welt.effekte.zeigen("flusen" if welt.schichtwelt.thema.nr == 2 else "staub", o)
+
+## Ein Schritt durchs Tal: Die Kuppe nimmt weg, was im Weg liegt, und häuft es neben der Furche in runden Hügeln auf.
+func _wuehlen(nr: int, m: Masse) -> void:
+	var f := float(nr) / SCHRITTE
+	var zug := f * ZUEGE
+	if zug - floorf(zug) >= ZIEHT or f >= 1.0:
+		return
+	var p := _bahn(f)
+	var eben := _ringsum(m, p)
+	var weg := m.nehmen(p.x, p.y, 15.0 * clampf((m.hoehe(p.x, p.y) - eben + FURCHE_TIEF) / 1.5, 0.0, 1.0), 2.7)
+	# die Haufen stehen still, während der Finger weiterzieht: jeder an seinem Platz, mal links, mal rechts, mal größer
+	var nummer := nr / HAUFEN_ALLE
+	var g := (nummer + 0.5) * HAUFEN_ALLE / SCHRITTE
+	var wo := _bahn(g)
+	var hin := (_bahn(minf(1.0, g + 0.01)) - _bahn(g)).normalized()
+	var z := RandomNumberGenerator.new()
+	z.seed = nummer * 7919 + 13
+	var teil := z.randf_range(0.3, 0.7)
+	for s: float in [-1.0, 1.0]:
+		var q := wo + hin.orthogonal() * s * z.randf_range(4.0, 6.0) + hin * z.randf_range(0.5, 2.5)
+		var breit := z.randf_range(2.6, 3.8)
+		if not Masse.liegt_drin(q.x * 1.1, q.y * 1.1):
+			q = wo + hin * 4.0
+		breit *= 1.0 + 1.2 * smoothstep(HAUFEN_HOCH - 1.2, HAUFEN_HOCH, m.hoehe(q.x, q.y) - eben) # hoch genug: Es kullert breiter
+		m.schuetten(q.x, q.y, weg * (teil if s < 0.0 else 1.0 - teil), breit)
+		m.runden(q.x, q.y, breit + 1.0, 0.7)
+	m.runden(p.x, p.y, 3.4, 0.4)
+
+## Mittlere Höhe in weitem Umkreis
+func _ringsum(m: Masse, p: Vector2) -> float:
+	var h := 0.0
+	for k in 8:
+		var q := (p + Vector2.from_angle(k * TAU / 8.0) * 7.5).limit_length(Masse.rand - 1.0)
+		h += m.hoehe(q.x, q.y) / 8.0
+	return h
+
+## Wann der k-te Ballen losfliegt: immer, während die Kuppe gerade zieht
+func _wurfzeit(k: int) -> float:
+	var zug := float(k) * ZUEGE / LOSE
+	return (floorf(zug) + (zug - floorf(zug)) * ZIEHT * 0.95 + 0.02) / ZUEGE
+
+func _werfen(f: float) -> void:
+	while _basis >= 0 and _geworfen < LOSE and _wurfzeit(_geworfen) <= f:
+		_ballen(_geworfen, true)
+		_geworfen += 1
 
 ## Er stupst die größte Säule an. "Diiing." Er mag es. Noch einmal, dann ein kleines Lied aus drei Tönen, und er geht zufrieden.
 var _saeulen: Array[int] = []
@@ -473,15 +523,25 @@ func _aufbrechen() -> void:
 func _furche_fuellen() -> void:
 	welt.schichtwelt.furche.rpc(welt.fusselfeld.kennungen_holen(LOSE))
 
-## In der Furche liegen danach lose Ballen offen da.
+## Die Kennungen sind da. Beim Kratzen fliegt damit ein Ballen nach dem anderen aus der Furche.
 func furche(basis: int) -> void:
+	_basis = basis
+	if not laeuft(): # wer gerade erst dazukommt, findet sie schon liegend
+		for k in LOSE:
+			_ballen(k, false)
+
+func _ballen(k: int, fliegt: bool) -> void:
 	var z := RandomNumberGenerator.new()
-	z.seed = 99
+	z.seed = 99 + k * 131
 	var t := welt.schichtwelt.thema
-	var flocke := Spiel.bal.flocke(t.nr)
-	var wert := float(Spiel.bal.schicht(t.nr)["wert"])
-	for k in LOSE:
-		var p := _bahn(z.randf()) + Vector2(z.randfn(0, 1.0), z.randfn(0, 1.0))
-		var menge := flocke * 12.0
-		var o := Vector3(p.x, welt.gelaende.hoehe(p.x, p.y) + 1.0 + z.randf() * 2.0, p.y)
-		welt.fusselfeld.anlegen(o, Vector3(z.randf_range(-2, 2), 3, z.randf_range(-2, 2)), menge, menge * wert, t.farbe(z), Tank.art_fuer(0, t.nr), basis + k)
+	var f := _wurfzeit(k)
+	var hin := (_bahn(minf(1.0, f + 0.01)) - _bahn(f)).normalized()
+	var seite := hin.orthogonal() * (1.0 if k % 2 == 0 else -1.0)
+	var p := _bahn(f) + seite * z.randf_range(1.6, 3.0) + hin * z.randf_range(0.0, 2.0)
+	var menge := Spiel.bal.flocke(t.nr) * 8.0
+	var o := Vector3(p.x, welt.gelaende.hoehe(p.x, p.y) + 1.0 + z.randf(), p.y)
+	var tempo := Vector3.ZERO
+	if fliegt:
+		var w := seite * z.randf_range(1.0, 4.5) + hin * z.randf_range(-1.0, 4.0)
+		tempo = Vector3(w.x, z.randf_range(8.0, 15.0), w.y)
+	welt.fusselfeld.anlegen(o, tempo, menge, menge * float(Spiel.bal.schicht(t.nr)["wert"]), t.farbe(z), Tank.art_fuer(0, t.nr), _basis + k)

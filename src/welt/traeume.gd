@@ -56,8 +56,8 @@ func _beginnt(id: String) -> void:
 
 func _process(dt: float) -> void:
 	_uhr += dt
-	if Spiel.frei("taktmuehle") and not welt.ich.im_nabel():
-		Klang.schleife("metronom", 0.35 * clampf(1.0 - welt.ich.ort.distance_to(welt.muehle.ruhe) / 16.0, 0.0, 1.0), float(Schlafzimmer.traeume(Spiel.bal)["metronom_bpm"]) / 100.0)
+	if Spiel.frei("taktmuehle"):
+		Klang.schleife("metronom", 0.35 * float(not welt.ich.im_nabel()) * clampf(1.0 - welt.ich.ort.distance_to(welt.muehle.ruhe) / 16.0, 0.0, 1.0), float(Schlafzimmer.traeume(Spiel.bal)["metronom_bpm"]) / 100.0)
 	if art == "":
 		if Spiel.laeuft and Spiel.bin_gastgeber():
 			bis = maxf(0.0, bis - dt)

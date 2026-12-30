@@ -108,16 +108,20 @@ func _nach_steilheit(puffer: PackedFloat32Array, zahl: int, mitte: Vector3, scha
 	if puffer.is_empty():          # ohne Anzeige gibt es keine Bilddaten
 		return [puffer, reihe]
 	reihe.resize(zahl)
+	var alle := range(puffer.size() / 20)
+	if zahl < alle.size(): # die Datei ist nach Gegenden sortiert: gleichmäßig auslichten, sonst bleiben kahle Felder mit geraden Kanten
+		alle.sort_custom(func(a: int, b: int) -> bool: return fposmod(a * 0.618034, 1.0) < fposmod(b * 0.618034, 1.0))
 	for i in zahl:
-		var o := i * 20
+		var o: int = alle[i] * 20
 		var p := mitte + Vector3(puffer[o + 3], puffer[o + 7], puffer[o + 11])
 		var laenge := Vector3(puffer[o + 1], puffer[o + 5], puffer[o + 9]).length() * 1.05
-		reihe[i] = Vector2(-steilheit(p, laenge, schatten), i)
+		reihe[i] = Vector2(-steilheit(p, laenge, schatten), alle[i])
 	reihe.sort()
 	var neu := PackedFloat32Array()
 	for v in reihe:
 		neu.append_array(puffer.slice(int(v.y) * 20, int(v.y) * 20 + 20))
-	neu.append_array(puffer.slice(zahl * 20))
+	for i in range(zahl, alle.size()):
+		neu.append_array(puffer.slice(alle[i] * 20, alle[i] * 20 + 20))
 	return [neu, reihe]
 
 ## Wie steil man aus dem Nabel über den Rand hinaufsehen muss, damit irgendetwas aus der Kugel um p zu sehen ist,

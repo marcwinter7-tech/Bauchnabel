@@ -81,7 +81,7 @@ void fragment() {
 #ifdef ROCKO
 	irr = rocko_licht(irr, N);
 #endif
-	irr = irr * 1.3 + vec3(.20, .145, .125) * (.65 - .35 * N.y) * vc.r; if (objekt) irr = mix(irr, vec3(dot(irr, vec3(.4, .4, .2))) * vec3(1.22, 1.08, 1.0), .80); if (objekt) a = mix(vec3(dot(a, vec3(.35, .45, .2))), a, 1.05) * 1.18; ALBEDO = a; EMISSION = a * irr * (1. + .6 * dot(N - normalize(wn), vec3(-.3, .8, -.5))) * mix(1.03, mix(1.03, .72, furchen), dt.g) * mix(1., .45, fv);
+	float frei_ = smoothstep(-110., 0., w.y); irr = irr * mix(1.3, 1.7, frei_) + mix(vec3(.20, .145, .125), vec3(.50, .335, .275), frei_) * (.66 - .38 * N.y) * vc.r; if (objekt) irr = mix(irr, vec3(dot(irr, vec3(.4, .4, .2))) * vec3(1.23, 1.04, .98), .80); if (objekt) a = mix(vec3(dot(a, vec3(.35, .45, .2))), a, 1.05) * 1.18; ALBEDO = a; EMISSION = a * irr * (1. + .6 * dot(N - normalize(wn), vec3(-.3, .8, -.5))) * mix(1.03, mix(1.03, .72, furchen), dt.g) * mix(1., .45, fv);
 	ROUGHNESS = mix(clamp(.30 + .42 * dt.b, .25, .8), mix(.75, .16, nassglanz), nass); SPECULAR = .45; SSS_STRENGTH = (objekt ? .10 : .30) * (1. - nass);
 	if (wand && salzreif > 0.) SPECULAR *= reif_licht;
 	SSS_STRENGTH *= 1. - salz_; if (wand && salzreif > 0.) { float un = smoothstep(nabel_boden + 44., nabel_boden + 4., w.y) * salzreif; ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(.35, .45, .2))) * vec3(1.06, .94, 1.04), (1. - salz_) * un * .86); EMISSION += mix(mix(a, vec3(.56, .50, .62), .75), a, salz_) * vec3(.34, .40, .56) * un * reif_licht * mix(.42, .62, salz_) * (.75 - .35 * N.y); }

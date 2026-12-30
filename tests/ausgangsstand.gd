@@ -180,8 +180,8 @@ static func groesster(mit_nieswurz := true) -> void:
 	st.tiefste = 16
 	st.schicht_nr = 16
 	st.lage_beginnen(Spiel.bal, 16)
-	st.hatschi_gesamt = 2740
-	st.milben = 4.07e7
+	st.hatschi_gesamt = 1938
+	st.milben = 2.7e7
 	st.nieswurz.clear()
 	if mit_nieswurz:
 		st.nieswurz.assign(NIESWURZ_2)

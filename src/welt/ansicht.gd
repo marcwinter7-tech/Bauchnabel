@@ -317,6 +317,10 @@ func _animieren(dt: float) -> void:
 			(_modelle["laserpointer"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
 	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
 		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
+	elif aktuell in Lochbeutel.NAMEN: # hängt er draußen, halten die Hände nur noch die Schnur
+		var bt := _modelle[aktuell].find_child("Beutel", true, false) as Node3D
+		if bt:
+			bt.visible = not spieler.beutel.aussen
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	elif aktuell == "hobel":
