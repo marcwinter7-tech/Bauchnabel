@@ -10,6 +10,7 @@ const REIHE_M := 1.15
 const UEBER_BODEN := 5.2
 const EINSATZ_S := 0.72               # so viel später setzt die nächste Reihe ein
 const LIED_S := 7.5
+const GROSS := 1.75                  # sie sitzen weit oben, von unten sähe man sie sonst kaum
 
 var welt: Welt
 var _mm: MultiMesh
@@ -22,6 +23,7 @@ var _welt_von: Node
 var _kichert := 24.0
 var _einsatz := REIHEN
 var _huepf := 0.0
+var _lichter: Array[OmniLight3D] = []
 
 func _ready() -> void:
 	name = "Kitzelchor"
@@ -42,6 +44,19 @@ func _bauen() -> void:
 		s.material_override = Look.stoff(["GarnRot", "GarnCreme", "GarnPetrol"][r])
 		add_child(s)
 		_seile.append(s)
+
+## Warmes Licht wie auf einer Bühne, sonst verschwinden sie im Schatten der Falten
+func _anleuchten() -> void:
+	for k in 2:
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffcf94")
+		l.light_energy = 2.2
+		l.omni_range = 7.5
+		l.shadow_enabled = false
+		var o := _sitz(1, 0.25 + 0.5 * k)
+		l.position = o * Vector3(0.78, 1, 0.78) + Vector3.UP * 0.8
+		add_child(l)
+		_lichter.append(l)
 
 func _vielfach(netz: Mesh, stoff: Material) -> MultiMesh:
 	var m := MultiMesh.new()
@@ -104,6 +119,10 @@ func _process(dt: float) -> void:
 	if _welt_von != welt.schichtwelt:
 		_platz_suchen()
 		_seile_spannen()
+		for l in _lichter:
+			l.queue_free()
+		_lichter.clear()
+		_anleuchten()
 	var soll := _hoehe()
 	if absf(soll - _boden) > 0.4: # der Boden sinkt, sie lassen sich an den Seilen nach
 		var neu := move_toward(_boden, soll, dt * 0.8)
@@ -123,12 +142,12 @@ func _process(dt: float) -> void:
 			var takt := _uhr * TAU / (EINSATZ_S * 2.0) - r * PI * 0.5 - k * 0.12
 			var innen := atan2(-o.x, -o.z)
 			var b := Basis(Vector3.UP, innen) * Basis(Vector3.BACK, 0.16 * sin(takt))
-			var g := 1.0 + 0.1 * fmod(nr * 0.618, 1.0)
+			var g := GROSS + 0.18 * fmod(nr * 0.618, 1.0)
 			_mm.set_instance_transform(nr, Transform3D(b.scaled_local(Vector3.ONE * g), o + Vector3.UP * (0.05 + 0.07 * maxf(0.0, sin(takt)))))
 			_mm.set_instance_custom_data(nr, Color(3.0 if _huepf > 0.0 else 0.0, 0.001, fmod(nr * 0.618034, 1.0), fmod(nr * 0.381966, 1.0)))
 			# Die Feder streicht hinter ihnen über die Haut
 			var f := Basis(Vector3.UP, innen + PI) * Basis(Vector3.UP, 0.75 * sin(takt * 2.0)) * Basis(Vector3.RIGHT, 0.5)
-			_federn.set_instance_transform(nr, Transform3D(f.scaled_local(Vector3.ONE * 1.3), o + b * Vector3(0.22, 0.3, -0.1)))
+			_federn.set_instance_transform(nr, Transform3D(f.scaled_local(Vector3.ONE * 1.3 * GROSS), o + b * Vector3(0.22, 0.3, -0.1) * GROSS))
 			_federn.set_instance_custom_data(nr, Color(0, 0, 0, 0))
 
 ## Drei Reihen, drei Einsätze: eine Quinte höher, dann eine Oktave
