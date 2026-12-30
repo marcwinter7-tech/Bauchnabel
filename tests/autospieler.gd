@@ -380,8 +380,7 @@ func _leuchten(dt: float) -> void:
 	var l := welt.schichtwelt.licht
 	var st := l.mein_staender()
 	if _uhr > 32.0: # irgendwo hängen geblieben: erst etwas anderes tun
-		print("LEUCHTEN HÄNGT bei %s, Ständer %s, Kristall %d, Werkzeug %s, geleuchtet %.0f s, sitzt %s, am Boden %s, Licht an %s, stellt %.2f, dunkel %s, E %s" % [sp.ort, st.ort if st else "keiner", _brocken, sp.werkzeug, _leuchtet, sp.sitzt, sp.am_boden, sp.laser.an, sp.laser._stellt, l.dunkel, welt.blickwahl.ist("")])
-		print("   Schrubbi %d, Kanone %s, Trommel %s, Kreisel %s, Bahn %s, Mühlen %s, springt %s, Taste %s, Uhr %.2f" % [welt.schrubbi.nah(sp), welt.kanone.nah(sp.ort), welt.schichtwelt.trommel.bereit() and welt.schichtwelt.trommel.nah(sp.ort), welt.lager.zuwachs.museum.kreisel_nah(sp.ort), welt.seilbahn.nah(sp.ort), welt.schichtwelt.muehlen.nah(sp.ort), sp.steuerung.springen_halten, sp.steuerung.benutzen_neu, _uhr])
+		print("LEUCHTEN HÄNGT bei %s, Ständer %s, Kristall %d, Werkzeug %s, geleuchtet %.0f s" % [sp.ort, st.ort if st else "keiner", _brocken, sp.werkzeug, _leuchtet])
 		_wechsel(M.SAMMELN)
 		return
 	if st: # erst zum Ständer und ihn holen
@@ -408,9 +407,9 @@ func _leuchten(dt: float) -> void:
 	_schau(o, dt)
 	_leuchtet += dt
 	if _leuchtet > 14.0 or _uhr > 20.0: # weiter zum Saugen, der Ständer übernimmt
-		if welt.blickwahl.ist(""):
+		if welt.blickwahl.ist("") and welt.schrubbi.nah(sp) < 0:
 			sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
-		else: # ein Mensch schaut dafür kurz vom Halm oder Fahrzeug weg
+		else: # ein Mensch schaut dafür kurz von Halm, Fahrzeug oder Schrubbi weg
 			sp.laser.abstellen()
 		return
 	sp.steuerung.saugen = true

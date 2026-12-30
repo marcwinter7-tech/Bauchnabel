@@ -292,12 +292,15 @@ func _ruhiges_zeigen() -> void:
 			break
 	_knopf_ecke.visible = kaufbar
 
+func _ziel_schnitt() -> String:
+	return "" if welt.schichtwelt and welt.schichtwelt.schnitt and welt.schichtwelt.schnitt.kino() else "Saugt die fünf alten Spiegel frei und dreht sie zur Mitte!"
+
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: "Saugt die fünf alten Spiegel frei und dreht sie zur Mitte!"}.get(st.schicht_nr, "")
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt()}.get(st.schicht_nr, "")
 		return
 	if welt.anfall.laeuft:
 		_ziel.text = ""

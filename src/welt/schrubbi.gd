@@ -481,6 +481,8 @@ func _im_ziel(r: Robo) -> void:
 
 ## Welcher Roboter steht so nah vor diesem Spieler, dass E ihm gilt? -1 = keiner
 func nah(s: Spieler) -> int:
+	if s.laser.an: # wer gerade leuchtet, stellt mit E den Laserpointer ab
+		return -1
 	for r in liste:
 		var d := r.ort + Vector3.UP * 0.5 - s.auge()
 		if _rennt and d.length() < 22.0 and r.zustand == Z.RENNT and s.blick().dot(d.normalized()) > 0.85:
