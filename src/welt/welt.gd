@@ -139,6 +139,7 @@ func _ready() -> void:
 	Spiel.flaum_abfragen = flaum.als_text
 	Netz.mitspieler_da.connect(_mitspieler_da)
 	Netz.mitspieler_weg.connect(_mitspieler_weg)
+	takt.aufbauen()
 	_spieler_anlegen(Netz.eigene_id(), true)
 	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
 	ich.presse.fertig.connect(func(n: int, stufe: int) -> void:
@@ -277,13 +278,16 @@ func _bepflanzen() -> void:
 				break
 		p.y = gelaende.hoehe(p.x, p.z)
 		_haar_einsetzen(p, false, k, z, st.haare_duenn[k])
-	lianen.aufbauen(self)
+	if not Riese.bei_rocko():
+		lianen.aufbauen(self)
 	haarfeld.fertigstellen()
 	for f in Lagerausbau.freie_stellen(st.geschafft):
 		haarfeld.raeumen(Vector3(f.x, 0, f.z), f.y)
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
 	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23), Vector3(Pfefferkanone.ORT.x, 3.0, Pfefferkanone.ORT.y)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
+	if Riese.bei_rocko():
+		kahl.append(Vector3(0, 500, 0)) # glatter Bauch
 	flaum.aufbauen(kahl)
 	glatthaut.aufbauen(kahl)
 	flaum.aus_text(glatthaut.flaum_text(st.flaum))

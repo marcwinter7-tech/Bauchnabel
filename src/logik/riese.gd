@@ -34,6 +34,11 @@ static func gebaut(bal: Balancing, nr: int) -> bool:
 static func geht_tiefer(bal: Balancing, nr: int) -> bool:
 	return nr < (bal.roh["schichten"] as Array).size() and von_schicht(bal, nr + 1) == von_schicht(bal, nr) and gebaut(bal, nr + 1)
 
+## Ist hier alles geschafft, was es bisher zu spielen gibt?
+static func schluss(bal: Balancing, stand: Spielstand) -> bool:
+	var nr := stand.schicht_nr
+	return stand.nieser > 0 and stand.unten_offen() and not gebaut(bal, mini(nr + 1, (bal.roh["schichten"] as Array).size()))
+
 ## Wer schläft gerade unter einem?
 static func heisst(bal: Balancing, stand: Spielstand) -> String:
 	return ["Bruno", "Rocko", "Der Größte"][clampi(nummer(bal, stand), 1, 3) - 1]

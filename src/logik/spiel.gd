@@ -534,6 +534,14 @@ func _bereit_pruefen() -> void:
 		_bereit_gemeldet = true
 		bereit_fuer_durchbruch.emit()
 
+## Etwas Bleibendes bei Rocko (Spielstand.rocko). Nur der Gastgeber ruft das auf, bei allen kommt es an.
+func rocko_merken(was: String, wert: Variant) -> void:
+	_rocko_merken.rpc(was, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _rocko_merken(was: String, wert: Variant) -> void:
+	stand.rocko[was] = wert
+
 func ist_bereit() -> bool:
 	return stand.anteil(bal) >= 1.0 and not stand.unten_offen()
 

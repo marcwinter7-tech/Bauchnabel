@@ -22,6 +22,7 @@ var _wald: Array[MultiMeshInstance3D] = []
 var _urform: Dictionary = {}      # MultiMesh -> Puffer in der Reihenfolge der Datei
 var _steil: Dictionary = {}       # MultiMesh -> wie steil man hinaufsehen muss, um Halm oder Schatten zu sehen (steilste zuerst)
 var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Schattens
+var buehne: Rockobuehne           # nur bei Rocko
 var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
 var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurde
 
@@ -29,6 +30,13 @@ func aufbauen() -> void:
 	Look.tiefe_setzen(1)
 	_licht = Look.licht_aufbauen(self)
 	_landschaft = Look.landschaft_bauen(self, false)
+	Rockobuehne.haut_setzen(Riese.bei_rocko())
+	if Riese.bei_rocko():
+		buehne = Rockobuehne.new()
+		add_child(buehne)
+		buehne.aufbauen(umgebung())
+		for m: MultiMeshInstance3D in _landschaft.find_children("*", "MultiMeshInstance3D", true, false):
+			m.free() # Rocko lässt sich enthaaren
 	_haarwald_sparen()
 	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
 

@@ -1624,7 +1624,7 @@ func _netzliste(wo: Array) -> Array:
 
 ## Schicht 11 bei Rocko: was=wald|kamm|fackel|tolle|lager|... (mehrere mit Komma)
 func szene_rocko() -> void:
-	if Spiel.stand.umschlag > 0.0 and not _arg.has("umschlag"):
+	if Spiel.stand.umschlag > 0.0 and not str(_arg.get("was", "")).contains("brief"):
 		Spiel.umschlag_oeffnen()
 	kaufen(["scheitelschlag", "haarspray_fackel"])
 	var unten := -21.0
@@ -1679,4 +1679,16 @@ func szene_rocko() -> void:
 			"bauch":
 				stelle(-3.0, 36.0, Vector3(0.0, 12.0, -60.0))
 				await warte(1.0)
+			"haut":
+				stelle(-3.0, 23.0, Vector3(-3.0, 11.0, -60.0))
+				await warte(1.0)
+			"brief":
+				stelle(-2.6, 36.0, Vector3(-1.2, 1.6, 32.0))
+				await warte(1.0)
+			"dunkel", "reisst", "danach":
+				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))
+				if not welt.get_parent().has_node("Rockoankunft"):
+					welt.get_parent()._ankommen()
+				welt.get_parent().get_node("Rockoankunft").t = {"dunkel": 11.6, "reisst": 20.2, "danach": 28.3}[was]
+				await warte(1.4)
 		await knips("rocko_" + was)
