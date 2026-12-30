@@ -73,6 +73,8 @@ var kleine_muehle := Milbenmuehle.new()
 var kinder := Milbenkinder.new()
 var basar := Basarstand.new()
 var ankunft := Stadtankunft.new()
+var arche := Milbenarche.new()
+var post := Flugpost.new()
 var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
@@ -95,7 +97,7 @@ var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
 var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
-	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft]:
+	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft, arche, post]:
 		n.set("welt", welt)
 		add_child(n)
 	for k in TRUPPS:

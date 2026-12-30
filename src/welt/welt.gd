@@ -342,6 +342,8 @@ func nach_dem_nieser(anzahl: int) -> void:
 	hatschis = Hatschis.new()
 	add_child(hatschis)
 	hatschis.aufbauen(self, anzahl)
+	volk.arche.landen()
+	volk.post.verstreuen()
 	if Nieser.hat(Spiel.stand, "taschentuch"):
 		_gold_rest = GOLD_S
 
