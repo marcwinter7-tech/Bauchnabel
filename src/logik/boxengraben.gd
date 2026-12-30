@@ -221,3 +221,50 @@ static func pumpe(phase: float) -> float:
 ## So viele Rasten steht der Regler weiter, wenn so viele Schläge lang gedreht wurde. Bei zehn klemmt er.
 static func raste(bal: Balancing, schlaege: float) -> int:
 	return clampi(floori(schlaege / float(zahlen(bal)["elf"]["schlaege_je_stufe"])), 0, 10)
+
+# ---------- Moshpit ----------
+
+## Liegen diese Punkte auf einem Kreis, den jemand gerade rennt? Liefert (Mitte x, Mitte z, Radius), Radius 0 = nein.
+static func kreis(punkte: PackedVector2Array, hoechstens: float) -> Vector3:
+	var n := punkte.size()
+	if n < 6:
+		return Vector3.ZERO
+	var m := Vector2.ZERO
+	for p in punkte:
+		m += p / n
+	var xx := 0.0
+	var xy := 0.0
+	var yy := 0.0
+	var a := 0.0
+	var b := 0.0
+	for p in punkte: # kleinste Quadrate, auf die Mitte der Punkte bezogen
+		var d := p - m
+		var q := d.length_squared()
+		xx += d.x * d.x
+		xy += d.x * d.y
+		yy += d.y * d.y
+		a += d.x * q
+		b += d.y * q
+	var det := xx * yy - xy * xy
+	if det < 0.01:
+		return Vector3.ZERO
+	var c := Vector2(a * yy - b * xy, b * xx - a * xy) / (2.0 * det)
+	var r := sqrt(c.length_squared() + (xx + yy) / n)
+	c += m
+	if r > hoechstens or r < 0.8:
+		return Vector3.ZERO
+	var gedreht := 0.0
+	for i in n:
+		if absf(punkte[i].distance_to(c) - r) > 0.3 * r:
+			return Vector3.ZERO
+		if i > 0:
+			gedreht += (punkte[i - 1] - c).angle_to(punkte[i] - c)
+	return Vector3(c.x, c.y, r) if absf(gedreht) > 1.7 else Vector3.ZERO
+
+## Wohin der Strudel ein Teil in einem Schritt trägt: ein Stück herum, ein Stück hinein. In der Mitte bleibt es liegen.
+static func strudel(p: Vector2, mitte: Vector2, weg: float, links: bool) -> Vector2:
+	var d := p - mitte
+	var l := d.length()
+	if l < 1.2:
+		return p
+	return mitte + d.rotated((1.0 if links else -1.0) * minf(1.1, weg * 0.8 / l)).normalized() * maxf(1.0, l - weg)

@@ -8,6 +8,7 @@ signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
 signal angesaugt(kennung: int, spieler: int)
 signal geroestet(ort: Vector3, ring: int)
 signal aufgekommen(ort: Vector3, wucht: float)
+signal danebengefallen(kennung: int, spieler: int, teil: Dictionary, ort: Vector3)
 
 const KOERPER_R := 1.15      # so viel Platz schafft sich ein Putzer in einem Haufen
 enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS, DECKE, SCHWARM } # DECKE gehört zur Oberfläche einer Schicht, siehe decke.gd. SCHWARM folgt einem Magneten, siehe schwarm.gd
@@ -479,6 +480,20 @@ func wegnehmen(kennung_nr: int) -> void:
 		_aktiv.remove_at(_aktiv.find(i))
 	if _z[i] in [Z.LIEGT, Z.ROLLT]:
 		_entfernen(i)
+
+## Mehrere lose Teile werden eines: das erste bleibt und trägt die Menge und den Wert aller.
+func verschmelzen(gruppe: PackedInt64Array) -> void:
+	if not ist_lose(gruppe[0]):
+		return
+	var i: int = _nach_schl[gruppe[0]]
+	for k in range(1, gruppe.size()):
+		var q: int = _nach_schl.get(gruppe[k], -1)
+		if q >= 0 and _z[q] in [Z.LIEGT, Z.ROLLT]:
+			_menge[i] += _menge[q]
+			_wert[i] += _wert[q]
+			wegnehmen(gruppe[k])
+	_groesse[i] = _groesse_fuer(_menge[i], _art[i])
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
 
 func leeren() -> void:
 	for i in MAX:
@@ -981,6 +996,7 @@ func _fliegen(i: int, dt: float) -> bool:
 		lose += 1
 		_tempo[i] = v * Vector3(0.5, 0.6, 0.5)
 		_einsortieren(i)
+		danebengefallen.emit(_schl[i], _wer[i], teil(i), q)
 	return true
 
 # ---------- Verteilen ----------

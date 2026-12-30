@@ -43,7 +43,7 @@ func packen() -> Dictionary:
 
 ## Für einen Mitspieler, der gerade dazukommt: Wo jeder Turm steht und wie weit sein Mantel ist
 func welt_packen() -> Dictionary:
-	return {"tuerme": tuerme.packen(), "ereignisse": ereignisse.packen(), "aufelf": aufelf.packen()}
+	return {"tuerme": tuerme.packen(), "ereignisse": ereignisse.packen(), "aufelf": aufelf.welt_packen()}
 
 func welt_auspacken(d: Dictionary) -> void:
 	ereignisse.auspacken(d["ereignisse"])
@@ -73,7 +73,7 @@ func benutzen(st: Steuerung) -> bool:
 
 ## Bühne, Tribüne und Rampe haben scharfe Kanten, dafür ist das Raster der Masse zu grob.
 func standhoehe(x: float, z: float) -> float:
-	if x * x + z * z > 310.0:
+	if x * x + z * z > 310.0 or aufelf.offen() and Boxengraben.in_schlucht(x, z):
 		return -INF
 	return Boxengraben.grund(x, z) if not Boxengraben.in_schlucht(x, z) or Boxengraben.auf_rampe(x, z) else -INF
 

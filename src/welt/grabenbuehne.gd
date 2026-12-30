@@ -136,6 +136,8 @@ func fans_setzen(n: int) -> void:
 			var x := 7.75 + (z.randf_range(0.0, 0.5) if vorn else pow(z.randf(), 1.3) * 4.4)
 			var l := sqrt(maxf(1.0, 16.6 * 16.6 - x * x))
 			var p := Vector3(x, Boxengraben.TRIBUENE, z.randf_range(-l, l) if n > 100 else z.randf_range(-6.5, 6.5) + 1.0)
+			if Vector2(p.x - Grabenereignisse.STECKER.x, p.z - Grabenereignisse.STECKER.z + 2.0).length() < 4.0: # da steht der Stecker
+				p.z = z.randf_range(-6.0, 13.0)
 			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, -PI * 0.5 + z.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * z.randf_range(1.25, 1.65)), p))
 			mm.set_instance_color(k, Color.WHITE)
 			mm.set_instance_custom_data(k, Color(3.0, 0.001, z.randf(), z.randf()))

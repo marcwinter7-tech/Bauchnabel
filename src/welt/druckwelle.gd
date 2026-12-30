@@ -115,7 +115,7 @@ func _schuss(o: Vector3, hin: Vector3, arbeit: float, ladung: float, luft: bool,
 	else:
 		Klang.spiele(ton, o, 1.0, 0.7 + 0.3 * ladung)
 		_mitschieben(o, hin, ladung)
-	if Spiel.frei("plektrumwurf"):
+	if Spiel.frei("plektrum"):
 		plektren.werfen(welt.spieler.get(wer), hin)
 	geschossen.emit(wer, o, hin, ladung)
 	if Spiel.bin_gastgeber():

@@ -34,6 +34,7 @@ signal steht_am_platz(k: int)
 
 var tuerme: Array[Turm] = []
 var plaetze: Array = Boxengraben.plaetze()
+var schon_laut := false               # Rocko steht schon auf elf (spätere Runde)
 var bebt := 0.0                       # Finger und Durchbruch
 var lautlos := 0.0                    # Stromausfall: Alle Membranen stehen still
 var _box_mm: Array[MultiMesh] = []
@@ -56,6 +57,9 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 	var z := RandomNumberGenerator.new()
 	z.seed = 1400
 	var lagen := Boxengraben.tuerme(zahl, t.trichter)
+	schon_laut = Spiel.stand.rocko.get("auf_elf", false) and Nieser.ist_alt(Spiel.stand, t.nr)
+	if schon_laut: # nach einem Nieser spielen die meisten von Anfang an, der Rest trägt ihren Staub mit
+		voll *= 3.0
 	var kaesten := 0
 	for k in zahl:
 		var b := Berg.new()
@@ -83,6 +87,9 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 			b.schuebe = int(gesichert[k][2])
 			if (gesichert[k] as Array).size() > 3:
 				tu.platz = int(gesichert[k][3])
+		elif schon_laut and k % 3 != 0:
+			b.rest = 0.0
+			b.arbeit = 1.0
 		tu.gezeigt = b.arbeit
 		liste.append(b)
 		tuerme.append(tu)
@@ -157,7 +164,7 @@ func offen(k: int) -> float:
 	return maxf(0.0, 1.0 - liste[k].arbeit) if liste[k].rest > 0.0 else 0.0
 
 func noetig() -> float:
-	return voll * Spiel.bal.flocke(thema.nr) * haerte
+	return voll * Spiel.bal.flocke(thema.nr) * haerte * (0.1 if schon_laut else 1.0)
 
 func spielend() -> int:
 	var n := 0
@@ -283,7 +290,7 @@ func _platz_fuer(k: int) -> int:
 	var best := INF
 	var wahl := 0
 	for p in plaetze.size():
-		if belegt.has(p):
+		if belegt.has(p) or Grabenereignisse.reserviert(plaetze[p][0]):
 			continue
 		var note: float = (plaetze[p][0] as Vector2).distance_to(Vector2(liste[k].x, liste[k].z)) + floorf(p / 14.0) * 6.0
 		if note < best:

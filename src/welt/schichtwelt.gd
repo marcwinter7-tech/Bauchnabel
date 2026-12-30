@@ -47,6 +47,7 @@ var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
 var piercing: Piercingring        # Schicht 13
 var graben: Graben                # Schicht 14
+var band: Trichterband             # Trommlermilben und Backgroundchor, ab Schicht 14 überall
 var druck: Druckwelle             # Basskanone und Umbau Donnerwolke, ab Schicht 14 überall
 var brett: Brett                  # Wünsche der Milben
 var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
@@ -247,6 +248,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		add_child(graben)
 		graben.aufbauen(w, d.get("graben", {}))
 	if maxi(nr, Spiel.stand.tiefste) >= Graben.NR:
+		band = Trichterband.new()
+		band.name = "Trichterband"
+		band.welt = w
+		add_child(band)
 		druck = Druckwelle.new()
 		druck.name = "Druckwelle"
 		druck.welt = w
@@ -437,7 +442,7 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if graben:
 		p = graben.hindernis_weg(p, r)
 	if druck:
-		p = druck.boxen.hindernis_weg(p, r)
+		p = band.hindernis_weg(druck.boxen.hindernis_weg(p, r), r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.

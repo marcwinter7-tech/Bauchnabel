@@ -59,6 +59,8 @@ var ich: Spieler
 var autospieler: Object = null     # gesetzt, wenn ein Test spielt
 
 var lichtshow := Lichtshow.new()
+var mosh := Moshpit.new()
+var koffer := Tourkoffer.new()
 var _hindernisse: Array[Vector3] = [] # x, Radius, z
 var _plan_hart: Array[Vector3] = []  # dasselbe, wie es beim ersten Pflanzen der Runde war
 var _plan_frei: Array[Vector3] = []
@@ -86,7 +88,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, lichtshow]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, lichtshow, mosh, koffer]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -98,7 +100,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; glocke.name = "Glocke" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, lichtshow]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, lichtshow, mosh, koffer]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -670,6 +672,8 @@ func _benutzen(dt: float) -> void:
 		lager.zuwachs.sternwarte.benutzen()
 	elif ich.steuerung.benutzen_neu and seilbahn.benutzen():
 		pass
+	elif ich.steuerung.benutzen_neu and koffer.benutzen():
+		pass
 	elif schichtwelt:
 		_benutzen_im_nabel()
 	if kanone.zielt():
@@ -677,7 +681,7 @@ func _benutzen(dt: float) -> void:
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
+	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)) and not koffer.reist():
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
@@ -1410,6 +1414,7 @@ func _mitspieler_weg(id: int) -> void:
 		if schichtwelt.licht:
 			schichtwelt.licht.mitspieler_weg(id)
 	reitmilbe.vergessen(id)
+	koffer.spieler_weg(id)
 	dive.getragen.erase(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()

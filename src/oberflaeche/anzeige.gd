@@ -448,6 +448,8 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
+	if t == "":
+		t = welt.koffer.aufforderung(welt.ich.ort)
 	if t == "" and welt.blickwahl.ist("basar"):
 		t = "E: Basar ansehen"
 	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""

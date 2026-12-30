@@ -185,7 +185,7 @@ func _aufsatz_zeigen() -> void:
 
 ## Walfischmaul und Schlund sitzen auch bei ihm vorn am Rohr
 func _maul_zeigen() -> void:
-	var name := "schlund_fern" if Spiel.frei("schlund") else "walfischmaul_fern" if Spiel.frei("walfischmaul") else ""
+	var name := "schlund_fern" if Kaeufe.stufe(Spiel.stand, "schlund") > 0 else "walfischmaul_fern" if Kaeufe.stufe(Spiel.stand, "walfischmaul") > 0 else ""
 	if name != _maul_name:
 		_maul_name = name
 		if _maul:
