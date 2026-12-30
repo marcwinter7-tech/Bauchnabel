@@ -61,12 +61,30 @@ func _stellen(art: String) -> void:
 		return
 	_art = art
 	var m := process_material as ParticleProcessMaterial
-	m.spread = {"eisnebel": 26.0, "eislanze": 1.6}.get(art, 8.0)
-	var t: float = {"eisnebel": 15.0, "eislanze": 27.0}.get(art, TEMPO)
+	m.spread = {"eisnebel": 26.0, "eislanze": 1.6, "sprayflamme": 5.0}.get(art, 8.0)
+	var t: float = {"eisnebel": 15.0, "eislanze": 27.0, "sprayflamme": 19.0}.get(art, TEMPO)
 	m.initial_velocity_min = t * 0.8
 	m.initial_velocity_max = t * 1.15
-	m.scale_min = {"eisnebel": 1.6, "eislanze": 0.22}.get(art, 0.7)
-	m.scale_max = {"eisnebel": 3.0, "eislanze": 0.4}.get(art, 1.3)
+	m.scale_min = {"eisnebel": 1.6, "eislanze": 0.22, "sprayflamme": 0.6}.get(art, 0.7)
+	m.scale_max = {"eisnebel": 3.0, "eislanze": 0.4, "sprayflamme": 1.5}.get(art, 1.3)
+
+## Dieselbe Wolke als Feuer aus der Spraydose: innen pink, außen blau, weich und nicht wie echtes Feuer.
+func zur_flamme() -> void:
+	var m := process_material as ParticleProcessMaterial
+	m.gravity = Vector3(0, 2.4, 0)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.6, 0.75, 1.0, 0.0))
+	g.add_point(0.06, Color(0.9, 0.8, 1.0, 0.9))
+	g.add_point(0.35, Color(1.0, 0.28, 0.66, 0.75))
+	g.add_point(0.75, Color(0.35, 0.3, 1.0, 0.4))
+	g.set_color(1, Color(0.2, 0.3, 1.0, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	m.color_ramp = gt
+	var s: StandardMaterial3D = stoff().duplicate()
+	s.albedo_color = Color(1.6, 1.2, 1.7, 0.8)
+	s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	(draw_pass_1 as QuadMesh).material = s
 
 func zeigen(an: bool, ort: Vector3, richtung: Vector3, art: String) -> void:
 	emitting = an

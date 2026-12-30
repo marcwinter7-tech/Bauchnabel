@@ -23,7 +23,7 @@ signal runde_neu(hatschis: int)                               # neuer Stand nach
 signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 7           # so weit ist das Spiel gebaut
+const LETZTE_SCHICHT := 7           # so weit ist Brunos Nabel gebaut. Für die Riesen danach siehe riese.gd
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -71,7 +71,7 @@ func spiel_laden(platz_nr: int) -> bool:
 		return false
 	platz = platz_nr
 	stand = s
-	if stand.schicht_nr > 1 and stand.schicht_nr < LETZTE_SCHICHT and stand.unten_offen(): # früher war hier Schluss, jetzt geht es weiter hinunter
+	if stand.schicht_nr > 1 and Riese.geht_tiefer(bal, stand.schicht_nr) and stand.unten_offen(): # früher war hier Schluss, jetzt geht es weiter hinunter
 		stand.schicht_nr += 1
 		stand.lage_beginnen(bal, stand.schicht_nr)
 	_zuruecksetzen()
@@ -740,7 +740,7 @@ func _durchbruch(nr: int, belohnung: float, zeit: float) -> void:
 	stand.geschafft = maxi(stand.geschafft, nr)
 	stand.geld += belohnung
 	stand.verdient += belohnung
-	if nr < LETZTE_SCHICHT:
+	if Riese.geht_tiefer(bal, nr):
 		stand.schicht_nr = nr + 1
 		stand.lage_beginnen(bal, nr + 1)
 		_bereit_gemeldet = false
@@ -761,6 +761,28 @@ func _betreten(nr: int) -> void:
 	stand.tiefste = maxi(stand.tiefste, nr)
 	_werte_puffer.clear()
 	werte_geaendert.emit()
+
+# ---------- Umzug zum nächsten Riesen ----------
+
+signal umschlag_offen(betrag: float)
+
+## E am Kuvert auf dem Lagertisch: Das Umzugsgeld gehört der Runde und zählt nicht für Hatschis.
+func umschlag_oeffnen() -> void:
+	_umschlag_anfragen.rpc_id(1)
+
+@rpc("any_peer", "call_local", "reliable")
+func _umschlag_anfragen() -> void:
+	if bin_gastgeber() and stand.umschlag > 0.0:
+		_umschlag.rpc(stand.umschlag)
+		sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _umschlag(betrag: float) -> void:
+	stand.umschlag = 0.0
+	stand.geld += betrag
+	geld_geaendert.emit(stand.geld, betrag)
+	_kaufbar_pruefen()
+	umschlag_offen.emit(betrag)
 
 # ---------- Der Große Nieser ----------
 

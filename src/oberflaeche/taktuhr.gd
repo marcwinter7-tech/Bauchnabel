@@ -79,6 +79,10 @@ func stopp() -> void:
 	_klar = 1.0
 	_klar_soll = 1.0
 
+## So lange schlägt sie schon. Der Gastgeber schickt es mit, damit alle dieselbe Vier haben.
+func seit_s() -> float:
+	return _zeit
+
 func laeuft() -> bool:
 	return _bpm > 0.0
 
@@ -142,7 +146,11 @@ static func bewerten(zeit: float, bpm: float, fenster: float, genau: float) -> i
 
 ## So lange dauert es, bis ein jetzt gestarteter Klang zu hören ist.
 func vorlauf_s() -> float:
-	return AudioServer.get_output_latency() + AudioServer.get_time_to_next_mix() + float(Spiel.bal.roh["takt"]["klang_versatz_ms"]) / 1000.0
+	return AudioServer.get_output_latency() + AudioServer.get_time_to_next_mix() + _versatz_ms() / 1000.0
+
+## Kopfhörer ohne Kabel kommen oft eine Viertelsekunde zu spät. Das stellt jeder an seinem Rechner ein.
+func _versatz_ms() -> float:
+	return float(Spiel.bal.roh["takt"]["klang_versatz_ms"]) + float(Einstellungen.hole("klang_versatz_ms"))
 
 ## Kürzester Weg von ist nach soll auf einem Kreis der Länge lang.
 static func kreisweg(ist: float, soll: float, lang: float) -> float:
@@ -155,7 +163,7 @@ func _process(dt: float) -> void:
 	_zeit += dt
 	if _spieler.playing:
 		var ton := _spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
-		ton -= float(Spiel.bal.roh["takt"]["klang_versatz_ms"]) / 1000.0
+		ton -= _versatz_ms() / 1000.0
 		var weg := kreisweg(_zeit, ton, _lang)
 		_zeit += weg if absf(weg) > SPRUNG_S else weg * minf(1.0, dt * 4.0)
 	_lautstaerken(dt)

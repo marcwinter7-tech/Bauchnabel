@@ -433,6 +433,16 @@ func _entfernen(i: int) -> void:
 	_ausblenden(i)
 	_frei.append(i)
 
+## Nimmt ein loses Teil spurlos weg, zum Beispiel weil es mit anderen verklebt.
+func wegnehmen(kennung_nr: int) -> void:
+	if not ist_lose(kennung_nr):
+		return
+	var i: int = _nach_schl[kennung_nr]
+	if _z[i] == Z.ROLLT:
+		_aktiv.remove_at(_aktiv.find(i))
+	if _z[i] in [Z.LIEGT, Z.ROLLT]:
+		_entfernen(i)
+
 func leeren() -> void:
 	for i in MAX:
 		if _z[i] != Z.FREI and _z[i] != Z.DECKE: # die Decke räumt sich selbst auf
