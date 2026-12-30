@@ -34,8 +34,8 @@ func _traegt(p: Vector3) -> bool:
 	var m := welt.schichtwelt.see.masse
 	return Masse.liegt_drin(p.x, p.z) and m.spiegel - m.grund(p.x, p.z) > TIEFGANG
 
-func _frei(p: Vector3) -> bool:
-	return super(p) and _traegt(p) and _traegt(p + Vector3(1.2, 0, 0)) and _traegt(p - Vector3(1.2, 0, 0)) and _traegt(p + Vector3(0, 0, 1.2)) and _traegt(p - Vector3(0, 0, 1.2))
+func _frei(p: Vector3, luft := 0.4) -> bool:
+	return super(p, luft) and _traegt(p) and _traegt(p + Vector3(1.2, 0, 0)) and _traegt(p - Vector3(1.2, 0, 0)) and _traegt(p + Vector3(0, 0, 1.2)) and _traegt(p - Vector3(0, 0, 1.2))
 
 func _hoehe(p: Vector3) -> float:
 	return maxf(welt.schichtwelt.see.masse.spiegel, welt.schichtwelt.see.masse.grund(p.x, p.z) + 0.2)
