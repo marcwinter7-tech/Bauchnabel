@@ -88,8 +88,17 @@ func _sog(dt: float) -> void:
 	var feld := sp.welt.fusselfeld
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
 	var von: Vector3 = sp.auge() + sp.blick() * 0.3
-	var funde := feld.im_kegel(von, sp.blick(), weite + 1.2, c, 1.6)
-	_fels_schlucken(dt, weite)
+	var hin := sp.blick()
+	var pumpe := sp.welt.schichtwelt.pumpen if sp.welt.schichtwelt else null
+	var taucht := pumpe != null and pumpe.bereit(sp.id)
+	if taucht: # der Sog kommt aus der Pumpe, rundherum
+		von = pumpe.quelle(sp.id)
+		hin = Vector3.UP
+		weite = Tauchpumpe.SOG
+		c = -1.0
+	var funde := feld.im_kegel(von, hin, weite + (0.0 if taucht else 1.2), c, 1.6)
+	if not taucht:
+		_fels_schlucken(dt, weite)
 	if not _platz():
 		if not _voll_gemeldet and (not funde.is_empty()):
 			_voll_gemeldet = true
@@ -116,7 +125,7 @@ func _sog(dt: float) -> void:
 			var d: Vector3 = (m["ort"] as Vector3) - feld.ort_von(i)
 			var l := maxf(d.length(), 0.6)
 			feld.zupfen(i, (d / l * 9.0 + Vector3(randf_range(-1, 1), randf_range(0.2, 1.8), randf_range(-1, 1)) * 5.0) * dt * minf(1.6, 2.4 / l))
-	if _platz():
+	if _platz() and not taucht:
 		var offen := _platz_rest()
 		for h in sp.welt.haarfeld.liegende_im_kegel(von, sp.blick(), weite + 1.2, c, 6):
 			if _vorrat < 1.0 or offen <= 0.0:
@@ -129,7 +138,8 @@ func _sog(dt: float) -> void:
 			offen -= menge
 			_vorrat -= menge # ein dickes Haar macht Schulden und braucht dadurch länger
 			sp.welt.haar_ansaugen(h.nr, clampf(menge / kraft, 0.34, 2.4) + h.zufall * 0.08)
-	_nest_ziehen(dt, von, weite, c, kraft)
+	if not taucht:
+		_nest_ziehen(dt, von, weite, c, kraft)
 
 ## Hamsterbacken: Ein angeknackster Felsen im Blick zittert, dann verschwindet er am Stück.
 func _fels_schlucken(dt: float, weite: float) -> void:

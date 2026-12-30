@@ -32,6 +32,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://src/welt/gesicht.gdshader")
 	m.set_shader_parameter("zimmer", load("res://assets/texturen/zimmer.webp"))
+	m.set_shader_parameter("nase_auf", load("res://assets/texturen/nase_auf.webp"))
 	material_override = m
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 400.0

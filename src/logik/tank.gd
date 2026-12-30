@@ -35,11 +35,14 @@ static func stufe_von(art: int) -> int:
 
 ## Die höchste Fusionsstufe, für die der Inhalt reicht. 0 = zu wenig zum Pressen.
 func pressbar(hoechste: int, je_stufe: float) -> int:
-	var lose := 0.0
-	for t in inhalt:
-		if stufe_von(t["art"]) < hoechste:
-			lose += t["menge"]
-	return mini(hoechste, int(floorf(log(maxf(lose, 1.0)) / log(je_stufe) + 0.0001)))
+	for s in range(hoechste, 0, -1):
+		var lose := 0.0
+		for t in inhalt:
+			if stufe_von(t["art"]) < s: # was schon so fest ist, zählt nicht noch einmal
+				lose += t["menge"]
+		if lose >= pow(je_stufe, s) * 0.9999:
+			return s
+	return 0
 
 ## Presst alles, was niedriger ist, zu Stücken der Stufe s. Der Rest darunter wird so weit wie möglich mitgepresst.
 ## Nichts geht verloren: Summe der Menge bleibt gleich, der Wert steigt je gewonnener Stufe um den Faktor.
@@ -56,7 +59,7 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 				summe += t["menge"]
 			else:
 				rest.append(t)
-		if summe < stueck:
+		if summe < stueck * 0.9999:
 			continue
 		# Ein Knäuel fasst mindestens eine ganze Flocke der Schicht, sonst würden aus 30 Teilen hunderte
 		var gross := stueck * maxf(1.0, ceilf(float(flocke.get(schicht_von(lose[-1]["art"]), 1.0)) / stueck))

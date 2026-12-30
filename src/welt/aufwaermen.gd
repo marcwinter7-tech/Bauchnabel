@@ -60,6 +60,10 @@ static func alles(baum: SceneTree) -> void:
 	schlamm.set_process(false)
 	bild.add_child(schlamm)
 	stoffe.append(Schaumstrahl.stoff())
+	var zettel := Zettel.new()
+	bild.add_child(zettel)
+	zettel.sagen("Hallo")
+	zettel.scale = Vector3.ONE
 	bild.add_child(Effekte.new()) # Staub und Funken bringen eigene Oberflächen mit
 	for i in 3:
 		await baum.process_frame

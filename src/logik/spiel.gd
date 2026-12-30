@@ -244,6 +244,12 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 	_kaufbar_pruefen()
 	_bereit_pruefen()
 
+## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
+func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
+	if bin_gastgeber() and menge > 0.0:
+		var betrag := wert_roh * float(werte("gastgeber")["preis"])
+		_gutschrift.rpc(betrag, menge, menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0), schicht, muehlenwerk.schwung, stand.geld + betrag)
+
 ## Geld, das nicht aus der Mühle kommt (Fundstücke). Der Gastgeber rechnet den Betrag aus.
 func bonus_geben(betrag: float, fund := "") -> void:
 	if bin_gastgeber() and betrag > 0.0:

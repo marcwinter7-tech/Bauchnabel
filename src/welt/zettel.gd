@@ -1,0 +1,73 @@
+class_name Zettel
+extends Sprite3D
+## Kleiner Sprechzettel über einem Helfer: klappt auf, wippt, klappt wieder zu. Schaut immer zur Kamera.
+
+const BREIT := 420
+const BLEIBT_S := 4.2
+
+var _bild := SubViewport.new()
+var _schrift: Label
+var _uhr := INF
+var _dauer := BLEIBT_S
+
+func _init() -> void:
+	_bild.size = Vector2i(BREIT + 40, 230)
+	_bild.transparent_bg = true
+	_bild.disable_3d = true
+	_bild.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_bild)
+	var blatt := Blatt.new()
+	blatt.size = Vector2(BREIT + 40, 230)
+	_bild.add_child(blatt)
+	_schrift = Stil.schrift("", 34, Stil.TINTE, true)
+	_schrift.position = Vector2(44, 26)
+	_schrift.size = Vector2(BREIT - 48, 128)
+	_schrift.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_schrift.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_schrift.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bild.add_child(_schrift)
+	texture = _bild.get_texture()
+	pixel_size = 0.0036
+	offset = Vector2(0, 100)
+	billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	shaded = false
+	modulate = Color(0.92, 0.9, 0.86)
+	texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	visible = false
+
+func sagen(t: String) -> void:
+	_schrift.text = t
+	_bild.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_uhr = 0.0
+	_dauer = BLEIBT_S + t.length() * 0.03
+	visible = true
+
+func offen() -> bool:
+	return _uhr < _dauer
+
+func folgen(ort: Vector3, dt: float) -> void:
+	if not visible:
+		return
+	_uhr += dt
+	position = ort + Vector3.UP * 0.03 * sin(_uhr * 2.6)
+	var auf := clampf(_uhr / 0.28, 0.0, 1.0)
+	var zu := clampf((_uhr - _dauer) / 0.18, 0.0, 1.0)
+	var g := (1.0 - pow(1.0 - auf, 3.0)) * (1.0 + 0.16 * sin(auf * PI)) * (1.0 - zu)
+	scale = Vector3(1, 1, 1) * maxf(g, 0.001)
+	if zu >= 1.0:
+		visible = false
+
+## Das Papier: schief geschnitten, Stecknadelschatten, unten der Zipfel zum Sprecher.
+class Blatt extends Control:
+	func _draw() -> void:
+		var b := size.x
+		var rand := PackedVector2Array([Vector2(24, 18), Vector2(b * 0.5, 12), Vector2(b - 22, 20), Vector2(b - 28, 150), Vector2(b * 0.5 + 34, 156), Vector2(b * 0.5 + 2, 214), Vector2(b * 0.5 - 10, 157), Vector2(28, 160)])
+		var schatten := PackedVector2Array()
+		for p in rand:
+			schatten.append(p + Vector2(5, 8))
+		draw_colored_polygon(schatten, Color(0.1, 0.04, 0.02, 0.35))
+		draw_colored_polygon(rand, Color("f8ecd2"))
+		rand.append(rand[0])
+		draw_polyline(rand, Color("c9a877"), 3.0, true)
+		for y: float in [58.0, 92.0, 126.0]:
+			draw_line(Vector2(40, y), Vector2(b - 40, y + 1), Color(0.55, 0.72, 0.74, 0.25), 2.0, true)

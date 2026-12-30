@@ -5,6 +5,8 @@ uniform vec3 licht_unten = vec3(.52, .33, .26);
 // Tiefe Schichten: Hoehe des Bodens, warmer Schein von unten, Restlicht am Boden. Gesetzt von Look.tiefe_setzen()
 uniform float nabel_boden = -27.; uniform vec3 nabel_glut = vec3(0.); uniform float nabel_rest = .10; uniform vec3 nabel_ton = vec3(1.); // Farbstich je Schicht
 // Umgebungslicht fuer lose Dinge: oben Zimmer, unten Rueckschein der Haut, im Nabel dunkler
+// ab Schicht 5 liegt eine Decke darueber: die Sonne kommt dort nicht mehr hin (0), egal wie weit ihre Schatten reichen
+float sonne_da(bool sonne, float y) { return sonne && nabel_boden < -60. && y < -50. ? 0. : 1.; }
 vec3 umgebungslicht(vec3 ort, vec3 n) {
 	float r = length(ort.xz); float im_nabel = max(1. - smoothstep(16., 23., r), smoothstep(-3., -7., ort.y) * (1. - smoothstep(26., 32., r)));
 	float tief = mix(1., mix(nabel_rest, .85, smoothstep(nabel_boden, -1., ort.y)), im_nabel);

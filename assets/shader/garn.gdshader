@@ -4,7 +4,9 @@ shader_type spatial;
 uniform sampler2D fnormal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D fhoehe : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
 uniform vec3 farbe : source_color = vec3(.85, .32, .18); uniform float faeden = 27.; uniform float schraege = 1.55; uniform float relief = 1.; uniform float flaum = .5; uniform float dicke = .56;
 varying vec4 vc; varying vec3 op;
-void vertex() { vc = COLOR; op = VERTEX; }
+uniform bool werkzeug = false; uniform float sichtfeld = 55.; uniform float druecken = .12;
+void vertex() { vc = COLOR; op = VERTEX;
+	if (werkzeug) { Z_CLIP_SCALE = druecken; if (!IN_SHADOW_PASS) { float f = sign(PROJECTION_MATRIX[1][1]) / tan(sichtfeld * PI / 360.); float seite = PROJECTION_MATRIX[1][1] / PROJECTION_MATRIX[0][0]; PROJECTION_MATRIX[0][0] = f / seite; PROJECTION_MATRIX[1][1] = f; } } else Z_CLIP_SCALE = 1.; }
 float hoehe(vec2 u, out float faden_, float unruhe) {   // Litzen, darin feine Faeden schraeg gegen die Drehung
 	float litze = abs(cos(3. * PI * u.y)); float s = u.y * faeden + u.x * schraege * 2. + unruhe; faden_ = sqrt(abs(sin(PI * s))); return litze * .055 + faden_ * .030; }
 void fragment() {

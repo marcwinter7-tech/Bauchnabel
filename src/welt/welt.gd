@@ -28,6 +28,7 @@ var kanone := Pfefferkanone.new()
 var anfall := Niesanfall.new()
 var nieswurz := Nieswurzbeet.new()
 var rakete := Rotzrakete.new()
+var schrubbi := Schrubbi.new()
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -59,7 +60,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete]:
+	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete, schrubbi]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -71,7 +72,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete, schrubbi]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -396,7 +397,10 @@ func _process(dt: float) -> void:
 	_umgebung(dt)
 	fusselfeld.koerper.clear()
 	for id: int in spieler:
-		fusselfeld.muendungen[id] = (spieler[id] as Spieler).muendung()
+		var m := (spieler[id] as Spieler).muendung()
+		if schichtwelt and schichtwelt.pumpen.bereit(id) and (spieler[id] as Spieler).werkzeug == "sauger":
+			m = {"ort": schichtwelt.pumpen.quelle(id), "richtung": Vector3.UP}
+		fusselfeld.muendungen[id] = m
 		fusselfeld.koerper.append((spieler[id] as Spieler).ort)
 	fusselfeld.blickpunkt = ich.auge()
 	katapulte.pruefen(ich)
@@ -456,6 +460,8 @@ func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
 	if ich.steuerung.benutzen_neu and not anfall.laeuft and (kanone.zielt() or (not ich.gebunden and kanone.nah(ich.ort))):
 		kanone.benutzen()
+	elif ich.steuerung.benutzen_neu and not ich.gebunden and schrubbi.nah(ich) >= 0:
+		schrubbi.benutzen(schrubbi.nah(ich))
 	elif schichtwelt:
 		_benutzen_im_nabel()
 	if kanone.zielt():

@@ -33,8 +33,8 @@ void fragment() {
 	ROUGHNESS = mix(clamp(.30 + .42 * dt.b, .25, .8), mix(.75, .16, nassglanz), nass); SPECULAR = .45; SSS_STRENGTH = (objekt ? .10 : .30) * (1. - nass);
 }
 void light() {
-	float n = dot(NORMAL, LIGHT); vec3 wr = objekt ? vec3(.28, .20, .16) : wand ? mix(vec3(.16, .11, .09), vec3(.34, .13, .07), nabel_wand.z) : vec3(.34, .13, .07); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);
-	vec3 sch = vec3(pow(ATTENUATION, objekt ? .85 : .6), pow(ATTENUATION, .92), ATTENUATION); DIFFUSE_LIGHT += d * sch * LIGHT_COLOR / PI * mix(1., .55, fv);
+	float so = sonne_da(LIGHT_IS_DIRECTIONAL, w.y); float n = dot(NORMAL, LIGHT); vec3 wr = objekt ? vec3(.28, .20, .16) : wand ? mix(vec3(.16, .11, .09), vec3(.34, .13, .07), nabel_wand.z) : vec3(.34, .13, .07); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);
+	vec3 sch = vec3(pow(ATTENUATION, objekt ? .85 : .6), pow(ATTENUATION, .92), ATTENUATION); DIFFUSE_LIGHT += so * d * sch * LIGHT_COLOR / PI * mix(1., .55, fv);
 	vec3 H = normalize(VIEW + LIGHT); float nh = max(dot(NORMAL, H), 0.), r2 = ROUGHNESS * ROUGHNESS, a2 = r2 * r2, q = nh * nh * (a2 - 1.) + 1.; float fr = .035 + .965 * pow(1. - max(dot(VIEW, H), 0.), 5.);
-	SPECULAR_LIGHT += LIGHT_COLOR / PI * ATTENUATION * max(n, 0.) * a2 / (4. * q * q * mix(.25, 1., r2)) * fr * glanz;
+	SPECULAR_LIGHT += so * LIGHT_COLOR / PI * ATTENUATION * max(n, 0.) * a2 / (4. * q * q * mix(.25, 1., r2)) * fr * glanz;
 }

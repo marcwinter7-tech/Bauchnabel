@@ -1039,5 +1039,83 @@
   "db": 3.0,
   "streuung": 0.0,
   "bus": "Effekte"
+ },
+ "pumpe_wurf": {
+  "dateien": [
+   "pumpe_wurf.wav"
+  ],
+  "db": 2.7,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "pumpe_lauf": {
+  "dateien": [
+   "pumpe_lauf.wav"
+  ],
+  "db": -4.7,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "pumpe_hustet": {
+  "dateien": [
+   "pumpe_hustet_0.wav",
+   "pumpe_hustet_1.wav",
+   "pumpe_hustet_2.wav"
+  ],
+  "db": -0.4,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "schrubbi_piep": {
+  "dateien": [
+   "schrubbi_piep_0.wav",
+   "schrubbi_piep_1.wav",
+   "schrubbi_piep_2.wav",
+   "schrubbi_piep_3.wav",
+   "schrubbi_piep_4.wav",
+   "schrubbi_piep_5.wav",
+   "schrubbi_piep_6.wav",
+   "schrubbi_piep_7.wav"
+  ],
+  "db": -11.5,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "schrubbi_freut": {
+  "dateien": [
+   "schrubbi_freut_0.wav",
+   "schrubbi_freut_1.wav",
+   "schrubbi_freut_2.wav"
+  ],
+  "db": -9.5,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "schrubbi_hilfe": {
+  "dateien": [
+   "schrubbi_hilfe_0.wav",
+   "schrubbi_hilfe_1.wav"
+  ],
+  "db": -9.0,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "schrubbi_start": {
+  "dateien": [
+   "schrubbi_start.wav"
+  ],
+  "db": -6.6,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "buersten": {
+  "dateien": [
+   "buersten.wav"
+  ],
+  "db": -13.7,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
  }
 }

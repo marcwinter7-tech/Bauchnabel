@@ -216,6 +216,31 @@ func test_groesse_und_meilensteine() -> void:
 	s.stufen = {"handsauger": 1, "tank": 5}
 	gleich(Kaeufe.werte(b, s, "x")["tank"], 40.0 * pow(1.4, 4) * 1.3, "späte Tankstufen")
 
+func test_pressen_hoert_auf() -> void:
+	# Was schon gepresst ist, darf nicht endlos als pressbar gelten, auch nicht bei krummen Resten
+	var t := Tank.new()
+	for k in 60:
+		t.fuellen({"menge": 99.99999 if k == 0 else 33.3333333, "wert": 1.0, "farbe": Color.WHITE, "art": 0})
+	for runde in 4:
+		if t.pressbar(2, 100.0) == 0:
+			break
+		wahr(t.pressen(2, 100.0, 2.5) > 0, "pressbar heißt: es kommt etwas heraus")
+	gleich(t.pressbar(2, 100.0), 0, "nach dem Pressen ist nichts mehr pressbar")
+
+func test_helfer() -> void:
+	var w := Spiel.bal.grundwerte()
+	w["saugkraft"] = 1000.0
+	gleich(Helfer.rate(w, 1), 0.0, "ohne Schrubbi keine Leistung")
+	w["helfer_anteil"] = 0.18
+	w["helfer_tempo"] = 1.1
+	gleich(Helfer.rate(w, 1), 198.0, "Schrubbi und Schrubbine nach Formel")
+	wahr(Helfer.rate(w, 4) > 3.0 * Helfer.rate(w, 1), "mit mehr Spielern mehr")
+	w["tank"] = 20000.0
+	w["fusionsstufe"] = 2.0
+	gleich(Helfer.wertfaktor(Spiel.bal, w), 6.25, "Helfer pressen mit")
+	w["tank"] = 5000.0
+	gleich(Helfer.wertfaktor(Spiel.bal, w), 2.5, "aber nur, was ein Tank hergibt")
+
 func test_pressen() -> void:
 	var t := Tank.new()
 	for i in 60:

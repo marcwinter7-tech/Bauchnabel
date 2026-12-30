@@ -127,6 +127,45 @@ func szene_see() -> void:
 		vorher = float(t)
 		await knips("see_%s_%05.1f" % [_arg.get("name", "a"), float(t)])
 
+## was=putzt|liegt|redet|pumpe|rennt
+func szene_helfer() -> void:
+	kaufen(["schaumkanone", "tauchpumpe", "schrubbi", "schrubbine"])
+	Spiel._werte_puffer.clear()
+	var was := str(_arg.get("was", "putzt"))
+	if welt.schichtwelt:
+		stelle(-7, 11, Vector3(-3, -39, 2))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(0.6)
+	var l := welt.schrubbi.liste
+	for r in l:
+		if was == "rennt":
+			continue
+		var p := welt.ich.ort + welt.ich.blick() * Vector3(1, 0, 1) * 3.0 + Vector3(-0.8 + 1.7 * r.nr, 0, 0)
+		r.ort = Vector3(p.x, welt.schrubbi._hoehe(p.x, p.z), p.z)
+		r.ansicht = r.ort
+		r.gier = welt.ich.gier + PI * 0.85 + r.nr * 0.4
+		welt.schrubbi._wechsel(r, Schrubbi.Z.PUTZT)
+	if was == "liegt":
+		welt.schrubbi._wechsel(l[0], Schrubbi.Z.KIPPT)
+		welt.schrubbi._sag(0, "kippt", 0)
+	elif was == "redet":
+		l[0].zettel.sagen(Schrubbi.SPRUECHE[1])
+		l[1].zettel.sagen(Schrubbi.SPRUECHE_SIE[5])
+	elif was == "rennt":
+		welt.schrubbi._rennen_in = 0.0
+	if was == "pumpe":
+		welt.ich.steuerung.pumpe_neu = true
+		await get_tree().process_frame
+		welt.ich.steuerung.pumpe_neu = false
+		welt.ich.steuerung.saugen = true
+	else:
+		welt.ich.blicke_zu(l[0].ort + Vector3(0.8, 0.5, 0))
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		await knips("h_%s_%05.1f" % [was, float(t)])
+
 func szene_start() -> void:
 	await warte(0.8)
 	await knips()

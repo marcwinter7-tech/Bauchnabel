@@ -245,6 +245,8 @@ func _aufforderung_zeigen() -> void:
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
 	elif welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 		t = "E: Werkstatt öffnen"
+	elif welt.schrubbi.nah(welt.ich) >= 0:
+		t = welt.schrubbi.aufforderung(welt.schrubbi.nah(welt.ich))
 	elif welt.schichtwelt and not welt.schichtwelt.trichter.faehrt(welt.ich.id):
 		var sw := welt.schichtwelt
 		var faden := sw.knoten.ende_nah(welt.ich.ort) if sw.knoten else -1
@@ -284,6 +286,7 @@ var _harke_benutzt := false
 var _hammer_benutzt := false
 var _schaum_benutzt := false
 var _brause_benutzt := false
+var _pumpe_benutzt := false
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
@@ -319,6 +322,9 @@ func _lehre_zeigen() -> void:
 	elif st.schicht_nr == 4 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		if Spiel.frei("schaum") and not _schaum_benutzt:
 			t = "2 drücken: Schaumkanone nehmen" if s.werkzeug != "schaum" else "Eine Schlamminsel einschäumen: linke Maustaste halten"
+		elif Spiel.frei("pumpe") and not _pumpe_benutzt:
+			t = "V drücken: Tauchpumpe in den Schlamm werfen"
+	_pumpe_benutzt = _pumpe_benutzt or s.steuerung.pumpe_neu
 	_schaum_benutzt = _schaum_benutzt or (s.schaum.an and s.schaum.ziel >= 0)
 	_harke_benutzt = _harke_benutzt or s.harke.an
 	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)

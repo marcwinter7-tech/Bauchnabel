@@ -27,6 +27,7 @@ var raum := Nabelraum.new()
 var ringe := Feuerring.new()
 var glueck := Glueckskeks.new()
 var schlitten := Schlitten.new()
+var pumpen := Tauchpumpe.new()
 
 var _abgleich := 0.0
 var _magen := 240.0
@@ -81,7 +82,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten]:
+	for n: Node in [ringe, glueck, schlitten, pumpen]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)

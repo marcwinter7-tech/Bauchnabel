@@ -3,8 +3,10 @@ render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 // Brunos Gesicht vor dem Rundbild: derselbe Ausschnitt, aber weich verformt. In Ruhe ist nichts davon zu sehen.
 // Alle Orte in Grad: x = Azimut (0 = Brunos Kopf), y = Höhe. Masse aus dem Rundbild abgelesen.
 uniform sampler2D zimmer : filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform sampler2D nase_auf : filter_linear_mipmap, repeat_disable, hint_default_black; // dieselbe Kamera, aber mit geblaehter Nase und echten Nasenloechern (Blender)
+const vec4 NASE_AUF = vec4(-10., 7., 20., 20.); // Ausschnitt in Grad: links, unten, Breite, Hoehe
 uniform vec4 bereich = vec4(0., -15., 360., 90.);
-uniform float fluegel = 0.;  // Nasenflügel gebläht
+uniform float fluegel = 0.;  // auch: Nasenloecher offen; Nasenflügel gebläht
 uniform float zucken = 0.;   // Nase wandert seitlich, Grad
 uniform vec2 brauen = vec2(0.); // links und rechts hochgezogen
 uniform float kneifen = 0.;  // Augen zu
@@ -35,7 +37,7 @@ void fragment() {
 		vec2 ra = vec2(8.5, 8.); float r = length(md / ra), loch = length(md / max(offen, vec2(.01)));
 		float h = length(normalize(md + 1e-5) * offen / ra) ; // Lochrand in Einheiten von ra (genähert)
 		h = min(h, .62); innen = 1. - smoothstep(.90, 1.04, loch); tiefe = clamp(1. - loch, 0., 1.);
-		if (r < 1. && loch > .9) g = LIPPEN + md * mix((r - h) / max(1. - h, .05) / max(r, 1e-4), 1., smoothstep(.75, 1., r));
+		if (r < 1. && loch > .9) g = LIPPEN - vec2(0., .5 * mund * smoothstep(.55, 1., r)) + md * mix((r - h) / max(1. - h, .05) / max(r, 1e-4), 1., smoothstep(.75, 1., r));
 	}
 	g.x -= zucken * hof(g, NASE, vec2(6.5, 6.)); g.y += abs(zucken) * .35 * hof(g, NASE + vec2(0., 2.), vec2(6., 6.));
 	g = blaehen(g, NASE + vec2(-3.1, .2), vec2(3.6, 3.), fluegel * .42); g = blaehen(g, NASE + vec2(3.1, 0.), vec2(3.6, 3.), fluegel * .42);
@@ -49,8 +51,15 @@ void fragment() {
 	}
 	vec2 u = vec2(g.x / 360. + .5, clamp((bereich.w - g.y) / (bereich.w - bereich.y), .001, .999));
 	vec3 c = textureLod(zimmer, u, 0.).rgb; c = c * c * 4.;
-	// Schatten in den geblähten Nasenlöchern
-	for (int k = 0; k < 2; k++) { float s = k == 0 ? -1. : 1.; float n = hof(vorher, NASE + vec2(1.75 * s + zucken, -1.75), vec2(1.55, 1.0 + max(nacken, 0.) * .06) * (.5 + .7 * fluegel)); c *= 1. - .93 * smoothstep(.0, .35, n) * smoothstep(.45, .85, fluegel); }
+	// Nasenloecher gehen auf: weich in das Bild mit den echten Vertiefungen ueberblenden, erst die Loecher, dann die ganze Nase
+	float auf = clamp((fluegel - .12) / .55, 0., 1.);
+	if (auf > 0.) {
+		vec2 nu = (g - NASE_AUF.xy) / NASE_AUF.zw; nu.y = 1. - nu.y;
+		float maske = smoothstep(1., .72, length((g - NASE - vec2(0., -.3)) / vec2(6.4, 5.6)));
+		vec3 n = texture(nase_auf, nu).rgb; n = n * n * 4.;
+		float loch = smoothstep(1., .55, length((vec2(abs(g.x - NASE.x), g.y - NASE.y) - vec2(2.35, -1.35)) / vec2(2.2, 1.75))); n *= mix(1., mix(.22, 1., smoothstep(.10, .42, n.r)), loch); // tief drinnen dunkler
+		c = mix(c, n, maske * smoothstep(0., 1., auf));
+	}
 	if (innen > 0.) {
 		float zunge = smoothstep(.15, .9, hof(md, vec2(0., -offen.y * .75), vec2(offen.x * .85, offen.y * .75)));
 		vec3 rachen = mix(vec3(.085, .016, .010), vec3(.006, .001, .001), smoothstep(.0, .55, tiefe));

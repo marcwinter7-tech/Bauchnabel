@@ -104,3 +104,26 @@ Materialnamen: haut, tal, fussel, nest, schlamm, honig, kruemel, haar, haar_dick
 - `Look.einkleiden(x)`, `Look.lampen(x)`. Marker: Garage `Stellplatz` (Saugmobil, Front nach +Z), Hundehütte `Schlafplatz` (Schrubbi), Badeteich `Ente` (Wasserhöhe, Platz für eine kleine Ente, höchstens 1,6 m lang).
 - Seifenblasen steigen von selbst (Material Seifenblase), das Teichwasser bewegt sich von selbst (Material Teich).
 - Stand 30.12. morgens: huette, lager, tafel, feuer, zelt, muehle, sauger, haende, badeente, korklaterne neu gebaut. Namen, Maße und Animationen sind gleich geblieben, nur Schläuche, Seile, Drähte und Lampenschirme zeigen jetzt ihre Außenseite.
+
+## Schicht 5: Kaugummihöhle (Bilder 30 bis 35)
+**Aufbau** (Reihenfolge wie in quellen/grube.gd, Funktion `hoehle()`): `Look.tiefe_setzen(5)`, `Look.wand_bauen(self, -42, -70, 5)`, `var li := Look.nabel_licht(self, 5)`, dann `Look.kaugummi_licht(orte, Vector3(0, -56.2, 0))`. `orte` sind die Positionen der Laternen aus `li.laternen`. Daraus kommt das Licht, das durch den Kaugummi scheint. Wer eine Laterne versetzt oder aufhängt, ruft `kaugummi_licht` neu auf (höchstens 7 Lampen).
+**Neue Teile später dazu:** Boden, Decke und Klumpen nicht im selben Bild erzeugen, sondern je 2 bis 3 Bilder versetzt, sonst kann Godot beim Vorbereiten der Stoffe hängen bleiben.
+
+- **Decke** `kaugummi_decke.glb`: Netz `Decke` (sichtbar) und `Kollision` (nur für die Form, unsichtbar lassen). Ursprung liegt auf Höhe -56, das Loch in der Mitte hat 2,2 m Radius. Schattenwurf auf "beidseitig" stellen, sonst scheint die Sonne durch.
+- **Klumpen** `gestein_klumpen.glb`, vier Formen, Stoff `klumpen` (nah) und `klumpen_fern`. **Kugeln** `gestein_kugel.glb`, vier Formen (nicht fünf), Stoff `kugel` und `kugel_fern`. Farbe je Stück: `Look.kaugummi_farbe(zufall)` als Instanzfarbe. INSTANCE_CUSTOM: r = Risse 0 bis 1, g = Frost 0 bis 1, b = 1, wenn ein Fund darin steckt (dunkler Umriss), a = Zufall 0 bis 1.
+- **Fäden**: `Look.faden_netz(von, nach, dick, durchhang, mitte, saat)` mit Stoff `kaugummi_faden`. Je Faden als Instanzwert: `ton`, `frost`, `schwingen` (1 beim Trampolinsprung, dann in 1 s auf 0), `risse`.
+- **Eissplitter** `eissplitter.glb`, Netze `Splitter0` bis `Splitter5`, 8 bis 16 Dreiecke, Stoff `eissplitter`. Größe 0,18 bis 0,6 sieht gut aus.
+- **Riesenblase**: einfache Kugel (96 x 48 Teile) mit Stoff `kaugummi_blase`. `Look.blase_stellen(duenn, beben)`: duenn 0 = dick und rosa, 1 = fast klar und schillernd; beben 0 bis 1 kurz vor dem Platzen. Sie besteht aus zwei Durchgängen, deshalb die Werte nie einzeln am Stoff setzen.
+- **T-Shirt-Nacht**: `Look.hoehle_nacht(n, li, orte)` mit n von 0 auf 1 in rund 2 s. Stellt Licht, Boden, Kaugummi und Lampen gemeinsam um, das Eis schimmert dann blau.
+- **Boden** Stoff `kaugummi_boden` (wie die anderen Böden mit `hoehen`). Bonbonpapier, Kugeln und Zahnabdrücke sind schon im Bild.
+- Die Sonne ist ab Schicht 5 unter -50 m in Haut, Boden und Kaugummi abgeschaltet.
+
+## Brunos Nase beim Großen Nieser
+`src/welt/gesicht.gdshader` blendet mit dem Wert `fluegel` in `assets/texturen/nase_auf.webp` über: dieselbe Kamera wie das Rundbild, aber geblähte Nase mit echten Löchern und Haaren. Quelle: gesicht.py mit `nase=auf`. Das Bild ins Vorwärmen aufnehmen.
+
+## Lager wächst nach Schicht 5: umbaubank_dach.glb, trampolin.glb, lampions.glb
+Alle drei mit Ursprung am Boden und Front nach +Z. Auf dem runden Bauch schräg stellen wie Garage und Badeteich.
+- **umbaubank_dach** gehört genau auf dieselbe Stelle wie `umbaubank.glb`, das Loch sitzt über dem Schornstein.
+- **trampolin**: `Matte` ist einzeln, beim Landen `Look.trampolin_federn(matte, wucht)` aufrufen. Durchmesser 3,9 m, Sprungtuch auf 0,92 m Höhe, Bücher als Tritt vorne.
+- **lampions**: 8 m breit, 3,4 m hoch, `Lampion1` bis `Lampion7` mit `Schein1` bis `Schein7`. Jedes Bild `Look.lampions_wiegen(wurzel, zeit, wind)`. Drei Marker `Licht_0` bis `Licht_2` für `Look.lampen`.
+- Beispielplätze im Prüfstand (x, z): Umbaubank (-9.6, 28.6), Trampolin (-10.2, 38.2), Lampions (-13.4, 33.6).

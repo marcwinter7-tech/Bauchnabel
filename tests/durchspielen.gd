@@ -133,6 +133,6 @@ func _ablegen(platz: int) -> void:
 
 func _zeiten() -> String:
 	var t: Array[String] = []
-	for m: int in auto.zeiten:
-		t.append("%s %d" % [(Autospieler.M.keys()[m] as String).to_lower(), auto.zeiten[m]])
+	for m: Variant in auto.zeiten:
+		t.append("%s %d" % [(Autospieler.M.keys()[m] as String).to_lower() if m is int else str(m), auto.zeiten[m]])
 	return ", ".join(t)

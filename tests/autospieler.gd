@@ -32,7 +32,7 @@ func schritt(dt: float) -> void:
 	var sp := welt.ich
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
-	st.springen = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.benutzen_neu = false
+	st.springen = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -373,12 +373,50 @@ func _suchen() -> bool:
 	# Kleinkram lohnt nicht, wenn man mähen kann
 	return best > (0.12 if not Spiel.frei("handsauger") else 0.55)
 
+## Tauchpumpe: in den Brei schauen, werfen, dann nur noch saugen.
+func _pumpen(dt: float) -> bool:
+	var sp := welt.ich
+	var sw := welt.schichtwelt
+	if sw == null or sw.see == null or not Spiel.frei("pumpe") or sw.see.masse.brei < 30.0:
+		return false
+	var p: Tauchpumpe.Pumpe = sw.pumpen.pumpen.get(sp.id)
+	if sw.pumpen.bereit(sp.id):
+		sp.steuerung.saugen = true
+		if sp.tank.menge > _tank_alt: _leer_uhr = 0.0
+		_tank_alt = sp.tank.menge
+		_leer_uhr += dt
+		if _leer_uhr > 5.0: # treibt zu lange im Leeren
+			_leer_uhr = 0.0
+			sp.steuerung.pumpe_neu = true
+		return true
+	if p != null:
+		if p.zustand == Tauchpumpe.Z.LIEGT and _uhr > 0.3:
+			_uhr = 0.0
+			sp.steuerung.pumpe_neu = true
+		return true
+	_such_uhr -= dt
+	if _such_uhr <= 0.0:
+		_such_uhr = 3.0
+		var best := -1
+		for k in 14:
+			var o := Vector3(randf_range(-13, 13), sw.see.masse.spiegel, randf_range(-13, 13))
+			if o.distance_to(sp.ort) < 13.0 and sw.see.masse.im_schlamm(o.x, o.z):
+				var n := welt.fusselfeld.im_kegel(o, Vector3.UP, 4.0, -1.0).size()
+				if n > best:
+					best = n; _ziel = o
+	if _schau(_ziel, dt) < 0.1 and _uhr > 0.5:
+		sp.steuerung.pumpe_neu = true
+		_uhr = 0.0
+	return true
+
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
 	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
+	if _pumpen(dt):
+		return
 	if sp.im_nabel():
 		_such_uhr -= dt
 		if _such_uhr <= 0.0 or sp.ort.distance_to(_ziel) < 1.6:
@@ -418,7 +456,16 @@ func _leeren(dt: float) -> void:
 	if sp.tank.menge <= 0.0:
 		_runde += 1
 		_wechsel(M.DENKEN); return
-	if sp.tank.pressbar(int(Spiel.wert("fusionsstufe")), 100.0) >= 1 and Spiel.frei("fusionsstufe"):
+	# Mit Pumpe und Gegenstrom saugt man weiter, während man presst und schießt
+	var neben := sp.im_nabel() and Spiel.frei("gegenstrom") and welt.schichtwelt.pumpen.bereit(sp.id) and _uhr < 45.0
+	sp.steuerung.saugen = neben
+	var lose := 0.0
+	for t in sp.tank.inhalt:
+		if Tank.stufe_von(t["art"]) == 0: lose += t["menge"]
+	if neben and sp.presse.fortschritt == 0.0 and lose < sp.saugen.tankgroesse() * 0.4 and sp.tank.menge > lose + 1.0:
+		pass # erst das Gepresste wegschießen
+	elif sp.tank.pressbar(int(Spiel.wert("fusionsstufe")), 100.0) >= 1 and Spiel.frei("fusionsstufe"):
+		zeiten["pressen"] = float(zeiten.get("pressen", 0.0)) + dt
 		sp.steuerung.pressen = not sp.presse._gesperrt # vor dem Schießen pressen, dazwischen loslassen
 		return
 	var t := welt.fusselfeld.trichter[0]
@@ -429,6 +476,7 @@ func _leeren(dt: float) -> void:
 	var ab := 9.0
 	var weit := (Spiel.wert("schussweite") - 1.5) if Spiel.frei("handsauger") else 6.0
 	if d > weit and sp.im_nabel():
+		zeiten["zum_trichter"] = float(zeiten.get("zum_trichter", 0.0)) + dt
 		_geradeaus(t, dt)
 		return
 	ab = _schau(t, dt)

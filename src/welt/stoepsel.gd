@@ -61,6 +61,10 @@ func aufforderung() -> String:
 		return "E halten: An der Kette ziehen"
 	return "%s  %d %%" % [RUFE[mini(2, int(arbeit))], int(fmod(arbeit, 1.0) * 100.0)]
 
+## Der Stöpsel ist raus und der See dreht sich.
+func strudelt() -> bool:
+	return _los >= STILLE_S
+
 func zieht(wer: int) -> void:
 	_zieher[wer] = 0.3
 
