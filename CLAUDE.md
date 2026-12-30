@@ -23,3 +23,4 @@ Stolperfallen
 - Neue Oberflächen in `src/welt/aufwaermen.gd` eintragen. Bauen nur mit `werkzeuge/bauen.sh`: sammelt sie (`vorab.gd`) und übersetzt die Shader ins Programm; mit `--headless` gebaut fehlen sie still.
 - Beim Optimieren bleibt die Grafik, wie sie ist (Marc). Nur weglassen, was im Bild nicht zu sehen ist, mit `bild.sh szene=vergleich schicht=1..4` belegen. Godots Dreieckszähler übersieht Netze mit eigenen Sparstufen: Aufwand mit `bild.sh szene=zeit` (Millisekunden) vergleichen, Rechenzeit der Skripte mit `tests/rechenzeit.tscn -- schicht=2`.
 - Zu zweit prüfen: `werkzeuge/koop.sh schicht=4 kram=1 dauer=75`. Speichern mittendrin: `durchspielen.tscn -- stand=<Platz> laden=<Sekunde>`.
+- Glattrasur prüfen: `rasur.tscn -- schnell=1 runden=2` (Geld, Nieser), `rasur.tscn -- tempo=1` (Rechenzeit, Laden), `koop.sh rasur schnell=1 bis=78`, Schicht 1 danach `durchspielen.tscn -- sekunden=2400 glatt=1 geduld=150`.

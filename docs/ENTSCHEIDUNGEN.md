@@ -19,3 +19,4 @@
 - 30.12.2026 Hauptmenü zeigt ein fertiges Bild statt der 3D-Welt, geladen wird hinter einem Ladebalken: Das Übersetzen und Bauen im Hintergrund war das Ruckeln am Titelbildschirm.
 - 30.12.2026 Gebaut wird mit gerechneter Grafikkarte statt --headless, denn nur dann liegen die Shader schon übersetzt im Programm.
 - 30.12.2026 Grafikstufen Niedrig, Mittel, Hoch. Standard ist Hoch, nichts stellt sie von selbst um, nur der Spieler (Marc, 13:10). Beim Optimieren darf man im Bild keinen Unterschied sehen.
+- 30.12.2026 Glattrasur: Die Haut wird in Feldern von 0,5 m gezählt, bezahlt wird nach Anteil am ganzen Bauch. Gastgeber rechnet ab, jedes Feld zahlt je Runde nur einmal, auch zu zweit und nach dem Laden.
