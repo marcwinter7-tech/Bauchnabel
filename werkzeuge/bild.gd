@@ -1787,7 +1787,9 @@ func szene_schlote() -> void:
 				await warte(0.1)
 			ich.ort = s.muendung[k] + Vector3.UP * 0.3
 			ich.blicke_zu(Vector3(0, s.muendung[k].y - 1.0, 0))
-			await warte(float(_arg.get("t", "2.2")))
+			await warte(float(_arg.get("t", "1.3")))
+			ich.blicke_zu(s.muendung[(k + 2) % s.muendung.size()] + Vector3.DOWN * 2.0) # hinunter auf die anderen Schlote
+			await warte(0.15)
 		"laeufer":
 			await warte(2.0)
 			sw.laeufer.ort = mitte
@@ -1800,13 +1802,18 @@ func szene_schlote() -> void:
 			sw.laeufer._plaetze(plaetze, 0)
 			ich.steuerung.saugen = true
 			ich.steuerung.laufen.y = 1.0
-			await warte(2.5)
-			ich.blicke_zu(ziel)
-			await warte(0.6)
+			for k in 45: # er dreht sich dorthin, wohin der Fahrer schaut
+				ich.blicke_zu(ziel + Vector3.UP * 5.0)
+				await warte(0.1)
 		"bohne":
 			await warte(1.0)
 			var b := sw.bohnen
-			var ab := b._platz * 0.6
+			var ab := b._platz * 0.62 # von der Seite, auf der kein Halm davorsteht
+			for w: float in [0.35, -0.35, 0.6, -0.6, 0.0]:
+				var p := (b._platz * 0.66).rotated(Vector3.UP, w)
+				if welt.hindernisse_weg(p, 1.2) == p and not sw.trichter.liste.any(func(x: Variant) -> bool: return Geometry2D.get_closest_point_to_segment(Vector2(x.x, x.z), Vector2(p.x, p.z), Vector2(b._platz.x, b._platz.z)).distance_to(Vector2(x.x, x.z)) < 3.5):
+					ab = p
+					break
 			stelle(ab.x, ab.z, b._platz + Vector3.UP * 1.6)
 			await warte(0.5)
 			b._schuss()
