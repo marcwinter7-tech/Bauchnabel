@@ -11,7 +11,8 @@ const TABELLE := "res://assets/klaenge/klaenge.json"
 const STIMMEN := 40
 const STIMMEN_FLACH := 24
 const GLEICHE := 7              # so viele gleiche Klänge höchstens auf einmal, danach verstummt der älteste davon
-const LADEN_MS := 1.5           # so lange darf das Laden im Hintergrund je Bild dauern
+const LADEN_ZUGLEICH := 2       # so viele Dateien laden Nebenfäden vor, das Bild wartet nie darauf
+const LADEN_PAUSE_MS := 8       # dazwischen Luft lassen, sonst kommt auf vollen Rechnern die Musik aus dem Takt
 const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
 const VERGESSEN_S := 0.3        # so lange klingt ein Dauergeräusch weiter, wenn es niemand mehr anfordert
 
@@ -21,6 +22,8 @@ var wurm := Wurmlied.new()
 var _tabelle: Dictionary = {}
 var _dateien: Dictionary = {}
 var _offen: Array[String] = []  # noch nicht geladene Dateien
+var _unterwegs: Array[String] = [] # laden gerade die Nebenfäden
+var _laden_ab := 0
 var _raum: Array[AudioStreamPlayer3D] = []
 var _flach: Array[AudioStreamPlayer] = []
 var _wer_raum: Array[String] = []
@@ -75,7 +78,7 @@ func _ready() -> void:
 		_hall = AudioServer.get_bus_effect(_hall_bus, 0) as AudioEffectReverb
 
 func _process(dt: float) -> void:
-	if not _offen.is_empty():
+	if not _offen.is_empty() or not _unterwegs.is_empty():
 		_vorladen()
 	for name: String in _schleifen.keys(): # eine Gruppe legt unterwegs neue an
 		_schleife_schritt(name, _schleifen[name], dt)
@@ -87,15 +90,29 @@ func _process(dt: float) -> void:
 
 ## Lädt nach und nach alle Klänge, solange noch niemand sie braucht. So stockt beim ersten Abspielen nichts.
 func _vorladen() -> void:
-	var bis := Time.get_ticks_usec() + int(LADEN_MS * 1000.0)
-	while not _offen.is_empty() and Time.get_ticks_usec() < bis:
-		var paar := (_offen.pop_back() as String).split("/")
-		_laden(paar[0], paar[1])
+	for i in range(_unterwegs.size() - 1, -1, -1):
+		var paar := _unterwegs[i].split("/")
+		if ResourceLoader.load_threaded_get_status("res://assets/klaenge/" + paar[1]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_unterwegs.remove_at(i)
+			_laden(paar[0], paar[1])
+	if Time.get_ticks_msec() < _laden_ab:
+		return
+	_laden_ab = Time.get_ticks_msec() + LADEN_PAUSE_MS
+	while _unterwegs.size() < LADEN_ZUGLEICH and not _offen.is_empty():
+		var naechste: String = _offen.pop_back()
+		var paar := naechste.split("/")
+		var pfad := "res://assets/klaenge/" + paar[1]
+		if not _dateien.has(paar[1]) and ResourceLoader.exists(pfad) and ResourceLoader.load_threaded_request(pfad) == OK:
+			_unterwegs.append(naechste)
 
 func _laden(name: String, datei: String) -> AudioStream:
 	if not _dateien.has(datei):
 		var pfad := "res://assets/klaenge/" + datei
-		var w := load(pfad) as AudioStream if ResourceLoader.exists(pfad) else null
+		var w: AudioStream
+		if ResourceLoader.load_threaded_get_status(pfad) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			w = ResourceLoader.load_threaded_get(pfad) as AudioStream
+		elif ResourceLoader.exists(pfad):
+			w = load(pfad) as AudioStream
 		if w is AudioStreamWAV and _tabelle[name].get("schleife", false):
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0
