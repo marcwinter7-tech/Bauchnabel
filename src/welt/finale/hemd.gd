@@ -7,7 +7,7 @@ const SPALT := Vector3(-1.0, 8.0, 11.0)  # Mitte des Spalts, draußen ist -Z
 const AUSBLICK_M := 62.0
 ## Von wo man schaut (Augen, aber auf Höhe des Spalts), wie weit das Bild gedreht und gehoben ist. Von genau dort stehen die Leute
 ## in der Mitte des Spalts, von anderswo verschieben sich die vorderen Ebenen.
-const AUSBLICK := {"hochzeit": [Vector3(-1.0, 3.2, 11.0), 0.0, 13.0], "rocko_band": [Vector3(-5.6, 3.2, 11.0), -0.33, 6.0]}
+const AUSBLICK := {"hochzeit": [Vector3(-1.0, 3.2, 11.0), 0.0, 13.0], "rocko_band": [Vector3(-5.6, 3.2, 11.0), -0.29, 6.0]}
 const FALLHOEHE := 95.0
 const ZELT := Vector3(51.0, 56.0, 46.0)  # so weit wölbt sich der Stoff über Bauch und Lager
 

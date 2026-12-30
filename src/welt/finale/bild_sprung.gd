@@ -12,6 +12,8 @@ const DRUEBEN := 16.6
 const WORT := 19.6
 const ENDE := 24.5
 
+const VORN := [12, 11, 13, 9]          # die Spieler sitzen vor dem Segel, sonst sieht man Rocko nicht kommen
+const HINTEN := [4, 5, 6, 0, 1, 2, 3, 14, 15, 7] # die Milben dahinter
 var hemd := Hemd.new()
 var klein := KleinerFussel.new()
 var arche: Node3D
@@ -116,6 +118,7 @@ func schritt(dt: float) -> void:
 	if u >= 0.0:
 		_ablegen(dt)
 	arche.transform = _lage()
+	welt.ich.ansicht.ruht = _an_bord.has(welt.ich.id) # beide Hände am Rand
 	if _an_bord.has(welt.ich.id):
 		_mitfahren(dt)
 
@@ -222,7 +225,7 @@ func _milben_rennen() -> void:
 			continue
 		var w := 0.6 + k * 0.45
 		var von := _ort + Vector3(sin(w) * 11.0, 0, absf(cos(w)) * 9.0 + 2.0)
-		var ziel := arche.transform * _platz(4 + k)
+		var ziel := arche.transform * _platz(HINTEN[k])
 		if x < 1.0:
 			var p := von.lerp(ziel, x)
 			p.y = lerpf(welt.gelaende.hoehe(p.x, p.z) + welt.gelaende.versatz(p.x, p.z), ziel.y, smoothstep(0.82, 1.0, x)) + sin(smoothstep(0.82, 1.0, x) * PI) * 1.2
@@ -231,7 +234,7 @@ func _milben_rennen() -> void:
 			if ap.current_animation != "rennen":
 				ap.play("rennen", 0.1)
 		else:
-			m.transform = arche.transform * Transform3D(Basis(Vector3.UP, k * 1.7), _platz(4 + k))
+			m.transform = arche.transform * Transform3D(Basis(Vector3.UP, k * 1.7), _platz(HINTEN[k]))
 			var a := "festhalten" if u > HA[1] else "winken" if k % 3 == 0 else "ruhe"
 			if ap.current_animation != a:
 				ap.play(a, 0.15)
@@ -269,7 +272,7 @@ func benutzen() -> bool:
 
 func gesagt(wer: int, was: String, _wert: Variant) -> void:
 	if was == "an_bord" and not _an_bord.has(wer):
-		_an_bord[wer] = [1, 14, 15, 3][_an_bord.size() % 4]
+		_an_bord[wer] = VORN[_an_bord.size() % 4]
 		Klang.spiele("springen", _ort, 0.9)
 		if wer == welt.ich.id:
 			welt.ich.kopfstoss(Vector3(0, -1.6, 0))
@@ -285,6 +288,7 @@ func auspacken(d: Dictionary) -> void:
 	u = d["u"]
 
 func enden() -> void:
+	welt.ich.ansicht.ruht = false
 	welt.ich.sitzt = false
 	welt.ich.schieflage = Vector3.ZERO
 	welt.gelaende.luft = 0.0
