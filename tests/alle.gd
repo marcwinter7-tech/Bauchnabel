@@ -1610,3 +1610,111 @@ func test_bassdrop_endet_mit_der_schicht() -> void:
 	if not lief:
 		Klang.takt.stopp()
 	t.free()
+
+## Schicht 19: Ein Blitz bündelt nur, wo die Kraft arbeitet. Regen und Wetter bringen genau, was die Datei verspricht.
+func test_wolken_blitze() -> void:
+	var b := Spiel.bal
+	var orte := PackedVector3Array([Vector3.ZERO, Vector3(5, 0, 0), Vector3(9, 0, 0), Vector3(11.5, 0, 0), Vector3(0, 0, 8), Vector3(30, 0, 0)])
+	var kette := Wolken.kette(b, orte, 0)
+	gleich(kette, PackedInt32Array([0, 1, 2, 3]), "springt immer zur nächsten, höchstens vier")
+	gleich(Wolken.kette(b, orte, 5), PackedInt32Array([5]), "allein auf weiter Flur")
+	gleich(Wolken.kette(b, orte, -1).size(), 0, "daneben")
+	var fehlt := {}
+	for k in 12:
+		fehlt[k] = 100.0
+	for ladungen: int in [0, 1, 3]:
+		for wolken: int in [1, 2, 4]:
+			var stellen := []
+			for q in ladungen:
+				stellen.append(PackedInt32Array(range(q * 4, q * 4 + wolken)))
+			var summe := 0.0
+			var t := Wolken.verteilen(10.0, stellen, fehlt, PackedInt32Array([11]))
+			for k: int in t:
+				summe += t[k]
+			gleich(summe, 10.0, "Kraft bleibt gleich: %d Ladungen, %d Wolken" % [ladungen, wolken])
+	var t := Wolken.verteilen(30.0, [PackedInt32Array([0, 1]), PackedInt32Array([2])], {0: 2.0, 1: 100.0, 2: 5.0, 3: 100.0}, PackedInt32Array([3]))
+	gleich(float(t[0]) + float(t[1]) + float(t[2]), 30.0, "was eine übrig lässt, bekommen die anderen")
+	gleich(t[2], 5.0, "nie mehr, als noch fehlt")
+	t = Wolken.verteilen(30.0, [PackedInt32Array([0])], {0: 2.0, 3: 100.0}, PackedInt32Array([3]))
+	gleich(t[3], 28.0, "der Rest geht an die nächste Wolke")
+	t = Wolken.verteilen(4.0, [PackedInt32Array([0]), PackedInt32Array([0, 1])], {0: 100.0, 1: 100.0}, PackedInt32Array())
+	gleich(t[0], 3.0, "zwei Blitze in derselben Wolke zählen doppelt")
+	gleich(Wolken.verteilen(4.0, [], {}, PackedInt32Array([3])).size(), 0, "nichts mehr da")
+	gleich(Wolken.geloest(0.24), 0.0, "vor dem ersten Schub")
+	gleich(Wolken.geloest(1.0), 1.0, "am Ende ist alles weiß")
+	wahr(Wolken.passt(b, 2) and not Wolken.passt(b, 3), "drei passen ins Glas")
+
+func test_wolken_regen_und_wetter() -> void:
+	var b := Spiel.bal
+	var summe := 0.0
+	for k in 9000:
+		summe += Wolken.regen_mal(b, k * 0.1)
+	gleich(snappedf(summe / 9000.0, 0.001), 1.5, "Regenmühle bringt im Schnitt das Anderthalbfache")
+	wahr(Wolken.regnet(b, 10.0) and not Wolken.regnet(b, 50.0), "45 s Regen, 45 s Pause")
+	gleich(Wolken.regen_rest(b, 10.0), 35.0, "bis der Regen aufhört")
+	gleich(Wolken.regen_rest(b, 80.0), 10.0, "bis er wieder anfängt")
+	var je := []
+	for w: String in Wolken.WETTER:
+		var s := 0.0
+		for k in 20 * 60 * 10: # 20 Minuten, zehn Flocken je Sekunde
+			s += Wolken.wetter_mal(w, k)
+		je.append(s)
+		gleich(s, je[0], "alle Wetter sind gleich viel wert: " + w)
+	gleich(Wolken.wetter_mal("", 0), 1.0, "ohne Wetter")
+	gleich(Wolken.WETTER, (Wolken.zahlen(b)["wetter"]["wahl"] as Array), "Wetter wie in der Datei")
+
+func test_wolken_fliegen_und_wickeln() -> void:
+	var b := Spiel.bal
+	gleich(Wolken.flugtempo(b, false, false), 18.0, "Flug")
+	gleich(Wolken.flugtempo(b, true, false), 30.0, "schnell")
+	gleich(Wolken.flugtempo(b, false, true), 8.0, "in engen Schichten langsam")
+	var v := Vector3.ZERO
+	for k in 60:
+		v = Wolken.flugschritt(v, Vector3(0, 0, -18), 1.0 / 60.0)
+	wahr(v.length() > 17.0 and v.length() < 18.01, "nach einer Sekunde fast volles Tempo")
+	for k in 180:
+		v = Wolken.flugschritt(v, Vector3.ZERO, 1.0 / 60.0)
+	gleich(v, Vector3.ZERO, "Loslassen heißt schweben")
+	var kr := Wolken.Kreis.new()
+	for k in 96: # eine Runde in 1,6 s
+		kr.schritt(Vector2.from_angle(k * TAU / 96.0) * 0.02, 1.0 / 60.0, 1.6)
+	wahr(absf(kr.runden - 1.0) < 0.12, "ein Kreis ist eine Umdrehung (%.2f)" % kr.runden)
+	var ger := Wolken.Kreis.new()
+	for k in 200:
+		ger.schritt(Vector2(0.02 if k / 20 % 2 else -0.02, 0.0), 1.0 / 60.0, 1.6)
+	gleich(ger.runden, 0.0, "hin und her wischen wickelt nicht")
+	gleich(Wolken.bausch(0.0), 0.0, "leerer Stab")
+	gleich(Wolken.bausch(99.0), 1.0, "voller Bausch")
+
+func test_wolken_schnuppen_und_amboss() -> void:
+	var b := Spiel.bal
+	gleich(Wolken.WUENSCHE.size(), Wolken.schnuppen_alle(b), "so viele Wünsche wie Sternschnuppen")
+	var knopf := 0.0
+	for e: Dictionary in b.nach_id["sternschnuppen"]["wirkung"]:
+		if e["wert"] == "gold_bonus":
+			knopf = e["je_stufe"]
+	gleich(Wolken.gold_fehlt(b, 0), knopf, "ohne Schnuppe bringt der Knopf noch nichts")
+	gleich(Wolken.gold_fehlt(b, 8), 0.0, "alle acht bringen den ganzen Knopf")
+	var s := _frisch()
+	var ohne := float(Kaeufe.werte(b, s, "x")["gold_bonus"])
+	s.stufen["sternschnuppen"] = 1
+	gleich(Kaeufe.werte(b, s, "x")["gold_bonus"], ohne, "Knopf gekauft, nichts gefangen")
+	s.himmel["schnuppen"] = 3
+	gleich(Kaeufe.werte(b, s, "x")["gold_bonus"], ohne + 0.15, "je Schnuppe fünf Punkte")
+	var schon := []
+	for k in 8:
+		var l := Wolken.zettel(k, schon)
+		gleich(l.size(), mini(3, 8 - k), "Zettel zur Wahl")
+		wahr(l.all(func(w: String) -> bool: return w not in schon), "nichts doppelt")
+		schon.append(l[0])
+	gleich(Wolken.amboss_hilfe(b, 89.0), 0, "erst niemand")
+	gleich(Wolken.amboss_hilfe(b, 135.0), 6, "dann helfen Milben")
+	gleich(Wolken.amboss_hilfe(b, 180.0), Wolken.amboss_voll(b), "nach drei Minuten regnet es immer")
+	s.himmel["wuensche"] = {"gastgeber": ["schweif"]}
+	s.himmel["wetter"] = "goldregen"
+	var neu := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich(neu.himmel["wuensche"]["gastgeber"], ["schweif"], "Wünsche bleiben beim Laden")
+	gleich(str(neu.himmel["wetter"]), "goldregen", "das Wetter auch")
+	var alt := s.als_daten()
+	alt.erase("himmel")
+	gleich(Spielstand.aus_daten(alt).himmel, {}, "ältere Stände laden ohne")
