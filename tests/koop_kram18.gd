@@ -34,7 +34,7 @@ func schritt(dt: float) -> bool:
 		kl.leben.dreht.rpc_id(1)
 	if stufe == 6 and not chef and takt:
 		kl.bahn._wunsch.rpc_id(1, Vector3(8.0 - 2.4 * (_uhr - PLAN[5]), -41.0, 7.0))
-	if stufe >= 11:
+	if stufe >= 11 and kl != null: # nach dem Durchbruch stehen beide in Schicht 19
 		var f := kl.flug
 		if f.phase == Rathausflug.P.SEILE and takt:
 			for q in 6:
@@ -79,6 +79,9 @@ func schritt(dt: float) -> bool:
 func _melden(was: String) -> void:
 	var sw := welt.schichtwelt
 	var kl := sw.kleinstadt
+	if kl == null:
+		print("KRAM %-9s: %.0fs %s | Schicht %d" % ["gastgeber" if chef else "gast", _uhr, was, Spiel.stand.schicht_nr])
+		return
 	var br := sw.brocken as Haeuser
 	var rest := 0.0
 	var arbeit := 0.0
