@@ -637,7 +637,9 @@ func knall_zeigen(o: Vector3, weit: float, wucht: float, nr: int, ist_rums := fa
 	if not ist_rums:
 		Klang.spiele("knall_%d" % mini(nr / 2 + (1 if wucht > 1.0 else 0), 4), o, pow(0.94, nr), clampf(0.7 + 0.3 * wucht, 0.0, 1.3)) # jeder tiefer
 	var boden := welt.gelaende.hoehe(o.x, o.z)
-	welt.schichtwelt.schlote.aufblitzen(Vector3(o.x, boden + 1.3, o.z), weit * 0.55)
+	welt.schichtwelt.schlote.aufblitzen(Vector3(o.x, boden + 1.2, o.z), weit * (0.8 if not ist_rums else 1.0))
+	welt.effekte.zeigen("feuerball" if not ist_rums else "feuerball_gross", Vector3(o.x, boden + 0.9, o.z))
+	welt.effekte.zeigen("knallring", Vector3(o.x, boden + 0.35, o.z))
 	for k in 3:
 		var a := randf() * TAU
 		var p := Vector3(o.x + sin(a) * weit * 0.45, boden + 0.4, o.z + cos(a) * weit * 0.45)
@@ -721,6 +723,7 @@ func _froesche_bauen() -> void:
 	mi.multimesh = _frosch
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.9
 	mi.material_override = m
@@ -734,7 +737,8 @@ func _froesche_los(o: Vector3, n: int, dauer: float) -> void:
 		if _froesche.size() >= 100:
 			_froesche.pop_front()
 		var a := randf() * TAU
-		_froesche.append([o, Vector3(sin(a) * randf_range(1.0, 6.0), randf_range(3.0, 7.0), cos(a) * randf_range(1.0, 6.0)), a, 0.0, randf_range(0.4, dauer), farben[k % 4]])
+		var ab := sqrt(randf()) * 2.4
+		_froesche.append([o + Vector3(sin(a) * ab, randf_range(-0.4, 0.8), cos(a) * ab), Vector3(sin(a) * (1.5 + ab * 2.4), randf_range(3.0, 7.0), cos(a) * (1.5 + ab * 2.4)), a, 0.0, randf_range(0.4, dauer), farben[k % 4]])
 
 func _froesche_huepfen(dt: float) -> void:
 	_frosch_uhr -= dt
@@ -758,7 +762,7 @@ func _froesche_huepfen(dt: float) -> void:
 					welt.ich.schleudern(Vector3(randf_range(-2, 2), 4.0, randf_range(-2, 2)))
 			_froesche.remove_at(i)
 			continue
-		_frosch.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[2]) * Basis(Vector3.RIGHT, f[1].y * 0.08) * Basis().scaled(Vector3.ONE * 1.7), f[0] + Vector3.UP * welt.gelaende.versatz(f[0].x, f[0].z)))
+		_frosch.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[2]) * Basis(Vector3.RIGHT, f[1].y * 0.08) * Basis().scaled(Vector3.ONE * 1.15), f[0] + Vector3.UP * welt.gelaende.versatz(f[0].x, f[0].z)))
 		_frosch.set_instance_color(i, f[5])
 		i += 1
 	_frosch.visible_instance_count = _froesche.size()

@@ -317,7 +317,7 @@ func _gas_zeichnen() -> void:
 			continue
 		i += 1
 		if n < FLAECHEN:
-			n = _flaeche(n, b[0] + Vector3.UP * t * 1.6, b[1] * (0.35 + 1.0 * (1.0 - pow(1.0 - t, 3.0))), Color(fmod(i * 0.31, 1.0), (1.0 - t) * (1.0 - t), _rosa, 1.0 - smoothstep(0.0, 0.45, t)))
+			n = _flaeche(n, b[0] + Vector3.UP * t * 1.6, b[1] * (0.35 + 1.0 * (1.0 - pow(1.0 - t, 3.0))), Color(fmod(i * 0.31, 1.0), 2.6 * (1.0 - t) * (1.0 - t), _rosa, 1.4 * (1.0 - smoothstep(0.0, 0.5, t))))
 	for j in range(n, FLAECHEN):
 		_gas.set_instance_custom_data(j, Color(0, 0, 0, 0))
 		_gas.set_instance_transform(j, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -140, 0)))

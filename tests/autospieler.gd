@@ -34,6 +34,7 @@ func schritt(dt: float) -> void:
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
 	st.springen = false; st.springen_halten = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false
+	_bohne_spaeter -= dt
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -67,9 +68,17 @@ func schritt(dt: float) -> void:
 		M.ANGELN: _angeln(dt)
 		M.BOHNE:
 			var bk := welt.schichtwelt.bohnen
-			if _geradeaus(bk._platz, dt, 2.2):
-				sp.steuerung.benutzen_neu = true
+			var tr := welt.schichtwelt.trichter.liste[0]
+			var aussen := bk._platz + (Vector3(bk._platz.x - tr.x, 0, bk._platz.z - tr.z)).normalized() * 3.5
+			if _uhr < 9.0 and not bk.nah(sp.ort) and not _aussen: # von außen heran, zwischen Trichter und Fahrzeugen klemmt es
+				_aussen = _geradeaus(aussen, dt, 1.6)
+			elif _geradeaus(bk._platz, dt, 2.2) or bk.nah(sp.ort):
+				sp.steuerung.benutzen_neu = fmod(_uhr, 0.4) < dt
 			if not bk.bereit() or _uhr > 15.0:
+				if bk.bereit():
+					_bohne_spaeter = 60.0
+					print("Bohne verpasst: %.1f m weg, sitzt %s, gebunden %s, %s" % [Vector2(sp.ort.x - bk._platz.x, sp.ort.z - bk._platz.z).length(), sp.sitzt, sp.gebunden, sp.ort.snappedf(0.1)])
+				_aussen = false
 				_wechsel(M.DENKEN)
 		M.DENKEN: _denken()
 		M.SAMMELN: _sammeln(dt)
@@ -310,7 +319,7 @@ func _denken_im_nabel() -> void:
 	if Spiel.frei("kitzelrausch") and welt.kitzel.regel.pause <= 0.0 and not welt.kitzel.lacht() and not welt.kitzel._verhindert():
 		_wechsel(M.KITZELN)
 		return
-	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit():
+	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit() and _bohne_spaeter <= 0.0:
 		_wechsel(M.BOHNE)
 		return
 	if Spiel.frei("angel") and welt.ich.angel._pause <= 0.0 and _runde % 6 == 5 and not welt.kitzel.lacht():
@@ -329,6 +338,8 @@ func _denken_im_nabel() -> void:
 
 var _runde := 0
 var _gedacht := 0
+var _bohne_spaeter := 0.0
+var _aussen := false
 var _tank_alt := 0.0
 var _leer_uhr := 0.0
 var _brocken := -1

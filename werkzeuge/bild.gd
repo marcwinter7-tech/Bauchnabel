@@ -1568,6 +1568,7 @@ func _gaskosten(was: String) -> void:
 			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
 			teile[name] = teile.get(name, []) + [n]
 	get_tree().paused = true
+	get_viewport().disable_3d = false
 	var im_bild := 0
 	for q in s.wolken:
 		im_bild += int(not get_viewport().get_camera_3d().is_position_behind(q.ort))
@@ -1696,12 +1697,20 @@ func szene_schlote() -> void:
 			sw.gas._los(7001, mitte + Vector3.UP * 1.6, 1.0, 1.0)
 			await warte(1.0)
 		"knall", "rums", "froesche":
+			if t < 0.0: # erst abwarten, bis die Milben gelandet sind
+				await warte(12.0)
+				t = -t
+			for id: String in ["der_grosse_rums", "knallfroesche"]:
+				Spiel.stand.stufen[id] = int(was != "knall")
+			Spiel._werte_puffer.clear()
 			Spiel.waehlen("gas", "der_grosse_rums" if was == "rums" else "knallfroesche")
 			sw.gas._los(7002, mitte + Vector3.UP, Spiel.wert("loesekraft") * 12.0, 1.0)
 			sw.gas._ab(7002, mitte)
 			await warte(1.5)
 			sw.gas._zuenden("ballon", 7002)
-			await warte(t + (Gas.PULSE_S if was == "rums" else 0.0))
+			t += Gas.PULSE_S if was == "rums" else 0.0
+			get_viewport().disable_3d = false # Teilchen laufen nur in gezeichneten Bildern
+			await warte(t)
 		"kette":
 			for k in 3:
 				var o := mitte + Vector3(-5.0 + 5.0 * k, 0, 0)
@@ -1711,6 +1720,16 @@ func szene_schlote() -> void:
 			await warte(1.0)
 			sw.gas._zuenden("ballon", 7010)
 			await warte(t)
+		"surfen":
+			var k := int(_arg.get("schlot", "0"))
+			Spiel.stand.stufen["schlotsurfen"] = 1
+			Spiel._werte_puffer.clear()
+			ich.steuerung.springen_halten = true
+			while Pupsschlote.bis_puff(s.zahlen(), k, s.uhr) > 0.6 or Pupsschlote.bis_puff(s.zahlen(), k, s.uhr) <= 0.0:
+				await warte(0.1)
+			ich.ort = s.muendung[k] + Vector3.UP * 0.3
+			ich.blicke_zu(Vector3(0, s.muendung[k].y - 1.0, 0))
+			await warte(float(_arg.get("t", "2.2")))
 		"laeufer":
 			await warte(2.0)
 			sw.laeufer.ort = mitte
