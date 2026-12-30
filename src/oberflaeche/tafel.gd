@@ -9,6 +9,7 @@ signal geschlossen
 const ZWEIGE: Array[String] = ["sauger", "werkzeuge", "muehle", "bewegung", "milben", "riese", "funde"]
 const E := TafelBrett.E
 const LEISTE := 176.0          # Breite der Garnrollen links
+const HILFE := "Halten: annähen\nZiehen: verschieben\nMausrad: Zoom\nTab: zurück"   # später reicht die letzte Zeile
 const ZOOM_MAX := 150.0
 const ZOOM_NAH := 56.0
 
@@ -23,6 +24,11 @@ var _zettel: TafelZettel
 var _zettel_seite := Vector2.ZERO   # auf welcher Seite des Knopfes er liegt
 var _zettel_neu := 0
 var _dunkles_schild := StyleBoxFlat.new()
+var _runde_marke := StyleBoxFlat.new()
+var _angebot: Filzstueck      # Schild unter dem Geld, solange es Rabatt gibt
+var _angebot_text: Label
+var _angebot_uhr := 0.0
+static var _frisch_geniest: Spielstand   # diesem Stand fehlt noch der erste Blick nach dem Nieser
 var _geld: Label
 var _titel: Label
 var _untertitel: Label
@@ -72,7 +78,12 @@ func _ready() -> void:
 	_wurzel.add_child(_schilder)
 	_dunkles_schild.bg_color = Color("2b1220")
 	_dunkles_schild.set_corner_radius_all(9)
+	_runde_marke.shadow_color = Color(0, 0, 0, 0.45)
+	_runde_marke.shadow_size = 3
+	_runde_marke.shadow_offset = Vector2(1, 2)
 	_rahmen_bauen()
+	Spiel.runde_neu.connect(func(_n: int) -> void: _frisch_geniest = Spiel.stand)
+	Spiel.zurueckgekauft.connect(_zurueckgekauft)
 	_zettel = TafelZettel.bauen()
 	_zettel.visible = false
 	_wurzel.add_child(_zettel)
@@ -109,6 +120,14 @@ func _rahmen_bauen() -> void:
 	_wurzel.add_child(rechts)
 	_geld = Stil.schrift("", 50, Color("ffe2a0"), true)
 	rechts.add_child(_geld)
+	_angebot = Filzstueck.neu(Color("d3361f"), 20.0, Vector4(22, 8, 22, 12))
+	_angebot.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_angebot.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_angebot.offset_right = -34; _angebot.offset_left = -34; _angebot.offset_top = 142
+	_angebot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_angebot_text = Stil.schrift("", 26, Color("fff3d6"), true)
+	_angebot.add_child(_angebot_text)
+	_wurzel.add_child(_angebot)
 	_leiste = Filzstueck.neu(Color("123f47"), 24.0, Vector4(12, 18, 12, 14))
 	_leiste.position = Vector2(34, 150)
 	_wurzel.add_child(_leiste)
@@ -127,7 +146,7 @@ func _rahmen_bauen() -> void:
 	unten.offset_right = -34; unten.offset_left = -34; unten.offset_bottom = -20; unten.offset_top = -20
 	unten.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wurzel.add_child(unten)
-	_hilfe = Stil.schrift("Halten: annähen\nZiehen: verschieben\nMausrad: Zoom\nTab: zurück", 23, Color(Stil.CREME, 0.9))
+	_hilfe = Stil.schrift(HILFE, 23, Color(Stil.CREME, 0.9))
 	unten.add_child(_hilfe)
 
 # ---------- Öffnen und Schließen ----------
@@ -149,6 +168,7 @@ func oeffnen(zweig := "") -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Klang.spiele_flach("tafel_auf")
 	_brett_waehlen(_bestes_brett(), true)
+	_abfallen_zeigen()
 	if zweig != "":
 		zum_zweig(zweig)
 		_ort = _ziel_ort
@@ -190,6 +210,10 @@ func _brett_von(nr: int) -> TafelBrett:
 			k.stich_gesetzt.connect(func(x: TafelKnopf, n: int) -> void:
 				Klang.spiele_flach("naht_stich", [1.0, 1.122, 1.26, 1.498][clampi(n - 1, 0, 3)] * minf(1.0 + 0.06 * (x.tempo - 1.0), 1.5))
 				b.delle(x.position, 0.28))
+			k.abgerissen.connect(func(x: TafelKnopf) -> void:
+				Klang.spiele_flach("naht_auf", 0.8 + 0.3 * randf())
+				_flusen(x.position, Color("f1e4c8"))
+				b.delle(x.position, 0.5))
 			k.aufgetrennt.connect(func(_x: TafelKnopf) -> void: Klang.spiele_flach("naht_auf"))
 		_bretter[nr] = b
 	return _bretter[nr]
@@ -237,9 +261,17 @@ func _kopf_auffrischen() -> void:
 		if int(d["nr"]) == s:
 			sname = d["name"]
 	var genaeht := 0
+	var ab := 0
 	for k: TafelKnopf in _brett.knoepfe.values():
 		if k.stufe > 0: genaeht += 1
-	_untertitel.text = "Schicht %d: %s  ·  %d Knöpfe angenäht" % [s, sname, genaeht]
+		elif k.ist_abgefallen(): ab += 1
+	_untertitel.text = "Schicht %d: %s  ·  %d %s angenäht" % [s, sname, genaeht, "Knopf" if genaeht == 1 else "Knöpfe"]
+	if ab > 0:
+		_untertitel.text = "Schicht %d: %s\n%d %s angenäht, %d abgefallen" % [s, sname, genaeht, "Knopf" if genaeht == 1 else "Knöpfe", ab]
+	_leiste.position.y = 180.0 if ab > 0 else 150.0
+	_rabatt_auffrischen()
+	_hilfe.text = HILFE if Spiel.stand.stufen.size() < 12 else "Tab: zurück"
+	(_hilfe.get_parent() as Control).reset_size()
 	var hoechstes := _bestes_brett()
 	if _riesen.get_child_count() != (hoechstes if hoechstes > 1 else 0):
 		for c in _riesen.get_children(): c.queue_free()
@@ -249,6 +281,13 @@ func _kopf_auffrischen() -> void:
 				b.focus_mode = Control.FOCUS_NONE
 				b.pressed.connect(func() -> void: _brett_waehlen(i, true))
 				_riesen.add_child(b)
+
+func _rabatt_auffrischen() -> void:
+	var rabatt := 1.0 - Kaeufe.angebot(Spiel.bal, Spiel.stand)
+	_angebot.visible = rabatt > 0.05
+	_angebot_text.text = "Sonderangebot: −%d % auf neue Knöpfe".replace(" % ", " %% ") % mini(99, int(rabatt * 100.0))
+	_angebot.reset_size()
+	_riesen.offset_top = 210.0 if _angebot.visible else 150.0
 
 func _spulen_auffrischen() -> void:
 	var zahl: Dictionary = {}
@@ -280,6 +319,28 @@ func _gekauft(id: String, _stufe: int) -> void:
 	_flusen(k.position, k.garn)
 	Klang.spiele_flach("naht_fest")
 	Klang.spiele_flach("kauf")
+
+## "Alles zurückkaufen": Was wieder da ist, schnalzt der Reihe nach fest.
+func _zurueckgekauft(_anzahl: int) -> void:
+	if not visible or _brett == null:
+		return
+	auffrischen()
+	var nr := 0
+	for k: TafelKnopf in _brett.knoepfe.values():
+		if k.mehrfach and k.visible and k.stufe > 0:
+			k.festziehen_nach(nr * 0.09)
+			nr += 1
+
+## Der erste Blick auf die Tafel nach dem Nieser: Die Stufenknöpfe reißen ab, das Können bleibt.
+func _abfallen_zeigen() -> void:
+	if _frisch_geniest != Spiel.stand:
+		return
+	_frisch_geniest = null
+	var nr := 0
+	for k: TafelKnopf in _brett.knoepfe.values():
+		if k.visible and k.ist_abgefallen():
+			k.abfallen_nach(0.7 + nr * 0.13)
+			nr += 1
 
 func _flusen(ort: Vector2, garn: Color) -> void:
 	var p := CPUParticles2D.new()
@@ -492,6 +553,11 @@ func _process(dt: float) -> void:
 	if absf(_geld_gezeigt - Spiel.stand.geld) < maxf(1.0, Spiel.stand.geld * 0.002):
 		_geld_gezeigt = Spiel.stand.geld
 	_geld.text = Zahlen.geld(_geld_gezeigt)
+	_angebot_uhr -= dt
+	if _angebot_uhr < 0.0:   # der Rabatt wächst von selbst weiter
+		_angebot_uhr = 1.0
+		if _angebot.visible or Kaeufe.angebot(Spiel.bal, Spiel.stand) < 0.95:
+			auffrischen()
 	_schilder.queue_redraw()
 	if _aktiv:
 		_zettel_legen()
@@ -525,32 +591,114 @@ func _zettel_ort(p: Vector2, r: float, g: Vector2, seite: Vector2) -> Vector2:
 ## Preise in Bildgröße, damit sie bei jedem Zoom scharf und lesbar bleiben.
 ## Bezahlbares zuerst; was herausgezoomt ein anderes Schild treffen würde, bleibt weg.
 func _schilder_malen() -> void:
-	var schrift := Stil.anzeige()
 	var mass := _wurzel.size.y / 1080.0
 	var gr := int(clampf(_zoom * 0.42, 21.0 * mass, 32.0 * mass))
 	var belegt: Array[Rect2] = []
-	for status: int in [Kaeufe.Status.KAUFBAR, Kaeufe.Status.ZU_TEUER]:
+	for runde in 3:
 		for k: TafelKnopf in _brett.knoepfe.values():
-			if k.status != status or not k.visible or k.da < 0.9 or k.naht > 0.0:
+			if not k.visible or k.da < 0.9 or k.naht > 0.0 or k.haengt_noch():
 				continue
-			var p := _zum_bild(k.position / E) + Vector2(0, k.radius() * 0.8 * _zoom)
-			if p.x < -100 or p.y < -40 or p.x > _wurzel.size.x + 100 or p.y > _wurzel.size.y + 40:
+			var p := _zum_bild(k.position / E)
+			if not Rect2(Vector2.ZERO, _wurzel.size).grow(140.0).has_point(p):
 				continue
-			var b := schrift.get_string_size(k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
-			var r := Rect2(p + Vector2(-b * 0.5 - gr * 0.62, -gr * 0.4), Vector2(b + gr * 1.24, gr * 1.34))
-			if belegt.any(func(x: Rect2) -> bool: return x.intersects(r)):
-				continue
-			belegt.append(r)
-			if status == Kaeufe.Status.KAUFBAR:
-				_etikett(r)
-			else:
-				_schilder.draw_style_box(_dunkles_schild, r)
-			_schilder.draw_string(schrift, p + Vector2(-b * 0.5, gr * 0.62), k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("7c2c14") if status == Kaeufe.Status.KAUFBAR else Color("e9d9bd"))
+			p.y += k.radius() * 0.8 * _zoom
+			match runde:
+				0: if k.status == Kaeufe.Status.KAUFBAR: _preisschild(k, p, gr, belegt)
+				1: if k.status == Kaeufe.Status.ZU_TEUER: _preisschild(k, p, gr, belegt)
+				2: if k.wartet_auf_nieser: _nieserschild(p, int(gr * 0.86), belegt)
+	if _zoom > 33.0 * mass:
+		for k: TafelKnopf in _brett.knoepfe.values():
+			if k.visible and k.da >= 0.9:
+				_marke(k, _zum_bild(k.position / E) + Vector2(-0.76, -0.76) * k.radius() * _zoom, gr)
+
+func _frei(r: Rect2, belegt: Array[Rect2]) -> bool:
+	if belegt.any(func(x: Rect2) -> bool: return x.intersects(r)):
+		return false
+	belegt.append(r)
+	return true
+
+func _preisschild(k: TafelKnopf, p: Vector2, gr: int, belegt: Array[Rect2]) -> void:
+	var schrift := Stil.anzeige()
+	var geht := k.status == Kaeufe.Status.KAUFBAR
+	var b := schrift.get_string_size(k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
+	var pfeil := gr * 1.05 if k.ist_rueckkauf() else 0.0
+	var klein := int(gr * 0.8)
+	var alt := schrift.get_string_size(k.alt_preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, klein).x if k.alt_preis_text != "" else 0.0
+	var neben := alt + gr * 0.55 if alt > 0.0 else 0.0
+	var breit := b + pfeil + neben
+	var r := Rect2(p + Vector2(-breit * 0.5 - gr * 0.62, -gr * 0.4), Vector2(breit + gr * 1.24, gr * 1.34))
+	if not _frei(r, belegt):   # unten kein Platz, dann über den Knopf
+		var hoch := Vector2(0, -k.radius() * 1.6 * _zoom - gr * 0.5)
+		p += hoch
+		r.position += hoch
+		if not geht or not _frei(r, belegt):
+			return
+	var farbe := Color("e9d9bd")
+	if geht:
+		farbe = Color("7c2c14")
+		if k.ist_rueckkauf():
+			farbe = Color("155443")
+			_etikett(r, Color("c9ecd8"), Color("2d8a68"))
+		elif alt > 0.0:
+			farbe = Color("fff3d6")
+			_etikett(r, Color("d3361f"), Color("ffd98a"))
+		else:
+			_etikett(r, Color("f8ecd2"), Color("d2562f"))
+	else:
+		_dunkles_schild.border_color = Color("ff7a52") if alt > 0.0 else Color("6fc7a4")
+		_dunkles_schild.set_border_width_all(2 if alt > 0.0 or k.ist_rueckkauf() else 0)
+		_schilder.draw_style_box(_dunkles_schild, r)
+	var x := p.x - breit * 0.5
+	if pfeil > 0.0:
+		_rueckpfeil(Vector2(x + gr * 0.34, p.y + gr * 0.28), gr * 0.31, farbe)
+	if alt > 0.0:
+		var blass := Color(farbe, 0.85)
+		_schilder.draw_string(schrift, Vector2(x, p.y + gr * 0.53), k.alt_preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, klein, blass)
+		_schilder.draw_line(Vector2(x - 3.0, p.y + gr * 0.36), Vector2(x + alt + 3.0, p.y + gr * 0.18), farbe, maxf(2.0, gr * 0.065), true)
+	_schilder.draw_string(schrift, Vector2(x + pfeil + neben, p.y + gr * 0.62), k.preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, farbe)
+
+## "Schon einmal gehabt": ein Pfeil im Kreis
+func _rueckpfeil(m: Vector2, r: float, f: Color) -> void:
+	_schilder.draw_arc(m, r, -PI * 0.75, PI * 0.8, 20, f, r * 0.42, true)
+	var s := m + Vector2.from_angle(-PI * 0.75) * r
+	_schilder.draw_colored_polygon(PackedVector2Array([s + Vector2(-0.75, 0.75) * r, s + Vector2(-0.6, -0.85) * r, s + Vector2(0.85, 0.35) * r]), f)
+
+func _nieserschild(p: Vector2, gr: int, belegt: Array[Rect2]) -> void:
+	var schrift := Stil.anzeige()
+	var text := "Nächster Nieser"
+	var b := schrift.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
+	var r := Rect2(p + Vector2(-b * 0.5 - gr * 0.62, -gr * 0.4), Vector2(b + gr * 1.24, gr * 1.34))
+	if _frei(r, belegt):
+		_etikett(r, Color("33561f"), Color("b9dc84"))
+		_schilder.draw_string(schrift, p + Vector2(-b * 0.5, gr * 0.62), text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("eaf6cf"))
+
+## Links oben am Knopf: Stufe als Zahl, Überstufen golden daneben, Tropfen für Nieserknöpfe.
+func _marke(k: TafelKnopf, p: Vector2, gr: int) -> void:
+	var schrift := Stil.anzeige()
+	if not k.mehrfach:
+		if int(k.u.get("nach_nieser", 0)) > 0 and not k.wartet_auf_nieser and k.status != Kaeufe.Status.RAETSEL:
+			TafelKnopf.tropfen_malen(_schilder, p, gr * 0.72, 1.0)
+		return
+	if k.stufe <= 0:
+		return
+	var g := int(gr * 0.86)
+	var teile: Array = [[str(k.stufe - k.ueber), Color("f8ecd2"), Color("6b2413")]]
+	if k.ueber > 0:
+		teile.append(["+%d" % k.ueber, Color("f0b429"), Color("4a2205")])
+	var x := p.x
+	for i in teile.size():
+		var b := schrift.get_string_size(teile[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, g).x
+		var r := Rect2(Vector2(x - g * 0.72 if i == 0 else x, p.y - g * 0.66), Vector2(maxf(b + g * 0.6, g * 1.32), g * 1.32))
+		_runde_marke.bg_color = teile[i][1]
+		_runde_marke.set_corner_radius_all(int(g * 0.66))
+		_schilder.draw_style_box(_runde_marke, r)
+		_schilder.draw_string(schrift, Vector2(r.get_center().x - b * 0.5, p.y + g * 0.35), teile[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, g, teile[i][2])
+		x = r.end.x + 2.0
 
 ## Kleines Webetikett, wie es in Kleidung eingenäht ist
-func _etikett(r: Rect2) -> void:
+func _etikett(r: Rect2, stoff: Color, garn: Color) -> void:
 	_schilder.draw_rect(Rect2(r.position + Vector2(2, 4), r.size), Color(0, 0, 0, 0.35))
-	_schilder.draw_rect(r, Color("f8ecd2"))
-	_schilder.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.12)), Color("fffaf0"))
+	_schilder.draw_rect(r, stoff)
+	_schilder.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.12)), stoff.lightened(0.3))
 	for x: float in [r.position.x + 3.0, r.end.x - 3.0]:
-		_schilder.draw_dashed_line(Vector2(x, r.position.y + 2), Vector2(x, r.end.y - 2), Color("d2562f"), 2.0, 4.0)
+		_schilder.draw_dashed_line(Vector2(x, r.position.y + 2), Vector2(x, r.end.y - 2), garn, 2.0, 4.0)

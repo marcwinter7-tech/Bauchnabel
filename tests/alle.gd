@@ -329,3 +329,52 @@ func test_grosser_nieser() -> void:
 	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
 	for f: String in ["nieser", "hatschi_gesamt", "hatschi_frei", "nieswurz", "hoechst", "tiefste", "geschafft", "runde_ab"]:
 		gleich(str(t.get(f)), str(s.get(f)), "übersteht Speichern und Laden: " + f)
+
+func _knopf(id: String) -> TafelKnopf:
+	var k := TafelKnopf.new()
+	k.einrichten(Spiel.bal.nach_id[id], Color.WHITE)
+	add_child(k)
+	k.auffrischen()
+	return k
+
+func test_knopftafel_regeln() -> void:
+	var merk := Spiel.stand
+	Spiel.stand = _frisch()
+	var s := Spiel.stand
+	s.tiefste = 3
+	s.spielzeit = 1000.0; s.letzter_knopf = 1000.0
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) < 3: s.stufen[u["id"]] = 1
+	s.geld = 1e9
+	# Überstufen als eigene Zahl
+	var grenze := Kaeufe.hoechststufe(Spiel.bal, s, "motor")
+	s.stufen["motor"] = grenze
+	var k := _knopf("motor")
+	gleich([k.ueber, k.wird_ueberstufe()], [0, true], "an der Grenze: nächste Stufe ist eine Überstufe")
+	s.stufen["motor"] = grenze + 2
+	k.auffrischen()
+	gleich([k.stufen, k.ueber], [grenze, 2], "zwei Überstufen")
+	# Sonderangebot: alter Preis nur beim Rabatt und nur bei neuen Knöpfen
+	s.stufen.erase("rasierer")
+	var neu := _knopf("rasierer")
+	gleich(neu.alt_preis_text, "", "kein Rabatt, kein alter Preis")
+	s.letzter_knopf = 1000.0 - float(Spiel.bal.roh["angebot"]["wartezeit_s"]) - float(Spiel.bal.roh["angebot"]["halbierung_s"])
+	neu.auffrischen(); k.auffrischen()
+	gleich([neu.alt_preis_text, neu.preis_text], ["130 €", "65 €"], "halber Preis neben dem alten")
+	gleich(k.alt_preis_text, "", "Stufenknöpfe sind nie im Angebot")
+	s.letzter_knopf = 1000.0
+	# Nieserknöpfe: vorher ein Rätsel mit Hinweis, nur für den nächsten Nieser
+	var tropfen := _knopf("troepfchenlupe")
+	gleich([tropfen.visible, tropfen.wartet_auf_nieser, tropfen.ist_kaufbar()], [true, true, false], "Nieserknopf kündigt sich an")
+	gleich(_knopf("zweiter_anlauf").visible, false, "übernächster Nieser bleibt geheim")
+	# Nach dem Nieser: Stufen fallen ab, Können bleibt
+	Nieser.neue_runde(Spiel.bal, s)
+	k.auffrischen(); neu.auffrischen(); tropfen.auffrischen()
+	gleich([k.ist_abgefallen(), k.ist_rueckkauf(), k.hoechst], [true, true, grenze + 2], "Motor ist abgefallen, Rückkauf")
+	gleich(_knopf("handsauger").ist_abgefallen(), false, "Handsauger sitzt noch")
+	gleich(_knopf("handsauger").stufe, 1, "Können bleibt")
+	gleich(tropfen.wartet_auf_nieser, false, "Nieserknopf ist da")
+	s.stufen["motor"] = 1
+	k.auffrischen()
+	gleich([k.ist_abgefallen(), k.ist_rueckkauf()], [false, true], "erste Stufe zurück, Rest weiter billig")
+	Spiel.stand = merk

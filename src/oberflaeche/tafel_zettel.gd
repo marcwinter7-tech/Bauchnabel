@@ -18,6 +18,7 @@ var _text: Label
 var _werte: GridContainer
 var _preis: Label
 var _hinweis: Label
+var _alt: Label              # Zeile unter dem Preis: warum er anders ist als sonst
 var _id := ""
 
 static func bauen() -> TafelZettel:
@@ -55,10 +56,13 @@ func _ready() -> void:
 	v.add_child(luft)
 	_preis = Stil.schrift("", 32, Color("a5452a"), true)
 	v.add_child(_preis)
+	_alt = Stil.schrift("", 20, Color("a5452a"))
+	_alt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_alt)
 	_hinweis = Stil.schrift("", 20, Color("6f4a34"))
 	_hinweis.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_hinweis)
-	for l: Label in [_name, _text, _hinweis]:
+	for l: Label in [_name, _text, _alt, _hinweis]:
 		l.custom_minimum_size.x = 380
 
 func zeigen(k: TafelKnopf) -> void:
@@ -70,8 +74,13 @@ func zeigen(k: TafelKnopf) -> void:
 	_text.text = u["text"]
 	_text.visible = true
 	_art.text = zweig + "  ·  " + str(ART.get(u["art"], ""))
-	if k.stufen > 1:
+	if k.mehrfach:
 		_art.text = "%s  ·  Stufe %d von %d" % [zweig, k.stufe, k.stufen]
+		if k.ueber > 0:
+			_art.text = "%s  ·  Stufe %d + %d Überstufe%s" % [zweig, k.stufen, k.ueber, "" if k.ueber == 1 else "n"]
+	elif int(u.get("nach_nieser", 0)) > 0:
+		_art.text = zweig + "  ·  Nieserknopf"
+	_alt.visible = false
 	if k.art == "wahl":
 		_art.text = zweig + "  ·  Entweder oder"
 	for c in _werte.get_children():
@@ -84,6 +93,11 @@ func zeigen(k: TafelKnopf) -> void:
 			_name.text = "???"
 			_text.visible = false
 			_preis.visible = false
+			if k.wartet_auf_nieser:
+				_art.text = zweig + "  ·  Nieserknopf"
+				_hinweis.text = "Steckt noch in der Nase. Fliegt beim nächsten Großen Nieser heraus."
+				_ende(neu)
+				return
 			var fehlt: Array = (u["braucht"] as Array).filter(func(b: String) -> bool: return Kaeufe.stufe(Spiel.stand, b) <= 0)
 			_hinweis.text = "Näh zuerst an: " + ", ".join(fehlt.map(func(b: String) -> String: return str(Spiel.bal.nach_id[b]["name"])))
 		Kaeufe.Status.FERTIG:
@@ -92,7 +106,7 @@ func zeigen(k: TafelKnopf) -> void:
 				_preis.text = "Liegt bereit" if k.getauscht else "Eingesteckt"
 				_hinweis.text = "Anklicken zum Umstecken, kostet nichts." if k.getauscht else "Umstecken geht jederzeit und kostet nichts."
 			else:
-				_hinweis.text = "Alle Stufen angenäht." if k.stufen > 1 else "Angenäht."
+				_hinweis.text = "Alle Stufen angenäht." if k.mehrfach else "Angenäht."
 			_wirkung(u, 0)
 		Kaeufe.Status.KAUFBAR:
 			_preis.text = k.preis_text
@@ -100,6 +114,7 @@ func zeigen(k: TafelKnopf) -> void:
 			_hinweis.text = "Gedrückt halten zum Annähen"
 			if k.art == "wahl":
 				_hinweis.text = "Gedrückt halten zum Annähen. Du bezahlst nur einmal und bekommst beide."
+			_preisgrund(k)
 			_wirkung(u, 1)
 		_:
 			_preis.text = k.preis_text
@@ -110,6 +125,23 @@ func zeigen(k: TafelKnopf) -> void:
 				var min_ := rest / je
 				_hinweis.text += ", etwa " + ("unter 1 Minute" if min_ < 1.0 else ("1 Minute" if min_ < 1.5 else "%d Minuten" % roundi(min_)))
 			_wirkung(u, 1)
+	if k.status == Kaeufe.Status.ZU_TEUER:
+		_preisgrund(k)
+	_ende(neu)
+
+## Warum der Preis anders ist als sonst: Rückkauf, Sonderangebot oder Überstufe
+func _preisgrund(k: TafelKnopf) -> void:
+	if k.alt_preis_text != "":
+		_alt.visible = true
+		_alt.text = "Sonderangebot statt " + k.alt_preis_text
+	elif k.ist_rueckkauf():
+		_alt.visible = true
+		_alt.text = "Rückkauf fast geschenkt: Du hattest schon %d Stufe%s." % [k.hoechst, "" if k.hoechst == 1 else "n"]
+	elif k.wird_ueberstufe():
+		_alt.visible = true
+		_alt.text = "Überstufe: kostet jedes Mal das Vierfache. Die nächste Schicht bringt wieder normale Stufen."
+
+func _ende(neu: bool) -> void:
 	reset_size()
 	(func() -> void: reset_size()).call_deferred()
 	if neu:

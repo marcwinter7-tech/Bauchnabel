@@ -700,3 +700,28 @@ func szene_nieswurz() -> void:
 	t._zettel_fuellen()
 	await warte(0.1)
 	await knips("nieswurz_tafel")
+
+## Der erste Blick auf die Knopftafel nach einem echten Nieser, mit neu gebauter Welt
+func szene_tafel_danach() -> void:
+	for id: String in Ausgangsstand.MIT_1:
+		Spiel.stand.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
+	Spiel.stand.stufen.merge(Ausgangsstand.MIT_2, true)
+	Spiel.stand.stufen.merge({"presslufthammer": 1, "sprengbrause": 1, "hamsterbacken": 1, "feuerring": 1, "zuckeradern": 1}, true)
+	_niesreif()
+	await warte(0.3)
+	Spiel.nieser_starten()
+	get_viewport().disable_3d = true
+	Spiel.nieser_vollenden()
+	for i in 40:
+		await get_tree().process_frame
+		get_viewport().disable_3d = true
+	welt = get_child(0).get_node("Welt")
+	welt.autospieler = self
+	var tafel: Tafel = get_child(0).get("tafel")
+	tafel.oeffnen()
+	for i in 3:
+		for k in 40:
+			await get_tree().process_frame
+			get_viewport().disable_3d = true
+		get_viewport().get_texture().get_image().save_png("%s/tafel_danach_%d.png" % [_arg["aus"], i])
+		print("Bild ", i)
