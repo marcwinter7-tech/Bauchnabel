@@ -362,6 +362,8 @@ func _aufforderung_zeigen() -> void:
 			t = "E: In den Chips-Schlitten steigen"
 		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:
 			t = "E: Durch den Halm nach oben"
+	if t == "" and welt.seilbahn.aufforderung() != "":
+		t = welt.seilbahn.aufforderung()
 	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
 	if zeigt_reitmilbe:
 		t = welt.reitmilbe.aufforderung()

@@ -5,6 +5,7 @@ extends Node
 ## Freiwillig dazu: "leiter": [Halbtöne] steigt bei schneller Wiederholung, "duckt": 0..1 senkt die Musik solange auf diesen Anteil,
 ## "gruppe": Schleifen mit demselben Namen laufen im selben Takt, egal wann sie dazukommen.
 ## Busse: "Welt" bekommt den Hall des Nabels, "Hand" bleibt trocken (eigenes Werkzeug, Menüs), beide laufen in "Effekte".
+## "Ohrwurm" läuft in "Welt" und hat einen eigenen Regler.
 
 const TABELLE := "res://assets/klaenge/klaenge.json"
 const STIMMEN := 40
@@ -15,6 +16,7 @@ const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von v
 
 var musik := Musik.new()
 var takt := Taktuhr.new()
+var wurm := Wurmlied.new()
 var _tabelle: Dictionary = {}
 var _dateien: Dictionary = {}
 var _offen: Array[String] = []  # noch nicht geladene Dateien
@@ -44,6 +46,7 @@ func _ready() -> void:
 	_offen.reverse()
 	add_child(musik)
 	add_child(takt)
+	add_child(wurm)
 	for i in STIMMEN:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = &"Welt"
@@ -89,6 +92,8 @@ func _laden(name: String, datei: String) -> AudioStream:
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0
 			w.loop_end = int(roundf(w.get_length() * w.mix_rate))
+		elif w is AudioStreamOggVorbis:
+			w.loop = _tabelle[name].get("schleife", false)
 		_dateien[datei] = w
 	return _dateien[datei]
 

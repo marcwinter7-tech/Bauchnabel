@@ -11,6 +11,9 @@ const SPUREN := {
 	11: ["musik_11_bass", "musik_11_schlagzeug", "musik_11_gitarre", "musik_11_klatschen"],
 	12: ["musik_12_bass", "musik_12_schlagzeug", "musik_12_streicher", "musik_12_gitarre"],
 	13: ["ring_brummt_0", "ring_brummt_1", "ring_brummt_2", "ring_brummt_3", "ring_brummt_4"],
+	14: ["musik_14_1", "musik_14_2", "musik_14_3", "musik_14_4", "musik_14_5", "musik_14_6", "musik_14_7", "musik_14_8", "musik_14_9", "musik_14_10"],
+	15: ["musik_15_bass", "musik_15_trommel", "musik_15_gitarre", "musik_15_chor"],
+	16: ["musik_16_bass", "musik_16_tamburin", "musik_16_blech", "musik_16_band", "musik_16_nacht"],
 }
 ## Der Refrain aus Schicht 11, auf dem Ring in Buchstaben: auf welchem Schlag von 16 jeder seinen Ton hat
 const REFRAIN := [0.0, 1.0, 2.0, 3.5, 4.0, 5.0, 8.0, 9.0, 10.0, 11.5, 12.0, 13.0]
@@ -93,6 +96,10 @@ func schlag() -> float:
 func schlag_s() -> float:
 	return 60.0 / _bpm if _bpm > 0.0 else 1.0
 
+## Bei welchem Schlag ein Klang zu hören wäre, der jetzt losgeht.
+func klingt() -> float:
+	return (_zeit + vorlauf_s()) * _bpm / 60.0
+
 ## 0 auf dem Schlag, wächst bis 1 kurz vor dem nächsten. Für Bodenring, Fadenkreuz, Licht.
 func phase() -> float:
 	return fposmod(schlag(), 1.0)
@@ -108,7 +115,7 @@ func bis(zeit := -1) -> float:
 
 ## Wie lange warten, damit ein Klang genau auf dem nächsten Rasterpunkt sitzt? teile je Schlag: 1 Viertel, 2 Achtel, 4 Sechzehntel.
 func raster(teile := 1) -> float:
-	var s := (_zeit + vorlauf_s()) * _bpm / 60.0 * teile
+	var s := klingt() * teile
 	return (floorf(s + 0.02) + 1.0 - s) / teile * schlag_s()
 
 ## Wie gut sitzt ein Treffer genau jetzt? 0 daneben, 1 im Takt, 2 genau.
@@ -147,11 +154,11 @@ func _process(dt: float) -> void:
 	if nr > _nr: # nach einem Ruckler nur der letzte, nichts wird nachgeholt
 		_nr = nr
 		geschlagen.emit(nr)
-	var klingt := (_zeit + vorlauf_s() + dt * 0.5) * _bpm / 60.0
-	if floori(klingt) > _nr_gleich:
-		_nr_gleich = floori(klingt)
+	var dann := klingt() + dt * 0.5 / schlag_s()
+	if floori(dann) > _nr_gleich:
+		_nr_gleich = floori(dann)
 		gleich.emit(_nr_gleich)
-	var halb := floori(klingt * 2.0)
+	var halb := floori(dann * 2.0)
 	if halb > _halb:
 		_halb = halb
 		var k := REFRAIN.find(posmod(halb, 32) * 0.5)

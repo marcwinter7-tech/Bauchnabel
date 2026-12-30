@@ -1,5 +1,5 @@
-"""Rockos Welt: Gitarre, Bass, Schlagzeug, seine Stimme, der Refrain, dazu die Musikspuren der Schichten 11 bis 13.
-Aufruf: python3 werkzeuge/klang/rocko.py [11 12 13]   schreibt die Spuren als .ogg
+"""Rockos Welt: Gitarre, Bass, Schlagzeug, seine Stimme, der Refrain, dazu die Musikspuren der Schichten 11 bis 13 (14 bis 16 stehen in rocko_unten.py).
+Aufruf: python3 werkzeuge/klang/rocko.py [11 ... 16]   schreibt die Spuren als .ogg
 Alle Spuren einer Schicht sind auf den Abtastwert gleich lang, src/oberflaeche/taktuhr.gd spielt sie als ein einziges Stück und liest daran den Schlag ab."""
 import os, subprocess, sys
 from milben import *
@@ -114,13 +114,14 @@ def s13():
 
 def schreibe_ogg(ziel, y, pegel):
     from klaenge import lautheit
-    y = y - y.mean(0); y = y * 10 ** ((pegel - lautheit(y)) / 20); sp = np.max(np.abs(y)); y = np.where(np.abs(y) > .8, np.sign(y) * (.8 + .18 * np.tanh((np.abs(y) - .8) / .18)), y); roh = "/tmp/rocko.f32"; y.astype("<f4").tofile(roh)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", roh, "-c:a", "libvorbis", "-q:a", "5", ziel], check=True)
+    y = y - y.mean(0); y = y * 10 ** ((pegel - lautheit(y)) / 20); sp = np.max(np.abs(y)); y = np.where(np.abs(y) > .8, np.sign(y) * (.8 + .18 * np.tanh((np.abs(y) - .8) / .18)), y)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "5", ziel], input=y.astype("<f4").tobytes(), check=True)
     print(f"{os.path.basename(ziel):26s} {len(y)/SR:8.4f} s  {pegel:5.1f} LUFS  Spitze {20*np.log10(sp):5.1f}  {os.path.getsize(ziel)//1024} KB")
 
 if __name__ == "__main__":
     z = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/klaenge/")
-    for nr, fn, name in (("11", s11, "musik_11_%s"), ("12", s12, "musik_12_%s"), ("13", s13, "ring_brummt_%s")):
+    from rocko_unten import s14, s15, s16
+    for nr, fn, name in (("11", s11, "musik_11_%s"), ("12", s12, "musik_12_%s"), ("13", s13, "ring_brummt_%s"), ("14", s14, "musik_14_%s"), ("15", s15, "musik_15_%s"), ("16", s16, "musik_16_%s")):
         if len(sys.argv) > 1 and nr not in sys.argv: continue
         saat(int(nr))
         for spur, (y, p) in fn().items(): schreibe_ogg(z + name % spur + ".ogg", y, p)

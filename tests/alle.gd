@@ -925,9 +925,27 @@ func test_takt() -> void:
 		wahr(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)) < 0.04, "Schicht %d: Uhr läuft mit dem Ton" % schicht)
 		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
 		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
+	u.starte(16)
+	var lied := Klang.wurm
+	var gehoert: Array[int] = []
+	var nimmt := func(stelle: int, zurueck: bool) -> void: gehoert.append(stelle + (10 if zurueck else 0))
+	lied.ton.connect(nimmt)
+	lied.singe()
+	await get_tree().create_timer(4.6).timeout
+	gleich(gehoert.slice(0, 8), range(8), "der Ohrwurm singt seine acht Töne der Reihe nach")
+	gehoert.clear()
+	lied.kurbeln(true)
+	await get_tree().create_timer(5.6).timeout
+	gleich(gehoert, [17, 16, 15, 14, 13, 12, 11, 10], "mit der Spieluhr laufen dieselben Töne rückwärts")
+	lied.singe(false)
+	lied.kurbeln(false)
+	lied.ton.disconnect(nimmt)
 	u.starte(11, 47.5) # wer später dazukommt, steigt mitten im Lied ein
 	gleich(floori(u.schlag()), 76, "Einstieg beim Gastgeber")
 	u.stopp()
 	gleich(u.treffer(), 0, "ohne Musik kein Zuschlag")
+	gleich([0, 1, 2, 3, 7, 11].map(func(r: int) -> String: return Wurmlied.fassung(r, 2, false)), ["trompete", "trompete", "trompete", "summt", "stockt", "pfeift"], "jede vierte Runde ist anders")
+	gleich([0, 1, 2].map(func(r: int) -> String: return Wurmlied.fassung(r, 2, true)), ["summt", "", "summt"], "ohne Neues zieht er sich zurück")
+	gleich([12.0, 14.1, 15.0, 17.0, 21.5, 40.0, 46.0, 97.0].map(func(v: float) -> int: return Wurmlied.mitspielton(v * Wurmlied.VIERTEL_S)), [0, 1, 2, 3, 7, 7, 6, 7], "im Konzert passt jeder Druck zur Melodie")
 	u.geschlagen.disconnect(hoert)
 	u.gleich.disconnect(kommt)
