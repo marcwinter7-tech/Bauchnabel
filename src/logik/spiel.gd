@@ -302,7 +302,10 @@ func _nachrieseln(anzahl: int) -> void:
 # ---------- Mühle ----------
 
 ## Ein Fussel dieses Spielers ist in der Mühle gelandet. schicht = woher er stammt
-func treffer_melden(menge: float, wert_roh: float, schicht := 1) -> void:
+## seit = so viele Sekunden war es in der Luft: Für den Regen über der Mühle zählt der Augenblick des Schusses.
+func treffer_melden(menge: float, wert_roh: float, schicht := 1, seit := 0.0) -> void:
+	if frei("regenmuehle"):
+		wert_roh *= Wolken.regen_mal(bal, stand.spielzeit - seit)
 	if bin_gastgeber():
 		_treffer_buchen(menge, wert_roh, schicht)
 	else:
@@ -325,7 +328,8 @@ func _treffer_anfragen(menge: float, wert_roh: float, schicht: int) -> void:
 func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh, stand.schicht_nr)
 	if schicht == stand.schicht_nr:
-		_selbst.append([stand.spielzeit, menge, wert_roh])
+		# ohne den Regen über der Mühle, sonst zählte er bei den Helfern zweimal
+		_selbst.append([stand.spielzeit, menge, wert_roh / (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0)])
 	if Nachwirkung.hat(stand, "echo"):
 		_echo_dazu(betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
@@ -383,7 +387,7 @@ func eigene_leistung() -> Array[float]:
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	if bin_gastgeber() and menge > 0.0:
-		var betrag := wert_roh * float(werte("gastgeber")["preis"])
+		var betrag := wert_roh * float(werte("gastgeber")["preis"]) * (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0)
 		_gutschrift.rpc(betrag, menge, menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0), schicht, muehlenwerk.schwung, stand.geld + betrag, stand.feder)
 
 ## Schwungspeicher: Alles, was in der Feder steckt, kommt auf einmal.
@@ -570,6 +574,68 @@ func rocko_merken(was: String, wert: Variant) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rocko_merken(was: String, wert: Variant) -> void:
 	stand.rocko[was] = wert
+	if was == "gravur": # jeder freie Buchstabe bringt Geld
+		_werte_puffer.clear()
+		werte_geaendert.emit()
+
+## Schicht 19 (Spielstand.himmel): Was dort einmal geschafft ist, bleibt für immer. Nur der Gastgeber ruft das.
+func himmel_merken(was: String, wert: Variant) -> void:
+	_himmel_merken.rpc(was, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _himmel_merken(was: String, wert: Variant) -> void:
+	stand.himmel[was] = wert
+
+## Nach einer gefangenen Sternschnuppe ist Gold bei allen öfter.
+func werte_neu_alle() -> void:
+	_werte_neu_alle.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _werte_neu_alle() -> void:
+	werte_neu()
+
+## Wünsche der Spieler: "wetter" (welches), "geflogen", "wunsch" (Zettel einer Sternschnuppe für die eigene Figur)
+func himmel_wunsch(was: String, wert: Variant) -> void:
+	if bin_gastgeber():
+		_himmel_wunsch(was, wert, profil)
+	else:
+		_himmel_wunsch_anfragen.rpc_id(1, was, wert)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _himmel_wunsch_anfragen(was: String, wert: Variant) -> void:
+	if bin_gastgeber():
+		_himmel_wunsch(was, wert, profil_von(multiplayer.get_remote_sender_id()))
+
+func _himmel_wunsch(was: String, wert: Variant, wer: String) -> void:
+	match was:
+		"wetter":
+			if wert is String and wert in Wolken.WETTER:
+				himmel_merken(was, wert)
+		"geflogen":
+			himmel_merken(was, true)
+		"wunsch":
+			var alle: Dictionary = (stand.himmel.get("wuensche", {}) as Dictionary).duplicate(true)
+			var l: Array = alle.get(wer, [])
+			if wert is String and Wolken.WUENSCHE.has(wert) and wert not in l:
+				alle[wer] = l + [wert]
+				himmel_merken("wuensche", alle)
+
+## Blitze im eigenen Glas, nur zum Speichern
+func himmel_glas(wer: String, glas: Array) -> void:
+	if bin_gastgeber():
+		_glas_merken(wer, glas)
+	else:
+		_glas_anfragen.rpc_id(1, glas)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _glas_anfragen(glas: Array) -> void:
+	if bin_gastgeber() and glas.size() <= int(Wolken.zahlen(bal)["blitz"]["ladungen"]):
+		_glas_merken(profil_von(multiplayer.get_remote_sender_id()), glas)
+
+func _glas_merken(wer: String, glas: Array) -> void:
+	var alle: Dictionary = stand.himmel.get("glas", {})
+	alle[wer] = glas.map(func(w: Variant) -> int: return int(w))
+	stand.himmel["glas"] = alle
 
 ## Dasselbe beim dritten Riesen (Spielstand.groesster)
 func groesster_merken(was: String, wert: Variant) -> void:

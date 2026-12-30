@@ -7,7 +7,7 @@ const BRUNO := 1
 const ROCKO := 2
 const GROESSTER := 3
 const BAUSTELLE := [ROCKO, GROESSTER]  # Riesen mit Platzhaltern. Sobald die echten Modelle da sind, hier streichen
-const GEBAUT_BIS := {ROCKO: 12, GROESSTER: 18}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
+const GEBAUT_BIS := {ROCKO: 13, GROESSTER: 19}        # so weit sind die Riesen nach Bruno gebaut. Für ihn gilt Spiel.LETZTE_SCHICHT
 
 static func von_schicht(bal: Balancing, nr: int) -> int:
 	return int(bal.schicht(nr)["riese"])

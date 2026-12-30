@@ -251,7 +251,7 @@ func _process(dt: float) -> void:
 		_hinweis_kasten.visible = false
 	_ziel.position.y = maxf(174.0, _geld_kasten.position.y + _geld_kasten.size.y + 8.0) # die Milben machen den Kasten eine Zeile höher
 	_ziel.visible = not _hinweis_kasten.visible # lange Hinweise lägen sonst darüber
-	_wunsch.zeigen(welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
+	_wunsch.zeigen(welt.schnuppen if not welt.schnuppen.wahl.is_empty() else welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
 	if _wunsch.visible:
 		_mittig(_wunsch, 0.0)
 		_wunsch.position.y = _wurzel.size.y * 0.5 - 40.0
@@ -270,7 +270,7 @@ var _ruhig_uhr := 0.0
 ## Was sich nicht jedes Bild ändert: Dafür werden alle Upgrades durchgesehen, das reicht achtmal je Sekunde.
 func _ruhiges_zeigen() -> void:
 	var st := Spiel.stand
-	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
+	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute" + ("\n" + Himmelslager.regenzeile() if Spiel.frei("regenmuehle") else "")
 	_volk.visible = st.milben > 0.0
 	if _volk.visible:
 		var stadt := welt.schichtwelt.stadt if welt.schichtwelt else null
@@ -301,9 +301,9 @@ func _ziel_zeigen() -> void:
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt()}.get(st.schicht_nr, "")
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(), 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, "")
 		return
-	if welt.anfall.laeuft:
+	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.text = ""
 		return
 	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
@@ -352,6 +352,10 @@ func _aufforderung_zeigen() -> void:
 		t = welt.lager.umschlag.aufforderung()
 	elif welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 		t = welt.lager.zuwachs.friseur.aufforderung()
+	elif welt.lager.zuwachs.turm and welt.lager.zuwachs.turm.nah(welt.ich.ort):
+		t = welt.lager.zuwachs.turm.aufforderung()
+	elif welt.himmelslager.aufforderung() != "":
+		t = welt.himmelslager.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
 	elif welt.lager.nachttisch and welt.lager.nachttisch.nah(welt.ich.ort):
@@ -389,14 +393,20 @@ func _aufforderung_zeigen() -> void:
 			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
 		elif welt.ich.presse.fortschritt > 0.02:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
+		elif sw.wolken and sw.wolken.aufforderung(welt.ich) != "":
+			t = sw.wolken.aufforderung(welt.ich)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
 			t = sw.moor.aufforderung(welt.ich)
 		elif sw.kleinstadt and sw.kleinstadt.aufforderung(welt.ich) != "":
 			t = sw.kleinstadt.aufforderung(welt.ich)
+		elif sw.piercing and sw.piercing.aufforderung(welt.ich) != "":
+			t = sw.piercing.aufforderung(welt.ich)
 		elif sw.zimmer and sw.zimmer.aufforderung() != "":
 			t = sw.zimmer.aufforderung()
 		elif welt.ich.beutel.aussen and welt.ich.beutel.ziel >= 0:
 			t = "Falten …  %d %%" % int(sw.brocken.liste[welt.ich.beutel.ziel].arbeit * 100.0)
+		elif sw.festplatz and sw.festplatz.aufforderung(welt.ich) != "":
+			t = sw.festplatz.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
@@ -450,6 +460,8 @@ func _aufforderung_zeigen() -> void:
 			t = wagen.anrede() if wagen else "" # der Blick ist einen Moment älter als der Ort
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
+		elif welt.blickwahl.ist("feuerwerk"):
+			t = "E: Rakete anzünden"
 		elif welt.blickwahl.ist("halm"):
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":

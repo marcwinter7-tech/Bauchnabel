@@ -256,7 +256,7 @@ func _boden_auf() -> void:
 	Klang.spiele_flach("lacksplitter", 0.6)
 	welt.ich.wackeln(1.4)
 	sw.decke.leeren()
-	sw.masse.mulde(17.5, _boden - TIEF - 6.0)
+	sw.masse.mulde(40.0, _boden - TIEF - 6.0)
 	sw.raum.tiefer(_boden - TIEF - 12.0)
 	sw.bild.alles_neu()
 	var glitzer := OmniLight3D.new()
