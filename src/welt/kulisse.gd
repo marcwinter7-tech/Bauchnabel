@@ -29,6 +29,7 @@ var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Sch
 var _haarschatten := true
 var _wald_stand: Array = []       # Einstellungen, nach denen der Wald zuletzt gebaut wurde
 var buehne: Rockobuehne           # nur bei Rocko
+var stoff: Stoffbuehne            # nur beim dritten Riesen
 var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
 var _tiefe: Array[Node] = []      # der Reihe nach geprüft: liegt das Teil ganz im Sonnenlosen?
 var _tiefe_nr := 0
@@ -37,12 +38,16 @@ var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurd
 func aufbauen() -> void:
 	Look.tiefe_setzen(1)
 	_licht = Look.licht_aufbauen(self)
-	Look.riese_setzen("rocko" if Riese.bei_rocko() else "bruno", _licht) # Haut, Licht und Haarwald gehören allen Welten
+	Look.riese_setzen(Riese.look(), _licht) # Haut, Licht und Haarwald gehören allen Welten
 	_landschaft = Look.landschaft_bauen(self, false)
 	if Riese.bei_rocko():
 		buehne = Rockobuehne.new()
 		add_child(buehne)
-		buehne.aufbauen()
+		buehne.aufbauen(umgebung())
+	elif Riese.bei_groesstem():
+		stoff = Stoffbuehne.new()
+		add_child(stoff)
+		stoff.aufbauen(umgebung())
 	_haarwald_sparen()
 	sonne().shadow_caster_mask = 0xFFFFFFFF & ~TIEF
 	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
@@ -103,16 +108,20 @@ func _nach_steilheit(puffer: PackedFloat32Array, zahl: int, mitte: Vector3, scha
 	if puffer.is_empty():          # ohne Anzeige gibt es keine Bilddaten
 		return [puffer, reihe]
 	reihe.resize(zahl)
+	var alle := range(puffer.size() / 20)
+	if zahl < alle.size(): # die Datei ist nach Gegenden sortiert: gleichmäßig auslichten, sonst bleiben kahle Felder mit geraden Kanten
+		alle.sort_custom(func(a: int, b: int) -> bool: return fposmod(a * 0.618034, 1.0) < fposmod(b * 0.618034, 1.0))
 	for i in zahl:
-		var o := i * 20
+		var o: int = alle[i] * 20
 		var p := mitte + Vector3(puffer[o + 3], puffer[o + 7], puffer[o + 11])
 		var laenge := Vector3(puffer[o + 1], puffer[o + 5], puffer[o + 9]).length() * 1.05
-		reihe[i] = Vector2(-steilheit(p, laenge, schatten), i)
+		reihe[i] = Vector2(-steilheit(p, laenge, schatten), alle[i])
 	reihe.sort()
 	var neu := PackedFloat32Array()
 	for v in reihe:
 		neu.append_array(puffer.slice(int(v.y) * 20, int(v.y) * 20 + 20))
-	neu.append_array(puffer.slice(zahl * 20))
+	for i in range(zahl, alle.size()):
+		neu.append_array(puffer.slice(alle[i] * 20, alle[i] * 20 + 20))
 	return [neu, reihe]
 
 ## Wie steil man aus dem Nabel über den Rand hinaufsehen muss, damit irgendetwas aus der Kugel um p zu sehen ist,
@@ -355,3 +364,8 @@ static func _auslaufend(dicht: MultiMesh, mitte: Vector3) -> MultiMesh:
 	mm.visible_instance_count = mm.instance_count
 	mm.buffer = weg
 	return mm
+
+## Unter der Wolkendecke von Schicht 19 ist vom Bauch nichts zu sehen, und er soll dort auch keinen Schatten werfen.
+func landschaft_zeigen(da: bool) -> void:
+	if _landschaft and _landschaft.visible != da:
+		_landschaft.visible = da

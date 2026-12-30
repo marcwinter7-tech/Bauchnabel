@@ -13,8 +13,12 @@ const ARTEN := {
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 	11: [["blockfloete", "Blockflöte", "blockfloete"], ["kassette", "Kassette", "kassette"], ["plektrum", "Zerbrochenes Plektrum", "plektrum"], ["spraydeckel", "Haarspraydeckel", "spraydeckel"], ["ohrstoepsel", "Ohrstöpsel", "ohrstoepsel"], ["buehnenpass", "Bühnenpass", "buehnenpass"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
+	13: [["nietenarmband", "Nietenarmband", "nietenarmband"], ["sicherheitsnadel", "Sicherheitsnadel", "sicherheitsnadel"], ["dietrich", "Dietrich", "dietrich"], ["saite", "Gitarrensaite", "saite"], ["lochmuenze", "Münze mit Loch", "lochmuenze"], ["ohrstecker", "Rockos erster Ohrstecker", "ohrstecker"]],
+	19: [["drachenschnur", "Drachenschnur", "drachen"], ["pilotenbrille", "Pilotenbrille", "pilotenbrille"], ["luftballon", "Verirrter Luftballon", "ballon"], ["wetterhahn", "Wetterhahn", "wetterhahn"], ["schirm", "Regenschirm von innen nach außen", "schirm_umgeklappt"], ["flaschenpost", "Flaschenpost mit einer Wolke darin", "flaschenpost"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
 	16: [["taktstock", "Taktstock", "taktstock"], ["stimmpfeife", "Stimmpfeife", "stimmpfeife"], ["milchzahn", "Milchzahn in einer Dose", "milchzahn"], ["hausschuh", "Kinderhausschuh", "hausschuh"], ["schlaflicht", "Schlaflicht", "schlaflicht"], ["notenblatt", "Notenblatt, falsch herum gerahmt", "notenblatt"]],
+	17: [["zahnbuerste", "Brunos Zahnbürste", "zahnbuerste"], ["pantoffel", "Pantoffel, der linke", "pantoffel"], ["tuerschluessel", "Haustürschlüssel", "schluessel"], ["ringschachtel", "Leere Ringschachtel", "ringschachtel"], ["schnarchtasse", "Tasse „Bester Schnarcher“", "tasse"], ["fernbedienung", "Fernbedienung. Weit weg geht etwas an", "fernbedienung"]],
+	15: [["gummistiefel", "Einzelner Gummistiefel", "gummistiefel"], ["hering", "Zelthering", "hering"], ["festivalhut", "Festivalhut", "hut"], ["grillzange", "Grillzange", "grillzange"], ["sofortbild", "Sofortbild von euch", "sofortbild"], ["stempel", "Stempel „Einlass“", "stempel"]],
 }
 
 const SIGNIERT := "autogramm_"
@@ -42,6 +46,8 @@ static func name_von(id: String) -> String:
 		return "Ein graues Haar"
 	if signiert(id):
 		return Haarspray.AUTOGRAMME[int(id.trim_prefix(SIGNIERT))][0] + ", signiert"
+	if id.begins_with(Erinnerungen.VORNE):
+		return Erinnerungen.LISTE[int(id.trim_prefix(Erinnerungen.VORNE))][0]
 	if Hauruck.TITEL.has(id):
 		return Hauruck.TITEL[id]
 	if id == "russdiamant":
@@ -87,7 +93,7 @@ func _naechster() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 16]) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 13, 15, 16, 17, 19]) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:
@@ -262,7 +268,7 @@ static func modell(id: String) -> Node3D:
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:
-				alle = WurmPlatzhalter.holen("funde_16") if nr == 16 else RockoPlatzhalter.modell("funde_%d" % nr)
+				alle = WurmPlatzhalter.holen("funde_16") if nr == 16 else WolkenPlatzhalter.funde() if nr == 19 else RockoPlatzhalter.modell("funde_%d" % nr)
 				name = "Fund_" + str(a[2])
 	var n := alle.find_child(name, true, false) as Node3D
 	n.owner = null

@@ -23,6 +23,8 @@ const TEILE := {
 	"friseursalon": [Vector2(9.8, 23.8), 4.2, 11, 2.0],
 	"plattenladen": [Plattenladen.ORT, 2.9, 99, 1.45],
 	"kuchenkruemel": [KUCHEN, 2.9, 99, 1.9],
+	"glockenturm": [Vector2(-4.7, 28.6), 3.4, 13, 1.35],
+	"wolkenanleger": [Vector2(-20.0, 21.5), 4.4, 19, 0.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
@@ -44,6 +46,7 @@ var sternwarte: Sternwarte             # nach Schicht 9
 var friseur: Friseursalon
 var laden: Plattenladen                # mit der Goldenen Schallplatte
 var fan := Milbenfan.new()             # Autogramm
+var turm: Glockenturm
 
 ## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
 static func _verdient(name: String, geschafft: int) -> bool:
@@ -166,6 +169,15 @@ func _stellen(name: String) -> void:
 	elif name == "kuchenkruemel":
 		n = WurmPlatzhalter.holen(name)
 		_naschen(n)
+	elif name == "glockenturm":
+		turm = Glockenturm.new()
+		turm.welt = welt
+		turm.aufbauen()
+		n = turm
+	elif name == "wolkenanleger":
+		n = WolkenPlatzhalter.wolkenanleger()
+		n.position = Vector3(o.x, g.hoehe(o.x, o.y), o.y)
+		welt.himmelslager.boote = n
 	else:
 		n = load(Look.M + (name if Modelle.da(name) else name.trim_suffix("_2")) + ".glb").instantiate()
 		Look.einkleiden(n)

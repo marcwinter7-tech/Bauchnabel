@@ -8,6 +8,7 @@ var _dran: Dictionary = {}
 
 const ARTEN := {
 	"staub": {"n": 14, "zeit": 0.9, "tempo": 2.2, "streu": 80.0, "schwere": -0.6, "gross": 0.5, "farbe": Color(0.93, 0.78, 0.64, 0.5), "vorrat": 8, "form": "wolke"},
+	"daunen": {"n": 30, "zeit": 2.8, "tempo": 5.0, "streu": 85.0, "schwere": 0.9, "gross": 0.2, "farbe": Color(1.0, 0.98, 0.94), "vorrat": 8, "form": "span"},
 	"schnipsel": {"n": 16, "zeit": 0.8, "tempo": 4.5, "streu": 55.0, "schwere": 11.0, "gross": 0.16, "farbe": Color("a5441a"), "vorrat": 8, "form": "span"},
 	"muenzen": {"n": 5, "zeit": 0.75, "tempo": 5.0, "streu": 32.0, "schwere": 13.0, "gross": 0.2, "farbe": Color("f7b84a"), "vorrat": 10, "form": "muenze"},
 	"flusen": {"n": 10, "zeit": 1.2, "tempo": 2.6, "streu": 90.0, "schwere": 1.6, "gross": 0.12, "farbe": Color("6fa09a"), "vorrat": 8, "form": "span"},

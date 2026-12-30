@@ -1,0 +1,21 @@
+shader_type spatial;
+// Schicht 12: Klumpen aus Glitzermoor. INSTANCE_CUSTOM r = trocken 0..1 (matt, hell, rissig), g = Schub 0..1 (von oben nach unten ist die trockene Schale ab, darunter glaenzt es wieder nass), a = Zufall. COLOR = Ton
+render_mode ambient_light_disabled;
+#include "gemeinsam.gdshaderinc"
+uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
+#include "moor.gdshaderinc"
+uniform sampler2D bild : filter_linear_mipmap_anisotropic; uniform sampler2D relief : filter_linear_mipmap_anisotropic; uniform bool boden_folgen = false; uniform float welle = 0.;
+varying vec3 op; varying vec3 wp; varying flat vec4 cu; varying mat3 tb; varying flat vec3 gr; varying vec3 fl_n; varying float fl_a; varying float glatt_;
+float grenze(vec3 p, float zu) { return p.y + .10 * sin(p.x * 6. + zu * 9.) + .07 * sin(p.z * 9. + zu * 5.) + .04 * sin((p.x - p.z) * 17.); } // gezackter Rand der Schale
+void vertex() { cu = INSTANCE_CUSTOM; op = VERTEX; gr = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)); float weg = cu.g > .001 ? smoothstep(-.03, .03, grenze(op, cu.a) - mix(1.05, -1.10, cu.g)) : 0.; float nass = max(1. - cu.r, weg);
+	float t = welle * PI; VERTEX.x += nass * .012 * sin(op.y * 3. - t + cu.a * 20.) * (op.y + 1.); VERTEX += NORMAL * (nass * .008 * sin(op.y * 7. + t * 2. + cu.a * 20.) - .055 * weg * smoothstep(-1., -.8, op.y));
+	tb = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)); wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; if (boden_folgen) VERTEX += (inverse(MODEL_MATRIX) * vec4(0., boden_versatz(MODEL_MATRIX[3].xz), 0., 0.)).xyz; }
+void fragment() {
+	vec3 v = normalize(CAMERA_POSITION_WORLD - wp); vec4 f = texture(bild, UV); float weit = length(VERTEX); vec3 n = normalize(texture(relief, UV).xyz * 2. - 1.); n = normalize(tb * (n / gr)); vec3 mp = op * gr + cu.a * 23.; // f.r Schliere, f.g Furche, f.b Tropfenbahn
+	float g0 = grenze(op, cu.a) - mix(1.05, -1.10, cu.g); float px = fwidth(g0); float weg = cu.g > .001 ? smoothstep(-px, px, g0) : 0.; float rn = texture(rausch, mp * .30).r - .5; float tr = cu.r * (1. - weg); float pu = smoothstep(.10, .55, tr * 1.25 + rn * .5 * (1. - tr) - .10 + .15 * (1. - f.g) * tr); float kante = cu.g > .001 && cu.r > .2 ? smoothstep(-.05, -.0, g0) * (1. - weg) : 0.;
+	vec2 sl = schlieren(mp * 1.5); sl.x = mix(sl.x, f.r, .35) + .10 * f.b; vec3 a = moorfarbe(sl) * COLOR.rgb; a *= mix(1., .55, f.g); float rau = .14; float ri = 0.;
+	if (pu > .001) { vec3 s = schollen(mp * 2.3 + rn * 1.8); ri = s.x * smoothstep(26., 9., weit) * smoothstep(.35, .95, tr); vec3 pa = moor_trocken * COLOR.rgb * (.86 + .20 * s.y) * mix(1., .72, f.g) * mix(1., .42, ri); pa = mix(pa, a * 1.5, .18); a = mix(a, pa, pu); n = normalize(n + (mh33(vec3(s.y * 91., 3., 7.)) - .5) * .22 * smoothstep(.0, .2, s.z) * smoothstep(.5, 1., tr)); rau = mix(rau, .86, pu); } a = mix(a, moor_trocken * 1.05, kante * .7);
+	float blank = 1. - pu; glatt_ = blank; vec3 u = umgebungslicht(wp, n); vec3 mn; float da; vec3 gl = glitzern(mp, n, v, .017, mix(.85, .60, pu), u + hell * .10, mn, da); fl_n = mn; fl_a = da * mix(1., .6, pu); vec3 r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.); float fr = .045 + .955 * pow(1. - nv, 5.);
+	float streif = smoothstep(.47, .60, texture(rausch, r * .24 + .5).r); vec3 em = a * u * mix(.45, 1.08, f.a) * (1. - .4 * ri); em += gl * fl_a * .9 * mix(.6, 1., f.a); em += blank * f.a * (disco(r) * min(fr * 1.4 + .05, .8) + (u * .6 + .035) * streif * (.12 + fr)); em += moor_hell * moor_rosa * (hell * .12 + .05 * blank * pow(1. - nv, 2.));
+	ALBEDO = a; ROUGHNESS = rau; SPECULAR = .5; AO = f.a; AO_LIGHT_AFFECT = .5; NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz); EMISSION = clamp(em, 0., 7.); roentgen_an(ALBEDO, EMISSION, n, v, 0., wp); }
+void light() { vec3 lk = ATTENUATION * LIGHT_COLOR / PI; lk /= 1. + .20 * max(lk.r, max(lk.g, lk.b)); vec3 hv = normalize(LIGHT + VIEW + 1e-5); float nh = clamp(dot(NORMAL, hv), 0., 1.), nl = dot(NORMAL, LIGHT); DIFFUSE_LIGHT += lk * clamp((nl + .25) / 1.25, 0., 1.); vec3 fv = normalize((VIEW_MATRIX * vec4(fl_n, 0.)).xyz + 1e-5); SPECULAR_LIGHT += lk * step(0., nl) * (glatt_ * (pow(nh, 45.) * .16 + pow(nh, 420.) * 1.2) + fl_a * pow(clamp(dot(fv, hv), 0., 1.), 60.) * 5.); }

@@ -11,6 +11,8 @@ const AUGEN := [Vector2(0, -4), Vector2(8, -4), Vector2(14, -3), Vector2(0, -14)
 
 var _bericht := {}
 var _d := PackedVector3Array()
+var _loch_m := 0.0                    # für die Gegenprobe: Haut und Wand sind hier so breit ausgeschnitten
+var _doppelt := {}                    # Flächen, die es von beiden Seiten gibt: Mitte -> 1 (eine Seite) oder 2
 
 func _ready() -> void:
 	Spiel.speichern_erlaubt = false
@@ -20,6 +22,11 @@ func _ready() -> void:
 		print("%s  Schicht %d: %d von %d Strahlen sehen ins Freie%s" % ["ok    " if n == 0 else "FEHLER", nr, n, RICHTUNGEN * HOEHEN * AUGEN.size(), "" if n == 0 else ", bei %s Grad" % [_bericht.keys()]])
 		fehler += int(n > 0)
 	fehler += await _im_spiel()
+	for breite: float in [0.4, 0.08]: # Gegenprobe: ein ausgeschnittenes Loch muss die Prüfung finden
+		_loch_m = breite
+		var gefunden := _pruefen(3)
+		print("%s  Gegenprobe mit einem Loch von %d cm: %d Strahlen sehen ins Freie" % ["ok    " if gefunden > 0 else "FEHLER", roundi(breite * 100.0), gefunden])
+		fehler += int(gefunden == 0)
 	print("NABELRAND %d Fehler" % fehler)
 	get_tree().quit(int(fehler > 0))
 
@@ -81,9 +88,16 @@ func _absuchen(nr: int, landschaft: Node, raum: Node) -> int:
 	for m: MeshInstance3D in raum.find_children("*", "MeshInstance3D", true, false):
 		if m.material_override == Look.material("wand"):
 			_dreiecke(m, m.global_transform, d)
+	if _loch_m > 0.0:
+		d = _ausschneiden(d)
 	var t := TriangleMesh.new()
 	t.create_from_faces(d)
 	_d = d
+	_doppelt.clear()
+	for i in range(0, d.size(), 3):
+		for raster in 2:
+			var mitte := [raster, _mitte(i, raster * 0.5)]
+			_doppelt[mitte] = int(_doppelt.get(mitte, 0)) | (1 if (d[i + 2] - d[i]).cross(d[i + 1] - d[i]).y > 0.0 else 2)
 	var n := 0
 	for q: Vector2 in AUGEN:
 		if nr < 3 and q.y < -14.0:
@@ -100,6 +114,27 @@ func _absuchen(nr: int, landschaft: Node, raum: Node) -> int:
 					_bericht[roundi(rad_to_deg(a) / 10.0) * 10] = true
 	return n
 
+## Schneidet bei 33 Grad einen senkrechten Schlitz durch Haut und Wand.
+func _ausschneiden(d: PackedVector3Array) -> PackedVector3Array:
+	var hin := Vector3(sin(deg_to_rad(33.0)), 0, cos(deg_to_rad(33.0)))
+	var quer := hin.cross(Vector3.UP)
+	var aus := PackedVector3Array()
+	for i in range(0, d.size(), 3):
+		var a := d[i]
+		if (d[i] + d[i + 1] + d[i + 2]).dot(hin) < 0.0:
+			aus.append_array([a, d[i + 1], d[i + 2]])
+			continue
+		var ganz := PackedVector3Array([a, d[i + 1], d[i + 2]]) # an den Schlitzkanten teilen: Nur was dazwischen liegt, fällt weg
+		var links := Geometry3D.clip_polygon(ganz, Plane(quer, -_loch_m * 0.5))
+		var rechts := Geometry3D.clip_polygon(ganz, Plane(-quer, -_loch_m * 0.5))
+		for teil: PackedVector3Array in [links, rechts]:
+			for k in range(1, teil.size() - 1):
+				aus.append_array([teil[0], teil[k], teil[k + 1]])
+	return aus
+
+func _mitte(i: int, versatz := 0.0) -> Vector3i: # zwei Raster, falls eine Mitte genau auf der Kante liegt
+	return Vector3i(((_d[i] + _d[i + 1] + _d[i + 2]) * 300.0 + Vector3.ONE * versatz).round())
+
 ## Sieht dieser Strahl durch eine Lücke? Rückseiten zeichnet die Karte nicht, der Strahl geht hindurch.
 func _offen(t: TriangleMesh, von: Vector3, r: Vector3) -> bool:
 	var hinten := 0
@@ -109,6 +144,8 @@ func _offen(t: TriangleMesh, von: Vector3, r: Vector3) -> bool:
 			return hinten > 0
 		var f := int(e["face_index"]) * 3 # die Normale aus der Antwort zeigt immer zum Auge
 		if (_d[f + 2] - _d[f]).cross(_d[f + 1] - _d[f]).dot(r) < 0.0:
+			return hinten > 0
+		if _doppelt[[0, _mitte(f)]] == 3 or _doppelt[[1, _mitte(f, 0.5)]] == 3: # die flache Naht der Wand hat beide Seiten: Von jeder ist eine zu sehen
 			return hinten > 0
 		hinten += 1
 		von = e["position"] + r * 0.002

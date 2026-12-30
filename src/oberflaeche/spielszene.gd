@@ -63,6 +63,7 @@ func _ready() -> void:
 	Netz.getrennt.connect(func(grund: String) -> void:
 		pause.oeffnen(grund))
 	if Netz.verbunden and not Spiel.bin_gastgeber():
+		Netz.eigene_welt_steht()
 		welt.welt_anfragen.rpc() # der Gastgeber schickt die Welt, alle zeigen ihr Werkzeug
 	if Spiel.frische_hatschis > 0:
 		_nach_dem_nieser()
@@ -94,20 +95,21 @@ func _nach_dem_nieser() -> void:
 	if not is_inside_tree():
 		return
 	if Riese.bei_rocko() and not Spiel.stand.rocko.get("angekommen", false):
-		await _ankommen()
+		await _ankommen(Rockoankunft.new())
+	elif Riese.bei_groesstem() and not Spiel.stand.groesster.get("angekommen", false):
+		await _ankommen(Riesenankunft.new())
 	await get_tree().create_timer(1.8, false).timeout
 	anzeige.einblenden("Angenäht ist angenäht.", "Nur die Stufen fallen ab. Alles, was ihr könnt, bleibt.")
 	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(welt.hatschis):
 		welt.hatschis.los()
 
-## Der Umzug zu Rocko, einmal je Spielstand
-func _ankommen() -> void:
-	var a := Rockoankunft.new()
-	a.welt = welt
+## Der Umzug zum nächsten Riesen, einmal je Spielstand
+func _ankommen(a: Node) -> void:
+	a.set("welt", welt)
 	add_child(a)
-	a.aufbauen()
-	await a.fertig
+	a.call("aufbauen")
+	await Signal(a, "fertig")
 
 ## Nach dem Großen Nieser steht eine frische Welt da. Der Name bleibt, damit sich alle Mitspieler wiederfinden.
 func _neu_aufbauen() -> void:
@@ -170,6 +172,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			welt.lager.zuwachs.fan.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.laden and welt.lager.zuwachs.laden.nah(welt.ich.ort):
 			welt.lager.zuwachs.laden.benutzen()
+		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.turm and welt.lager.zuwachs.turm.nah(welt.ich.ort):
+			welt.lager.zuwachs.turm.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:
 			wurz.oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.leine.nummer() >= 0:

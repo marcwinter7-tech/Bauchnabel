@@ -5875,7 +5875,7 @@
    "art": "neu",
    "text": "Eine Box auf Rädern. Ein Schlag, und eine Druckwelle fegt den Graben leer.",
    "schicht": 14,
-   "preis": 1500000000000000000000000,
+   "preis": 240000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5908,7 +5908,7 @@
    "art": "neu",
    "text": "Jeder Schuss, der auf den Schlag losgeht, zählt doppelt. Der Boden zeigt den Takt an.",
    "schicht": 14,
-   "preis": 3900000000000000000000000,
+   "preis": 550000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5942,7 +5942,7 @@
    "art": "neu",
    "text": "Zwei Boxen aufeinander richten: Dazwischen schaukelt sich der Ton auf, bis alles zittert und bricht.",
    "schicht": 14,
-   "preis": 7800000000000000000000000,
+   "preis": 830000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -5974,7 +5974,7 @@
    "art": "verhalten",
    "text": "Der Sauger pumpt im Takt und zieht auf jeden Schlag eine Riesenladung.",
    "schicht": 14,
-   "preis": 9600000000000000000000000,
+   "preis": 910000000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6006,7 +6006,7 @@
    "art": "verhalten",
    "text": "Geworfene Plektren schneiden im Takt und kommen wie Bumerangs zurück.",
    "schicht": 14,
-   "preis": 16000000000000000000000000,
+   "preis": 2.5e+24,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6038,7 +6038,7 @@
    "art": "neu",
    "text": "Springt auf den Schlag, und die Box katapultiert euch dreimal so hoch.",
    "schicht": 14,
-   "preis": 18000000000000000000000000,
+   "preis": 2.8e+24,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6072,7 +6072,7 @@
    "art": "neu",
    "text": "Rennt zu mehreren im Kreis, und ein Strudel zieht alles in die Mitte. Allein helfen die Milben.",
    "schicht": 14,
-   "preis": 19000000000000000000000000,
+   "preis": 3e+24,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6104,7 +6104,7 @@
    "art": "verhalten",
    "text": "Milben trommeln mit und arbeiten auf jeden Schlag.",
    "schicht": 14,
-   "preis": 22000000000000000000000000,
+   "preis": 3.4e+24,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6136,7 +6136,7 @@
    "art": "neu",
    "text": "Scheinwerfer wandern durch die Falten. Wo sich zwei kreuzen, taucht ein Fund auf.",
    "schicht": 14,
-   "preis": 23000000000000000000000000,
+   "preis": 3.8e+24,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6168,7 +6168,7 @@
    "art": "neu",
    "text": "Am Ende eines Kitzelrauschs Zugabe rufen: 50 % Chance auf einen zweiten, halb so langen.",
    "schicht": 14,
-   "preis": 25000000000000000000000000,
+   "preis": 2e+24,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7101,7 +7101,7 @@
    "art": "neu",
    "text": "Kissen platzen und schleudern euch auf Federwolken durchs Zimmer.",
    "schicht": 17,
-   "preis": 420000000000000000000000000000,
+   "preis": 4.6e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7135,7 +7135,7 @@
    "art": "neu",
    "text": "Stellt Brunos Wecker. Beim Klingeln hüpfen alle Möbel durchs Zimmer und brechen auf.",
    "schicht": 17,
-   "preis": 450000000000000000000000000000,
+   "preis": 6.2e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7167,7 +7167,7 @@
    "art": "neu",
    "text": "Das ganze Volk zieht um und packt vorher alles in Kartons.",
    "schicht": 17,
-   "preis": 490000000000000000000000000000,
+   "preis": 7.5e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7199,7 +7199,7 @@
    "art": "neu",
    "text": "In Brunos Zimmer liegen Dinge aus dem ersten Riesen. Sie erinnern sich an euch.",
    "schicht": 17,
-   "preis": 570000000000000000000000000000,
+   "preis": 9e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7231,7 +7231,7 @@
    "art": "neu",
    "text": "Der Riese träumt lebhaft und dreht sich auf Zuruf um. Alles rutscht auf eine Seite.",
    "schicht": 17,
-   "preis": 600000000000000000000000000000,
+   "preis": 1.1e+30,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -7268,7 +7268,7 @@
    "art": "verhalten",
    "text": "Presst Möbel zu Paketen, die in der Mühle eine Kettenreaktion auslösen.",
    "schicht": 17,
-   "preis": 850000000000000000000000000000,
+   "preis": 1.5e+30,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9769,14 +9769,14 @@
    "id": "boxengraben",
    "name": "Boxengraben",
    "riese": 2,
-   "masse": 410000000000000000,
+   "masse": 190000000000000000,
    "wert": 7.35,
    "fest_anteil": 0.6,
-   "haerte": 2200000000.0,
+   "haerte": 1100000000.0,
    "weg_m": 36,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 42.1,
-   "flocke_fussel": 37300000000000.0,
+   "flocke_fussel": 17200000000000.0,
    "brocken": [
     {
      "art": "klein",
@@ -9800,7 +9800,10 @@
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.7,
+   "modell_geld": 0.5,
+   "gemessen": "30.12.2026: alte Zahlen gemessen (133 von 410 Brd. nach 29 min), daraufhin Räumziel, Härte und Preise gesenkt; neue Zahlen noch nicht gemessen"
   },
   {
    "nr": 15,
@@ -9889,14 +9892,14 @@
    "id": "brunos_schlafzimmer",
    "name": "Brunos Schlafzimmer",
    "riese": 3,
-   "masse": 1.1e+21,
+   "masse": 1.55e+21,
    "wert": 10.6,
    "fest_anteil": 0.6,
-   "haerte": 2200000000.0,
+   "haerte": 1600000000.0,
    "weg_m": 45,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 38.6,
-   "flocke_fussel": 1e+17,
+   "flocke_fussel": 1.41e+17,
    "brocken": [
     {
      "art": "klein",
@@ -9923,7 +9926,7 @@
    "modell_tempo": 0.4,
    "modell_leistung": 0.28,
    "modell_geld": 0.06,
-   "gemessen": "30.12.2026, automatischer Spieler nach 15 min erst 6 %, danach alles neu gerechnet (neukal.py)"
+   "gemessen": "30.12.2026, automatischer Spieler 25:41 (Menge 1,1 Trd.) und 22:10 min (1,21 Trd.), danach Menge auf 1,55 Trd. und spaete Preise hoeher"
   },
   {
    "nr": 18,

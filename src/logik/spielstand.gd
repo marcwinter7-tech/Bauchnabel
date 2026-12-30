@@ -17,6 +17,8 @@ var nieser := 0                     # Zahl der Großen Nieser
 var runde_ab := 0.0                 # "verdient" beim Beginn dieser Runde
 var umschlag := 0.0                 # Umzugsgeld, das noch im Kuvert auf dem Lagertisch steckt. 0 = genommen, zählt nie als verdient
 var rocko: Dictionary = {}         # was bei Rocko für immer bleibt: takt_erklaert, grau_weg, autogramme (Anzahl), frisuren (Profil -> Nummer), angekommen
+var groesster: Dictionary = {}     # was beim dritten Riesen für immer bleibt: angekommen, postkarte, telefon, blume, erinnerungen, tag (Lampe am Lager)
+var himmel: Dictionary = {}         # Schicht 19: schnuppen (Anzahl), wuensche (Profil -> Liste), wetter, schaf ("", "klein", "gross"), flieger, regenbogen. Bleibt für immer
 var hatschi_gesamt := 0             # alle je gefangenen Hatschis, davon hängt der Geldbonus ab
 var hatschi_frei := 0               # noch nicht in den Nieswurz gesteckt
 var nieswurz: Array[String] = []    # blühende Knoten
@@ -45,7 +47,8 @@ var kitzel: Dictionary = {}         # Anzeige und Pause des Kitzelrauschs, siehe
 var salz: Dictionary = {}           # Schicht 9: Lied der Spieluhr, eingesaugte Kristalle dieser Runde
 var glattrasur: Dictionary = {}     # glatte Felder, beste Einnahmen je Sekunde, Geld dieser Runde, siehe glattrasur.gd
 var lagen: Dictionary = {}          # Schicht ab 2 -> Zustand, siehe lage_beginnen()
-var fussel_gesamt := 0.0            # Zähler für die Statistik. Ab Schicht 16 zu groß für eine ganze Zahl
+var fussel_gesamt := 0.0            # Zähler für die Statistik. Kommazahl: Ab Schicht 16 sind Mengen größer als jede ganze Zahl
+var daneben := 0.0                  # so viel ging in Schicht 1 bis 3 neben die Mühle, -1 = der Stand ist älter als die Zählung
 
 # --- Schicht 1 (Haardschungel) ---
 var spielerzahl_menge := 1          # steht seit Beginn der Schicht fest
@@ -174,7 +177,7 @@ func als_daten() -> Dictionary:
 		"version": VERSION, "geld": geld, "verdient": verdient, "spielzeit": spielzeit,
 		"stufen": stufen.duplicate(), "spieler": spieler.duplicate(true),
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
-		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "umschlag": umschlag, "rocko": rocko.duplicate(true), "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
+		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "umschlag": umschlag, "rocko": rocko.duplicate(true), "groesster": groesster.duplicate(true), "daneben": daneben, "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei, "himmel": himmel.duplicate(true),
 		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
 		"gelernt": gelernt.duplicate(), "nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "salz": salz.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "post": post.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "andenken": Array(andenken), "meister": meister.duplicate(true), "lagen": _lagen_text(),
 		"schicht1": {
@@ -213,6 +216,9 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.runde_ab = float(d.get("runde_ab", 0.0))
 	s.umschlag = float(d.get("umschlag", 0.0))
 	s.rocko = (d.get("rocko", {}) as Dictionary).duplicate(true)
+	s.groesster = (d.get("groesster", {}) as Dictionary).duplicate(true)
+	s.daneben = float(d.get("daneben", -1.0))
+	s.himmel = (d.get("himmel", {}) as Dictionary).duplicate(true)
 	s.hatschi_gesamt = int(d.get("hatschi_gesamt", 0))
 	s.hatschi_frei = int(d.get("hatschi_frei", 0))
 	s.nieswurz.assign(d.get("nieswurz", []))
