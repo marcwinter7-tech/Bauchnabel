@@ -69,10 +69,11 @@ func _process(dt: float) -> void:
 		_im_strudel(dt)
 		return
 	var platz := mein_platz()
-	if welt.ich.steuerung.benutzen_neu and platz < 0 and nah(welt.ich.ort) and not welt.ich.gebunden and not welt.ich.sitzt and welt.schrubbi.nah(welt.ich) < 0:
+	if welt.ich.steuerung.benutzen_neu and platz < 0 and nah(welt.ich.ort) and not welt.schichtwelt.orgel_zuerst(welt.ich.ort) and not welt.ich.gebunden and not welt.ich.sitzt and welt.schrubbi.nah(welt.ich) < 0:
 		_platz_bitte.rpc_id(1, true)
 	elif platz >= 0 and (welt.ich.steuerung.benutzen_neu or welt.ich.steuerung.springen):
 		_platz_bitte.rpc_id(1, false)
+		platz = mein_platz()               # als Gastgeber ist man jetzt schon draußen
 	_abgleich -= dt
 	if Netz.verbunden and Spiel.bin_gastgeber() and _abgleich <= 0.0: # auch für alle, die später dazukommen
 		_abgleich = ABGLEICH_S

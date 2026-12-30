@@ -56,7 +56,7 @@ func _process(dt: float) -> void:
 		_abgleich = ABGLEICH_S
 		_plaetze.rpc(sitze, -1)
 	var platz := mein_platz()
-	if platz < 0 and nah(welt.ich.ort) and welt.ich.steuerung.benutzen_neu and not welt.ich.gebunden:
+	if platz < 0 and nah(welt.ich.ort) and welt.ich.steuerung.benutzen_neu and not welt.ich.gebunden and not welt.schichtwelt.orgel_zuerst(welt.ich.ort):
 		_platz_bitte.rpc_id(1, true)
 	elif platz >= 0 and (welt.ich.steuerung.benutzen_neu or welt.ich.steuerung.springen):
 		_platz_bitte.rpc_id(1, false)

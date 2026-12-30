@@ -17,6 +17,7 @@ var _ende_uhr := 0.0
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
+	add_child(Knallbild.new())
 	anzeige = Anzeige.new()
 	anzeige.welt = welt
 	add_child(anzeige)

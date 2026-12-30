@@ -14,6 +14,8 @@ const SCHLOT_PAUSE := 14.0
 const DREHT := 1.9
 const RUFEN_AB := 9.0
 
+const FUSS_WEIT := Gelaende.WAND - 1.4
+
 enum H {STEHT, KOMMT, SITZT, SCHLAEFT, SCHLOT, GEPUSTET}
 
 class Bein:
@@ -319,12 +321,15 @@ func _eingestiegen(platz: int) -> void:
 			welt.ich.werkzeug_waehlen(1)
 
 func nah(p: Vector3) -> bool:
-	return da and mein_platz() < 0 and haltung != H.KOMMT and Vector2(p.x - ort.x, p.z - ort.z).length() < NAH + 1.2 and p.y < ort.y + 9.0 and sitze.has(0) and _strudel <= 0.0
+	return da and mein_platz() < 0 and haltung != H.KOMMT and Vector2(p.x - ort.x, p.z - ort.z).length() < NAH + 1.2 and p.y < ort.y + 9.0 and sitze.has(0) and not welt.seilbahn.naeher(p, ort) and _strudel <= 0.0
 
 # ---------- Beine ----------
 
 func _heim_ort(k: int, voraus: float) -> Vector3:
 	var p: Vector3 = ort + Basis(Vector3.UP, gier) * HEIM[k] + Vector3(tempo.x, 0, tempo.z) * voraus
+	var r := Vector2(p.x, p.z).length()
+	if r > FUSS_WEIT: # vor der Wand zieht er die Beine an, sonst stünde ein Fuß hoch oben in den Falten
+		p = Vector3(p.x / r * FUSS_WEIT, p.y, p.z / r * FUSS_WEIT)
 	p.y = _hoehe(p)
 	return p
 

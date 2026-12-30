@@ -295,8 +295,14 @@ func sogquelle(id: int) -> Dictionary:
 		return {"ort": pumpen.quelle(id), "richtung": Vector3.UP, "weite": Tauchpumpe.SOG, "cos": -1.0}
 	return {}
 
+## Korken und Zündschnur gehen vor: Dann steigt E nirgends ein.
+func orgel_zuerst(p: Vector3) -> bool:
+	return orgel != null and orgel.laeuft() and (orgel.kino() or orgel.traegt(welt.ich.id) >= 0 or orgel.nah(p))
+
 ## Das Fahrzeug, in das man von hier aus einsteigen kann
 func fahrzeug_nah(p: Vector3) -> Fahrzeug:
+	if orgel_zuerst(p):
+		return null
 	for f: Fahrzeug in [laeufer, boot, mobil]:
 		if f and f.nah(p):
 			return f

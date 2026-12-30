@@ -544,12 +544,26 @@ func _akkord_los() -> void:
 	_start = welt.ich.ort
 	_gier = welt.ich.gier
 	var ich := welt.ich
-	if ich.sitzt and welt.schichtwelt.laeufer:
-		welt.schichtwelt.laeufer.raus(ich.id)
+	_absteigen()
 	_start = ich.ort
 	ich.gebunden = true
 	ich.wackeln(1.8)
 	ich.fuehren(_kamera)
+
+## Der Akkord hebt nur die Leute, nicht ihre Fahrzeuge.
+func _absteigen() -> void:
+	var ich := welt.ich
+	var sw := welt.schichtwelt
+	for f: Fahrzeug in [sw.laeufer, sw.boot, sw.mobil]:
+		f.raus(ich.id)
+	sw.schlitten._raus(ich.id, Vector3.ZERO)
+	sw.trichter.fahrt.erase(ich.id)
+	if welt.seilbahn.faehrt >= 0:
+		welt.seilbahn.aussteigen()
+	if welt.reitmilbe.reitet:
+		welt.reitmilbe.absteigen(false)
+	welt.lianen.an = -1
+	ich.sitzt = false
 
 ## Wo die Reise gerade ist: erst zwischen den Säulen, dann durch die Luke bis über den Rand, dann der Fall.
 func _reise() -> Vector3:
