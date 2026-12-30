@@ -33,3 +33,4 @@ Stolperfallen
 - Nichts Einsaugbares darf ohne Halt schweben: `schwebesuche.tscn -- ab=1 bis=6`, `platz=NN` (`--headless --fixed-fps 60`), Bilder `bild.sh szene=fall schicht=2 t=1.2,11`. Was in den Wandfalten steckt, verwaltet `src/welt/wandkram.gd`.
 - Dauergeräusche: `Klang.schleife()` muss jeden Frame gerufen werden, sonst verklingt der Ton nach 0,3 s von selbst (`Klang.vergessen` zählt solche Fälle). Prüfen: `dauerton.tscn` (`--headless --fixed-fps 60`).
 - Werkzeug in der Hand der Mitspieler (`src/welt/handwerkzeug.gd`) prüfen: `handwerkzeuge.tscn` (`--headless --fixed-fps 30`), neues Werkzeug dort in `ALLE` eintragen; Bilder `bild.sh szene=mitspieler haelt=schere,hammer tut=1 weit=2.5 dreh=0.85`.
+- Nabelrand geändert: `tests/nabelrand.tscn`. Schicht 13: `tests/ringprobe.tscn` immer mit `--fixed-fps 60`.

@@ -377,8 +377,8 @@ func flugbahn(ort: Vector3) -> Vector3:
 	for tr in feld.trichter:
 		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()
-		var schief := absf(wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI))
-		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
+		var schief := absf(wrapf(atan2(-d.x, -d.z) - atan2(-b.x, -b.z), -PI, PI))
+		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and b.y > sin(-0.75):
 			# Blick zum Trichter genügt: schöner Bogen genau hinein
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)

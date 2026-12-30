@@ -30,6 +30,7 @@ var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote
 var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
+var rost := false                  # Rockos Piercingring: Platten sitzen am Ring, siehe piercingring.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -230,6 +231,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -38.0
 			t.trichter = Vector2(4.6, 11.4)
+		13:
+			t.titel = "Schicht 13: Der Piercingring"
+			t.unter = "Oben ist, wo die Füße sind."
+			t.stein = true
+			t.rost = true
+			for k: int in [0, 1, 2, 1, 3]: # Platzhalter, bis es gestein_rostkrume gibt: Splitter und dünne Schuppen
+				t.sorten.append(_stein("chips", k))
+			for k in 3: # Platzhalter, bis es gestein_rostplatte gibt
+				t.grosse.append(_stein("keks", k))
+			t.stoff_boden = "rost_boden" if Look.BODEN.has("rost_boden") else "keks_boden"
+			t.je_m2 = 1.4
+			t.groesse = Vector2(0.35, 0.65)
+			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "splitter_rollen"
+			t.klang_bruch = "rost_springt"
+			t.tiefe = 56.0
+			t.rand = 17.0
+			t.frisch = -54.0
+			t.trichter = Vector2(1.6, 11.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -296,11 +317,13 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
+	if rost:
+		return RingPlatzhalter.ROSTTOENE[mini(RingPlatzhalter.ROSTTOENE.size() - 1, int(z.randf() * RingPlatzhalter.ROSTTOENE.size()))]
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or rost else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -322,6 +345,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if rost:
+		return _staubkringel(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -408,3 +433,8 @@ func _gekaemmt(x: float, z: float) -> float:
 func _wackelpudding(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
 	return frisch - 0.3 + 0.35 * sin(x * 0.42 + 0.7) * cos(z * 0.38) + 0.2 * sin(x * 0.9 - z * 0.7) + 0.7 * smoothstep(12.0, 17.0, r)
+
+## Piercingring: eine flache Mulde aus Roststaub, in Kringeln gelegt wie Sand auf einer klingenden Platte
+func _staubkringel(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	return frisch - 0.2 + 0.22 * cos(r * 1.9 + 0.6 * sin(atan2(x, z) * 6.0)) + 0.9 * smoothstep(9.0, 17.0, r)

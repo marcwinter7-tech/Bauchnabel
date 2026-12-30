@@ -48,3 +48,7 @@
 - 30.12.2026 Rockos Schlag im Takt: Der Rechner dessen, der schlägt, entscheidet, ob er getroffen hat. Eine schlechte Leitung macht so nie einen guten Schlag kaputt. Der Gastgeber deckelt nur, wie viel Arbeit eine Meldung wert sein darf.
 - 30.12.2026 Jeder Riese hat im Museum ein eigenes Regal, weil eines nur 40 Fächer hat.
 - 30.12.2026 Der Stachelschlucker ersetzt als Düse das Walfischmaul, beide zugleich passten nicht vorn an den Sauger.
+- 30.12.2026 Nabelrand: Die Haut endet genau an der Naht zur Wand, dahinter steht ein Kragen aus Wand. Vorher sah man nach dem großen Knoten durch Löcher ins Freie. `tests/nabelrand.tscn` prüft das mit Strahlen, `bild.sh szene=wand loch=1` in Bildern.
+- 30.12.2026 Schicht 13: Am Ring läuft man ohne Physik in zwei Winkeln (um den Ring, um das Rohr). Die Kamera dreht weich mit, höchstens 3 Grad je Bild, damit kopfüber niemandem schlecht wird.
+- 30.12.2026 Schicht 13: Helfer nehmen einen Teil ihrer Menge sichtbar von den Platten am Ring, sonst bliebe er rostig, bis die Menge der Schicht schon voll ist.
+- 30.12.2026 Der Glockenturm im Lager läutet dreimal bei einem Durchbruch, siebenmal bei neuer Bestzeit und einmal bei jedem neuen einmaligen Knopf.

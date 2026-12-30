@@ -10,7 +10,7 @@ static var _netze: Dictionary = {}
 static func modell(name: String) -> Node3D:
 	if ResourceLoader.exists(Look.M + name + ".glb"):
 		return Modelle.laden(name)
-	var n: Node3D = (new() as RockoPlatzhalter).call("_" + name)
+	var n: Node3D = (RingPlatzhalter.new() if name in RingPlatzhalter.ALLE else new() as RockoPlatzhalter).call("_" + name)
 	n.name = name
 	return n
 
