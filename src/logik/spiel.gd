@@ -445,6 +445,20 @@ func _wahl(wer: String, gruppe: String, id: String) -> void:
 	_werte_puffer.clear()
 	werte_geaendert.emit()
 
+# ---------- Reitmilbe ----------
+
+func profil_von(id: int) -> String:
+	return "gastgeber" if id == 1 else "gast%d" % id
+
+## Name und Hut der eigenen Reitmilbe
+func milbe_einrichten(name: String, hut: String) -> void:
+	_milbe.rpc(profil, name.strip_edges().left(16), hut)
+
+@rpc("any_peer", "call_local", "reliable")
+func _milbe(wer: String, name: String, hut: String) -> void:
+	if name != "" and name.length() <= 16 and hut in Reitmilbe.HUETE:
+		stand.spieler_daten(wer)["milbe"] = {"name": name, "hut": hut}
+
 # ---------- Nachwirkung ----------
 
 signal nachwirkung_gewaehlt(id: String)

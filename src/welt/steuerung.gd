@@ -21,6 +21,7 @@ var blasen := false          # gehalten: Rückspülung (gleiche Taste wie Kitzel
 var haken := false            # gehalten: Angelhaken
 var brille_neu := false       # nur im Bild des Drückens: Röntgenbrille
 var hammer_neu := false       # nur im Bild des Drückens: Fund versteigern
+var milbe_neu := false       # nur im Bild des Drückens: Reitmilbe rufen, auf- und absteigen
 var feder_neu := false        # nur im Bild des Drückens: Schwungspeicher loslassen
 var seil := false             # gehalten: Rotzrakete
 var werkzeug := 0             # 0 nichts, 1 Sauger, 2 Löser, 3 und 4 = Mausrad vor und zurück, 5 Feder, 6 Angel, 7 Umbau, 8 Milbenpfeife
@@ -30,7 +31,7 @@ func von_eingabe(maus: Vector2) -> void:
 	laufen = Vector2.ZERO
 	dreh = Vector2.ZERO
 	springen = false; springen_halten = false; saugen = false; schiessen = false; benutzen = false; benutzen_neu = false
-	seil = false; blasen = false; haken = false; brille_neu = false; feder_neu = false; hammer_neu = false
+	seil = false; blasen = false; haken = false; brille_neu = false; feder_neu = false; hammer_neu = false; milbe_neu = false
 	pressen = false; rutschen = false; trichter_neu = false; werfen_neu = false; pumpe_neu = false; kitzeln_neu = false; zahl = 0
 	werkzeug = 0
 	if not gefangen:
@@ -49,6 +50,7 @@ func von_eingabe(maus: Vector2) -> void:
 	brille_neu = Input.is_action_just_pressed("brille")
 	feder_neu = Input.is_action_just_pressed("schwungfeder")
 	hammer_neu = Input.is_action_just_pressed("hammer")
+	milbe_neu = Input.is_action_just_pressed("reitmilbe")
 	rutschen = Input.is_action_pressed("rutschen")
 	trichter_neu = Input.is_action_just_pressed("trichter")
 	zahl = 0
@@ -81,7 +83,7 @@ static func tasten_anlegen() -> void:
 	var t := {
 		"vor": [KEY_W, KEY_UP], "zurueck": [KEY_S, KEY_DOWN], "links": [KEY_A, KEY_LEFT], "rechts": [KEY_D, KEY_RIGHT],
 		"springen": [KEY_SPACE], "benutzen": [KEY_E], "tafel": [KEY_TAB], "menue": [KEY_ESCAPE],
-		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "zurueckkaufen": [KEY_R], "seil": [KEY_Q], "pumpe": [KEY_V], "brille": [KEY_X], "haken": [KEY_Y], "schwungfeder": [KEY_B], "hammer": [KEY_H], "kitzeln": [KEY_C], "werkzeug_feder": [KEY_3], "werkzeug_angel": [KEY_4], "werkzeug_umbau": [KEY_5], "werkzeug_pfeife": [KEY_6], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
+		"pressen": [KEY_F], "rutschen": [KEY_SHIFT], "trichter": [KEY_T], "werfen": [KEY_G], "zurueckkaufen": [KEY_R], "seil": [KEY_Q], "pumpe": [KEY_V], "brille": [KEY_X], "haken": [KEY_Y], "schwungfeder": [KEY_B], "hammer": [KEY_H], "reitmilbe": [KEY_N], "kitzeln": [KEY_C], "werkzeug_feder": [KEY_3], "werkzeug_angel": [KEY_4], "werkzeug_umbau": [KEY_5], "werkzeug_pfeife": [KEY_6], "werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
 	}
 	for name: String in t:
 		if not InputMap.has_action(name):

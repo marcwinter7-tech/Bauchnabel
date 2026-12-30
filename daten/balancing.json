@@ -10823,7 +10823,8 @@
   "reitmilbe": {
    "tempo_m_s": 11,
    "klettert_m_s": 7,
-   "frisst_radius_m": 2.5
+   "frisst_radius_m": 2.5,
+   "frisst_anteil": 0.35
   },
   "bahn": {
    "korb_alle_s": 6,

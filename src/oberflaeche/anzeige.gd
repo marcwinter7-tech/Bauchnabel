@@ -275,6 +275,8 @@ func _ziel_zeigen() -> void:
 	var name: String = Spiel.bal.nach_id[id]["name"]
 	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
 
+var zeigt_reitmilbe := false            # nichts anderes will gerade die Taste E
+
 func _aufforderung_zeigen() -> void:
 	var t := ""
 	if welt.pfropf.kann_ziehen(welt.ich.ort):
@@ -354,6 +356,9 @@ func _aufforderung_zeigen() -> void:
 			t = "E: In den Chips-Schlitten steigen"
 		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:
 			t = "E: Durch den Halm nach oben"
+	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
+	if zeigt_reitmilbe:
+		t = welt.reitmilbe.aufforderung()
 	_aufforderung.visible = t != ""
 	if t != "" and t != _aufforderung_text.text:
 		_aufforderung_text.text = t
@@ -400,6 +405,18 @@ func _lehre_fundgrube(s: Spieler) -> String:
 		if s.splitter.laedt():
 			_schon["splitterschlag"] = true
 		return "Linke Maustaste halten, bis er voll geladen ist: Alles im Umkreis zerspringt" if s.werkzeug == "splitterschlag" else "5 drücken: Splitterschlag nehmen"
+	return ""
+
+## Milbenstadt: Pfeife, Schwarzes Brett und Reitmilbe werden einmal erklärt.
+func _lehre_stadt(s: Spieler) -> String:
+	for d: Array in [
+		["milben", s.pfeife.benutzt, "6 drücken: Milbenpfeife nehmen" if s.werkzeug != "pfeife" else "Auf ein verschüttetes Haus zeigen und linke Maustaste tippen: Alle Milben laufen hin"],
+		["reitmilbe", welt.reitmilbe.geritten_m > 5.0, "N drücken: Reitmilbe rufen, noch einmal N: aufsteigen"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
+			return d[2]
 	return ""
 
 func _lehre_zeigen() -> void:
@@ -453,6 +470,8 @@ func _lehre_zeigen() -> void:
 			t = "Umschalt halten: an Fäden und Klumpen kleben und klettern"
 	elif st.schicht_nr == 6 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_fundgrube(s)
+	elif st.schicht_nr == 7 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_stadt(s)
 	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
 		t = "3 drücken: Kitzelfeder nehmen"
 	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:
