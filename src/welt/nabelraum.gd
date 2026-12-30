@@ -7,6 +7,7 @@ const STRAHL_WIEGEN := deg_to_rad(1.4) # so weit wandert der Strahl mit dem Atem
 const STRAHL_KRAFT := 0.35               # oben scheint die Sonne noch mit herein, sonst wird der helle Boden weiß
 
 const WAND_OBEN := -2.0                  # hinter der Hautlippe fangen die Falten an
+const KRAGEN := 19.5                     # wie die Rückwand in Look.wand_bauen
 
 var welt: Welt
 var kram: Wandkram
@@ -31,6 +32,7 @@ func aufbauen(w: Welt, t: Thema) -> void:
 		add_child(kram)
 		_unten = WAND_OBEN
 		tiefer(-t.tiefe)
+		kragen(w.gelaende)
 	_licht = Look.nabel_licht(self, t.nr)
 	_licht["strahl"].light_energy *= STRAHL_KRAFT if t.nr == 2 else 1.0
 	_strahl_ruhe = _licht["strahl"].basis
@@ -49,6 +51,35 @@ func _process(_dt: float) -> void:
 	for i in _laternen_ruhe.size():
 		var l: OmniLight3D = _licht["laternen"][i]
 		l.position.y = _laternen_ruhe[i] + g.versatz(l.position.x, l.position.z) - g.luft
+
+## Wo der Hautrand flach ausläuft, sieht man steil von unten zwischen Haut und Wand hindurch. Dort steht hinter der Naht noch ein
+## Streifen Wand, überall knapp unter der Haut, damit er von oben nie hervorschaut.
+func kragen(g: Gelaende) -> void:
+	const TEILE := 180
+	var punkte := PackedVector3Array()
+	var normalen := PackedVector3Array()
+	for i in TEILE:
+		var ecken: Array[Vector3] = []
+		for q in 2:
+			var hin := Vector3(sin(TAU * (i + q) / TEILE), 0, cos(TAU * (i + q) / TEILE)) * KRAGEN
+			var oben := g.haut(hin.x, hin.z) - 0.12
+			ecken.append(hin + Vector3.UP * (WAND_OBEN - 0.5))
+			ecken.append(hin + Vector3.UP * maxf(oben, WAND_OBEN - 0.5))
+		if maxf(ecken[1].y, ecken[3].y) <= WAND_OBEN - 0.45:
+			continue
+		for e: int in [0, 3, 1, 0, 2, 3]:
+			punkte.append(ecken[e])
+			normalen.append(-(ecken[e] * Vector3(1, 0, 1)).normalized())
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = punkte
+	a[Mesh.ARRAY_NORMAL] = normalen
+	var m := MeshInstance3D.new()
+	m.name = "Kragen"
+	m.mesh = ArrayMesh.new()
+	(m.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.material_override = Look.material("wand")
+	add_child(m)
 
 ## Baut die Wand nach unten weiter, bis sie den Boden erreicht.
 func tiefer(bis: float) -> void:
