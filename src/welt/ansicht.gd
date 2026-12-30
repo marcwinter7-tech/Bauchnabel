@@ -300,6 +300,14 @@ func _animieren(dt: float) -> void:
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
 	elif aktuell == "splitterschlag":
 		_laden_zeigen()
+	elif aktuell == "gasballon":
+		_ballon_fuellen(_modelle["gasballon"], spieler.ballon.ladung)
+	elif aktuell == "zuender":
+		var wahl := spieler.ballon.wahl()
+		for n: String in ["der_grosse_rums", "knallfroesche"]:
+			(_modelle["zuender"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
+	elif aktuell == "blubberbombe":
+		_blubbern_zeigen()
 	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
 		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
 	elif aktuell == "hand":
@@ -308,14 +316,14 @@ func _animieren(dt: float) -> void:
 		_hobeln(dt)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon"]:
 		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -396,6 +404,29 @@ func _laden_zeigen() -> void:
 		if ap.current_animation != "aufladen":
 			ap.play("aufladen", 0.1)
 		ap.seek(spieler.splitter.ladung * ap.get_animation("aufladen").length * 0.99, true)
+	elif ap.current_animation == "aufladen":
+		_spiele("ruhe", 0.2)
+
+## Der Ballon in der Hand: schlaff, voll, prall. Er schwingt seiner Füllung weich hinterher.
+var _ballon_ist := 0.0
+
+func _ballon_fuellen(m: Node3D, ladung: float) -> void:
+	_ballon_ist = lerpf(_ballon_ist, ladung, 1.0 - exp(-get_process_delta_time() * (9.0 if ladung > _ballon_ist else 22.0)))
+	var b := m.find_child("Ballon", true, false) as MeshInstance3D
+	var voll := smoothstep(0.0, 0.7, _ballon_ist)
+	var prall := smoothstep(0.6, 1.0, _ballon_ist) + 0.05 * sin(_uhr * 9.0) * _ballon_ist
+	for paar: Array in [["voll", voll], ["prall", maxf(0.0, prall)]]:
+		var nr := b.find_blend_shape_by_name(paar[0])
+		if nr >= 0:
+			b.set_blend_shape_value(nr, paar[1])
+
+## Blubberbombe: Beim Laden steht die Animation so weit wie die Ladung.
+func _blubbern_zeigen() -> void:
+	var ap: AnimationPlayer = _animationen["blubberbombe"]
+	if spieler.blubber.laedt():
+		if ap.current_animation != "aufladen":
+			ap.play("aufladen", 0.1)
+		ap.seek(spieler.blubber.ladung * ap.get_animation("aufladen").length * 0.99, true)
 	elif ap.current_animation == "aufladen":
 		_spiele("ruhe", 0.2)
 

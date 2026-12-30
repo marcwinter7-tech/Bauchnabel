@@ -187,4 +187,10 @@ func _zeiten() -> String:
 	_alles_alt = float(Spiel.stand.fussel_gesamt)
 	t.append("je Sekunde selbst %d (Modell %d), Rest %d (Modell %d), Tank %s, Modell je Füllung saugen %.1f lösen %.1f schießen %.1f Runde %.1f pressen %.1f" % [selbst / 60.0, r[0], (alles - selbst) / 60.0, r[1], Zahlen.kurz(r[2]), r[3], r[4], r[5], r[6], r[7]])
 	t.append("Runden %d, je %s" % [auto.runden, Zahlen.kurz(auto.getragen / maxi(1, auto.runden))])
+	if welt.schichtwelt and welt.schichtwelt.gas:
+		var g := welt.schichtwelt.gas
+		var weg := 0
+		for b in welt.schichtwelt.brocken.liste:
+			weg += int(b.rest <= 0.0)
+		t.append("Ballons %d, Knalle %d, Ketten im Schnitt %.1f, Platten weg %d von %d, Bohnen %d" % [auto.baelle, g.ketten.size(), Array(g.ketten).reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, g.ketten.size()), weg, welt.schichtwelt.brocken.liste.size(), welt.schichtwelt.bohnen.schuesse])
 	return ", ".join(t)

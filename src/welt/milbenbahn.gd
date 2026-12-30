@@ -328,7 +328,7 @@ func _mast_weit(p: Vector3) -> float:
 
 func _frei_fuer_mich() -> bool:
 	var ich := welt.ich
-	if not nah(ich.ort) or ich.sitzt or ich.gebunden:
+	if not nah(ich.ort) or ich.sitzt or ich.gebunden or welt.schichtwelt.e_vergeben(ich.ort):
 		return false
 	var s := welt.schichtwelt.schlitten
 	return not s.nah(ich.ort) and welt.schichtwelt.fahrzeug_nah(ich.ort) == null

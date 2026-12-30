@@ -42,6 +42,12 @@ var stadt: Stadt                  # Schicht 7
 var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
 var brett: Brett                  # Wünsche der Milben
+var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
+var gas: Gas                      # Ballons, Funken, Knalle
+var laeufer: Laufsauger
+var bohnen: Bohnenkanone
+var blasen: Gasblasen             # Umbau Blubberbombe, in jeder Schicht
+var orgel: Orgel                  # Ende von Schicht 8
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
 var karte: Schatzkarte
@@ -77,6 +83,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
 		Stadt.staub_stoff()
+	elif thema.schlote:
+		brocken = Platten.new()
 	masse = SeeMasse.new() if thema.schlamm else StadtMasse.new() if thema.milben else Masse.new()
 	if thema.schlamm:
 		(masse as SeeMasse).grund_anlegen(thema.oberflaeche, lose * menge)
@@ -86,6 +94,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		masse.anlegen(func(x: float, z: float) -> float: return grund[masse._punkt(x, z)], thema.oberflaeche, lose * menge)
 	elif thema.milben:
 		(masse as StadtMasse).stadt_anlegen(lose * menge, stadt.plan)
+	elif thema.schlote:
+		masse.anlegen(Thema.schlothaut, thema.oberflaeche, lose * menge)
 	elif nr >= 5:
 		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
 	else:
@@ -110,6 +120,11 @@ func aufbauen(w: Welt, nr: int) -> void:
 		add_child(stadt)
 		stadt.aufbauen(w, masse, raum.lichter())
 		bild.mithoerer = stadt.gekehrt
+	if thema.schlote:
+		schlote = Schlote.new()
+		add_child(schlote)
+		schlote.aufbauen(w, d.get("schlote", {}))
+		bild.mithoerer = (brocken as Platten).ausgeduennt
 	add_child(bild)
 	add_child(decke)
 	add_child(brocken)
@@ -129,7 +144,11 @@ func aufbauen(w: Welt, nr: int) -> void:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
-	if nr in [2, 4, 5, 6]:
+	blasen = Gasblasen.new()
+	blasen.welt = w
+	blasen.name = "Gasblasen"
+	add_child(blasen)
+	if nr in [2, 4, 5, 6, 8]:
 		finger = Finger.new()
 		finger.welt = w
 		finger.vorbei = d.get("finger", false)
@@ -196,6 +215,20 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brett.name = "Brett"
 		add_child(brett)
 		brett.aufbauen(w, d.get("brett", {}))
+	if schlote:
+		gas = Gas.new()
+		add_child(gas)
+		gas.aufbauen(w, d.get("gas", {}))
+		laeufer = Laufsauger.new()
+		laeufer.welt = w
+		laeufer.gesichert = d.get("laeufer", [])
+		add_child(laeufer)
+		bohnen = Bohnenkanone.new()
+		add_child(bohnen)
+		bohnen.aufbauen(w, d.get("bohnen", {}))
+		orgel = Orgel.new()
+		add_child(orgel)
+		orgel.aufbauen(w, d.get("orgel", {}))
 	trommel.wartet = float(d.get("trommel", trommel.wartet))
 	kugel.auspacken(d.get("kugel", {}))
 	rutschen.aufbauen(w, d.get("rutschen", []))
@@ -238,6 +271,12 @@ func packen() -> Dictionary:
 		d["ereignisse"] = ereignisse.packen()
 		d["fest"] = fest.packen()
 		d["brett"] = brett.packen()
+	if schlote:
+		d["schlote"] = schlote.packen()
+		d["gas"] = gas.packen()
+		d["laeufer"] = laeufer.packen()
+		d["bohnen"] = bohnen.packen()
+		d["orgel"] = orgel.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -250,16 +289,36 @@ func sogquelle(id: int) -> Dictionary:
 		r["weite"] = Spiel.wert("saug_reichweite") * Saugmobil.RUESSEL_WEIT
 		r["cos"] = cos(deg_to_rad(float(Schlamm.zahlen(Spiel.bal)["saugmobil"]["saug_winkel_grad"])))
 		return r
+	if laeufer and laeufer.da and laeufer.sitze.has(id):
+		return laeufer.quelle(id)
 	if pumpen.bereit(id):
 		return {"ort": pumpen.quelle(id), "richtung": Vector3.UP, "weite": Tauchpumpe.SOG, "cos": -1.0}
 	return {}
 
+## Korken, Zündschnur und die fertige Bohne gehen vor: Dann steigt E nirgends ein.
+func e_vergeben(p: Vector3) -> bool:
+	if bohnen and bohnen.bereit() and bohnen.nah(p):
+		return true
+	return orgel != null and orgel.laeuft() and (orgel.kino() or orgel.traegt(welt.ich.id) >= 0 or orgel.nah(p))
+
 ## Das Fahrzeug, in das man von hier aus einsteigen kann
 func fahrzeug_nah(p: Vector3) -> Fahrzeug:
-	for f: Fahrzeug in [boot, mobil]:
-		if f.nah(p):
+	if e_vergeben(p):
+		return null
+	for f: Fahrzeug in [laeufer, boot, mobil]:
+		if f and f.nah(p):
 			return f
 	return null
+
+## Steht man am Trichter und der Laufsauger ist weit weg, kann man ihn rufen.
+func laeufer_rufbar() -> bool:
+	if laeufer == null or welt.ich.sitzt or not laeufer.da:
+		return false
+	var nr := trichter.in_der_naehe(welt.ich.ort)
+	if nr < 0:
+		return false
+	var t: Variant = trichter.liste[nr]
+	return laeufer.rufbar(Vector3(t.x, 0, t.z))
 
 ## Was mitten im Nabel im Weg steht.
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
@@ -268,6 +327,10 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if haufen or hoehle or stadt: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
+	if schlote:
+		p = schlote.hindernis_weg(p, r)
+		if bohnen: # beim Aufbauen fragt schon jemand, bevor alles steht
+			p = bohnen.hindernis_weg(p, r)
 	if murmel:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
 	return see.ente.hindernis_weg(p) if see else p
@@ -321,7 +384,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -826,7 +889,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -834,5 +897,9 @@ func welt_auspacken(d: Dictionary) -> void:
 	if see:
 		see.masse.brei = float(d["see"]["brei"])
 		see.ente.leer_zeigen(bool(d["see"].get("ente", false)))
+	if schlote:
+		schlote.auspacken(d["schlote"])
+		gas.auspacken(d["gas"])
+		orgel.auspacken(d["orgel"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

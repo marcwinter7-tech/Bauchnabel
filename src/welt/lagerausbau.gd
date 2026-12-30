@@ -11,6 +11,7 @@ const TEILE := {
 	"trampolin": [Vector2(-10.2, 38.4), 3.0, 5, 0.0],
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
+	"gasometer": [Vector2(19.6, 25.4), 4.7, 8, 2.1],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
@@ -26,6 +27,7 @@ var welt: Welt
 var _matte: Node3D
 var _da: Dictionary = {}               # Name -> [Node3D, Ruheort, Feder]
 var museum := Museum.new()
+var laternen: Gaslaternen              # nach Schicht 8
 
 ## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
 static func _verdient(name: String, geschafft: int) -> bool:
@@ -43,12 +45,20 @@ static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
 			l.append(Vector3(p.x, 1.9, p.y))
 	if Spiel.stand.nieser > 0:
 		l.append(Vector3(Waescheleine.ORT.x, 2.9, Waescheleine.ORT.y))
+	if geschafft >= 8:
+		for p in Gaslaternen.ORTE:
+			l.append(Vector3(p.x, 0.9, p.y))
+		l.append(Vector3(Gaslaternen.SCHLAEFER.x, Gaslaternen.SCHLAEFER_R, Gaslaternen.SCHLAEFER.y))
 	if geschafft >= 4: # hier kommt die Umbaubank hin, sobald sie gekauft ist
 		l.append(Vector3(Umbaubank.ORT.x, 3.0, Umbaubank.ORT.y))
 	return l
 
 func hindernisse() -> Array[Vector3]:
 	var l: Array[Vector3] = []
+	if _da.has("gasometer"):
+		for p in Gaslaternen.ORTE:
+			l.append(Vector3(p.x, 0.45, p.y))
+		l.append(Vector3(Gaslaternen.SCHLAEFER.x, 2.2, Gaslaternen.SCHLAEFER.y))
 	for name: String in _da:
 		if float(TEILE[name][3]) > 0.0:
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
@@ -80,6 +90,10 @@ func wachsen() -> bool:
 			neu = true
 			var o: Vector2 = TEILE[name][0]
 			_platz_machen(o, TEILE[name][1])
+			if name == "gasometer":
+				for p in Gaslaternen.ORTE:
+					_platz_machen(p, 0.9)
+				_platz_machen(Gaslaternen.SCHLAEFER, Gaslaternen.SCHLAEFER_R)
 			if name == "fundregal":
 				for p in Museum.WEG:
 					_platz_machen(p, 1.9)
@@ -122,6 +136,12 @@ func _stellen(name: String) -> void:
 	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - (Lager.SENKEN if name != "milbenviertel" else -0.1), o.y), Feder.new(150.0, 9.0), n.basis]
 	museum.dazu(name, n)
 	match name:
+		"gasometer":
+			laternen = Gaslaternen.new()
+			laternen.welt = welt
+			laternen.gasometer = n
+			laternen.name = "Gaslaternen"
+			add_child(laternen)
 		"garage":
 			if Kaeufe.stufe(Spiel.stand, "saugmobil") > 0 and Spiel.stand.schicht_nr != 4:
 				_bewohner(n, "Stellplatz", "saugmobil", 1.0)

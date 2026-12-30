@@ -17,7 +17,7 @@ const FACH := 300                     # Plätze je Hut
 const RASTER := 81
 const RASTER_M := 0.5
 const EINWOHNER := 24                 # so viele leben schon hier, bevor ihr pfeifen könnt
-const HUETE := ["", "nuss", "erbse", "zylinder", "party"]
+const HUETE := ["", "nuss", "erbse", "zylinder", "party", "gasmaske"]
 const FELLE: Array[Color] = [Color(0.88, 0.72, 0.48), Color(0.80, 0.42, 0.22), Color(0.42, 0.24, 0.15), Color(0.86, 0.80, 0.70), Color(0.62, 0.30, 0.32), Color(0.30, 0.42, 0.44), Color(0.82, 0.56, 0.20), Color(0.50, 0.40, 0.48)]
 
 enum T {BUMMELT, SCHAUT, HIN, ARBEITET, BRINGT, FOLGT, JUBELT, WINKT, TANZT, HAELT, KETTE, KUGELT, TRAEGT, INNEN, HANDELT, SOG}
@@ -44,6 +44,7 @@ class Milbe:
 	var bild: Node3D                  # richtige Figur, nur in der Nähe
 	var warten := 0.0
 	var platz := 0                    # wievielte in der Schlange
+	var schirm := 0.0                 # so lange steht noch der Schirm
 	var boden := 0.0                  # Bodenhöhe an boden_ort, vom letzten Schritt übrig
 	var boden_ort := Vector2.INF
 	var fach := -1                    # wo sie zuletzt gezeichnet wurde und wie sie dabei aussah
@@ -63,6 +64,7 @@ class Figur:
 	var ap: AnimationPlayer
 	var von: Milbe
 	var ohne_hut := false
+	var schirm := false
 	var klammer: Node3D
 	var netze: Array[Node] = []
 	var huete: Array[Node] = []
@@ -89,6 +91,7 @@ var sogmilbe := Sogmilbe.new()
 var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
+var _ballons: MultiMesh               # Schicht 8: kleine Gasballons auf dem Weg zu den Platten
 var _inhaber := PackedInt32Array()    # welche Milbe in welchem Fach steht
 var _fuesse := PackedVector3Array()   # wo die Spieler stehen
 var _figuren: Array[Figur] = []
@@ -122,6 +125,29 @@ func _ready() -> void:
 		_mm.append(m)
 	_schirme = _multi(Look.netz("milbe", "Hut_schirm"), _schirm_stoff(), 300)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
+	var b := Modelle.laden("gasballon_welt")
+	var bild := b.find_child("Ballon", true, false) as MeshInstance3D
+	_ballons = _multi(_voller_ballon(bild.mesh), bild.get_active_material(0), 80)
+	b.free()
+
+## Der Ballon aus dem Modell, fest aufgeblasen und auf 1 m Höhe gebracht
+static func _voller_ballon(quelle: Mesh) -> ArrayMesh:
+	var a := quelle.surface_get_arrays(0)
+	var punkte: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var am := quelle as ArrayMesh
+	for k in am.get_blend_shape_count():
+		if am.get_blend_shape_name(k) == &"voll":
+			punkte = am.surface_get_blend_shape_arrays(0)[k][Mesh.ARRAY_VERTEX]
+			a[Mesh.ARRAY_NORMAL] = am.surface_get_blend_shape_arrays(0)[k][Mesh.ARRAY_NORMAL]
+	var hoch := 0.01
+	for p in punkte:
+		hoch = maxf(hoch, p.y)
+	for i in punkte.size():
+		punkte[i] /= hoch
+	a[Mesh.ARRAY_VERTEX] = punkte
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 static func _schirm_stoff() -> Material:
 	var m := Look.netz("milbe", "Hut_schirm").surface_get_material(0)
@@ -167,6 +193,13 @@ func arbeitet() -> bool:
 func stadt() -> Stadt:
 	return welt.schichtwelt.stadt if welt.schichtwelt else null
 
+func schlote() -> Schlote:
+	return welt.schichtwelt.schlote if welt.schichtwelt else null
+
+## Mit Gasmaske trauen sie sich an die Schlote und tragen Gas zu den Platten.
+func mit_maske() -> bool:
+	return schlote() != null and Spiel.frei("gasmasken")
+
 func kruste() -> Kruste:
 	return welt.schichtwelt.brocken as Kruste if welt.schichtwelt else null
 
@@ -200,13 +233,16 @@ func _neue_welt() -> void:
 	for t in trupps:
 		t.bis = 0.0
 	_raster.resize(0)
-	if stadt() == null:
+	if stadt() == null and schlote() == null:
 		return
 	while _figuren.size() < ECHTE:     # hinter dem Ladebild, sonst hakt es bei der ersten Begegnung
 		_figur_bauen()
 	_raster.resize(RASTER * RASTER)
 	_raster.fill(-1)
-	_sperren = stadt().sperren.duplicate()
+	_sperren = stadt().sperren.duplicate() if stadt() else []
+	if schlote():
+		for o in schlote().muendung:
+			_sperren.append([Vector3(o.x, _boden(), o.z), 2.7, 9.0])
 	for t in welt.schichtwelt.trichter.liste:
 		_sperren.append([Vector3(t.x, _boden(), t.z), 2.5, 3.0])
 	for nr in _sperren.size():
@@ -329,7 +365,7 @@ func _planen(dt: float) -> void:
 		if t.bis > 0.0 and not (t.haus >= 0 and kr and kr.liste[t.haus].rest <= 0.0):
 			continue
 		t.haus = _haus_suchen(k) if kr and k < 3 else -1
-		t.ort = kr.ort(t.haus) if t.haus >= 0 else _loses_suchen(k == 3 and zuenfte.traeger())
+		t.ort = kr.ort(t.haus) if t.haus >= 0 else _platte_suchen() if mit_maske() and k < 3 else _loses_suchen(k == 3 and zuenfte.traeger())
 		t.bis = TRUPP_S * randf_range(0.7, 1.3)
 		if k == 1 and Spiel.frei("zunft_graeber"):
 			t.bis *= 0.4
@@ -365,6 +401,19 @@ func _haus_suchen(fuer: int) -> int:
 			punkte = p
 			best = k
 	return best
+
+## Eine Kruste in der Nähe des Spielers, an die sie ihr Gas bringen
+func _platte_suchen() -> Vector3:
+	var pl := welt.schichtwelt.brocken
+	var best := Vector3.INF
+	var punkte := INF
+	for k in pl.liste.size():
+		if pl.liste[k].rest > 0.0:
+			var p := absf(pl.ort(k).distance_to(welt.ich.ort) - 5.0) + randf() * 6.0
+			if p < punkte:
+				punkte = p
+				best = pl.ort(k)
+	return _auf(best) if best != Vector3.INF else _loses_suchen()
 
 ## fern: weit genug vom Trichter weg, dass sich eine Eimerkette lohnt
 func _loses_suchen(fern := false) -> Vector3:
@@ -665,6 +714,10 @@ func _platz(m: Milbe) -> Vector3:
 	return _auf(t.ort + Vector3(sin(w), 0, cos(w)) * (0.4 + 3.0 * sqrt(randf())))
 
 func _trichter(m: Milbe) -> Vector3:
+	if mit_maske() and m.nr % TRUPPS < 3: # neues Gas holen
+		var o := schlote().muendung[(m.nr / TRUPPS + int(m.uhr)) % 5]
+		var w := atan2(m.ort.x - o.x, m.ort.z - o.z) + (m.zufall - 0.5) * 1.4
+		return _auf(Vector3(o.x + sin(w) * 3.2, 0, o.z + cos(w) * 3.2))
 	var l := welt.fusselfeld.trichter
 	var t: Vector3 = l[mini(1, l.size() - 1)]
 	var a := m.zufall * TAU
@@ -778,6 +831,8 @@ func _ausweichen(m: Milbe) -> void:
 # ---------- Zeichnen ----------
 
 func _hut(nr: int) -> int:
+	if mit_maske():
+		return 5
 	if huete_weg or ankunft.schirme():
 		return 0
 	if fest and nr % 2 == 0:
@@ -815,9 +870,13 @@ func _zeichnen() -> void:
 	for i in 6:
 		huete.append(_hut(i))
 	var lasten := 0
+	var ballons := 0
+	var maske := mit_maske()
+	klammern = klammern or schlote() != null and not maske
 	var offen_schirm := ankunft.schirme()
 	var n_schirm := 0
 	for m in liste:
+		m.schirm = maxf(0.0, m.schirm - get_process_delta_time())
 		if m.tat == T.INNEN:
 			if m.bild:
 				_figur_weg(m)
@@ -826,10 +885,18 @@ func _zeichnen() -> void:
 		var soll_gang := 2.0 if traegt or m.tat in [T.KETTE, T.TRAEGT] else 3.0 if m.tat in [T.JUBELT, T.TANZT, T.WINKT, T.HANDELT] else 1.0 if m.laeuft else 0.0
 		m.gang = move_toward(m.gang, soll_gang, 0.12)
 		var t := _lage(m)
+		if maske and m.nr % TRUPPS < 3 and m.tat in [T.HIN, T.ARBEITET] and m.trupp and ballons < _ballons.instance_count:
+			var g := 0.42 + 0.12 * m.zufall # er zerrt an der Schnur und wippt beim Gehen
+			var o := t * Vector3(0.1, 0.62, 0) + schlote().windrichtung() * 0.12 + Vector3.UP * 0.05 * sin(m.uhr * 6.0 + m.nr)
+			_ballons.set_instance_transform(ballons, Transform3D(Basis(Vector3.UP, m.nr).scaled(Vector3.ONE * g), o))
+			_ballons.set_instance_color(ballons, Color.WHITE)
+			_ballons.set_instance_custom_data(ballons, Color(m.zufall, 0, 0, 0))
+			ballons += 1
+			traegt = false
 		if offen_schirm:
 			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis(), Vector3(0, 0.36, -0.01)))
 			n_schirm += 1
-		if traegt and lasten < _last.instance_count:
+		if traegt and not maske and lasten < _last.instance_count:
 			var g := 0.24 + 0.14 * m.zufall
 			_last.set_instance_transform(lasten, Transform3D(Basis(Vector3.UP, m.nr).scaled(Vector3.ONE * g), t * Vector3(0, 0.66, 0)))
 			_last.set_instance_color(lasten, Color.from_hsv(0.6, 0.06, 0.7 + 0.25 * m.zufall))
@@ -854,7 +921,23 @@ func _zeichnen() -> void:
 	for h in _mm.size():
 		_mm[h].visible_instance_count = n[h]
 	_last.visible_instance_count = lasten
+	_ballons.visible_instance_count = ballons
 	_schirme.visible_instance_count = n_schirm
+
+## Gleich knallt es: Wer nah dran ist, wird weggepustet, die anderen klappen Schirme auf. Es kommt nie eine zu Schaden.
+func ducken(o: Vector3, weit: float) -> void:
+	for m in liste:
+		if m.tat in [T.TRAEGT, T.INNEN]:
+			continue
+		var ab := Vector3(m.ort.x - o.x, 0, m.ort.z - o.z)
+		if ab.length() < weit:
+			_wechsel(m, T.KUGELT)
+			m.ziel = _auf(m.ort + (ab.normalized() if ab.length() > 0.1 else Vector3.RIGHT) * 3.0)
+			m.steigt = randf_range(3.5, 6.0)
+		elif ab.length() < weit + 7.0:
+			m.schirm = 1.6
+			_wechsel(m, T.SCHAUT, randf_range(0.9, 1.5))
+			m.ziel = o
 
 ## Die nächsten Milben sind richtige Figuren mit Augen, Händen und Mienen.
 func _figuren_verteilen(auge: Vector3, dt: float) -> void:
@@ -887,6 +970,7 @@ func _figur_geben(m: Milbe) -> void:
 		f = _figur_bauen()
 	f.von = m
 	f.ohne_hut = false
+	f.schirm = false
 	m.bild = f.knoten
 	f.knoten.visible = true
 	for n: MeshInstance3D in f.netze:
@@ -928,7 +1012,10 @@ func _figur_spielen(f: Figur) -> void:
 		f.ohne_hut = true
 		for n: Node3D in f.huete:
 			n.visible = false
-	if m.tat == T.BRINGT or (m.tat == T.FOLGT and m.nr % 3 == 0 and m.laeuft and not fest):
+	if (m.schirm > 0.0) != f.schirm:
+		f.schirm = m.schirm > 0.0
+		(f.knoten.find_child("Hut_schirm", true, false) as Node3D).visible = f.schirm
+	if m.tat == T.BRINGT and not mit_maske() or (m.tat == T.FOLGT and m.nr % 3 == 0 and m.laeuft and not fest):
 		a = "tragen"
 	elif m.laeuft:
 		a = "rennen" if m.rennt else "laufen"
