@@ -3,8 +3,8 @@ extends RefCounted
 ## Schicht 15 zu zweit: Der Gast leuchtet ein Nest an, führt den Schwarm zum Trichter, zündet die Rakete, surft, trägt das Kind heim und lockt am Schluss die Große Motte.
 ## Beide schreiben nach jedem Schritt eine Zeile. Zahlen und Orte müssen zusammenpassen.
 
-const KNOEPFE: Array[String] = ["fanclub", "backgroundchor", "mottenlampe", "essensstaende", "glutkern", "feuerwerk", "crowdsurfen", "zahme_motten"]
-const PLAN: Array[float] = [3.0, 5.0, 24.0, 30.0, 36.0, 42.0, 48.0, 52.0, 60.0, 64.0, 72.0, 78.0, 122.0, 170.0]
+const KNOEPFE: Array[String] = ["fanclub", "backgroundchor", "mottenlampe", "essensstaende", "glutkern", "feuerwerk", "crowdsurfen", "zahme_motten", "buehnenpass"]
+const PLAN: Array[float] = [3.0, 5.0, 24.0, 30.0, 36.0, 42.0, 48.0, 52.0, 60.0, 64.0, 72.0, 78.0, 125.0, 175.0]
 
 var welt: Welt
 var chef := false

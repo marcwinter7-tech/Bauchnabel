@@ -13,6 +13,7 @@ const SUMMEN_S := 10.0
 const DREHT_S := 3.6                  # so lange dreht sich die Wiese, bevor sie aufgeht
 const OFFEN_S := 8.2
 const NOCH_S := 0.6                   # so lange gilt eine Meldung "ich leuchte"
+const MITMACHEN_S := 9.0               # so lange leuchtet einer allein, dann leuchten die Milben für alle anderen mit
 const TEMPO := 7.0
 const KREIS_M := 8.5
 const VON_SELBST_S := 45.0            # niemand hält ein Licht hoch: Die Milben fangen allein an
@@ -187,8 +188,8 @@ func _sitzen(dt: float) -> void:
 	_bild.rotation.y = lerp_angle(_bild.rotation.y, PI, 1.0 - exp(-dt * 2.0)) # sie sieht hinunter auf die Wiese
 	_ich_leuchte()
 	var halten := _halten.size()
-	if uhr > VON_SELBST_S:
-		halten = maxi(1, halten)
+	if uhr > VON_SELBST_S or _seit > MITMACHEN_S: # wer gerade nicht mitmacht, hält die anderen nicht auf
+		halten = welt.spieler.size()
 	_seit = _seit + dt if halten > 0 else maxf(0.0, _seit - dt)
 	var viele := Festival.lichter(halten, welt.spieler.size(), _seit)
 	var soll := clampf(viele / Festival.VIELE_LICHTER, 0.0, 1.0)
