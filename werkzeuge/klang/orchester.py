@@ -97,7 +97,7 @@ def s19():
     for wo, teil, okt in ((0, 1, 0), (32, 0, 0), (48, 1, 0)):                                                                              # Antwort, Weite, Frage, Antwort
         for a, l, h in flug(teil): floe.dazu(wo + a - teil * 16, querfloete(hz(h + okt), min(l + .06, 3.5)), 1.0, .1)
     for a, l, h in ((16, 4, 16), (20, 4, 12), (24, 2, 14), (26, 2, 17), (28, 4, 16), (32, 8, 12), (40, 4, 9), (44, 4, 11), (48, 4, 12), (52, 4, 16), (56, 4, 14), (60, 4, 12)): hoch_.dazu(a, streicher(hz(h), l + .8, .8, .9, 6), .5, 0) # hoch oben ein zweiter Bogen
-    return {"streicher": (rund(tepp.y, .3, 3.0), -24), "floete": (rund(floe.y, .4, 3.0, 5200), -27), "hoch": (rund(hoch_.y, .4, 3.4), -30), "glanz": (rund(glanz_.y, .35, 3.0), -33)}
+    return {"streicher": (rund(tepp.y, .3, 3.0), -21.5), "floete": (rund(floe.y, .4, 3.0, 5200), -24.5), "hoch": (rund(hoch_.y, .4, 3.4), -27.5), "glanz": (rund(glanz_.y, .35, 3.0), -30.5)}
 def erstes_fliegen():
     """20 Sekunden: Wind hält den Atem an. Ein Ton. Und bei 4,0 s alles. Danach geht musik_19 bei 20,0 s nahtlos mit der Antwort weiter."""
     t = [(0, querfloete(hz(7), 4.4, .8) * bogen(int(4.4 * SR), [(0, 0), (.35, .5), (.9, 1), (1, .2)]), .42), (1.6, streicher(hz(19), 2.7, 1.6, .2, 5), .10)]
@@ -108,7 +108,7 @@ def erstes_fliegen():
         for j, h in enumerate(ak): t += [(a, streicher(hz(h - 12), 5.0, .15, 1.0, 5), .34 * laut), (a, streicher(hz(h), 5.0, .2, 1.0, 5), .22 * laut), (a, aah(hz(h - 12), 4.8, 5), .16 * laut)]
         for j in range(8): t.append((a + .5 * j, seite(walze(hz(ak[j % 4] + (12 if j < 4 else 24)), 2.2), .7 * np.sin(j * 1.3)), .10 * laut))
     for a, l, h in flug(0): t += [(4 + a, streicher(hz(h), l + .25, .06, .2, 7), .46), (4 + a, streicher(hz(h + 12), l + .25, .06, .2, 6), .26), (4 + a, querfloete(hz(h + 12), l + .05), .16)]
-    t.append((4, trommel("becken"), .16)); return raum2(mische(*t), 3.4, .30, 5200)
+    t.append((4, trommel("becken"), .16)); x = raum2(mische(*t), 3.4, .30, 5200); return x * bogen(len(x), [(0, 1), (16 * SR / len(x), 1), (20 * SR / len(x), .68), (1, .6)])[:, None] # wird zum Schluss leiser, damit musik_19 unbemerkt übernimmt
 
 # ---------- Schicht 20: ein Tieftonteppich, dazu zwölf alte Bekannte. 32 Sekunden, nichts drängt ----------
 def s20():

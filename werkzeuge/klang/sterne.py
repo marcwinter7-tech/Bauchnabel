@@ -121,7 +121,7 @@ def anmelden(klang):
         return all_(mische((0, seite((ton(f1) + ton(f1 * 1.0007)) * a, -.2), .5), (0, seite((ton(f2) + ton(f2 * 1.0006)) * b, .3), .34), (0, weit(lambda: wandernd(rausch(s), f1, 40) * a), .5), (15.0, faeden, .12), (0, ton(np.full(n, 65.4)) * bogen(n, [(0, 0), (.2, 1), (.85, 1), (1, 0)]), .10)), .35, 6.0, 3200)
     # ---------- Die Planetenparade ----------
     for k in range(7):
-        @klang("parade_ton_%d" % k, 1, -17, 0.0)
+        @klang("parade_ton_%d" % k, 1, -20, 0.0)
         def _(i, k=k): # C-Dur-Tonleiter, der letzte Ton fehlt noch
             f = hz([-12, -10, -8, -7, -5, -3, -1][k]); return all_(mische((0, stein(f, 2.8), .8), (.0, orgelt(f, 2.4) * bogen(int(2.4 * SR), [(0, 0), (.05, 1), (.4, .5), (1, 0)]), .35), (0, triangel(f * 4, 1.6), .15), (0, blase(f, .2, .008, .6, 0, .1, .8, .9), .5)), .3, 4.0, 2600)
         @klang("klack_%d" % k, 1, -15 + .7 * k, 0.0, duckt=.04 * k)

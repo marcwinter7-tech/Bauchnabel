@@ -8983,7 +8983,7 @@
   "dateien": [
    "fliegen_erstes_mal.ogg"
   ],
-  "db": -5.4,
+  "db": -1.9,
   "streuung": 0.0,
   "bus": "Musik"
  },
@@ -9717,7 +9717,7 @@
   "dateien": [
    "parade_ton_0.ogg"
   ],
-  "db": -6.6,
+  "db": -9.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -9734,7 +9734,7 @@
   "dateien": [
    "parade_ton_1.ogg"
   ],
-  "db": -6.5,
+  "db": -9.5,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -9751,7 +9751,7 @@
   "dateien": [
    "parade_ton_2.ogg"
   ],
-  "db": -6.6,
+  "db": -9.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -9768,7 +9768,7 @@
   "dateien": [
    "parade_ton_3.ogg"
   ],
-  "db": -7.0,
+  "db": -10.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -9785,7 +9785,7 @@
   "dateien": [
    "parade_ton_4.ogg"
   ],
-  "db": -7.1,
+  "db": -10.1,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -9802,7 +9802,7 @@
   "dateien": [
    "parade_ton_5.ogg"
   ],
-  "db": -6.5,
+  "db": -9.5,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -9819,7 +9819,7 @@
   "dateien": [
    "parade_ton_6.ogg"
   ],
-  "db": -4.6,
+  "db": -7.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -10221,7 +10221,7 @@
   "dateien": [
    "spaghetti_alles.ogg"
   ],
-  "db": -5.4,
+  "db": -3.4,
   "streuung": 0.0,
   "bus": "Hand"
  },
@@ -10446,6 +10446,63 @@
   "db": 1.2,
   "streuung": 0.0,
   "bus": "Welt"
+ },
+ "wind_weit": {
+  "dateien": [
+   "wind_weit.ogg"
+  ],
+  "db": -19.8,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "wind_flug": {
+  "dateien": [
+   "wind_flug.ogg"
+  ],
+  "db": -11.9,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "watte_schritt": {
+  "dateien": [
+   "watte_schritt_0.wav",
+   "watte_schritt_1.wav",
+   "watte_schritt_2.wav",
+   "watte_schritt_3.wav",
+   "watte_schritt_4.wav"
+  ],
+  "db": -10.0,
+  "streuung": 0.05,
+  "bus": "Hand"
+ },
+ "wickeln": {
+  "dateien": [
+   "wickeln.wav"
+  ],
+  "db": -12.0,
+  "streuung": 0,
+  "bus": "Hand",
+  "schleife": true
+ },
+ "blitz_faengt": {
+  "dateien": [
+   "blitz_faengt_0.wav",
+   "blitz_faengt_1.wav"
+  ],
+  "db": -1.0,
+  "streuung": 0.02,
+  "bus": "Hand"
+ },
+ "blitz_im_glas": {
+  "dateien": [
+   "blitz_im_glas.ogg"
+  ],
+  "db": -16.5,
+  "streuung": 0,
+  "bus": "Hand",
+  "schleife": true
  },
  "erster_fussel": {
   "dateien": [

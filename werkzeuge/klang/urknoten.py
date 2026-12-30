@@ -95,7 +95,7 @@ def anmelden(klang):
     # ---------- Bild 1: das Spaghetti ----------
     @klang("mh_frage", 1, -20, 0.0, bus="Hand")
     def _(i): return mische((0, tief(mund("mm", [(0, 147), (.5, 156), (1, 262)], .95, .33, .14, .012, None, .3), 1500) * 1.0, 1), (.30, blase(262, .16, .02, .5, .7, .05, .2, .8), .35))
-    @klang("spaghetti_alles", 1, -19, 0.0, bus="Hand", ogg=True)
+    @klang("spaghetti_alles", 1, -17, 0.0, bus="Hand", ogg=True)
     def _(i): # Das Haar aus Schicht 1. Dieselbe Rechnung wie haar_schluerfen, nur dass es nicht aufhört: 70 s, höher und höher, Masche für Masche
         s = 70.0; n = int(s * SR); u = np.linspace(0, 1, n); t = bogen(n, [(0, 0), (.007, .45), (.25, .60), (.5, .80), (.75, 1.05), (1, 1.6)]); schwer = tief(rng.standard_normal(n), .7) * 60
         flatter = ton(26 + 60 * t * t + 70 * u ** 3 + 2 * schwer); auf_ = .5 + .5 * np.clip(flatter * 1.8 + .2, -1, 1); f1 = 420 + 1100 * t ** 1.7 + 90 * flatter + 40 * schwer; f2 = 1500 + 1700 * t ** 1.4

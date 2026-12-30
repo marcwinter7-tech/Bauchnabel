@@ -73,7 +73,7 @@ def anmelden(klang):
     @klang("hagel", 6, -17, .03)
     def _(i): f = penta(7 + i); return himmel(mische((0, glas(f, .9, .22), 1), (0, knack(1200, 6500, .006), .9), (.015, koernig(.5, 60, lambda u: glas(penta(int(zf(9, 18))) * zf(.99, 1.01), .25, zf(.02, .06)) * zf(.1, .7), lambda u: (1 - u) ** 2, 1.0), .7)), .12, 1.4)
     # ---------- Fliegen ----------
-    @klang("fliegen_erstes_mal", 1, -18, 0.0, bus="Musik", ogg=True)
+    @klang("fliegen_erstes_mal", 1, -14.5, 0.0, bus="Musik", ogg=True)
     def _(i): return orch().erstes_fliegen()
     # ---------- Bewohner und Wetter ----------
     @klang("schaf", 3, -21, .04)
