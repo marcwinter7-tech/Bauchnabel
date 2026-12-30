@@ -273,6 +273,8 @@ static func wolkenbild(radius: float, anzahl := 160) -> GPUParticles3D:
 	s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	s.vertex_color_use_as_albedo = true
 	s.albedo_color = Color(1.6, 1.5, 1.8)
+	s.albedo_texture = Effekte._weich() # runde Funken statt eckiger Zettel
+	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	q.material = s
 	p.draw_pass_1 = q
 	return p

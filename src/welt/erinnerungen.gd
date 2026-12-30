@@ -108,24 +108,11 @@ func _genommen(k: int) -> void:
 	welt.einblendung.emit(LISTE[k][0], LISTE[k][1])
 
 static func _modell(was: String) -> Node3D:
-	var P := RockoPlatzhalter
-	var n := Node3D.new()
-	match was:
-		"kissen":
-			P.teil(n, P.kugel(0.6), "Creme", Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(1.2, 0.42, 0.85))
-			P.teil(n, P.kugel(0.36), "Staub", Vector3(0, 0.12, 0.04), Vector3(0.3, 0, 0), Vector3(1.1, 0.4, 0.9))
-		"hemd":
-			P.teil(n, P.kasten(0.9, 1.1, 0.14), "Petrol")
-			for s: float in [-1.0, 1.0]:
-				P.teil(n, P.kasten(0.3, 0.75, 0.13), "Petrol", Vector3(0.55 * s, 0.12, 0), Vector3(0, 0, 0.35 * s))
-				P.teil(n, P.kasten(0.24, 0.12, 0.17), "Creme", Vector3(0.12 * s, 0.53, 0.02), Vector3(0, 0, 0.5 * s))
-			P.teil(n, P.rolle(0.012, 0.012, 0.5, 6), "GummiRot", Vector3(0.1, 0.4, 0.1), Vector3(0.2, 0, 1.1))
-		"album":
-			P.teil(n, P.kasten(1.1, 0.06, 0.8), "Koralle", Vector3(0, -0.06, 0), Vector3(0.5, 0, 0))
-			for s: float in [-1.0, 1.0]:
-				P.teil(n, P.kasten(0.5, 0.05, 0.72), "Papier", Vector3(0.26 * s, 0.0, 0), Vector3(0.5, 0, 0.06 * s))
-				P.teil(n, P.kasten(0.34, 0.02, 0.4), "Senf", Vector3(0.26 * s, 0.05, 0), Vector3(0.5, 0, 0.06 * s))
-		_:
-			n.queue_free()
-			return Fundstuecke.modell(was)
+	if not was in ["kissen", "hemd", "album"]:
+		return Fundstuecke.modell(was)
+	var alle := Modelle.laden("erinnerungen")
+	var n := alle.find_child("Ding_" + was, true, false) as Node3D
+	n.owner = null
+	alle.remove_child(n)
+	alle.free()
 	return n

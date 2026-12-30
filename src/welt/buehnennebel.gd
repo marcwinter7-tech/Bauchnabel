@@ -68,4 +68,5 @@ func _process(dt: float) -> void:
 			_schein.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3.ONE * g * 3.4), br.ort(k) + Vector3.UP * (g * 0.4 + welt.gelaende.versatz(br.liste[k].x, br.liste[k].z))))
 			n += 1
 	_schein.visible_instance_count = n
-	_stoff.albedo_color = Color(1.0, 0.62, 0.95, (0.34 + 0.08 * sin(_uhr * 2.4)) * staerke)
+	var viel := 0.16 if br is Moebel else 1.0 # hundert Möbel dicht an dicht: Sonst addiert sich der Schein zu Weiß
+	_stoff.albedo_color = Color(1.0, 0.62, 0.95, (0.34 + 0.08 * sin(_uhr * 2.4)) * staerke * viel)

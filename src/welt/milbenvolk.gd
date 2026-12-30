@@ -9,6 +9,7 @@ const RENNT := 4.2
 const KLETTERT := 3.4
 const ECHTE := 12                     # so viele Milben in der Nähe sind richtige Figuren
 const ECHT_M := 6.0
+const IM_ZIMMER := 110               # sonst sieht man in Brunos Schlafzimmer den Boden nicht mehr
 const TRUPPS := 4
 const TRUPP_S := 22.0
 const HAUS_ANTEIL := 0.6              # so viel ihrer Arbeit geht an ein verschüttetes Haus
@@ -181,6 +182,8 @@ func _multi(netz: Mesh, stoff: Material, n: int) -> MultiMesh:
 	m.use_colors = true
 	m.mesh = netz
 	m.instance_count = n
+	for k in n: # ohne das ist die Farbe null und löscht die Farbfelder im Netz: keine Augen, kein Hut
+		m.set_instance_color(k, Color.WHITE)
 	m.visible_instance_count = 0
 	var i := MultiMeshInstance3D.new()
 	i.multimesh = m
@@ -215,6 +218,8 @@ func soll() -> int:
 	var n := int(Spiel.stand.milben)
 	if stadt():
 		n = maxi(n, EINWOHNER + 2 * stadt().befreite())
+	if welt.schichtwelt.zimmer:
+		n = mini(n, IM_ZIMMER)
 	return mini(n, int(Milben.stadt(Spiel.bal)["gezeichnet_hoechstens"]))
 
 func _boden() -> float:

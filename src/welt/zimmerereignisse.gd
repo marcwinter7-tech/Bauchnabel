@@ -176,21 +176,11 @@ func benutzen(neu: bool) -> bool:
 func _karte_bauen() -> void:
 	if _karte:
 		return
-	var P := RockoPlatzhalter
-	_karte = Node3D.new()
+	_karte = Modelle.laden("postkarte")
 	add_child(_karte)
-	P.teil(_karte, P.kasten(5.0, 0.05, 3.5), "Papier")
-	P.teil(_karte, P.kasten(4.6, 0.02, 1.35), "Himmel", Vector3(0, -0.03, -0.85))   # vorne: Himmel, Meer, Strand, Palme
-	P.teil(_karte, P.kasten(4.6, 0.02, 0.9), "Petrol", Vector3(0, -0.03, 0.27))
-	P.teil(_karte, P.kasten(4.6, 0.02, 0.9), "Senf", Vector3(0, -0.03, 1.15))
-	P.teil(_karte, P.kasten(0.16, 0.02, 1.6), "HolzDunkel", Vector3(1.2, -0.045, 0.3), Vector3(0, 0.12, 0))
-	for k in 5:
-		P.teil(_karte, P.kugel(0.5), "Blatt", Vector3(1.1, -0.045, -0.55) + Vector3(cos(k * 1.25), 0, sin(k * 1.25)) * 0.42, Vector3(0, -k * 1.25, 0), Vector3(0.95, 0.03, 0.22))
-	P.teil(_karte, P.kasten(0.03, 0.01, 2.9), "Staub", Vector3(0.45, 0.03, 0))
-	P.teil(_karte, P.kasten(0.75, 0.01, 0.9), "Koralle", Vector3(1.85, 0.03, -1.1))
 	var l := Zimmer.schrift("Wetter schön. Lena hat Sonnenbrand.\nHabt ihr die Blume gegossen?\n\nB.", 2.6, 40, Color("26364f"))
 	l.rotation.x = -PI * 0.5
-	l.position = Vector3(-1.05, 0.04, 0)
+	l.position = Vector3(-1.05, 0.055, 0)
 	_karte.add_child(l)
 	_karte_legen(1.0)
 
@@ -248,22 +238,7 @@ func blume_nehmen() -> Node3D:
 # ---------- Telefon ----------
 
 func _telefon_bauen() -> Node3D:
-	var P := RockoPlatzhalter
-	var n := Node3D.new()
-	P.teil(n, P.kasten(2.2, 0.35, 1.8), "Petrol", Vector3(0, 0.18, 0))
-	P.teil(n, P.kasten(1.7, 0.75, 1.3), "Petrol", Vector3(0, 0.6, -0.12), Vector3(0.22, 0, 0))
-	P.teil(n, P.rolle(0.58, 0.58, 0.1, 28), "Creme", Vector3(0, 0.82, 0.42), Vector3(1.05, 0, 0))
-	for k in 10:
-		var a := k * TAU / 12.0 + 0.4
-		P.teil(n, P.rolle(0.085, 0.085, 0.04, 12), "Kohle", Vector3(0, 0.82, 0.42) + Basis(Vector3.RIGHT, 1.05) * Vector3(cos(a) * 0.4, 0.06, sin(a) * 0.4), Vector3(1.05, 0, 0))
-	var h := Node3D.new()
-	h.name = "Hoerer"
-	h.position = Vector3(0, 1.22, -0.2)
-	n.add_child(h)
-	P.teil(h, P.rolle(0.15, 0.15, 1.7, 16), "Petrol", Vector3(0, 0.1, 0), Vector3(0, 0, PI * 0.5))
-	for s: float in [-1.0, 1.0]:
-		P.teil(h, P.rolle(0.34, 0.24, 0.34, 20), "Petrol", Vector3(0.9 * s, -0.04, 0))
-	return n
+	return Modelle.laden("telefon")
 
 func _noetig() -> int:
 	return 2 if welt.spieler.size() >= 2 else 1
@@ -322,21 +297,7 @@ func _abheben() -> void:
 # ---------- Wecker ----------
 
 func _wecker_bauen() -> Node3D:
-	var P := RockoPlatzhalter
-	var n := Node3D.new()
-	P.teil(n, P.rolle(0.95, 0.95, 0.6, 32), "Koralle", Vector3(0, 1.12, 0), Vector3(PI * 0.5, 0, 0))
-	P.teil(n, P.rolle(0.82, 0.82, 0.05, 32), "Weiss", Vector3(0, 1.12, 0.30), Vector3(PI * 0.5, 0, 0))
-	P.teil(n, P.reif(0.86, 0.06), "Messing", Vector3(0, 1.12, 0.32), Vector3(PI * 0.5, 0, 0))
-	for k in 12:
-		var a := k * TAU / 12.0
-		P.teil(n, P.kasten(0.05, 0.14 if k % 3 == 0 else 0.07, 0.03), "Kohle", Vector3(sin(a) * 0.68, 1.12 + cos(a) * 0.68, 0.34), Vector3(0, 0, -a))
-	P.teil(n, P.kasten(0.07, 0.40, 0.03), "Kohle", Vector3(-0.13, 1.25, 0.36), Vector3(0, 0, 0.8), Vector3.ONE, "Stunde")
-	P.teil(n, P.kasten(0.05, 0.58, 0.03), "Kohle", Vector3(0.02, 1.40, 0.38), Vector3(0, 0, -0.05), Vector3.ONE, "Minute")
-	for s: float in [-1.0, 1.0]:
-		P.teil(n, P.kugel(0.36), "Messing", Vector3(0.52 * s, 1.98, 0), Vector3(0, 0, -0.5 * s), Vector3(1, 0.62, 1))
-		P.teil(n, P.rolle(0.05, 0.08, 0.5, 10), "Messing", Vector3(0.55 * s, 0.24, 0), Vector3(0, 0, 0.45 * s))
-	P.teil(n, P.kasten(0.10, 0.34, 0.10), "Stahl", Vector3(0, 2.18, 0), Vector3.ZERO, Vector3.ONE, "Hammer")
-	return n
+	return Modelle.laden("wecker")
 
 func _wecker_stellbar() -> bool:
 	return Spiel.frei("wecker") and _wecker.visible and _seit_wecker > WECKER_WARTET and _nah(_am_boden(WECKER), 3.0)
@@ -439,7 +400,6 @@ func _umzug(dt: float) -> void:
 		m.rotation.y = atan2(hin.x, hin.z)
 
 func _traeger_bauen(k: int) -> Node3D:
-	var P := RockoPlatzhalter
 	var m := Modelle.laden("milbe_mittel")
 	for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge", "Traegt"]:
 		for h: Node3D in m.find_children(n, "Node3D", true, false):
@@ -452,11 +412,13 @@ func _traeger_bauen(k: int) -> Node3D:
 	halter.add_child(m)
 	m.scale = Vector3.ONE * 1.2
 	var g := 0.85 + 0.2 * (k % 3)
-	P.teil(halter, P.kasten(g, g * 0.75, g * 0.8), "Pappe", Vector3(0, 1.25 + g * 0.37, 0.1))
-	P.teil(halter, P.kasten(0.12, g * 0.76, g * 0.81), "Klebeband", Vector3(0, 1.26 + g * 0.37, 0.1))
+	var karton := Modelle.laden("umzugskarton")
+	halter.add_child(karton)
+	karton.position = Vector3(0, 1.25, 0.1)
+	karton.scale = Vector3.ONE * g
 	for s: float in [-1.0, 1.0]:
 		var l := Zimmer.schrift(KARTONS[k % KARTONS.size()], g * 0.9, 24)
-		l.position = Vector3((g * 0.5 + 0.01) * s, 1.27 + g * 0.37, 0.1)
+		l.position = Vector3((g * 0.515 + 0.012) * s, 1.27 + g * 0.37, 0.1)
 		l.rotation.y = PI * 0.5 * s
 		halter.add_child(l)
 	add_child(halter)

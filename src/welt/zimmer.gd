@@ -81,12 +81,8 @@ func buegel(o: Vector3, k: int) -> void:
 	geschluckt(o)
 	if _buegel.size() > 5:
 		return
-	var n := Node3D.new()
+	var n := Modelle.laden("buegel")
 	add_child(n)
-	for s: float in [-1.0, 1.0]:
-		RockoPlatzhalter.teil(n, RockoPlatzhalter.rolle(0.035, 0.035, 0.62, 8), "HolzHell", Vector3(0.27 * s, -0.08, 0), Vector3(0, 0, (PI * 0.5 - 0.35) * -s))
-	RockoPlatzhalter.teil(n, RockoPlatzhalter.rolle(0.03, 0.03, 1.06, 8), "HolzHell", Vector3(0, -0.19, 0), Vector3(0, 0, PI * 0.5))
-	RockoPlatzhalter.teil(n, RockoPlatzhalter.reif(0.09, 0.02), "Stahl", Vector3(0, 0.12, 0), Vector3(PI * 0.5, 0, 0))
 	_buegel.append([n, o + Vector3.UP * 2.6, 0.7 * (k % 3)])
 
 func _buegel_segeln(dt: float) -> void:
@@ -108,12 +104,9 @@ func _buegel_segeln(dt: float) -> void:
 
 ## Das Schild und die winzigen blauen Fusseln aus Stunde 1. Sichtbar, sobald das Bett darüber weg ist, wörtlich gemeint.
 func _unterm_bett() -> void:
-	var P := RockoPlatzhalter
-	_staub = Node3D.new()
+	_staub = Modelle.laden("schild_17")
 	add_child(_staub)
 	_staub.position = Vector3(SCHILD.x, boden(), SCHILD.y)
-	P.teil(_staub, P.kasten(0.12, 1.5, 0.12), "HolzHell", Vector3(0, 0.75, 0))
-	P.teil(_staub, P.kasten(2.3, 1.15, 0.08), "Pappe", Vector3(0, 1.65, 0.06), Vector3(0, 0, 0.03))
 	var l := schrift(Schlafzimmer.schild(Spiel.stand.daneben), 2.1, 30)
 	l.position = Vector3(0, 1.65, 0.12)
 	_staub.add_child(l)
@@ -155,11 +148,8 @@ func getroffen(o: Vector3) -> void:
 		return
 	_presse = PRESSE_S
 	for k in 4:
-		var n := Node3D.new()
+		var n := Modelle.laden("moebelpaket")
 		add_child(n)
-		for q in 2:
-			RockoPlatzhalter.teil(n, RockoPlatzhalter.kasten(1.2, 0.07, 0.8), "Pappe", Vector3(0, 0.05 + 0.08 * q, 0))
-		RockoPlatzhalter.teil(n, RockoPlatzhalter.kasten(0.14, 0.02, 0.82), "Klebeband", Vector3(0, 0.18, 0))
 		var a := k * 1.7
 		_pakete.append([n, o + Vector3(sin(a), 0, cos(a)) * (1.7 + 0.5 * k), -0.28 * k])
 

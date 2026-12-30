@@ -2276,6 +2276,13 @@ func szene_zimmer() -> void:
 	var zi := sw.zimmer
 	var von: PackedStringArray = str(_arg.get("von", "1.5,7.2")).split(",")
 	var zu: PackedStringArray = str(_arg.get("zu", "-2,-6")).split(",")
+	if _arg.has("ohne"): # ohne=nebel,glitzer: zum Eingrenzen, woher etwas im Bild kommt
+		if "nebel" in str(_arg["ohne"]):
+			Spiel.stand.stufen.erase("buehnennebel")
+			Spiel._werte_puffer.clear()
+		if "teilchen" in str(_arg["ohne"]):
+			for n: Node3D in get_tree().root.find_children("*", "GPUParticles3D", true, false):
+				n.layers = 0
 	for was: String in str(_arg.get("was", "raum")).split(","):
 		welt.traeume.bis = 999.0
 		stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "3")), float(zu[1])))
