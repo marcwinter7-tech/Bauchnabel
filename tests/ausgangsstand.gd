@@ -92,6 +92,8 @@ static func moor(geld := -1.0) -> void:
 	for u in Spiel.bal.upgrades:
 		if int(u["schicht"]) == 11 and Kaeufe.ist_einmalig(u) and not u.has("nach_nieser"):
 			st.stufen[u["id"]] = 1
+	for id: String in ["brunos_dank", "umzugskiste"]: # die beiden Knöpfe nach dem fünften Nieser
+		st.stufen[id] = 1
 	st.stufen.merge(VOR_MOOR, true)
 	st.lagen[11]["durchbruch"] = true
 	st.schicht_nr = 12

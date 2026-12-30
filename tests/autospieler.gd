@@ -321,6 +321,13 @@ func _denken_im_nabel() -> void:
 		_runde += 1
 		_wechsel(M.ANGELN)
 		return
+	if welt.schichtwelt.moor and Spiel.frei("discokugel") and not Umbau.hat(Spiel.stand, "discolaser"): # steht die Kugel still, stößt man sie im Vorbeigehen wieder an
+		var kugel: Discokugeln.Kugel = welt.schichtwelt.moor.kugeln.liste.get(welt.ich.id)
+		if kugel == null or kugel.dreht < 7.0 or kugel.leer > 4.0:
+			_brocken = _naechster_brocken()
+			if _brocken >= 0:
+				_wechsel(M.HARKEN)
+				return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	if Spiel.frei(_loeser()) and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < 160):
@@ -371,7 +378,8 @@ func _leuchten(dt: float) -> void:
 		sp.steuerung.werkzeug = 7 if ding == "discolaser" else 2
 		return
 	_wurf_uhr -= dt
-	if _uhr > 14.0 or welt.fusselfeld.lose > 260:
+	var meine: Discokugeln.Kugel = kug.liste.get(sp.id)
+	if _uhr > 14.0 or welt.fusselfeld.lose > 60 and meine and (meine.laser or meine.dreht > 28.0 and _uhr > 1.2 and meine.leer < 1.0):
 		_runde += 1
 		_wechsel(M.DENKEN)
 		return
