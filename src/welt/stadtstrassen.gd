@@ -56,14 +56,8 @@ static func asphalt() -> StandardMaterial3D:
 		_asphalt.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _asphalt
 
-## Die Straße läuft an den Haustüren entlang.
-func _legen(s: Strasse, br: Haeuser, nr: int) -> void:
-	var orte: Array[Vector2] = []
-	for k in br.liste.size():
-		if br.strasse[k] == nr:
-			var b := br.liste[k]
-			var p := Vector2(b.x, b.z) + Vector2(sin(br.gier[k]), cos(br.gier[k])) * (b.radius + 1.0)
-			orte.append(p.limit_length(welt.schichtwelt.thema.rand - 1.2))
+## Von einem Ende zum anderen, immer zur nächsten Haustür
+static func ordnen(orte: Array[Vector2]) -> Array[Vector2]:
 	var mitte := Vector2.ZERO
 	for p in orte:
 		mitte += p / orte.size()
@@ -75,6 +69,17 @@ func _legen(s: Strasse, br: Haeuser, nr: int) -> void:
 			if orte[i].distance_squared_to(reihe[-1]) < orte[best].distance_squared_to(reihe[-1]):
 				best = i
 		reihe.append(orte.pop_at(best))
+	return reihe
+
+## Die Straße läuft an den Haustüren entlang.
+func _legen(s: Strasse, br: Haeuser, nr: int) -> void:
+	var orte: Array[Vector2] = []
+	for k in br.liste.size():
+		if br.strasse[k] == nr:
+			var b := br.liste[k]
+			var p := Vector2(b.x, b.z) + Vector2(sin(br.gier[k]), cos(br.gier[k])) * (b.radius + 1.0)
+			orte.append(p.limit_length(welt.schichtwelt.thema.rand - 1.2))
+	var reihe := ordnen(orte)
 	for i in reihe.size():
 		var vor := reihe[maxi(0, i - 1)]
 		var nach := reihe[mini(reihe.size() - 1, i + 1)]

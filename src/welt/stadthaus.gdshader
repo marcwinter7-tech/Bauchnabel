@@ -4,10 +4,10 @@ shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled;
 #include "res://assets/shader/gemeinsam.gdshaderinc"
 uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform bool boden_folgen = false; uniform float schweben = 0.; uniform vec3 fensterlicht : source_color = vec3(1., .66, .34); uniform float gluehen = 1.;
-varying vec3 op; varying vec3 wp; varying vec3 wn; varying flat vec4 cu; varying float glas; varying float brw;
+varying vec3 op; varying vec3 on0; varying vec3 wp; varying vec3 wn; varying flat vec4 cu; varying float glas; varying float brw;
 const vec3 TON[8] = vec3[](vec3(.78, .30, .19), vec3(.86, .60, .24), vec3(.84, .74, .56), vec3(.30, .50, .50), vec3(.72, .42, .42), vec3(.44, .56, .40), vec3(.36, .42, .60), vec3(.80, .52, .36));
 void vertex() {
-	cu = INSTANCE_CUSTOM; op = VERTEX; glas = UV2.y; float schub = UV2.x; brw = 0.;
+	cu = INSTANCE_CUSTOM; op = VERTEX; on0 = NORMAL; glas = UV2.y; float schub = UV2.x; brw = 0.;
 	if (schub < 8.) { // Dach, oben, unten, Keller verschwinden nacheinander: rutschen zur Seite und sacken weg
 		float bis = schub < .5 ? .2 : schub < 1.5 ? .45 : schub < 2.5 ? .7 : 1.; float weg = smoothstep(bis - .09, bis, cu.r); float ri = cu.a * 40. + schub * 2.;
 		VERTEX += vec3(sin(ri), -.9, cos(ri)) * weg * .32 * (1. - .4 * schub / 3.); VERTEX *= mix(1., .55, weg); if (weg > .97) VERTEX = vec3(0., -.5, 0.);
@@ -19,8 +19,8 @@ void fragment() {
 	vec3 n = normalize(wn); vec3 a = COLOR.rgb; float art = COLOR.a; float d = length(VERTEX); float nah = smoothstep(24., 5., d); float rau = .82; vec3 q = op * 2.2 + cu.a * 7.; vec3 e = vec3(0.);
 	if (!FRONT_FACING) n = -n;
 	if (art < .1) { int k = int(mod(cu.a * 61., 8.)); a = pow(TON[k], vec3(1.75)) * .72;
-		vec3 hin = (vec4(0., 0., 0., 1.) * MODEL_MATRIX).xyz; vec3 innen = vec3(-op.x, 0., -op.z); // Wand, die zur Hausmitte schaut: Tapete in vier Farben
-		vec3 on = normalize((vec4(n, 0.) * MODEL_MATRIX).xyz); if (abs(on.y) < .5 && dot(on, normalize(innen)) > .55 && length(op.xz) < .6) { vec3 ta[4] = vec3[](vec3(.80, .62, .36), vec3(.42, .60, .58), vec3(.82, .56, .52), vec3(.62, .66, .42)); vec2 t = vec2(op.x + op.z, op.y); a = pow(ta[int(mod(cu.a * 23., 4.))], vec3(2.2)) * mix(.86, 1.12, smoothstep(.4, .6, abs(fract(t.x * 11.) - .5) * 2.)); float bl = smoothstep(.3, .2, length(fract(t * vec2(11., 11.)) - .5)); a = mix(a, vec3(.80, .66, .44), bl * .5); }
+		vec3 innen = vec3(-op.x, 0., -op.z); // Wand, die zur Hausmitte schaut: Tapete in vier Farben
+		vec3 on = normalize(FRONT_FACING ? on0 : -on0); if (abs(on.y) < .5 && dot(on, normalize(innen)) > .55 && length(op.xz) < .6) { vec3 ta[4] = vec3[](vec3(.80, .62, .36), vec3(.42, .60, .58), vec3(.82, .56, .52), vec3(.62, .66, .42)); vec2 t = vec2(op.x + op.z, op.y); a = pow(ta[int(mod(cu.a * 23., 4.))], vec3(2.2)) * mix(.86, 1.12, smoothstep(.4, .6, abs(fract(t.x * 11.) - .5) * 2.)); float bl = smoothstep(.3, .2, length(fract(t * vec2(11., 11.)) - .5)); a = mix(a, vec3(.80, .66, .44), bl * .5); }
 		else { float m = texture(rausch, q * .22).r, f = texture(rausch, q * 1.6).r; a *= mix(.80, 1.14, m) * mix(1., mix(.86, 1.08, f), nah); a = mix(a, a * .62, smoothstep(-.42, -.62, op.y) * .6); } }
 	else if (art > .9) { float ring = texture(rausch, q * vec3(.3, 1.8, 1.8)).r; a *= mix(.78, 1.16, ring); rau = .7; }
 	else if (art > .42 && art < .48) a = vec3(.13, .31, .07) * mix(.85, 1.7, smoothstep(-.3, .5, op.y)) * mix(.75, 1.2, texture(rausch, q * .9).r);

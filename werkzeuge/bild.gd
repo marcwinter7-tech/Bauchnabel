@@ -2328,8 +2328,8 @@ func szene_kleinstadt() -> void:
 				voll.fill(float(_arg.get("fertig", "1")))
 				Spiel.stand.groesster["suedhang"] = voll
 				Spiel.stand.groesster["strickmilbe"] = true
-				var mitte := Suedhang.platz_von(0.0, 0.0)
-				var ab := Suedhang.platz_von(6.0, -16.0) * 0.86
+				var mitte := Suedhang.platz_von(float(_arg.get("hx", "0")), float(_arg.get("hz", "0")))
+				var ab := Suedhang.platz_von(float(_arg.get("ax", "6")), float(_arg.get("az", "-16"))) * float(_arg.get("mal", "0.86"))
 				stelle(ab.x, ab.y, Vector3(mitte.x, welt.gelaende.haut(mitte.x, mitte.y) + 0.5, mitte.y))
 				ks.set_process(false) # sonst zählt sie gleich wieder die Häuser unten
 				await warte(4.0)

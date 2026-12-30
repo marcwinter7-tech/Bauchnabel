@@ -6,7 +6,9 @@ extends Node3D
 
 const WINKEL := [-88.0, -55.0]          # Grad links und rechts der Blickrichtung
 const R := [27.0, 45.5]
-const GROSS := 0.62                    # halbe Breite eines Hauses
+const GROSS := 0.47                    # halbe Breite eines Hauses
+const TUER := 1.05                     # so weit vor dem Haus läuft die Straße
+const BREIT := 0.5
 const WAECHST_S := 1.4
 const BAHNHOF := Vector2(-9.0, 33.0)
 const NAH := 3.0
@@ -17,7 +19,7 @@ var _haeuser: Array[MultiMesh] = []
 var _platz: Array = []                 # je Haus [Form, Nummer im Netz, Ort, Drehung, Straße, Reihenfolge]
 var _da := PackedFloat32Array()        # je Haus gezeigte Größe
 var _soll := PackedFloat32Array()
-var _strassen: MeshInstance3D
+var _strassen: Array[MeshInstance3D] = []   # je Straße das Pflaster, sichtbar ab dem ersten Haus
 var _licht: OmniLight3D
 var _uhr := 0.0
 var _plan := 0
@@ -44,6 +46,7 @@ func _neu() -> void:
 		m.queue_free()
 	_haeuser.clear()
 	_platz.clear()
+	_strassen.clear()
 	var je := {}
 	for k in plan.size():
 		je[k % Stadtnetz.FORMEN] = int(je.get(k % Stadtnetz.FORMEN, 0)) + 1
@@ -70,8 +73,9 @@ func _neu() -> void:
 		var p := platz_von(plan[k][0], plan[k][1])
 		var str := int(plan[k][3])
 		var reihe := _platz.filter(func(q: Array) -> bool: return q[4] == str).size()
-		_platz.append([f, nr, Vector3(p.x, welt.gelaende.haut(p.x, p.y), p.y), atan2(-p.x, -p.y) + (0.0 if k % 2 else PI), str, reihe])
+		_platz.append([f, nr, Vector3(p.x, _grund(p), p.y), float(plan[k][2]) + atan2(p.x, p.y), str, reihe])
 		_da[k] = 0.0
+	_pflastern()
 	_ziele()
 	for k in _da.size(): # beim Laden steht schon alles
 		_da[k] = _soll[k]
@@ -81,11 +85,64 @@ func _neu() -> void:
 	_licht.omni_range = 6.0
 	add_child(_licht)
 
+## Am Hang steckt das Haus bergauf in der Haut, statt bergab in der Luft zu hängen
+func _grund(p: Vector2) -> float:
+	var y := INF
+	for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		y = minf(y, welt.gelaende.haut(p.x + e.x * GROSS, p.y + e.y * GROSS))
+	return y + 0.08
+
+## Dieselben Straßen wie unten, von Haustür zu Haustür
+func _pflastern() -> void:
+	var tueren := {}
+	for q: Array in _platz:
+		if not tueren.has(q[4]):
+			var leer: Array[Vector2] = []
+			tueren[q[4]] = leer
+		(tueren[q[4]] as Array[Vector2]).append(Vector2(q[2].x, q[2].z) + Vector2(sin(q[3]), cos(q[3])) * TUER)
+	for nr in tueren.size():
+		var mi := MeshInstance3D.new()
+		add_child(mi)
+		_strassen.append(mi)
+		if not tueren.has(nr):
+			continue
+		var reihe := Stadtstrassen.ordnen(tueren[nr])
+		var bahn := Curve3D.new()
+		for i in reihe.size():
+			var hin := (reihe[mini(reihe.size() - 1, i + 1)] - reihe[maxi(0, i - 1)]) * 0.2
+			bahn.add_point(Vector3(reihe[i].x, 0, reihe[i].y), -Vector3(hin.x, 0, hin.y), Vector3(hin.x, 0, hin.y))
+		bahn.bake_interval = 0.3
+		var lang := bahn.get_baked_length()
+		var n := ceili(lang / 0.35)
+		if n < 1:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in n + 1:
+			var p := bahn.sample_baked(lang * i / n)
+			var hin := bahn.sample_baked(minf(lang, lang * i / n + 0.3)) - bahn.sample_baked(maxf(0.0, lang * i / n - 0.3))
+			var quer := Vector3(hin.z, 0, -hin.x).normalized() * BREIT
+			for j in 4: # Bordstein, Pflaster, Bordstein
+				var o := p + quer * float([-1.0, -0.8, 0.8, 1.0][j])
+				o.y = welt.gelaende.haut(o.x, o.z) + (0.06 if j in [0, 3] else 0.09)
+				st.set_color(Color(0.62, 0.52, 0.38) if j in [0, 3] else Color(0.10, 0.13, 0.16))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(o)
+			if i > 0:
+				for j in 3:
+					var a := i * 4 - 4 + j
+					for x: int in [a, a + 4, a + 1, a + 1, a + 4, a + 5]:
+						st.add_index(x)
+		mi.mesh = st.commit()
+		mi.material_override = Stadtstrassen.asphalt()
+
 func _ziele() -> void:
 	var gebaut: Array = Spiel.stand.groesster.get("suedhang", [])
 	var zahl := {}
 	for q: Array in _platz:
 		zahl[q[4]] = int(zahl.get(q[4], 0)) + 1
+	for nr in _strassen.size():
+		_strassen[nr].visible = nr < gebaut.size() and float(gebaut[nr]) > 0.0
 	for k in _platz.size():
 		var q: Array = _platz[k]
 		var g := float(gebaut[q[4]]) if q[4] < gebaut.size() else 0.0
