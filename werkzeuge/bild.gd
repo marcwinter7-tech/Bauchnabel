@@ -1629,3 +1629,38 @@ func _netzliste(wo: Array) -> Array:
 			for i in m.visible_instance_count:
 				l.append([s, m.get_instance_transform(i), m.get_instance_custom_data(i)])
 	return l
+
+## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
+func szene_bauch() -> void:
+	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
+	var von: PackedFloat64Array = zahlen.call("von", "-2,37")
+	var hin: PackedFloat64Array = zahlen.call("hin", "-9,28")
+	welt.haare_gesaugt = 1
+	if _arg.has("gemaeht"):
+		var m: PackedFloat64Array = zahlen.call("gemaeht", "")
+		welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
+		for k in 500:
+			var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
+			welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
+	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
+	await warte(0.8)
+	await knips("bauch_" + str(_arg.get("name", "1")))
+
+## Nach dem Durchbruch von schicht=N: Blick vom neuen Boden an der Wand hinauf. Was von oben übrig ist, muss herunterfallen.
+func szene_fall() -> void:
+	var f := welt.fusselfeld
+	var nr := Spiel.stand.schicht_nr
+	for k in 150:
+		var w := k * 2.4
+		var p := Vector3(sin(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)), 0, cos(w) * (15.0 + 4.0 * fmod(k * 0.618, 1.0)))
+		p.y = welt.gelaende.hoehe(p.x, p.z) + 1.0
+		f.anlegen(p, Vector3.ZERO, Spiel.bal.flocke(nr), 1.0, Color.TRANSPARENT, Tank.art_fuer(0, nr))
+	await warte(3.0)
+	Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+	welt.durchbruch()
+	for t: String in str(_arg.get("t", "2,14")).split(","):
+		await warte(float(t))
+		Engine.time_scale = 1.0
+		var o := Vector2(3.0, 7.0)
+		stelle(o.x, o.y, Vector3(-6.0, welt.gelaende.hoehe(o.x, o.y) + 9.0, -14.0))
+		await knips("fall_%s_%s" % [nr, t])
