@@ -131,8 +131,14 @@ func _einkaufen(dt: float) -> bool:
 	var bp := INF
 	# Ab Schicht 5 spart er auf den nächsten neuen Knopf und kauft Stufen nur nebenbei (schneller als nach Rückzahlzeit, gemessen)
 	var spart := Spiel.stand.schicht_nr >= 5 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) in [Kaeufe.Status.KAUFBAR, Kaeufe.Status.ZU_TEUER])
+	# Fehlt nur noch ein Fünftel zum nächsten neuen Knopf, gibt kein Mensch das Geld für Stufen aus
+	var neues := Spiel.stand.schicht_nr >= 9 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR)
+	if Spiel.stand.schicht_nr >= 9 and not neues and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.ZU_TEUER and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) < Spiel.stand.geld * 1.25):
+		return false
 	for u in Spiel.bal.upgrades:
 		if spart and not Kaeufe.ist_einmalig(u) and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) > Spiel.stand.geld * 0.3:
+			continue
+		if neues and not Kaeufe.ist_einmalig(u): # erst das neue Können, dann Stufen
 			continue
 		if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
 			var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
@@ -271,8 +277,13 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		var b := welt.schichtwelt.brocken
 		var h: Array[Vector3] = [Vector3(0, 4.6 if welt.schichtwelt.knoten else 0.0, 0)]
 		for k in b.liste.size():
-			if not welt.schichtwelt.schlote and b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
+			if not welt.schichtwelt.schlote and not welt.schichtwelt.licht and b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
+		if welt.schichtwelt.licht: # unter einem Bogen geht man hindurch
+			var ro := (b as Kristalle).raum
+			for q in ro.wessen.size():
+				if ro.rollen[q * 5 + 3] < welt.ich.ort.y + 1.8 and ro.rollen[q * 5 + 4] > welt.ich.ort.y + 0.4:
+					h.append(Vector3(ro.rollen[q * 5], ro.rollen[q * 5 + 2] + 0.45, ro.rollen[q * 5 + 1]))
 		if welt.schichtwelt.stadt: # auch fertige Häuser stehen im Weg
 			for s: Array in welt.schichtwelt.stadt.sperren:
 				if absf(s[0].y - welt.ich.ort.y) < 2.4:
@@ -320,7 +331,7 @@ func _denken_im_nabel() -> void:
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	_gedacht += 1
-	if Spiel.frei(_loeser()) and (_runde % 3 == 2 and _loeser() != "gasballon" or _loeser() == "gasballon" and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.fusselfeld.lose < 160):
+	if Spiel.frei("laser" if _loeser() == "laserpointer" else _loeser()) and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < 160):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -340,6 +351,8 @@ func _naechster_brocken() -> int:
 	for i in b.liste.size():
 		if b.liste[i].frei:
 			var d := b.ort(i).distance_to(welt.ich.ort)
+			if welt.schichtwelt.licht: # angeschnittene zuerst
+				d = maxf(0.5, d - 8.0 * b.liste[i].arbeit)
 			if d < best:
 				best = d; k = i
 	return k
@@ -353,7 +366,110 @@ func _loeser() -> String:
 		return "magnet"
 	if welt.schichtwelt.thema.schlote and Spiel.frei("gasballon"):
 		return "gasballon"
+	if welt.schichtwelt.thema.salz and Spiel.frei("laser"):
+		return "laserpointer"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
+
+## Laserpointer: Kristall aussuchen, hinleuchten, das nächste angeschnittene Stück zuerst. Danach auf den Ständer damit,
+## er schneidet mit halber Kraft weiter, während gesaugt wird. Zweimal stellt er einen Spiegel in den Strahl.
+var _gesetzt := 0
+var _leuchtet := 0.0
+
+func _leuchten(dt: float) -> void:
+	var sp := welt.ich
+	var ks := welt.schichtwelt.brocken as Kristalle
+	var l := welt.schichtwelt.licht
+	var st := l.mein_staender()
+	if st: # erst zum Ständer und ihn holen
+		if _geradeaus(st.ort, dt, 1.7):
+			sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
+		_leuchtet = 0.0
+		if _uhr > 14.0:
+			_runde += 1
+			_wechsel(M.DENKEN)
+		return
+	if sp.werkzeug != "laserpointer":
+		sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.4) < dt else 0
+		return
+	if _brocken < 0 or ks.liste[_brocken].rest <= 0.0:
+		_brocken = _naechster_brocken()
+	if _brocken < 0:
+		_wechsel(M.DENKEN)
+		return
+	var o := ks.raum.mitte[_brocken] + Vector3.UP * minf(1.6, ks.raum.hoch[_brocken] * 0.6)
+	if o.distance_to(sp.auge()) > 9.0:
+		_geradeaus(o, dt, 7.0)
+		return
+	_schau(o, dt)
+	_leuchtet += dt
+	if _leuchtet > 14.0: # weiter zum Saugen, der Ständer übernimmt
+		sp.steuerung.benutzen_neu = fmod(_uhr, 0.6) < dt
+		return
+	sp.steuerung.saugen = true
+
+## Mit Taschenspiegel in der Tasche: Steht der Pointer, kommt noch ein Spiegel davor.
+func _spiegeln(dt: float) -> bool:
+	var sp := welt.ich
+	var l := welt.schichtwelt.licht
+	if l == null or not Spiel.frei("spiegel") or _gesetzt >= 3 or l.mein_staender() == null or l.dunkel:
+		return false
+	if sp.werkzeug != "taschenspiegel":
+		sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.4) < dt else 0
+		return _uhr < 4.0
+	var s := l.mein_staender()
+	var ziel := s.ort + s.hin * 4.0
+	if _schau(ziel, dt) < 0.15 and _uhr > 1.2:
+		sp.steuerung.saugen = _uhr < 3.0
+	if _uhr > 3.2:
+		_gesetzt += 1
+	return true
+
+## Angeschnittene Kristalle verschluckt der Schlund am Stück.
+func _schluckt(dt: float) -> bool:
+	var sp := welt.ich
+	var sw := welt.schichtwelt
+	if not sw.thema.salz or Spiel.wert("schluckgroesse") < 5.0 or sp.werkzeug != "sauger" or _voll() > 0.8:
+		return false
+	var ks := sw.brocken as Kristalle
+	var best := -1
+	var nah := 9.0
+	for k in ks.liste.size():
+		if ks.schluckbar(k) and ks.raum.mitte[k].distance_to(sp.ort) - ks.raum.dick[k] < nah:
+			nah = ks.raum.mitte[k].distance_to(sp.ort) - ks.raum.dick[k]
+			best = k
+	if best < 0:
+		return false
+	var o := ks.raum.mitte[best] + Vector3.UP * minf(1.4, ks.raum.hoch[best] * 0.5)
+	if nah > 3.0:
+		_geradeaus(o, dt, 2.0)
+	else:
+		_schau(o, dt)
+	sp.steuerung.saugen = true
+	return true
+
+## Durchbruch der Salzkristalle: fünf alte Spiegel absaugen und zur Mitte drehen
+func _alte_spiegel(dt: float) -> void:
+	var sp := welt.ich
+	var s := welt.schichtwelt.schnitt
+	if s.phase != Regenbogenschnitt.P.SPIEGEL:
+		return
+	var i := s.naechster(sp.ort)
+	if i < 0:
+		return
+	var a: Variant = s.alte[i]
+	if a.frei < 1.0:
+		if sp.werkzeug != "sauger":
+			sp.steuerung.werkzeug = 1
+		if a.ort.distance_to(sp.ort) > 3.2:
+			_geradeaus(a.ort, dt, 3.0)
+		else:
+			_schau(a.mitte, dt)
+			sp.steuerung.saugen = true
+	elif s.nah(sp.ort) != i:
+		_geradeaus(a.ort, dt, 1.2)
+	else:
+		_schau(Vector3(0, welt.gelaende.hoehe(0, 0) + 2.6, 0), dt)
+		sp.steuerung.benutzen = true
 
 ## Einfrieren und zerschlagen. Mit der Splitterkette wartet ein Mensch gern, bis noch ein Nachbar Glas ist.
 var _wartet := 0.0
@@ -515,6 +631,9 @@ func _harken(dt: float) -> void:
 	if _loeser() == "gasballon":
 		_gasen(dt)
 		return
+	if _loeser() == "laserpointer":
+		_leuchten(dt)
+		return
 	var sp := welt.ich
 	var b := welt.schichtwelt.brocken
 	var ding := _loeser()
@@ -576,6 +695,9 @@ func _faden(dt: float) -> void:
 		return
 	if welt.schichtwelt.orgel:
 		_orgeln(dt)
+		return
+	if welt.schichtwelt.schnitt:
+		_alte_spiegel(dt)
 		return
 	if welt.schichtwelt.stoepsel:
 		if _geradeaus(Vector3(0, 0, 0), dt, 4.5):
@@ -761,13 +883,17 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender"]:
+	if sp.im_nabel() and _spiegeln(dt):
+		return
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
 	if _pumpen(dt):
 		return
 	if sp.im_nabel():
+		if _schluckt(dt):
+			return
 		_such_uhr -= dt
 		if _such_uhr <= 0.0 or sp.ort.distance_to(_ziel) < 1.6:
 			_such_uhr = 1.4
@@ -801,7 +927,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

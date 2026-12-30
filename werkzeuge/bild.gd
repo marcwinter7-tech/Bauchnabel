@@ -1808,14 +1808,74 @@ func szene_salz() -> void:
 			"strahl": sw.raum.lichter()["strahl"].visible = false
 			"kegel": sw.raum.lichter()["kegel"].visible = false
 			"sonne": welt.kulisse.sonne().visible = false
+	for id: String in str(_arg.get("kauf", "laserpointer,taschenspiegel")).split(","):
+		Spiel.stand.stufen[id] = 1
+	Spiel.werte_neu()
+	var ich := welt.ich
+	var st := ich.steuerung
+	if _arg.has("wahl"):
+		Spiel.waehlen("laser", str(_arg["wahl"]))
+	if _arg.has("nacht"):
+		welt.nacht._los()
+	match was:
+		"laser", "spiegel":
+			ich.werkzeug_waehlen(2)
+			st.saugen = true
+		"sense":
+			Spiel.stand.umbauten.append("lichtsense")
+			ich.werkzeug_waehlen(7)
+			st.saugen = true
+		"peitsche":
+			ich.werkzeug_waehlen(12)
 	await warte(float(_arg.get("zeit", "2")))
 	match was:
 		"faellt": # ein Kristall verliert sein oberstes Viertel
-			var k := kr.im_blick(welt.ich.auge(), welt.ich.blick(), 30.0)
-			kr.belichten(k, kr.noetig() * float(_arg.get("bis", "0.26")), welt.ich.ort)
-	if _arg.has("werte"):
-		for q: String in ["roentgen", "nabel_rest", "nabel_glut", "nabel_ton", "nabel_wand", "nabel_boden", "salzreif", "licht_oben", "licht_unten", "nacht", "reif_licht"]:
-			print("Bild ", q, " ", (Look.material("wand") as ShaderMaterial).get_shader_parameter(q))
-		var u := welt.kulisse.umgebung()
-		print("Bild ", u.ambient_light_energy, " ", u.tonemap_exposure, " ", u.adjustment_enabled, " ", (Look.material("lichtstrahl") as ShaderMaterial).get_shader_parameter("kraft"), " ", (Look.material("lichtstrahl") as ShaderMaterial).get_shader_parameter("farbe"))
+			var k := kr.im_blick(ich.auge(), ich.blick(), 30.0)
+			kr.belichten(k, kr.noetig() * float(_arg.get("bis", "0.26")), ich.ort)
+			await warte(float(_arg.get("danach", "0.9")))
+		"spiegel": # ein Ständer leuchtet, der Spiegel lenkt ihn um
+			st.saugen = false
+			sw.licht.abstellen(Vector3(ich.ort.x + 2.0, ich.ort.y, ich.ort.z - 1.0), (ziel - ich.ort).normalized())
+			await warte(0.5)
+			ich.werkzeug_waehlen(11)
+			var o := sw.licht.spiegel.stelle(ich.auge(), ich.blick(), 14.0)
+			if not o.is_empty():
+				sw.licht.spiegel.setzen(o)
+			await warte(1.2)
+		"sense":
+			while ich.sense.gemaeht == 0:
+				await warte(0.05)
+			await warte(float(_arg.get("danach", "0.15")))
+		"peitsche":
+			st.saugen = true
+			await warte(float(_arg.get("danach", "0.68")))
+		"segel":
+			ich.ort.y += float(_arg.get("flug", "9"))
+			ich.am_boden = false
+			ich._luftzeit = 1.0
+			ich.kleben._blase_voll = 0.0
+			st.springen_halten = true
+			st.werkzeug = 1
+			await warte(float(_arg.get("danach", "1.2")))
+		"finger":
+			sw.finger.starten()
+			await warte(float(_arg.get("danach", "7.7")))
+		"sonne":
+			sw.kathedrale._los(Kathedrale.E.SONNE, int(_arg.get("saat", "3")))
+			await warte(float(_arg.get("danach", "16")))
+		"traenen":
+			sw.kathedrale.weinen()
+			await warte(float(_arg.get("danach", "6")))
+		"bogen":
+			sw.kathedrale.regenbogen_legen(Vector3(ziel.x, welt.gelaende.hoehe(ziel.x, ziel.z), ziel.z))
+			await warte(1.5)
+		"milben":
+			sw.licht.abstellen(ich.ort + Vector3(1.5, 0, 0), (ziel - ich.ort).normalized())
+			await warte(float(_arg.get("danach", "9")))
+		"schnitt": # bis zu dieser Phase vorspulen: 1 Spiegel, 2 Weiß, 3 Schnitt, 4 sinkt, 5 dunkel, 6 Augen
+			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+			sw.schnitt.von_selbst = int(_arg.get("phase", "1")) > 1
+			while int(sw.schnitt.phase) < int(_arg.get("phase", "1")):
+				await warte(0.1)
+			await warte(float(_arg.get("danach", "2")))
 	await knips(str(_arg.get("name", "salz_" + was)))

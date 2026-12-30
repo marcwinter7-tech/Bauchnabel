@@ -195,4 +195,12 @@ func _zeiten() -> String:
 			weg += int(b.rest <= 0.0)
 			rest += b.rest
 		t.append("Ballons %d, Knalle %d, Ketten im Schnitt %.1f, Platten weg %d von %d, Rest %d, lose Asche %d, Bohnen %d" % [auto.baelle, g.ketten.size(), Array(g.ketten).reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, g.ketten.size()), weg, welt.schichtwelt.brocken.liste.size(), rest, welt.schichtwelt.masse.flocken(), welt.schichtwelt.bohnen.schuesse])
+	if welt.schichtwelt and welt.schichtwelt.licht:
+		var l := welt.schichtwelt.licht
+		var ks := welt.schichtwelt.brocken as Kristalle
+		var m: Dictionary = l.messung
+		var an := maxf(0.1, m["an"])
+		t.append("Licht an %d %%, Ständer %d %%, dabei im Schnitt %.1f Kristalle, gefallen %d Stücke, stehen %d von %d, lose %d, Leuchtmilben %d" % [100 * m["an"] / maxf(0.1, m["zeit"]), 100 * m["staender"] / maxf(0.1, m["zeit"]), m["treffer"] / an, ks.gefallen, ks.offene(), ks.liste.size(), welt.schichtwelt.masse.flocken(), l.milben.gefangen])
+		for w: String in m:
+			m[w] = 0.0
 	return ", ".join(t)
