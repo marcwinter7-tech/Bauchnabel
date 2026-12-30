@@ -155,3 +155,24 @@ func test_speichern_laden() -> void:
 	Speicher.loeschen(98)
 	wahr(Speicher.laden(98) == null, "gelöscht")
 	gleich(Speicher.umwandeln({"version": 999}), {}, "neuere Version wird nicht angefasst")
+
+func test_knopftafel() -> void:
+	var gelegt := 0
+	for brett in [1, 2, 3]:
+		var l := TafelLage.new(Spiel.bal, brett)
+		gelegt += l.knoepfe.size()
+		for s in l.schichten:
+			var orte: Dictionary = {}
+			for u in l.knoepfe:
+				if int(u["schicht"]) <= s:
+					orte[u["id"]] = l.ort(u["id"], s)
+			var ids := orte.keys()
+			var eng := INF
+			for i in ids.size():
+				for j in range(i + 1, ids.size()):
+					eng = minf(eng, (orte[ids[i]] as Vector2).distance_to(orte[ids[j]]))
+			wahr(eng >= TafelLage.ABSTAND - 0.001, "Tafel %d, Schicht %d: Knöpfe berühren sich nicht (%.2f)" % [brett, s, eng])
+	gleich(gelegt, Spiel.bal.upgrades.size(), "jedes Upgrade liegt auf einer Tafel")
+	for u in Spiel.bal.upgrades:
+		wahr(ResourceLoader.exists("res://assets/tafel/knoepfe/%s.png" % u["id"]), "Knopfbild %s" % u["id"])
+		wahr(ResourceLoader.exists("res://assets/tafel/kreide/%s.png" % u["id"]), "Kreidebild %s" % u["id"])
