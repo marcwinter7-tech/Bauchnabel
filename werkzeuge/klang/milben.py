@@ -39,12 +39,12 @@ def mund(laute, melodie, gross=1.55, tempo=1.0, rauh=0.10, zittern=0.012, dehnen
     y = y / (np.std(y) + 1e-9) * 0.2 + wandernd(r, farbe, 1.4) * 0.55 + 0.25 * wandernd(r, F[1], 4)
     return ende(y, 0.03)
 
-def chor(laute, noten, zahl, streu, gross=(1.45, 1.75), tempo=1.0, dehnen=None, rauh=0.1):
+def chor(laute, noten, zahl, streu, gross=(1.45, 1.75), tempo=1.0, dehnen=None, rauh=0.1, zisch=1.0):
     """Viele Kehlchen, jede ein wenig zu früh, zu spät, zu hoch, zu tief. noten: Liste von Melodien, reihum verteilt."""
     teile = []
     for k in range(zahl):
         v = 2 ** (zf(-0.35, 0.35) / 12); m = [(t, f * v) for t, f in noten[k % len(noten)]]
-        teile.append((abs(rng.normal(0, streu)), seite(mund(laute, m, zf(*gross), tempo * zf(0.93, 1.07), rauh, dehnen=dehnen), zf(-0.95, 0.95)), zf(0.6, 1.0)))
+        teile.append((abs(rng.normal(0, streu)), seite(mund(laute, m, zf(*gross), tempo * zf(0.93, 1.07), rauh, dehnen=dehnen, zisch=zisch), zf(-0.95, 0.95)), zf(0.6, 1.0)))
     return mische(*teile)
 
 def erbse(n, tempo, tief_=0.55):

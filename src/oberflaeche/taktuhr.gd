@@ -4,7 +4,8 @@ extends Node
 ## Gelesen wird die Abspielposition des Tons, nicht die Bildzeit. Ohne Musik (Regler auf null) läuft sie still weiter.
 ## Zugriff über Klang.takt. Zahlen im Block "takt" der balancing.json.
 
-signal geschlagen(nr: int)      # kommt genau, wenn man den Schlag hört. nr % 4 == 3 ist die Vier
+signal geschlagen(nr: int)      # kommt, wenn man den Schlag hört, für alles Sichtbare. nr % 4 == 3 ist die Vier
+signal gleich(nr: int)          # kommt so viel früher, dass ein jetzt gestarteter Klang genau auf dem Schlag sitzt
 
 const SPUREN := {
 	11: ["musik_11_bass", "musik_11_schlagzeug", "musik_11_gitarre", "musik_11_klatschen"],
@@ -21,6 +22,7 @@ var _bpm := 0.0                 # 0 = es schlägt nichts
 var _lang := 0.0                # Länge der Schleife in s
 var _zeit := 0.0                # gehörte Zeit seit dem ersten Schlag
 var _nr := -1
+var _nr_gleich := -1
 var _halb := -1
 var _spieler := AudioStreamPlayer.new()
 var _strom: AudioStreamSynchronized
@@ -52,6 +54,7 @@ func starte(schicht: int, seit_s := 0.0) -> void:
 	_bpm = float(t["bpm"][str(schicht)])
 	_zeit = seit_s
 	_nr = floori(schlag()) - 1 if seit_s <= 0.0 else floori(schlag())
+	_nr_gleich = _nr
 	_halb = _nr * 2 + 1
 	_spieler.stream = _strom
 	_spieler.play(fposmod(seit_s, _lang))
@@ -116,6 +119,10 @@ static func bewerten(zeit: float, bpm: float, fenster: float, genau: float) -> i
 	var daneben := absf(s - roundf(s)) * 60.0 / bpm
 	return 2 if daneben <= genau else 1 if daneben <= fenster else 0
 
+## So lange dauert es, bis ein jetzt gestarteter Klang zu hören ist.
+func vorlauf_s() -> float:
+	return AudioServer.get_output_latency() + AudioServer.get_time_to_next_mix() + float(Spiel.bal.roh["takt"]["klang_versatz_ms"]) / 1000.0
+
 ## Kürzester Weg von ist nach soll auf einem Kreis der Länge lang.
 static func kreisweg(ist: float, soll: float, lang: float) -> float:
 	return fposmod(soll - ist + lang * 0.5, lang) - lang * 0.5
@@ -135,7 +142,11 @@ func _process(dt: float) -> void:
 	if nr > _nr: # nach einem Ruckler nur der letzte, nichts wird nachgeholt
 		_nr = nr
 		geschlagen.emit(nr)
-	var halb := floori(schlag() * 2.0)
+	var klingt := (_zeit + vorlauf_s() + dt * 0.5) * _bpm / 60.0
+	if floori(klingt) > _nr_gleich:
+		_nr_gleich = floori(klingt)
+		gleich.emit(_nr_gleich)
+	var halb := floori(klingt * 2.0)
 	if halb > _halb:
 		_halb = halb
 		var k := REFRAIN.find(posmod(halb, 32) * 0.5)
