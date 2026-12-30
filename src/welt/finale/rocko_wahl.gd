@@ -6,6 +6,16 @@ extends BildAndenken
 func _von() -> String:
 	return "Rocko"
 
+## Ganz vorn am Nabelrand: Hinter dem Kissen sieht man in die dunkle Küche.
+func _wo() -> Vector2:
+	return Vector2(0.3, 22.6)
+
+func _vorn() -> float:
+	return 0.0
+
+func _abstand() -> float:
+	return 2.5
+
 func _raum() -> void:
 	var a: Ausguck = f.ausguck_holen()
 	a.rundbild("muttis_kueche_herd")
@@ -21,7 +31,7 @@ func _dinge_holen() -> void:
 	kissen = WurmPlatzhalter.holen("andenken_2")
 	for n: String in ["Andenken_plektrum", "Andenken_glas", "Andenken_plakat"]:
 		_dinge.append(kissen.find_child(n, true, false) as Node3D)
-	welt.haarfeld.raeumen(Vector3(KISSEN.x, 0, KISSEN.y), 3.6)
+	welt.haarfeld.raeumen(Vector3(_wo().x, 0, _wo().y), 3.6)
 	var wurm := Wurmfigur.new()
 	_dinge[1].find_child("Wurm", true, false).add_child(wurm)
 	wurm.gross = Wurmglas.WURM

@@ -50,3 +50,11 @@
 - 30.12.2026 Rockos Schlag im Takt: Der Rechner dessen, der schlägt, entscheidet, ob er getroffen hat. Eine schlechte Leitung macht so nie einen guten Schlag kaputt. Der Gastgeber deckelt nur, wie viel Arbeit eine Meldung wert sein darf.
 - 30.12.2026 Jeder Riese hat im Museum ein eigenes Regal, weil eines nur 40 Fächer hat.
 - 30.12.2026 Der Stachelschlucker ersetzt als Düse das Walfischmaul, beide zugleich passten nicht vorn an den Sauger.
+- 30.12.2026 Schicht 16: Der Ohrwurm frisst sich an jedem Trichter fest, die Milben müssen ihn nicht erst verschieben. Der erste Trichter liegt an der Kreuzung mit dem Strohhalm nach außen, damit man ihn gleich sieht.
+- 30.12.2026 Schicht 16: Der Durchbruch geht auch ohne die Spieluhr, dann helfen die Milben. Niemand soll an einem nicht gekauften Knopf hängen bleiben.
+- 30.12.2026 Schicht 16: Solo und Duett der Spieluhr bringen gleich viel. Das Solo wandert dafür durch die Höhle, das Duett bleibt, wo man steht: eine Frage des Geschmacks, nicht der Rechnung.
+- 30.12.2026 Schicht 16: Gänsehaut und Schunkeln zugleich zählen nur einmal, sonst wäre eine Stelle der Höhle dauernd die beste.
+- 30.12.2026 Schicht 16: Schallplatten gibt es nur für Schichten mit eigener Musik.
+- 30.12.2026 Rockos Finale läuft auf demselben Gerüst wie Brunos (`finale.gd`, je Bild eine Datei). Der letzte Blick von Bild 7 lässt sich nicht überspringen. Solange Schicht 17 fehlt, geht es danach zurück ins Lager.
+- 30.12.2026 Im Finale schweigen alle anderen Hinweise und Anzeigen, und die Hände sind leer: Nichts soll vor den Bildern stehen.
+- 30.12.2026 Der Milbenfan (Autogramm) steht einmal je Runde am Lagerfeuer und bringt den nächsten fälligen Fund, kein Geld obendrauf. Der Kuchenkrümel aus dem Finale bleibt für immer im Lager.

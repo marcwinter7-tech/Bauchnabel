@@ -18,6 +18,7 @@ var _wechsel := 1.0
 var _spot := SpotLight3D.new()
 var _vorher := Vector3.ZERO           # Sonne, Himmel, Umgebungslicht bei Tag
 var _hell := 1.0
+var _leder: Array[ShaderMaterial] = [] # Jacke, sonst liegt das bunte Bühnenlicht darauf
 
 func _ready() -> void:
 	name = "Ausguck"
@@ -31,6 +32,11 @@ func _ready() -> void:
 	var k := welt.kulisse
 	_vorher = Vector3(k.sonne().light_energy, k.umgebung().background_energy_multiplier, k.umgebung().ambient_light_energy)
 	k.buehne.gesicht.visible = false
+	for m: MeshInstance3D in Look.netze(k.buehne):
+		for i in m.get_surface_override_material_count():
+			var s := m.get_active_material(i) as ShaderMaterial
+			if s and s.shader.resource_path.ends_with("jackenleder.gdshader") and not s in _leder:
+				_leder.append(s)
 	jacke(0.0)
 	licht(0.0)
 
@@ -44,6 +50,9 @@ func licht(kraft: float, farbe := Color("ffd9a6")) -> void:
 	an = kraft
 	_spot.light_color = farbe
 	_spot.light_energy = 6.0 * kraft
+	for s in _leder:
+		s.set_shader_parameter("licht_a", farbe * 0.28 * kraft)
+		s.set_shader_parameter("licht_b", farbe * 0.18 * kraft)
 	var k := welt.kulisse
 	k.sonne().light_energy = _vorher.x * (0.05 + 0.16 * kraft)
 	k.umgebung().background_energy_multiplier = _vorher.y * 0.12
@@ -95,6 +104,11 @@ func helligkeit(h: float) -> void:
 
 func stoff() -> ShaderMaterial:
 	return _bild.material_override as ShaderMaterial if _bild else null
+
+func _exit_tree() -> void:
+	for s in _leder:
+		s.set_shader_parameter("licht_a", null)
+		s.set_shader_parameter("licht_b", null)
 
 func _process(_dt: float) -> void:
 	if _bild:

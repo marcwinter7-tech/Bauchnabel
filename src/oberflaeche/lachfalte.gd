@@ -18,7 +18,7 @@ func _process(dt: float) -> void:
 	if absf(k.regel.anzeige - _alt) > 1.5:
 		_alt = k.regel.anzeige
 		_da = 2.5
-	if Knallbild.kracht():
+	if Knallbild.kracht() or welt.finale.laeuft():
 		modulate.a = 0.0
 		visible = false
 		return

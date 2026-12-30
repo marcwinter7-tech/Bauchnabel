@@ -35,6 +35,8 @@ func _draw() -> void:
 	draw_circle(m, 4.5, Color(Stil.TINTE, 0.55))
 	draw_circle(m, 3.0, Stil.CREME)
 	_takt(m)
+	if spieler.welt.finale.laeuft():
+		return
 	var f := spieler.saugen.fuellung()
 	if spieler.werkzeug in ["hand", "sauger"] and (f > 0.0 or _rot > 0.0):
 		var farbe := Stil.CREME.lerp(Stil.KORALLE, maxf(_rot, 1.0 if f >= 0.999 else 0.0))

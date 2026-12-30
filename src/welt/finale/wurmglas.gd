@@ -30,7 +30,7 @@ func _process(dt: float) -> void:
 		var u := (k - 10) / 5.0 * winkt
 		l[k] = l[k].lerp(Vector3(sin(_uhr * 7.0) * 0.09 * u, l[k].y + 0.26 * u, 0.06), u)
 	wurm.legen(l, dt)
-	_deckel.seek(clampf(deckel_auf, 0.0, 1.0) * 0.399, true)
+	_deckel.seek((1.0 - clampf(deckel_auf, 0.0, 1.0)) * 0.399, true) # das Modell schraubt ihn zu
 
 ## Kurz hüpfen, etwa wenn es irgendwo aufsetzt
 func hopp() -> void:

@@ -1499,6 +1499,24 @@ func test_schallplatte() -> void:
 	wahr(not Schallplatte.altern(st, 119.0), "die Milbe wartet noch")
 	wahr(Schallplatte.altern(st, 2.0), "nach zwei Minuten dreht sie um")
 
+func test_milbenfan_einmal_je_runde() -> void:
+	var st := Spiel.stand
+	Spiel.stand = Spielstand.new()
+	wahr(not Milbenfan.wartet(), "ohne den Knopf Autogramm wartet niemand")
+	Spiel.stand.stufen["autogramm"] = 1
+	Spiel._werte_puffer.clear()
+	wahr(Milbenfan.wartet(), "mit dem Knopf wartet ein Fan")
+	Spiel.stand.rocko["fan_runde"] = Spiel.stand.nieser
+	wahr(not Milbenfan.wartet(), "nur einer je Runde")
+	Spiel.stand.nieser += 1
+	wahr(Milbenfan.wartet(), "nach dem nächsten Großen Nieser kommt ein neuer")
+	Spiel.stand = st
+	Spiel._werte_puffer.clear()
+
+func test_finale_und_letzter_nieser() -> void:
+	for nr in range(1, 17):
+		gleich(Riese.ist_letzte(Spiel.bal, nr), nr == 10 or nr == 16, "Schicht %d" % nr)
+
 func test_wurmgang() -> void:
 	wahr(Wurmgang.laenge() > 80.0, "der Gang ist lang genug, %.0f m" % Wurmgang.laenge())
 	var z: Dictionary = Ohrwurm.zahlen(Spiel.bal)["wurm"]

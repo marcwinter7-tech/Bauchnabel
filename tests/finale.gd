@@ -267,7 +267,7 @@ func _b6(b: BildHochzeit) -> void:
 func _b7(b: BildAndenken) -> void:
 	var ich := welt.ich
 	if b._entschieden == "":
-		if _seit > 2.0 and _geh(b._orte[1], 2.2):
+		if _seit > (2.0 if _fotos.is_empty() else 7.0) and _geh(b._orte[1], 2.2): # auf Bildern erst einmal schauen
 			ich.blicke_zu(b._orte[1] + Vector3.UP * 0.5)
 			if b._nahes() >= 0 and b._stimmen.is_empty(): _e()
 		return

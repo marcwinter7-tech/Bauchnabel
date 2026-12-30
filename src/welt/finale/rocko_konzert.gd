@@ -8,7 +8,8 @@ const STROPHE_S := 12.0 * Wurmlied.VIERTEL_S
 const WURM_AB := 7                    # die achte Strophe gehört ihm
 const TUCH := 91.0
 const DAUER := 105.0
-const TISCH := Vector2(-1.0, 27.6)
+const TISCH := Vector2(0.3, 22.9)     # vorn am Nabelrand, dahinter sieht man die Küche
+const KRANZ := 1.02                   # so weit außen liegen die Instrumente
 const NAH := 2.6
 const PAUSE_S := 0.12
 const NAMEN := ["Stimmgabel", "Discokugel", "Basskanone", "Glöckchen", "Fingerhuttrommel", "Spieluhr"]
@@ -37,27 +38,32 @@ func beginnen() -> void:
 	f.blende.farbe(Color("120a06"), 0.0, 0.8)
 	f.ton["kueche"] = [0.35, 1.0]
 	_tisch_bauen()
-	var o := _boden(TISCH.x + 1.3 * (mein_platz() - 1.5), TISCH.y + 2.6)
-	if welt.ich.ort.distance_to(o) > 12.0 or welt.ich.ort.y < -3.0:
-		hinsetzen(o, Ausguck.MITTE)
+	var o := _boden(TISCH.x + 0.95 * (mein_platz() - 1.5) + 1.2, TISCH.y + 2.0)
+	hinsetzen(o, tisch.position + Vector3(0, 1.75, 0))
 	add_child(klein)
 	klein.muetze_auf(true)
-	klein.position = _boden(3.2, 25.2)
-	klein.rotation.y = PI
+	klein.position = _boden(2.3, 22.7)
+	klein.rotation.y = PI + 0.5
 	klein.ruhe("sitzen", 0.0)
 	for k in 9:
 		var m := Modelle.laden("milbe_mittel")
 		add_child(m)
 		RockoNachtfahrt._nackt(m)
-		m.position = _boden(-9.0 + k * 1.05 + (9.0 if k > 4 else 0.0), 25.0 + 1.4 * sin(k * 1.7))
-		m.rotation.y = PI - 0.05 * (k - 4)
+		m.position = _boden(-5.0 + k * 0.8 + (4.2 if k > 4 else 0.0), 22.0 + 0.3 * sin(k * 1.7))
+		m.rotation.y = PI - 0.28 * signf(k - 4.5)
 		(m.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("ruhe")
 		_milben.append(m)
 	var g: Wurmglas = f.glas_holen()
 	g.global_position = tisch.position + Vector3(0, 1.02, 0)
-	g.rotation = Vector3(0, PI, 0)
+	g.rotation = Vector3(0, PI * 0.58, 0) # von der Seite, damit Mutti und die Band sein Gesicht sehen
 	g.winkt = 0.0
 	g.wurm.miene = "lauschen"
+	var schein := OmniLight3D.new() # die Lichterkette vom Lager, sonst sieht man die Instrumente nur als Schatten
+	schein.position = tisch.position + Vector3(0.6, 3.4, 3.0)
+	schein.light_color = Color("ffc98a")
+	schein.light_energy = 1.6
+	schein.omni_range = 9.0
+	add_child(schein)
 	_nabel.position = Vector3(0, -3.0, 0)
 	_nabel.omni_range = 34.0
 	_nabel.light_energy = 0.0
@@ -70,13 +76,13 @@ func _boden(x: float, z: float) -> Vector3:
 func _tisch_bauen() -> void:
 	tisch.position = _boden(TISCH.x, TISCH.y)
 	add_child(tisch)
-	RockoPlatzhalter.teil(tisch, RockoPlatzhalter.rolle(1.9, 1.9, 0.14, 40), "Holz", Vector3(0, 0.94, 0))
-	RockoPlatzhalter.teil(tisch, RockoPlatzhalter.rolle(0.55, 0.28, 0.9, 20), "HolzDunkel", Vector3(0, 0.45, 0))
-	welt.haarfeld.raeumen(tisch.position, 3.4)
+	RockoPlatzhalter.teil(tisch, RockoPlatzhalter.rolle(1.45, 1.45, 0.12, 40), "Holz", Vector3(0, 0.94, 0))
+	RockoPlatzhalter.teil(tisch, RockoPlatzhalter.rolle(0.42, 0.22, 0.9, 20), "HolzDunkel", Vector3(0, 0.45, 0))
+	welt.haarfeld.raeumen(tisch.position, 3.0)
 	for k in 6:
 		var n := _instrument(k)
 		var w := TAU * k / 6.0 + PI
-		n.position = Vector3(sin(w) * 1.35, 1.02, cos(w) * 1.35)
+		n.position = Vector3(sin(w) * KRANZ, 1.02, cos(w) * KRANZ)
 		tisch.add_child(n)
 		_instrumente.append(n)
 
@@ -90,7 +96,7 @@ static func _instrument(k: int) -> Node3D:
 			for s: float in [-1.0, 1.0]:
 				R.teil(n, R.kasten(0.045, 0.42, 0.05), "Stahl", Vector3(s * 0.08, 0.48, 0))
 		1:
-			R.eigen(n, R.spiegelkugel(0.24, 10), Look.stoff("Stahl"), Vector3(0, 0.27, 0))
+			R.eigen(n, R.spiegelkugel(0.24, 10), WurmPlatzhalter.farbstoff(Color("d3daea"), 0.16, 0.16, 0.7), Vector3(0, 0.27, 0))
 			R.teil(n, R.reif(0.05, 0.02), "Gold", Vector3(0, 0.54, 0), Vector3(PI / 2, 0, 0))
 		2:
 			R.teil(n, R.rolle(0.20, 0.30, 0.52, 24), "Petrol", Vector3(0, 0.30, 0), Vector3(-1.0, 0, 0))
@@ -108,8 +114,10 @@ static func _instrument(k: int) -> Node3D:
 				R.teil(n, R.rolle(r, r * 0.86, 0.24 - 0.03 * i, 24), "Stahl", Vector3([-0.17, 0.15, 0.02][i], 0.12, [0.04, 0.05, -0.17][i]))
 				R.teil(n, R.reif(r * 0.9, 0.02), "Messing", Vector3([-0.17, 0.15, 0.02][i], 0.23, [0.04, 0.05, -0.17][i]))
 		5:
-			var u := WurmPlatzhalter.holen("spieluhr_welt")
-			u.scale = Vector3.ONE * 0.55
+			var u := Modelle.laden("spieluhr")
+			for was: String in ["HandL", "HandR", "Halter", "kauf_solo", "kauf_duett"]:
+				(u.find_child(was, true, false) as Node3D).visible = false
+			u.position.y = 0.12
 			n.add_child(u)
 	return n
 
@@ -160,7 +168,7 @@ func _nabel_spielt(dt: float, seit: float, strophe: int) -> void:
 func _wurm_singt(strophe: int, _seit: float) -> void:
 	var g: Wurmglas = f.glas
 	var dran := strophe == WURM_AB
-	g.deckel_auf = move_toward(g.deckel_auf, 1.0 if strophe >= WURM_AB else 0.0, 0.03)
+	g.deckel_auf = move_toward(g.deckel_auf, 1.0 if strophe == WURM_AB else 0.0, 0.03)
 	if jetzt(LIED + (WURM_AB - 0.12) * STROPHE_S):
 		Klang.spiele("glas_klappert", g.global_position, 1.3, 0.6)
 	if jetzt(LIED + WURM_AB * STROPHE_S):
@@ -197,7 +205,7 @@ func _instrument_stellen(k: int) -> void:
 	var stoss := _schwung[k]
 	if s == null:
 		var w := TAU * k / 6.0 + PI
-		n.position = Vector3(sin(w) * 1.35, 1.02, cos(w) * 1.35)
+		n.position = Vector3(sin(w) * KRANZ, 1.02, cos(w) * KRANZ)
 		n.scale = Vector3.ONE * (1.12 if _nahes() == k and not _hat.has(welt.ich.id) else 1.0)
 		return
 	var vorn := Vector3(-sin(s.gier), 0, -cos(s.gier))
@@ -217,7 +225,7 @@ func _nahes() -> int:
 		if _hat.values().has(k):
 			continue
 		var w := TAU * k / 6.0 + PI
-		var hin := tisch.position + Vector3(sin(w) * 1.35, 1.25, cos(w) * 1.35) - ich.auge()
+		var hin := tisch.position + Vector3(sin(w) * KRANZ, 1.25, cos(w) * KRANZ) - ich.auge()
 		if hin.normalized().dot(ich.blick()) > gut:
 			gut = hin.normalized().dot(ich.blick())
 			bester = k

@@ -68,7 +68,7 @@ func _haut() -> void:
 	for i in RINGE:
 		for j in SEITEN:
 			var a := i * (SEITEN + 1) + j
-			for q: int in [a, a + 1, a + SEITEN + 1, a + 1, a + SEITEN + 2, a + SEITEN + 1]:
+			for q: int in [a, a + SEITEN + 1, a + 1, a + 1, a + SEITEN + 1, a + SEITEN + 2]: # von innen zu sehen
 				st.add_index(q)
 	st.generate_normals()
 	var m := MeshInstance3D.new()
@@ -77,6 +77,31 @@ func _haut() -> void:
 	m.material_override = Look.material("saeule")
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
+	_deckel()
+
+## Hinten glüht der Honig, vorn sieht man durch die offene Jacke in die Nacht. Beides verschließt den Gang, dahinter liegt nichts.
+func _deckel() -> void:
+	var g := Gradient.new()
+	g.colors = [Color("ffb84a"), Color("9a5520"), Color("3a1606")]
+	g.offsets = [0.0, 0.42, 1.0]
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	var s := StandardMaterial3D.new()
+	s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	s.cull_mode = BaseMaterial3D.CULL_DISABLED
+	s.disable_fog = true
+	s.albedo_texture = t
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 22.0
+	RockoPlatzhalter.eigen(self, q, s, mitte(-5.5))
+	var nacht := ShaderMaterial.new()
+	nacht.shader = preload("res://src/welt/finale/nabelausgang.gdshader")
+	var weit := QuadMesh.new()
+	weit.size = Vector2.ONE * 170.0
+	RockoPlatzhalter.eigen(self, weit, nacht, mitte(LANG) + Vector3(0, -2.0, -34.0))
 
 func _z(saat: int) -> RandomNumberGenerator:
 	var z := RandomNumberGenerator.new()
@@ -116,11 +141,11 @@ func _festival() -> void:
 	for k in 5:
 		var n := Modelle.laden("lampions")
 		add_child(n)
-		n.transform = Transform3D(Basis(Vector3.UP, z.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * 1.1), mitte(JE + 3.0 + k * 4.6) + Vector3(0, 3.6 + z.randf(), 0))
+		n.transform = Transform3D(Basis(Vector3.UP, z.randf_range(-0.12, 0.12)).scaled(Vector3.ONE * 1.5), mitte(JE + 3.0 + k * 4.6) + Vector3(0, 2.4 - weite(JE + 3.0 + k * 4.6), 0)) # die Stangen stecken links und rechts in der Wand
 	for k in 6:
 		var zelt := Modelle.laden("zelt")
 		add_child(zelt)
-		zelt.transform = lage(JE + 2.5 + k * 4.0, (1.15 if k % 2 else -1.15) + z.randf_range(-0.2, 0.2), 0.8, z.randf() * TAU, 0.1)
+		zelt.transform = lage(JE + 2.5 + k * 4.0, (1.15 if k % 2 else -1.15) + z.randf_range(-0.2, 0.2), 0.8, z.randf() * TAU, 0.3)
 	for k in 4:
 		var s := SpotLight3D.new()
 		s.light_color = [Color("ff5fa8"), Color("5fd0ff"), Color("ffd45f"), Color("8fff9a")][k]
@@ -137,7 +162,7 @@ func _boxengraben() -> void:
 		var b := Modelle.laden("verstaerkerbox")
 		add_child(b)
 		var w := PI * 0.32 + PI * 1.36 * fposmod(k * 0.618, 1.0)
-		b.transform = lage(2.0 * JE + 2.0 + k * 1.85, w, z.randf_range(1.0, 1.5), z.randf_range(-0.3, 0.3), -0.7)
+		b.transform = lage(2.0 * JE + 2.0 + k * 1.85, w, z.randf_range(1.0, 1.5), z.randf_range(-0.3, 0.3), 0.3)
 		b.set_meta("lage", b.transform)
 		_boxen.append(b)
 

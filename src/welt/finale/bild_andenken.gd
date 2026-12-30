@@ -3,7 +3,6 @@ extends Finalebild
 ## Bild 7: Die Wahl, ohne Zeitdruck. Auf einem Kissen liegen drei Andenken, die Mehrheit entscheidet.
 ## An der Umbaubank legt jeder sein liebstes Werkzeug hinein und bekommt es golden zurück. Dieses Bild überspringt niemand.
 
-const KISSEN := Vector2(-6.4, 35.4)
 const NAH := 3.2
 const BANK_NAH := 4.2
 
@@ -25,9 +24,10 @@ func beginnen() -> void:
 	_wahl = Andenken.zur_wahl(Spiel.bal, _von())
 	_dinge_holen()
 	add_child(kissen)
-	var o := Vector3(KISSEN.x, welt.gelaende.hoehe(KISSEN.x, KISSEN.y) + 0.1, KISSEN.y)
+	var ort := _wo()
+	var o := Vector3(ort.x, welt.gelaende.hoehe(ort.x, ort.y) + 0.1, ort.y)
 	kissen.position = o
-	kissen.rotation.y = atan2(-3.0 - KISSEN.x, 30.0 - KISSEN.y)
+	kissen.rotation.y = _vorn()
 	for k in 3:
 		var platz := kissen.find_child("Platz_%d" % (k + 1), true, false) as Node3D
 		_dinge[k].position = platz.position
@@ -44,7 +44,7 @@ func beginnen() -> void:
 	klein.position = Vector3(p.x, welt.gelaende.hoehe(p.x, p.z), p.z)
 	klein.rotation.y = kissen.rotation.y
 	klein.ruhe("sitzen", 0.0)
-	var hin := o + kissen.basis.z * (5.2 + 0.5 * mein_platz()) + kissen.basis.x * (mein_platz() - 0.5)
+	var hin := o + kissen.basis.z * (_abstand() + 0.5 * mein_platz()) + kissen.basis.x * (mein_platz() - 0.5)
 	hinsetzen(Vector3(hin.x, welt.gelaende.hoehe(hin.x, hin.z), hin.z), o + Vector3.UP)
 	_begruessen()
 
@@ -52,6 +52,16 @@ func beginnen() -> void:
 
 func _von() -> String:
 	return "Bruno"
+
+## Wo das Kissen liegt, und wohin seine Vorderseite zeigt
+func _wo() -> Vector2:
+	return Vector2(-6.4, 35.4)
+
+func _vorn() -> float:
+	return atan2(3.4, -5.4)
+
+func _abstand() -> float:
+	return 5.2
 
 ## Was man ringsum sieht
 func _raum() -> void:
