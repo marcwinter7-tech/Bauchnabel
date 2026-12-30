@@ -57,7 +57,7 @@ func besetzt() -> bool:
 	return sitze.max() > 0
 
 func nah(p: Vector3) -> bool:
-	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0) and not welt.seilbahn.naeher(p, ort) and _strudel <= 0.0
+	return da and mein_platz() < 0 and p.distance_to(ort) < NAH and sitze.has(0) and _strudel <= 0.0
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -69,7 +69,7 @@ func _process(dt: float) -> void:
 		_im_strudel(dt)
 		return
 	var platz := mein_platz()
-	if welt.ich.steuerung.benutzen_neu and platz < 0 and nah(welt.ich.ort) and not welt.ich.gebunden and not welt.ich.sitzt and welt.schrubbi.nah(welt.ich) < 0:
+	if welt.ich.steuerung.benutzen_neu and platz < 0 and nah(welt.ich.ort) and welt.blickwahl.ist("fahrzeug") and welt.schrubbi.nah(welt.ich) < 0:
 		_platz_bitte.rpc_id(1, true)
 	elif platz >= 0 and (welt.ich.steuerung.benutzen_neu or welt.ich.steuerung.springen):
 		_platz_bitte.rpc_id(1, false)

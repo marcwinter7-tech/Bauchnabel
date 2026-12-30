@@ -76,7 +76,7 @@ func _process(dt: float) -> void:
 	_rest -= dt
 	if _rest <= 0.0 and Spiel.bin_gastgeber():
 		_weg.rpc()
-	elif nah(welt.ich.ort) and (welt.ich.steuerung.benutzen_neu or welt.autospieler != null):
+	elif nah(welt.ich.ort) and (welt.autospieler != null or welt.ich.steuerung.benutzen_neu and welt.blickwahl.ist("keks")):
 		if Spiel.bin_gastgeber():
 			_knacken_pruefen(welt.ich.id)
 		else:

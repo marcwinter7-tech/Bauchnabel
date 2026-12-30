@@ -34,6 +34,7 @@ var bank := Umbaubank.new()
 var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
 var reitmilbe := Reitmilbe.new()
+var blickwahl := Blickwahl.new(self)
 var seilbahn := Milbenbahn.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
@@ -653,7 +654,7 @@ func _benutzen_im_nabel() -> void:
 		pass
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
-	elif st.benutzen_neu and not ich.gebunden and not ich.sitzt and schichtwelt.fahrzeug_nah(ich.ort) == null:
+	elif st.benutzen_neu and blickwahl.ist("halm"):
 		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
 		if nr >= 0:
 			schichtwelt.fahren(nr)
