@@ -6,6 +6,7 @@ extends Node3D
 const WEG: Array[Vector2] = [Vector2(3.0, 36.0), Vector2(2.2, 38.0), Vector2(1.0, 39.8), Vector2(-0.6, 41.2)]
 const FAECHER := 40
 const IM_FACH := 0.4                  # Funde sind 1,2 m groß, das Fach 0,57
+const IN_KISTE := 0.55
 const RITT_S := 7.0
 const GRUESST_AB := 6.0
 
@@ -44,6 +45,8 @@ func dazu(name: String, n: Node3D) -> void:
 		"fundregal_2":
 			_regal_2 = n
 			regal_fuellen()
+		"umzugskiste":
+			_kiste_fuellen(n)
 		"grossfund_uhr":
 			_uhr = n
 			_kollision_weg(n)
@@ -102,6 +105,18 @@ static func fach(id: String, riese := Riese.BRUNO) -> int:
 				return k
 			k += 1
 	return -1
+
+## Was bei Bruno zuletzt gefunden wurde, liegt obenauf: so viel, wie Plätze in der Kiste sind.
+func _kiste_fuellen(kiste: Node3D) -> void:
+	var l: Array = Spiel.stand.funde.keys().filter(func(id: String) -> bool: return fach(id, Riese.BRUNO) >= 0)
+	l.sort_custom(func(a: String, b: String) -> bool: return fach(a, Riese.BRUNO) > fach(b, Riese.BRUNO))
+	for k in l.size():
+		var platz := kiste.find_child("Fach_%02d" % k, true, false) as Node3D
+		if platz == null:
+			return
+		var n := Fundstuecke.modell(l[k])
+		n.scale = Vector3.ONE * IN_KISTE
+		platz.add_child(n)
 
 func regal_fuellen() -> void:
 	var riese := Riese.von_schicht(Spiel.bal, Spiel.stand.schicht_nr) # jeder Riese hat seine eigenen Funde im Regal

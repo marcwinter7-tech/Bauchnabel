@@ -22,6 +22,7 @@ const TEILE := {
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
+	"umzugskiste": [Vector2(-10.4, 41.6), 1.6, 99, 1.0],
 }
 const TIEF := {"milbenviertel": -0.1, "ringplatz": 0.06, "dankesbrief": 0.06, "eierbecherbett": 0.03} # so weit eingesunken, sonst Lager.SENKEN
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
@@ -43,6 +44,8 @@ var friseur: Friseursalon
 static func _verdient(name: String, geschafft: int) -> bool:
 	if name.begins_with("grossfund_"):
 		return Spiel.stand.funde.has(name)
+	if name == "umzugskiste": # Brunos Funde ziehen mit um
+		return Kaeufe.stufe(Spiel.stand, name) > 0 and Riese.nummer(Spiel.bal, Spiel.stand) != Riese.BRUNO
 	return geschafft >= int(TEILE[name][2]) or name == "fundbuero" and Kaeufe.stufe(Spiel.stand, "versteigerung") > 0
 
 static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
@@ -87,7 +90,7 @@ func aufbauen() -> void:
 	museum.welt = welt
 	museum.name = "Museum"
 	add_child(museum)
-	for d: Array in [[Spiel.gekauft, "versteigerung"], [Spiel.fund_gemacht, "grossfund_"]]:
+	for d: Array in [[Spiel.gekauft, "versteigerung"], [Spiel.gekauft, "umzugskiste"], [Spiel.fund_gemacht, "grossfund_"]]:
 		(d[0] as Signal).connect(func(id: String, _x: Variant) -> void:
 			if id.begins_with(d[1]):
 				welt.lager_wachsen())
@@ -146,6 +149,8 @@ func _stellen(name: String) -> void:
 		friseur.welt = welt
 		friseur.aufbauen()
 		n = friseur
+	elif name == "umzugskiste":
+		n = RockoPlatzhalter.modell(name)
 	else:
 		n = load(Look.M + (name if Modelle.da(name) else name.trim_suffix("_2")) + ".glb").instantiate()
 		Look.einkleiden(n)

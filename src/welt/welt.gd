@@ -44,6 +44,7 @@ var haken := Angelhaken.new()
 var schrubbi := Schrubbi.new()
 var volk := Milbenvolk.new()
 var kitzel := Kitzelrausch.new()
+var torte := Tortenwurf.new()       # Brunos Dank, erst beim nächsten Riesen
 var nacht := Shirtnacht.new()
 var glatthaut := Glatthaut.new()
 var takt := Taktgefuehl.new()      # Rockos Herzschlag, bei Bruno still
@@ -85,7 +86,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, torte, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -97,7 +98,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, torte, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -107,6 +108,7 @@ func _ready() -> void:
 	anfall.aufbauen()
 	nieswurz.aufbauen()
 	kitzel.aufbauen()
+	torte.aufbauen()
 	nacht.aufbauen()
 	bank.aufbauen()
 	stoppuhr.aufbauen()

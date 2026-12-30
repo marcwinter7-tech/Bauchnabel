@@ -20,6 +20,7 @@ var _sende := 0.0
 const BRAUT_PAUSE := 0.6              # Brautstrauß: So viel kürzer schnauft Bruno danach
 var _puffer := Vector2.ZERO
 var _t := -1.0                        # Zeit im Rausch, unter 0 = keiner
+var _traum := 0.0                     # so lang ist der Rausch, den eine Torte ausgelöst hat. 0 = gekitzelt
 var _hub := Feder.new(34.0, 4.5)
 var _uhr := 0.0
 var _punkte: Array[Node3D] = []
@@ -45,6 +46,8 @@ func zahlen() -> Dictionary:
 
 ## Mit "Längeres Lachen" dauert es zehn Sekunden länger.
 func dauer() -> float:
+	if _traum > 0.0:
+		return _traum
 	return maxf(float(zahlen()["dauer_s"]), Spiel.wert("rausch_dauer_s")) * (2.0 if Andenken.hat(Spiel.stand, "brautstrauss") else 1.0)
 
 func lacht() -> bool:
@@ -114,13 +117,13 @@ func _stand(anzeige: float, pause: float, saat: int, fenster_: float) -> void:
 	regel.saat = saat
 
 ## Nicht mitten in Nieser, Finger oder Durchbruch: dann bleibt die Anzeige voll.
-func _verhindert() -> bool:
+func verhindert() -> bool:
 	var sw := welt.schichtwelt
 	return welt.anfall.laeuft or welt.nacht.laeuft() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt()) or (sw.orgel and sw.orgel.laeuft()) or (sw.schnitt and sw.schnitt.laeuft())))
 
 @rpc("any_peer", "call_local", "reliable")
 func _ausloesen() -> void:
-	if Spiel.bin_gastgeber() and not _verhindert() and regel.starten(zahlen(), Spiel.frei("kicherpunkte")):
+	if Spiel.bin_gastgeber() and not verhindert() and regel.starten(zahlen(), Spiel.frei("kicherpunkte")):
 		if Andenken.hat(Spiel.stand, "brautstrauss"): # zwei Räusche mehr je Runde
 			regel.pause *= BRAUT_PAUSE
 		_los.rpc(regel.pause, regel.saat, regel.doppelt)
@@ -128,10 +131,28 @@ func _ausloesen() -> void:
 @rpc("authority", "call_local", "reliable")
 func _los(pause: float, saat: int, doppelt: bool) -> void:
 	regel.doppelt = doppelt
+	_traum = 0.0
 	regel.fenster = 0.0
 	regel.anzeige = 0.0
 	regel.pause = pause
 	regel.saat = saat
+	_beginnen(doppelt)
+	welt.einblendung.emit("Lachanfall!" if doppelt else "Bruno lacht!", ("Er kann nicht mehr. Alles zählt %d-fach" if doppelt else "Alles schwebt und zählt %d-fach") % roundi(_geld_mal(doppelt)))
+
+func _geld_mal(doppelt: bool) -> float:
+	return float(zahlen()["geld_mal"]) * (float(_anfall()["staerke_mal"]) if doppelt else 1.0)
+
+## Brunos Dank: Der Riese träumt von der Torte und lacht im Schlaf. Anzeige und Verschnaufpause bleiben, wie sie sind.
+@rpc("authority", "call_local", "reliable")
+func traeumen(lang: float) -> void:
+	if lacht():
+		return
+	regel.doppelt = false
+	_traum = lang
+	_beginnen(false)
+	welt.einblendung.emit("Bruno träumt von Torte!", "Er lacht im Schlaf. Alles zählt %d-fach" % roundi(_geld_mal(false)))
+
+func _beginnen(doppelt: bool) -> void:
 	_nochmal = false
 	_t = 0.0
 	var z := zahlen()
@@ -141,7 +162,6 @@ func _los(pause: float, saat: int, doppelt: bool) -> void:
 	if not Riese.bei_rocko(): # Rocko lacht als Schleife, siehe _lachen
 		Klang.spiele_flach("bruno_lacht", 1.12 if doppelt else 1.0)
 	welt.gelacht.emit()
-	welt.einblendung.emit("Lachanfall!" if doppelt else "Bruno lacht!", ("Er kann nicht mehr. Alles zählt %d-fach" if doppelt else "Alles schwebt und zählt %d-fach") % roundi(float(z["geld_mal"]) * mal))
 	welt._knurr_soll = 0.5
 	welt.ich.wackeln(1.0)
 	for p in _punkte:
@@ -233,7 +253,8 @@ func _lachen(dt: float) -> void:
 		Klang.schleife("schunkeln", 0.0)
 		Klang.schleife("rocko_lacht", 0.0)
 		Klang.spiele_flach("rocko_schnarcht" if Riese.bei_rocko() else "bruno_erschoepft")
-		welt.hinweis.emit("%s schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % ["Rocko" if Riese.bei_rocko() else "Bruno", roundi(regel.pause / 60.0)])
+		if _traum <= 0.0:
+			welt.hinweis.emit("%s schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % ["Rocko" if Riese.bei_rocko() else "Bruno", roundi(regel.pause / 60.0)])
 		if see:
 			see.beben = 0.0
 

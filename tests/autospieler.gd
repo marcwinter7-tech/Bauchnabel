@@ -353,7 +353,7 @@ func _denken_im_nabel() -> void:
 	if _voll() > 0.75:
 		_wechsel(M.LEEREN)
 		return
-	if Spiel.frei("kitzelrausch") and welt.kitzel.regel.pause <= 0.0 and not welt.kitzel.lacht() and not welt.kitzel._verhindert():
+	if Spiel.frei("kitzelrausch") and welt.kitzel.regel.pause <= 0.0 and not welt.kitzel.lacht() and not welt.kitzel.verhindert():
 		_wechsel(M.KITZELN)
 		return
 	if welt.schichtwelt.bohnen and Spiel.frei("bohnenkanone") and welt.schichtwelt.bohnen.bereit() and _bohne_spaeter <= 0.0:

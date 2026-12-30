@@ -100,6 +100,43 @@ static func in_die_hand(n: Node3D) -> void:
 
 # ---------- Große Teile ----------
 
+## Ein Stück Hochzeitstorte, Spitze nach vorn: drei Böden, zwei Schichten rosa Creme, Guss und eine Kirsche. Steht auf dem Boden.
+static func tortenstueck() -> Node3D:
+	var n := Node3D.new()
+	var hoch := 0.0
+	for lage: Array in [["Kork", 0.55], ["Rosa", 0.2], ["Kork", 0.55], ["Rosa", 0.2], ["Kork", 0.55], ["Creme", 0.3]]:
+		var keil := PrismMesh.new()
+		var ueber := 0.12 if lage[0] == "Creme" else 0.0
+		keil.size = Vector3(2.0 + ueber, 3.2 + ueber, lage[1])
+		teil(n, keil, lage[0], Vector3(0, hoch + float(lage[1]) * 0.5, 0), Vector3(-PI * 0.5, 0, 0))
+		hoch += lage[1]
+	for x: float in [-0.7, 0.0, 0.7]: # Sahnetupfen am breiten Rand
+		teil(n, kugel(0.26), "Creme", Vector3(x, hoch + 0.1, 1.3))
+	teil(n, kugel(0.3), "Koralle", Vector3(0, hoch + 0.45, 1.3))
+	return n
+
+## Offener Karton mit zwölf Plätzen, aus dem Brunos Funde herausschauen
+func _umzugskiste() -> Node3D:
+	var n := Node3D.new()
+	var b := 1.7
+	var h := 0.95
+	for s: float in [-1.0, 1.0]:
+		teil(n, kasten(b, h, 0.05), "Pappe", Vector3(0, h * 0.5, s * b * 0.5))
+		teil(n, kasten(0.05, h, b), "Pappe", Vector3(s * b * 0.5, h * 0.5, 0))
+		teil(n, kasten(b, 0.04, 0.6), "Pappe", Vector3(0, h - 0.12, s * (b * 0.5 + 0.25)), Vector3(s * 0.5, 0, 0))
+		teil(n, kasten(0.6, 0.04, b), "Pappe", Vector3(s * (b * 0.5 + 0.25), h - 0.12, 0), Vector3(0, 0, -s * 0.5))
+	teil(n, kasten(b, 0.05, b), "Pappe", Vector3(0, 0.03, 0))
+	teil(n, kasten(b * 0.94, 0.05, b * 0.94), "Filz", Vector3(0, h * 0.6, 0))
+	for k in 12:
+		var p := Node3D.new()
+		p.name = "Fach_%02d" % k
+		var a := k * 2.4
+		var r := 0.62 * sqrt((k + 0.5) / 12.0)
+		p.position = Vector3(cos(a) * r, h * (1.05 if k < 5 else 0.78), sin(a) * r)
+		p.rotation = Vector3(0.5 * sin(k * 1.7), a, 0.5 * cos(k * 2.1))
+		n.add_child(p)
+	return n
+
 func _lockenwickler() -> Node3D:
 	var n := Node3D.new()
 	teil(n, rolle(0.26, 0.26, 0.8), "Rosa", Vector3.ZERO, Vector3(0, 0, PI * 0.5))
