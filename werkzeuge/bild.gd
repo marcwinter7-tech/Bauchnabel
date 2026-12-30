@@ -2269,6 +2269,114 @@ func szene_groesster() -> void:
 		await warte(1.0)
 		await knips("groesster_" + was)
 
+## Wolkenwolle. was=ankunft|turm|blitz|flug|unten|windhose|bausch|schafe|bogen|muehle|wetter|amboss|regen|spiegel|schwarz|schnuppe|leer (mehrere mit Komma), anteil=0..1
+func szene_wolken() -> void:
+	var ich := welt.ich
+	var w := welt.schichtwelt.wolken
+	kaufen(["wolkenzieher", "blitzableiter", "windhose", "fliegen", "schaefchenmilben", "eiswolke", "sternschnuppen", "regenmuehle", "wettermacher"])
+	Spiel.stand.himmel["geflogen"] = true
+	Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * float(_arg.get("anteil", "0"))
+	var hoch := func(p: Vector3, z: Vector3) -> void: # schwebend irgendwohin
+		ich.ort = p
+		ich.tempo = Vector3.ZERO
+		ich._hoehe_weich = p.y
+		ich.flug.an = true
+		ich.blicke_zu(z)
+	var turm := 0
+	for k in w.berge.liste.size():
+		if w.berge.liste[k].frei and w.berge.ort(k).length() < w.berge.ort(turm).length() + (0.0 if w.berge.liste[turm].frei else 1e6):
+			turm = k
+	var t := w.berge.ort(turm)
+	for was: String in str(_arg.get("was", "ankunft")).split(","):
+		await warte(0.5)
+		ich.steuerung = Steuerung.new()
+		ich.flug.an = false
+		ich.werkzeug_waehlen(1)
+		match was:
+			"ankunft":
+				hoch.call(Vector3(0, -38, 6), Vector3(4, -80, -14))
+			"insel":
+				for v in 400: # ein freier Fleck am Rand, nicht mitten in einer Wolke
+					var a := v * 2.4
+					ich.ort = Vector3(sin(a) * 14.0, 0, cos(a) * 14.0)
+					ich.ort.y = welt.gelaende.hoehe(ich.ort.x, ich.ort.z)
+					if not w.berge.im_weg(ich.ort + Vector3.UP, 2.0): break
+				ich.blicke_zu(Vector3(-ich.ort.x, ich.ort.y + 4.0, -ich.ort.z))
+			"turm", "blitz":
+				var weg := Vector3(-t.x, 0, -t.z).normalized()
+				hoch.call(t + weg * 9.0 + Vector3.DOWN * 1.0, t)
+				ich.werkzeug_waehlen(2)
+				await warte(0.8)
+				if was == "blitz":
+					ich.steuerung.schiessen = true
+					await warte(2.6)
+					ich.steuerung.schiessen = false
+					await warte(0.2)
+					ich.steuerung.saugen = true
+					await warte(0.4)
+			"flug":
+				hoch.call(Vector3(-30, -66, 24), Vector3(10, -84, -14))
+			"unten":
+				hoch.call(Vector3(26, -100, 20), Vector3(0, -86, 0))
+			"windhose":
+				hoch.call(Vector3(3, -80, 6), Vector3(-3, -88, -4))
+				ich.steuerung.springen_halten = true
+				for i in 90:
+					ich.steuerung.dreh = Vector2(cos(i * 0.13), sin(i * 0.13)) * 0.05
+					ich.flug.an = true
+					await get_tree().process_frame
+				ich.steuerung.dreh = Vector2.ZERO
+			"bausch":
+				ich.ort = Vector3(2, welt.standhoehe(2, 8), 8)
+				ich.nick = -0.3
+				ich.steuerung.saugen = true
+				for i in 240:
+					ich.steuerung.dreh = Vector2(cos(i * 0.13), sin(i * 0.13)) * 0.02
+					await get_tree().process_frame
+				ich.steuerung.dreh = Vector2.ZERO
+			"schafe":
+				var schaf := w.ereignisse._schafe[0][0] as Node3D
+				var o := schaf.position
+				hoch.call(o * Vector3(1.12, 1, 1.12) + Vector3(0, 1.2, 0), o)
+				await warte(0.2)
+				ich.blicke_zu(schaf.position)
+			"muehle":
+				ich.ort = Vector3(6, welt.gelaende.hoehe(6, 34), 34)
+				ich.blicke_zu(Vector3(1.5, welt.gelaende.hoehe(0, 27) + 2.5, 27))
+				Spiel.stand.spielzeit = 0.0
+				while not Wolken.regnet(Spiel.bal, Spiel.stand.spielzeit): Spiel.stand.spielzeit += 1.0
+				await warte(1.0)
+			"wetter":
+				ich.ort = Vector3(-3.0, welt.gelaende.hoehe(-3.0, 31.4), 31.4)
+				ich.blicke_zu(Vector3(-3.4, welt.gelaende.hoehe(-3.4, 28.6) + 1.4, 28.6))
+			"anleger":
+				Spiel.stand.geschafft = 19
+				welt.lager_wachsen()
+				await warte(2.5)
+				ich.ort = Vector3(-13.0, welt.gelaende.hoehe(-13.0, 26.0), 26.0)
+				ich.blicke_zu(Vector3(-20.0, welt.gelaende.hoehe(-20, 21.5) + 0.8, 21.5))
+			"schnuppe":
+				hoch.call(Vector3(0, -72, 10), Vector3(0, -68, -10))
+				welt.schnuppen.schicken(true)
+				await warte(1.4)
+				ich.blicke_zu(welt.schnuppen.ort)
+				await warte(0.2)
+			"amboss", "regen", "spiegel":
+				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+				hoch.call(Vector3(0, -76, 14), Amboss.MITTE)
+				var soll: int = {"amboss": Amboss.P.SAMMELN, "regen": Amboss.P.REGEN, "spiegel": Amboss.P.SPIEGEL}[was]
+				for i in 6000:
+					await get_tree().process_frame
+					if w.amboss.phase == Amboss.P.SAMMELN and soll > Amboss.P.SAMMELN and i % 10 == 0:
+						w.amboss.blitz_bringen(ich.ort)
+					if w.amboss.phase >= soll: break
+				await warte(8.0 if was != "spiegel" else 3.0)
+			"geflogen", "bogen", "schwarz":
+				await warte(0.1)
+		for z: String in str(_arg.get("zeiten", "0.6")).split(","):
+			await warte(float(z))
+			await knips("wolken_%s%s" % [was, "" if not _arg.has("zeiten") else "_" + z])
+
 ## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
 ## Schicht 17: was=raum,falten,schluck,wecker,karte,blume,telefon,schild,kissen,umzug,erinnerung,leer,schalter,dunkel,zu,rasen  von=x,z zu=x,z hoch=
 func szene_zimmer() -> void:

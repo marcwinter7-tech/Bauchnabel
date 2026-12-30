@@ -46,6 +46,7 @@ var fest: Strassenfest            # Ende von Schicht 7
 var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
 var piercing: Piercingring        # Schicht 13
+var wolken: Wolkenwolle            # Schicht 19
 var zimmer: Zimmer                # Schicht 17
 var beutelwerk: Beutelwerk        # ab Schicht 17: alle Teebeutel, die draußen hängen
 var brett: Brett                  # Wünsche der Milben
@@ -96,6 +97,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Moorklumpen.new()
 	elif thema.rost:
 		brocken = Rostplatten.new()
+	elif thema.himmel:
+		brocken = Gewitterberge.new()
 	elif thema.zimmer:
 		brocken = Moebel.new()
 	elif thema.milben:
@@ -240,6 +243,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		piercing = Piercingring.new()
 		add_child(piercing)
 		piercing.aufbauen(w, d.get("piercing", {}))
+	if thema.himmel:
+		wolken = Wolkenwolle.new()
+		add_child(wolken)
+		wolken.aufbauen(w, d.get("wolken", {}))
 	if nr >= 17:
 		beutelwerk = Beutelwerk.new()
 		add_child(beutelwerk)
@@ -344,6 +351,8 @@ func packen() -> Dictionary:
 		d["moor"] = moor.packen()
 	if piercing:
 		d["piercing"] = piercing.packen()
+	if wolken:
+		d["wolken"] = wolken.packen()
 	if zimmer:
 		d["zimmer"] = zimmer.packen()
 	if see:
@@ -410,7 +419,7 @@ func laeufer_rufbar() -> bool:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt or thema.salz or haarspray or zimmer: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or thema.salz or haarspray or wolken or zimmer: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	p = muehlen.hindernis_weg(p, r)
@@ -479,7 +488,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or welt.takt.droppt() or zimmer and zimmer.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or wolken and wolken.laeuft() or welt.takt.droppt() or zimmer and zimmer.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -1032,7 +1041,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}, "zimmer": zimmer.packen() if zimmer else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}, "wolken": wolken.welt_packen() if wolken else {}, "zimmer": zimmer.packen() if zimmer else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -1052,6 +1061,8 @@ func welt_auspacken(d: Dictionary) -> void:
 		moor.welt_auspacken(d["moor"])
 	if piercing:
 		piercing.welt_auspacken(d["piercing"])
+	if wolken:
+		wolken.welt_auspacken(d["wolken"])
 	if zimmer:
 		zimmer.auspacken(d["zimmer"])
 	bild.alles_neu()

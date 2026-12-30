@@ -113,7 +113,7 @@ func _setzen(p: int, wachsen: bool) -> bool:
 		return false
 	_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
 	var klumpt := Nachwirkung.hat(Spiel.stand, "zuckerguss")
-	var schnee := welt.traeume.ist("schnee") # im Traum vom Winter fällt fast alles in großen Klumpen an
+	var schnee := welt.traeume.ist("schnee") or welt.traeume.ist("watteschnee") # im Traum vom Winter fällt fast alles in großen Klumpen an
 	var mittel := _wuerfel.randf() < (SCHNEE if schnee else Nachwirkung.KLUMPT if klumpt else _anteil_mittel) and (dick > 1.4 or thema.salz)
 	var gold := _wuerfel.randf() < _gold
 	var g := _wuerfel.randf_range(thema.groesse_mittel.x, thema.groesse_mittel.y) if mittel else _wuerfel.randf_range(thema.groesse.x, thema.groesse.y)
@@ -123,6 +123,11 @@ func _setzen(p: int, wachsen: bool) -> bool:
 		g *= 1.26
 	var wert := menge * _wert * (float(Spiel.bal.roh["goldfussel"]["wert_mal"]) if gold else 1.0)
 	var farbe := Color(1.0, 0.62, 0.1) if gold else thema.farbe(_wuerfel)
+	if welt.traeume.art in Wolken.WETTER and welt.traeume.ist(welt.traeume.art): # das gewählte Wetter: alle drei bringen im Schnitt gleich viel
+		var mal := Wolken.wetter_mal(welt.traeume.art, p + zaehler[p])
+		wert *= mal
+		if mal > 1.5:
+			farbe = Color(1.0, 0.62, 0.1)
 	var i := _feld.decke_anlegen(Vector3(o.x, masse.hoehe(o.x, o.y) + g * _hub(), o.y), g, menge, wert, farbe, Tank.art_fuer(4 if gold else (5 if mittel else 0), thema.nr), KENNUNG + p * 1000 + zaehler[p] % 1000)
 	if i < 0:
 		return false

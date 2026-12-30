@@ -346,6 +346,8 @@ func _schiessen(dt: float) -> void:
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
 	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
 		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
+	if sp.werkzeug == "blitzgabel" and sp.im_nabel():
+		return # die rechte Taste fängt jetzt einen Blitz
 	if sp.werkzeug == "pfeife":
 		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
@@ -355,7 +357,10 @@ func _schiessen(dt: float) -> void:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug != "hand" else 5.0
 	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
-		var teil := sp.tank.entnehmen(rate / STROM_JE_S)
+		var am_stueck := sp.windhose.am_stueck()
+		var teil := sp.tank.bausch() if am_stueck else sp.tank.entnehmen(rate / STROM_JE_S)
+		if am_stueck:
+			sp.windhose.abgeschossen()
 		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
 		var stufe := Tank.stufe_von(teil["art"])
 		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)

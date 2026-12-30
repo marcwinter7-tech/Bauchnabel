@@ -34,6 +34,7 @@ var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihe
 var zimmer := false                # Brunos Haus beim dritten Riesen: Möbel falten sich in den Beutel, siehe moebel.gd und zimmer.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var rost := false                  # Rockos Piercingring: Platten sitzen am Ring, siehe piercingring.gd
+var himmel := false                # Wolkenwolle: eine Insel im Freien, siehe wolkenwolle.gd und gewitterberge.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -279,6 +280,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -22.9
 			t.trichter = Hausplan.TRICHTER # vor dem Haus, so bleibt das Zimmer ein Zimmer
+		19:
+			WolkenPlatzhalter.anmelden()
+			t.titel = "Schicht 19: Die Wolkenwolle"
+			t.unter = "Hier ist zum ersten Mal ganz viel Platz."
+			t.himmel = true
+			for k in 5: # drei Flocken, zwei Ballen
+				var name := "Watte%s" if k < 3 else "Ballen%s"
+				t.sorten.append(_sorte("wolken", [name % "Nah%d" % k, name % "Fern%d" % k, name % "Fern%d" % k], "watte", "watte", 1.0))
+			t.grosse.append(_sorte("wolken", ["GewitterNah0", "GewitterFern0", "GewitterFern0"], "gewitter", "gewitter", 1.0))
+			t.stoff_boden = "wolken_boden"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.55, 1.0)
+			t.groesse_mittel = Vector2(1.5, 2.0)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "gewitter_schub_0"
+			t.tiefe = 96.0
+			t.rand = 17.0
+			t.frisch = -90.0
+			t.trichter = Vector2(3.0, 3.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -315,6 +336,8 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 		m = Moebelform.netz(name.get_slice("|", 0), not name.contains("|"))
 	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
+	elif datei == "wolken":
+		m = WolkenPlatzhalter.netz(name)
 	else:
 		m = Look.netz(datei, name)
 		if mass != 1.0:
@@ -345,6 +368,8 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Color("4a403c").lerp(Color("2c2624"), z.randf())
 	if lack:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
+	if himmel:
+		return Color.WHITE.lerp(Color(0.86, 0.91, 1.0), z.randf())
 	if zimmer:
 		return (HAUSRAT[mini(HAUSRAT.size() - 1, int(z.randf() * HAUSRAT.size()))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.25)
 	if moor:
@@ -379,6 +404,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _wackelpudding(x, z)
 	if rost:
 		return _staubkringel(x, z)
+	if himmel:
+		return _bruch(x, z) # drei Bänke mit einer Rampe, dieselbe Form wie im Steinbruch
 	if zimmer:
 		return _flusen(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))

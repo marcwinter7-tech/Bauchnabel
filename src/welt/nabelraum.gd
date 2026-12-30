@@ -26,15 +26,20 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	Look.wand_fundgrube(t.fundgrube)
 	w.gelaende.tief = t.nr >= 3
 	w.gelaende.stadt = t.milben
+	w.gelaende.himmel = t.himmel
 	w.kulisse.nabel_oeffnen(t.nr >= 3)
 	if t.nr >= 3:
 		kram = Wandkram.new()
 		kram.aufbauen(w, t)
 		add_child(kram)
 		_unten = WAND_OBEN
-		tiefer(-t.tiefe)
+		tiefer(-t.tiefe if not t.himmel else Gelaende.DECKE + 2.0)
 		kragen(w.gelaende)
 	_licht = Look.nabel_licht(self, t.nr)
+	if t.himmel: # draußen scheint die Sonne, siehe himmelsblick.gd
+		_licht["strahl"].visible = false
+		for l: OmniLight3D in _licht["laternen"]:
+			l.visible = false
 	_licht["strahl"].light_energy *= STRAHL_KRAFT if t.nr == 2 else 1.0
 	_strahl_ruhe = _licht["strahl"].basis
 	for l: OmniLight3D in _licht["laternen"]:

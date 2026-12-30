@@ -54,6 +54,9 @@ var spuelung: Rueckspuelung
 var kamm: Kamm
 var fackel: Sprayfackel
 var kugelwerfer: Kugelwerfer
+var blitzgabel: Blitzgabel        # Schicht 19
+var flug: Flug
+var windhose: Windhose
 var beutel: Lochbeutel
 var gleitet := false              # auf Spiegelstiefeln übers Moor
 var gabel: Stimmgabel
@@ -114,6 +117,9 @@ func _ready() -> void:
 	kugelwerfer = Kugelwerfer.new(self)
 	gabel = Stimmgabel.new(self)
 	ring = Ringlauf.new(self)
+	blitzgabel = Blitzgabel.new(self)
+	flug = Flug.new(self)
+	windhose = Windhose.new(self)
 	beutel = Lochbeutel.new(self)
 	if lokal:
 		kamera = Camera3D.new()
@@ -197,7 +203,9 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
 			neu = "harke"
-			if Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
+			if welt.schichtwelt.thema.himmel and Spiel.frei("blitz"):
+				neu = "blitzgabel"
+			elif Spiel.frei("hammer") and welt.schichtwelt.thema.stein: # Fels braucht den Hammer
 				neu = "hammer"
 				if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
 					neu = "schaum"
@@ -229,7 +237,7 @@ func werkzeug_waehlen(platz: int) -> void:
 			welt.werkzeug_melden(neu)
 
 func im_nabel() -> bool:
-	return welt.schichtwelt != null and Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5
+	return welt.schichtwelt != null and (Vector2(ort.x, ort.z).length() < Gelaende.INNEN + 0.5 or welt.schichtwelt.wolken != null and ort.y < Gelaende.LIPPE)
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -239,7 +247,7 @@ func _process(dt: float) -> void:
 		_maus = Vector2.ZERO
 		_schauen(dt)
 		_laufen(dt)
-		if steuerung.werkzeug > 0 and not (welt.schichtwelt and not welt.schichtwelt.glueck.wahl.is_empty()):
+		if steuerung.werkzeug > 0 and not (welt.schichtwelt and not welt.schichtwelt.glueck.wahl.is_empty()) and welt.schnuppen.wahl.is_empty():
 			werkzeug_waehlen(steuerung.werkzeug)
 		if not gebunden:
 			beutel.schritt(dt)
@@ -255,6 +263,8 @@ func _process(dt: float) -> void:
 			fackel.schritt(dt)
 			kugelwerfer.schritt(dt)
 			gabel.schritt(dt)
+			blitzgabel.schritt(dt)
+			windhose.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
 			ballon.schritt(dt)
@@ -296,7 +306,9 @@ func _laufen(dt: float) -> void:
 	if Admin.fliegt:
 		Freiflug.schritt(self)
 		return
-	if ring.schritt(dt) or welt.dive.schritt(self, dt):
+	if ring.schritt(dt) or flug.schritt(dt):
+		return
+	if welt.dive.schritt(self, dt):
 		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
@@ -315,7 +327,7 @@ func _laufen(dt: float) -> void:
 	_dickicht_uhr -= dt
 	if _dickicht_uhr <= 0.0:
 		_dickicht_uhr = 0.12
-		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
+		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 and not im_nabel() else 0.0
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
 	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal() * welt.takt.lauf_mal()
 	if hobel.an:
@@ -334,7 +346,7 @@ func _laufen(dt: float) -> void:
 		flach = flach.lerp(wunsch, 1.0 - exp(-dt * 3.2))
 	if am_boden:
 		_sprung_frei = true
-	elif steuerung.springen and _luftzeit >= 0.12 and _sprung_frei and Spiel.frei("doppelsprung"):
+	elif steuerung.springen and _luftzeit >= 0.12 and _sprung_frei and Spiel.frei("doppelsprung") and not Spiel.frei("fliegen"):
 		_sprung_frei = false
 		tempo = Vector3(wunsch.x, SPRUNG * 1.05, wunsch.z)
 		geschleudert = false
@@ -383,7 +395,7 @@ func _laufen(dt: float) -> void:
 	var t := tritt.schritt(ort, neu, tempo.y, war_am_boden, func(p: Vector3) -> float: return kleben.boden(p, welt.standhoehe(p.x, p.z)), dt)
 	neu = t[0]
 	var boden := kleben.boden(neu, welt.standhoehe(neu.x, neu.z))
-	var tuch := welt.lager.zuwachs.tuch(neu)
+	var tuch := welt.lager.zuwachs.tuch(neu) if not im_nabel() else -INF
 	if tuch > boden and neu.y < tuch - 0.3: # unter dem Tuch: am Rand hochklettern
 		tempo.y = maxf(tempo.y, KLETTERN)
 		neu.y += KLETTERN * dt
@@ -556,7 +568,7 @@ func _kamera_stellen(dt: float) -> void:
 	var w := _wackel * _wackel
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
-	kamera.rotation = Vector3(nick - kippen + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln)
+	kamera.rotation = Vector3(nick - kippen + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln + flug.schraeg)
 	ring.kamera(kamera)
 	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
