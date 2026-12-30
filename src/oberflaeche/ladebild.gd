@@ -27,7 +27,7 @@ func _ready() -> void:
 	_flaeche.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_flaeche)
-	_flaeche.add_child(Titelbild.new())
+	_flaeche.add_child(Titelbild.holen())
 	var g := Gradient.new() # nur unten dunkel, wo der Balken steht
 	g.colors = PackedColorArray([Color(Stil.FILZ.darkened(0.55), 0.0), Color(Stil.FILZ.darkened(0.55), 0.85)])
 	var verlauf := GradientTexture2D.new()

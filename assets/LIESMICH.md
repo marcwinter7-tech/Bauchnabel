@@ -189,4 +189,5 @@ Alle 18 Lagerteile sind fuer genau ihren Ort im Spiel an die gewoelbte Haut ange
 - Pruefstand: schau.gd mit `glatt=1` (Bahnen und Schaum) oder `glatt=ganz lauf=.45`.
 
 ## Titelbild und Symbol
-texturen/titelbild.webp (3840 x 2160), texturen/titelbild_vorn.webp (vorderste Haare, durchsichtig), texturen/schriftzug.webp (durchsichtig), symbol.ico (16 bis 256), symbol.png (1024). Quellen: titel.py, titel_szene.py, schriftzug.py, symbol.py, symbol_bild.py. Anderer Name: `schriftzug.py text=Neuername`.
+titel/ (Titelbildschirm in Ebenen, gebaut von werkzeuge/titel/packen.py): zimmer, kopf, brust, bauch, berg, dazu *_weht (wo Haare wehen), Figuren als Sammelbilder, fusseln, haar, lage.json (Maße). Neu rechnen: titel.py speichern=1, dann titel_ebenen.py ebene=... gr=2730x1536 spp=36 (je 4 bis 7 Min.) und titel_figuren.py was=rot|gelb|blau|schrubbi|fusseln|haar. Bewegung: src/oberflaeche/titelbild.gd, titel_haare.gd, titel_fusseln.gd.
+texturen/schriftzug.webp (durchsichtig), symbol.ico (16 bis 256), symbol.png (1024). Quellen: titel.py, titel_szene.py, schriftzug.py, symbol.py, symbol_bild.py. Anderer Name: `schriftzug.py text=Neuername`.
