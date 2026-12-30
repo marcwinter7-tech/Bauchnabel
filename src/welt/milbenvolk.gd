@@ -20,9 +20,9 @@ const EINWOHNER := 24                 # so viele leben schon hier, bevor ihr pfe
 const HUETE := ["", "nuss", "erbse", "zylinder", "party", "gasmaske"]
 const FELLE: Array[Color] = [Color(0.88, 0.72, 0.48), Color(0.80, 0.42, 0.22), Color(0.42, 0.24, 0.15), Color(0.86, 0.80, 0.70), Color(0.62, 0.30, 0.32), Color(0.30, 0.42, 0.44), Color(0.82, 0.56, 0.20), Color(0.50, 0.40, 0.48)]
 
-enum T {BUMMELT, SCHAUT, HIN, ARBEITET, BRINGT, FOLGT, JUBELT, WINKT, TANZT, HAELT, KETTE, KUGELT, TRAEGT, INNEN}
+enum T {BUMMELT, SCHAUT, HIN, ARBEITET, BRINGT, FOLGT, JUBELT, WINKT, TANZT, HAELT, KETTE, KUGELT, TRAEGT, INNEN, HANDELT, SOG}
 
-const ANIM := {T.BUMMELT: "ruhe", T.SCHAUT: "kopfdrehen", T.ARBEITET: "klopfen", T.JUBELT: "jubeln", T.WINKT: "winken", T.TANZT: "tanzen", T.HAELT: "festhalten", T.KETTE: "tragen", T.KUGELT: "jubeln", T.TRAEGT: "tragen"}
+const ANIM := {T.BUMMELT: "ruhe", T.SCHAUT: "kopfdrehen", T.ARBEITET: "klopfen", T.JUBELT: "jubeln", T.WINKT: "winken", T.TANZT: "tanzen", T.HAELT: "festhalten", T.KETTE: "tragen", T.KUGELT: "jubeln", T.TRAEGT: "tragen", T.HANDELT: "winken", T.SOG: "festhalten"}
 
 class Milbe:
 	var nr := 0
@@ -86,6 +86,8 @@ var basar := Basarstand.new()
 var ankunft := Stadtankunft.new()
 var arche := Milbenarche.new()
 var post := Flugpost.new()
+var zuenfte := Zuenfte.new()
+var sogmilbe := Sogmilbe.new()
 var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
@@ -103,7 +105,6 @@ var _fress_uhr := 0.0
 var _budget := 0.0                    # Fusseln, die noch als sichtbare Teile verschwinden dürfen
 var _murmel_uhr := 3.0
 var _abgleich := 0.0
-var _kette: Array[Milbe] = []
 var _huch := 0.0
 var _feier := 0.0                     # so lange läutet noch der Feierabend
 var _fest_orte: Array[Vector3] = []
@@ -111,7 +112,10 @@ var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
 var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
-	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft, arche, post]:
+	zuenfte.volk = self
+	sogmilbe.volk = self
+	add_child(sogmilbe)
+	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft, arche, post, zuenfte]:
 		n.set("welt", welt)
 		add_child(n)
 	for k in TRUPPS:
@@ -119,7 +123,7 @@ func _ready() -> void:
 	for h: String in HUETE:
 		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), FACH)
 		_mm.append(m)
-	_schirme = _multi(Look.netz("milbe", "Hut_schirm"), _schirm_stoff(), 300)
+	_schirme = _multi(bunt(Look.netz("milbe", "Hut_schirm")), null, 300)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
 	var b := Modelle.laden("gasballon_welt")
 	var bild := b.find_child("Ballon", true, false) as MeshInstance3D
@@ -145,9 +149,13 @@ static func _voller_ballon(quelle: Mesh) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
 
-static func _schirm_stoff() -> Material:
-	var m := Look.netz("milbe", "Hut_schirm").surface_get_material(0)
-	return Look.stoff(m.resource_name if m else "Perlmutt")
+## Netz mit mehreren Stoffen fürs MultiMesh: jede Fläche behält ihren eigenen.
+static func bunt(netz: Mesh) -> Mesh:
+	var m := netz.duplicate() as Mesh
+	for i in m.get_surface_count():
+		var alt := netz.surface_get_material(i)
+		m.surface_set_material(i, Look.stoff(alt.resource_name if alt else "Perlmutt"))
+	return m
 
 ## Die Fernfassung gibt es nur mit Hut. Ohne Hut ist sie das, was zwei Fassungen gemeinsam haben.
 static func _ohne_hut() -> Mesh:
@@ -211,12 +219,13 @@ func _boden() -> float:
 	return welt.gelaende.hoehe(0, 0)
 
 func _neue_welt() -> void:
+	sogmilbe.haengt = null
 	_welt_von = welt.schichtwelt
 	for f in _figuren:
 		f.von = null
 		f.knoten.visible = false
 	liste.clear()
-	_kette.clear()
+	zuenfte.loesen()
 	pfiffe.clear()
 	fest = false
 	versteckt = false
@@ -241,15 +250,24 @@ func _neue_welt() -> void:
 	for t in welt.schichtwelt.trichter.liste:
 		_sperren.append([Vector3(t.x, _boden(), t.z), 2.5, 3.0])
 	for nr in _sperren.size():
-		var o: Vector3 = _sperren[nr][0]
-		var r: float = _sperren[nr][1]
-		var ci := roundi((o.x + 20.0) / RASTER_M)
-		var cj := roundi((o.z + 20.0) / RASTER_M)
-		for j in range(maxi(0, cj - 6), mini(RASTER, cj + 7)):
-			for i in range(maxi(0, ci - 6), mini(RASTER, ci + 7)):
-				var hier := Vector2(i * RASTER_M - 20.0 - o.x, j * RASTER_M - 20.0 - o.z).length()
-				if hier < r + 0.4:
-					_raster[j * RASTER + i] = nr
+		_ins_raster(nr)
+
+func _ins_raster(nr: int) -> void:
+	var o: Vector3 = _sperren[nr][0]
+	var r: float = _sperren[nr][1]
+	var ci := roundi((o.x + 20.0) / RASTER_M)
+	var cj := roundi((o.z + 20.0) / RASTER_M)
+	for j in range(maxi(0, cj - 6), mini(RASTER, cj + 7)):
+		for i in range(maxi(0, ci - 6), mini(RASTER, ci + 7)):
+			var hier := Vector2(i * RASTER_M - 20.0 - o.x, j * RASTER_M - 20.0 - o.z).length()
+			if hier < r + 0.4:
+				_raster[j * RASTER + i] = nr
+
+## Etwas Neues steht auf dem Platz, die Milben gehen darum herum.
+func sperre_dazu(o: Vector3, r: float, hoch: float) -> void:
+	if not _raster.is_empty():
+		_sperren.append([o, r, hoch])
+		_ins_raster(_sperren.size() - 1)
 
 func _anpassen() -> void:
 	if welt.schichtwelt != _welt_von:
@@ -269,7 +287,6 @@ func _anpassen() -> void:
 			m.steigt = 2.5
 	while liste.size() > n:
 		var m: Milbe = liste.pop_back()
-		_kette.erase(m)
 		_traeger.erase(m)
 		_figur_weg(m)
 
@@ -328,7 +345,6 @@ func pfiff(wer: int, art: int, ort: Vector3, haus: int) -> void:
 		t.folgt = wer
 		return
 	for m in liste: # erst schauen alle her, dann laufen sie los
-		_kette.erase(m)
 		m.trupp = null
 		_wechsel(m, T.SCHAUT, randf_range(0.3, 0.6) + m.ort.distance_to(s.ort) * 0.012)
 		m.ziel = s.ort
@@ -362,8 +378,12 @@ func _planen(dt: float) -> void:
 		if t.bis > 0.0 and not (t.haus >= 0 and kr and kr.liste[t.haus].rest <= 0.0):
 			continue
 		t.haus = _haus_suchen(k) if kr and k < 3 else -1
-		t.ort = kr.ort(t.haus) if t.haus >= 0 else _platte_suchen() if mit_maske() and k < 3 else _loses_suchen()
+		t.ort = kr.ort(t.haus) if t.haus >= 0 else _platte_suchen() if mit_maske() and k < 3 else _loses_suchen(k == 3 and zuenfte.traeger())
 		t.bis = TRUPP_S * randf_range(0.7, 1.3)
+		if k == 1 and Spiel.frei("zunft_graeber"):
+			t.bis *= 0.4
+		elif k == 3 and zuenfte.traeger(): # eine Kette soll eine Weile stehen
+			t.bis *= 1.8
 		_trupp.rpc(k, t.ort, t.haus, t.bis)
 
 @rpc("authority", "call_remote", "reliable")
@@ -377,6 +397,7 @@ func _haus_suchen(fuer: int) -> int:
 	var kr := kruste()
 	var best := -1
 	var punkte := INF
+	var graeber := fuer == 1 and Spiel.frei("zunft_graeber")
 	for k in kr.liste.size():
 		var b := kr.liste[k]
 		if b.rest <= 0.0:
@@ -387,6 +408,8 @@ func _haus_suchen(fuer: int) -> int:
 		if belegt:
 			continue
 		var p := kr.ort(k).distance_to(welt.ich.ort) * 0.5 + absf(b.y0 - _boden()) * 1.2 - b.arbeit * 14.0 + fmod(k * 0.618, 1.0) * 6.0
+		if graeber: # die Gräber sind immer einen Schritt voraus
+			p = zuenfte.graeber_punkte(kr.ort(k))
 		if p < punkte:
 			punkte = p
 			best = k
@@ -405,7 +428,8 @@ func _platte_suchen() -> Vector3:
 				best = pl.ort(k)
 	return _auf(best) if best != Vector3.INF else _loses_suchen()
 
-func _loses_suchen() -> Vector3:
+## fern: weit genug vom Trichter weg, dass sich eine Eimerkette lohnt
+func _loses_suchen(fern := false) -> Vector3:
 	var beste := Vector3.ZERO
 	var viel := -1.0
 	for k in 14:
@@ -413,6 +437,8 @@ func _loses_suchen() -> Vector3:
 		var r := (Masse.rand - 2.0) * sqrt(randf())
 		var p := _auf(Vector3(sin(a) * r, 0, cos(a) * r))
 		var n := minf(12.0, welt.fusselfeld.im_kegel(p + Vector3.UP * 0.4, Vector3.UP, 2.6, -1.0).size()) - p.distance_to(welt.ich.ort) * 0.12
+		if fern:
+			n -= maxf(0.0, 9.0 - zuenfte.bis_trichter(p)) * 6.0
 		if n > viel or beste == Vector3.ZERO:
 			viel = n
 			beste = p
@@ -596,7 +622,7 @@ func _leben(m: Milbe, dt: float) -> void:
 				if m.trupp and m.trupp.gilt() and arbeitet():
 					_wechsel(m, T.ARBEITET, randf_range(2.5, 6.0))
 				else:
-					_wechsel(m, T.BUMMELT, 0.0 if versteckt or fest or _feier > 0.0 else randf_range(1.0, 5.0))
+					_wechsel(m, T.BUMMELT, 0.0 if versteckt or zuenfte.haendler(m.nr) or fest or _feier > 0.0 else randf_range(1.0, 5.0))
 		T.ARBEITET:
 			if m.trupp:
 				_drehen(m, m.trupp.ort - m.ort, dt, 8.0)
@@ -632,11 +658,11 @@ func _leben(m: Milbe, dt: float) -> void:
 				_wechsel(m, T.SCHAUT, 0.8)
 				m.ziel = welt.ich.ort
 		T.KETTE:
-			if not m in _kette:
-				_naechste_tat(m)
-			elif _gehen(m, m.ziel, RENNT, dt, 0.2):
-				m.laeuft = false
-				_drehen(m, welt.ich.ort - m.ort if m.nr % 4 == 0 else _trichter(m) - m.ort, dt, 5.0)
+			zuenfte.schritt(m, dt)
+		T.SOG:
+			sogmilbe.schritt(m)
+		T.HANDELT:
+			zuenfte.handel_schritt(m, dt)
 
 ## Wer gerade nichts tut, sucht sich etwas. Jede achte Milbe bummelt lieber.
 func _naechste_tat(m: Milbe) -> void:
@@ -653,8 +679,14 @@ func _naechste_tat(m: Milbe) -> void:
 		_feiern(m)
 		return
 	var p := _pfiff_von(m.ort)
+	if p == null and zuenfte.haendler(m.nr):
+		m.trupp = null
+		m.ziel = zuenfte.stand_platz(m.nr)
+		_wechsel(m, T.HANDELT if Vector2(m.ort.x - m.ziel.x, m.ort.z - m.ziel.z).length() < 0.6 else T.HIN, randf_range(12.0, 24.0))
+		m.rennt = m.tat == T.HIN and m.nr % 2 == 0
+		return
 	if arbeitet() and (p or m.nr % 8 != 7):
-		m.trupp = p if p else trupps[m.nr % TRUPPS]
+		m.trupp = p if p else zuenfte.trupp_von(m.nr)
 		if m.trupp.gilt():
 			if m.trupp.folgt > 0:
 				_wechsel(m, T.FOLGT)
@@ -759,7 +791,7 @@ func _gehen(m: Milbe, ziel: Vector3, tempo: float, dt: float, bis: float) -> boo
 			var ab := Vector3(neu.x - h.x, 0, neu.z - h.z)
 			var r: float = _sperren[_raster[k]][1]
 			if ab.length() < r and absf(m.ort.y - h.y) < _sperren[_raster[k]][2]:
-				var seite := Vector3(-ab.z, 0, ab.x).normalized() * (1.0 if ab.cross(hin).y > 0.0 or (absf(ab.cross(hin).y) < 0.01 and m.nr % 2 == 0) else -1.0)
+				var seite := Vector3(-ab.z, 0, ab.x).normalized() * (1.0 if ab.cross(hin).y < 0.0 or (absf(ab.cross(hin).y) < 0.01 and m.nr % 2 == 0) else -1.0) # auf der Seite vorbei, auf der das Ziel liegt
 				neu = h + ab.normalized() * r + seite * tempo * dt
 				neu.y = m.ort.y
 				hin = (seite + hin * 0.4).normalized()
@@ -777,9 +809,25 @@ func _gehen(m: Milbe, ziel: Vector3, tempo: float, dt: float, bis: float) -> boo
 	m.ort = Vector3(neu.x, maxf(h2, m.ort.y - 5.0 * dt) if h2 > m.ort.y - 0.4 else m.ort.y, neu.z)
 	return false
 
+## Steht hier kein Haus, kein Trichter und kein Brunnen im Weg?
+func platz_frei(p: Vector3) -> bool:
+	for h: Array in _sperren:
+		if Vector2(p.x - h[0].x, p.z - h[0].z).length() < float(h[1]) + 0.1 and absf(p.y - h[0].y) < float(h[2]):
+			return false
+	return Vector2(p.x, p.z).length() < Masse.rand - 0.6
+
+## Der nächste Ort neben dem Hindernis, in dem dieser liegt
+func aus_dem_weg(p: Vector3) -> Vector3:
+	for h: Array in _sperren:
+		var ab := Vector3(p.x - h[0].x, 0, p.z - h[0].z)
+		if ab.length() < float(h[1]) + 0.12 and absf(p.y - h[0].y) < float(h[2]):
+			var q: Vector3 = h[0] + ab.normalized() * (float(h[1]) + 0.15)
+			return Vector3(q.x, p.y, q.z)
+	return p
+
 ## Wer ihnen auf die Füße tritt: Sie rollen sich zur Kugel und hüpfen weg. Es kommt nie eine zu Schaden.
 func _ausweichen(m: Milbe) -> void:
-	if m.tat in [T.KUGELT, T.TRAEGT, T.INNEN] or fest and m.tat == T.FOLGT:
+	if m.tat in [T.KUGELT, T.TRAEGT, T.INNEN, T.SOG] or fest and m.tat == T.FOLGT:
 		return
 	for fuss in _fuesse:
 		var ab := Vector3(m.ort.x - fuss.x, 0, m.ort.z - fuss.z)
@@ -811,6 +859,8 @@ func _hut(nr: int) -> int:
 	return 0
 
 func _lage(m: Milbe) -> Transform3D:
+	if m.tat == T.SOG:
+		return sogmilbe.lage(m)
 	var b := Basis(Vector3.UP, m.gier)
 	if m.wand != 0.0:
 		b = b * Basis(Vector3.RIGHT, -1.35 * m.wand)
@@ -845,7 +895,7 @@ func _zeichnen() -> void:
 				_figur_weg(m)
 			continue
 		var traegt := m.tat == T.BRINGT or (m.tat == T.FOLGT and m.nr % 3 == 0 and arbeitet() and not fest)
-		var soll_gang := 2.0 if traegt or m.tat in [T.KETTE, T.TRAEGT] else 3.0 if m.tat in [T.JUBELT, T.TANZT, T.WINKT] else 1.0 if m.laeuft else 0.0
+		var soll_gang := 2.0 if traegt or m.tat in [T.KETTE, T.TRAEGT] else 3.0 if m.tat in [T.JUBELT, T.TANZT, T.WINKT, T.HANDELT] else 1.0 if m.laeuft else 0.0
 		m.gang = move_toward(m.gang, soll_gang, 0.12)
 		var t := _lage(m)
 		if maske and m.nr % TRUPPS < 3 and m.tat in [T.HIN, T.ARBEITET] and m.trupp and ballons < _ballons.instance_count:
@@ -857,7 +907,7 @@ func _zeichnen() -> void:
 			ballons += 1
 			traegt = false
 		if offen_schirm:
-			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis(), Vector3(0, 0.36, -0.01)))
+			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis.from_scale(Vector3.ONE * 1.8), Vector3(0, 0.42, -0.01)))
 			n_schirm += 1
 		if traegt and not maske and lasten < _last.instance_count:
 			var g := 0.24 + 0.14 * m.zufall
@@ -984,6 +1034,8 @@ func _figur_spielen(f: Figur) -> void:
 		a = "rennen" if m.rennt else "laufen"
 	elif m.tat in [T.HIN, T.FOLGT]:
 		a = "tanzen" if fest else "ruhe"
+	elif m.tat == T.HANDELT:
+		a = zuenfte.gebaerde(m)
 	if f.ap.current_animation != a and not (a == "kopfdrehen" and f.ap.assigned_animation == a):
 		f.ap.play(a, 0.12)
 
@@ -1023,7 +1075,6 @@ func aus_der_tuer(nr: int) -> void:
 		if d.length() < 9.0 or (d.length() < 22.0 and d.normalized().dot(welt.ich.blick()) > 0.5):
 			continue
 		n -= 1
-		_kette.erase(m)
 		m.ort = _auf(t * Vector3((n - 1) * 0.55, 0, 1.55 + 0.2 * (n % 2)))
 		m.trupp = null
 		m.wand = 0.0
@@ -1061,7 +1112,7 @@ func fest_beginnen(orte: Array[Vector3]) -> void:
 	fest = true
 	_fest_orte = orte
 	pfiffe.clear()
-	_kette.clear()
+	zuenfte.loesen()
 	for m in liste:
 		m.trupp = null
 		_wechsel(m, T.JUBELT, randf_range(0.8, 1.6))
@@ -1154,7 +1205,6 @@ func verstecken(an: bool) -> void:
 	versteckt = an
 	for m in liste:
 		if an:
-			_kette.erase(m)
 			m.trupp = null
 			_wechsel(m, T.SCHAUT, randf_range(0.1, 0.6))
 			m.ziel = welt.ich.ort

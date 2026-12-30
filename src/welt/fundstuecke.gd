@@ -143,7 +143,7 @@ func nehmen() -> void:
 				if liegt == "" and not Spiel.stand.unten_offen():
 					welt.schichtwelt.fund_innen.rpc(_art()[0], wo.x, wo.z, t))
 
-## 18 s x Fundbonus x Einnahmen je Sekunde x Zufall, nie leer
+## 18 s x Fundbonus x Einnahmen je Sekunde x Zufall, nie leer. Zufall und Zuschläge zusammen haben einen Deckel.
 static func wert(festes_mal := 0.0) -> float:
 	var f: Dictionary = Spiel.bal.roh["funde"]
 	var x := randf()
@@ -155,7 +155,8 @@ static func wert(festes_mal := 0.0) -> float:
 			break
 	if festes_mal > 0.0:
 		mal = festes_mal
-	return maxf(10.0, float(f["basis_s_je_funde_bonus"]) * Spiel.wert("funde_bonus") * Spiel.euro_pro_minute() / 60.0 * mal)
+	mal = minf(mal, float(f["hoechstens_mal"]))
+	return maxf(10.0, float(f["basis_s_je_funde_bonus"]) * Spiel.wert("funde_bonus") * Spiel.fund_einnahmen() * mal)
 
 func _gemacht(id: String, betrag: float) -> void:
 	Klang.spiele_flach("fund_nehmen")

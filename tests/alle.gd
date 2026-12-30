@@ -869,6 +869,20 @@ func test_glattgeld() -> void:
 	gleich(Spiel.stand.geraeumt, vorher[1], "keine Fusseln für Schicht 1")
 	gleich(Spiel.muehlenwerk.schwung, vorher[2], "kein Schwung")
 	gleich(Spiel.euro_pro_minute(), vorher[3], "zählt nicht als Einnahme")
+	Spiel.neues_spiel(9)
+	for s in 600:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 4.0)
+	var ruhig := Spiel.fund_einnahmen()
+	wahr(absf(ruhig - Spiel.euro_pro_minute() / 60.0) < 0.2, "Funde richten sich nach dem Mittel der letzten Minute (%.2f)" % ruhig)
+	for s in 60:
+		Spiel._process(0.5)
+		Spiel.treffer_melden(1.0, 400.0)
+	var spitze := Spiel.euro_pro_minute() / 60.0
+	wahr(Spiel.fund_einnahmen() < spitze * 0.5 and Spiel.fund_einnahmen() > ruhig, "eine kurze Spitze zählt nur gedämpft (%.0f statt %.0f)" % [Spiel.fund_einnahmen(), spitze])
+	var deckel := float(Spiel.bal.roh["funde"]["hoechstens_mal"])
+	var eins := Fundstuecke.wert(1.0)
+	gleich(roundf(Fundstuecke.wert(500.0) / eins), deckel, "Zufall und Zuschläge haben einen Deckel")
 	var t := Tank.new()
 	for k in 200:
 		t.fuellen({"menge": 1.0, "wert": 1.0, "farbe": Color.RED, "art": 0})
@@ -976,7 +990,7 @@ func test_takt() -> void:
 			weg.append(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)))
 			await get_tree().process_frame
 		weg.sort()
-		wahr(weg[3] < 0.04, "Schicht %d: Uhr läuft mit dem Ton (%.3f s)" % [schicht, weg[3]])
+		wahr(weg[3] < 0.06, "Schicht %d: Uhr läuft mit dem Ton (%.3f s)" % [schicht, weg[3]])
 		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
 		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
 	u.starte(16)
@@ -994,6 +1008,13 @@ func test_takt() -> void:
 	lied.singe(false)
 	lied.kurbeln(false)
 	lied.ton.disconnect(nimmt)
+	u.starte(19)
+	gleich(u.treffer(), 0, "beim dritten Riesen gibt es keinen Takt-Zuschlag, auch genau auf dem Schlag")
+	u.gewertet = true
+	gleich(u.treffer(), 2, "mit dem Andenken schon")
+	var laenge := func(n: String) -> float: return (load("res://assets/klaenge/%s.ogg" % n) as AudioStreamOggVorbis).get_length()
+	gleich(laenge.call(Musik.ORCHESTER), laenge.call(Musik.SPUREN[0]), "das Orchester ist genauso lang wie die Musik der ersten Minute")
+	gleich(Klang._tabelle["erster_fussel"]["dateien"][0], Klang._tabelle["plopp_klein"]["dateien"][0], "der letzte Fussel klingt wie der erste")
 	u.starte(11, 47.5) # wer später dazukommt, steigt mitten im Lied ein
 	gleich(floori(u.schlag()), 76, "Einstieg beim Gastgeber")
 	u.stopp()

@@ -71,14 +71,7 @@ func _dose_zeigen(dt: float) -> void:
 		if not Spiel.frei("deorakete"):
 			return
 		_dose = Modelle.laden("deo_rakete")
-		var gerippe := _modell.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		var knochen := gerippe.find_bone("Brust")
-		var halter := BoneAttachment3D.new() # Brust ist ein Knochen: Die Dose schwingt mit dem Rumpf
-		halter.bone_name = "Brust"
-		gerippe.add_child(halter)
-		halter.add_child(_dose)
-		var zur_figur := _modell.global_transform.affine_inverse() * gerippe.global_transform
-		_dose.transform = (zur_figur * gerippe.get_bone_global_rest(knochen)).affine_inverse() * Transform3D(Basis(), Vector3(0, 0.92, 0.345))
+		_am_knochen("Brust", _dose, Transform3D(Basis(), Vector3(0, 0.92, 0.345)))
 		_dose_ap = _dose.find_child("AnimationPlayer", true, false)
 		_dose_ap.get_animation("schub").loop_mode = Animation.LOOP_LINEAR
 	if raketet:
@@ -90,6 +83,15 @@ func _dose_zeigen(dt: float) -> void:
 			spieler.welt.effekte.zeigen("bluete", spieler.ort + Vector3.UP * 0.8)
 	elif _dose_ap.current_animation == "schub":
 		_dose_ap.play("leer")
+
+## Hängt etwas an einen Knochen der Figur. lage gilt im Modell, wenn sie gerade steht.
+func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> void:
+	var sk := _modell.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var h := BoneAttachment3D.new()
+	sk.add_child(h)
+	h.bone_name = knochen
+	h.add_child(was)
+	was.transform = sk.get_bone_global_rest(sk.find_bone(knochen)).affine_inverse() * lage
 
 func muendung_ruhe() -> Vector3:
 	return spieler.auge() + spieler.blick() * 0.9 - Vector3.UP * 0.35

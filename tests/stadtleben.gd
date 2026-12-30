@@ -1,6 +1,6 @@
 extends Node
 ## Alles, was in Schicht 7 nebenher lebt: Laufrad am Sauger, Milbenmühle, Kitzelchor, Milbenkinder, Nachtschicht.
-## godot --headless --path . --fixed-fps 30 res://tests/stadtleben.tscn
+## godot --headless --path . --fixed-fps 30 res://tests/stadtleben.tscn [-- ab=13]   (ab=13: nur die Zünfte)
 
 var welt: Welt
 var _teil := 0
@@ -16,7 +16,7 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	Ausgangsstand.setzen(7)
 	Spiel.stand.tiefste = 6 # die Ankunft wird gezeigt
-	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler"]:
+	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler", "bauchtrommel"]:
 		Spiel.stand.stufen[id] = 1
 	Spiel.stand.milben = 60.0
 	Spiel.stand.umbauten.append("milben_mineure")
@@ -25,6 +25,10 @@ func _ready() -> void:
 	welt = s.get_node("Welt")
 	welt.autospieler = self
 	add_child(s)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("ab="):
+			_teil = int(a.trim_prefix("ab="))
+			Spiel.stand.tiefste = 7
 
 func _wahr(b: bool, was: String) -> void:
 	print("%s  %s (%.1f s)" % ["ok    " if b else "FEHLER", was, _seit])
@@ -139,12 +143,62 @@ func _process(dt: float) -> void:
 				karte._kaufen.pressed.emit()
 				var nah := welt.volk.basar.nah(ich.ort)
 				karte.schliessen()
+				var tr := welt.schichtwelt.trommel
+				if tr._bild:
+					var eng := 99.0
+					for h: Array in welt.schichtwelt.stadt.sperren:
+						eng = minf(eng, Vector2(tr._ort.x - h[0].x, tr._ort.z - h[0].z).length() - float(h[1]) - 1.15)
+					_wahr(eng > 0.25, "die Bauchtrommel steht frei, %.1f m Luft, bei %s" % [eng, tr._ort.snappedf(0.1)])
+					_teil -= 1
 				_wahr(nah and Spiel.stand.perlmutt == vorher + 1 and Spiel.stand.basar.get("hut", "") == "zylinder" and Basar.doppelte(Spiel.stand) == 8, "Basar: ein Knopf getauscht, Zylinder gekauft (nah %s, übrig %d)" % [nah, Basar.doppelte(Spiel.stand)])
 		12: # im Lager steht er noch einmal, Schrubbi trägt den Hut
 			if _seit < 0.1:
 				ich.ort = Vector3(-6.4, welt.gelaende.hoehe(-6.4, 29.8), 29.8)
 			elif _seit > 1.0:
 				_wahr(welt.volk.basar.nah(ich.ort) and welt.hindernisse_weg(Vector3(-8.5, 0, 29.8), 0.3).distance_to(Vector3(-8.5, 0, 29.8)) > 0.5, "Basar im Lager")
+		13: # die Zünfte: Kette, Marktstände, Gräber vor einem
+			var z := welt.volk.zuenfte
+			if _seit < 0.1:
+				ich.ort = Vector3(2.0, -96.0, 6.0)
+				for id: String in ["zunft_der_traeger", "zunft_der_graeber"]:
+					Spiel.stand.stufen[id] = 1
+				Spiel._werte_puffer.clear()
+				Spiel.stand.milben = 140.0
+				_merk = 0.0
+			if z._schalen and z._schalen.visible_instance_count >= 3 and z._voll():
+				_merk += dt
+			if _seit > 50.0:
+				var handel := welt.volk.liste.filter(func(m: Milbenvolk.Milbe) -> bool: return m.tat == Milbenvolk.T.HANDELT).size()
+				if _merk <= 12.0:
+					print("   Kette: darf %s, Trupp %s, Trichter %s, Punkte %d, soll %d" % [z.traeger(), welt.volk.trupps[3].ort, welt.fusselfeld.trichter, z.punkte.size(), z._soll])
+				_wahr(_merk > 12.0, "Eimerkette: %.0f von 50 s in vollem Gang, zuletzt %d Träger" % [_merk, z.reihe.size()])
+				_teil -= 1
+				if handel < 6:
+					for m: Milbenvolk.Milbe in welt.volk.liste:
+						if m.nr % 6 == 2:
+							print("   Händler %d %s Hut %d, Ort %s, Ziel %s, seit %.1f, Trupp %s" % [m.nr, Milbenvolk.T.keys()[m.tat], welt.volk._hut(m.nr), m.ort.snappedf(0.1), m.ziel.snappedf(0.1), m.uhr, m.trupp != null])
+				_wahr(handel >= 6, "%d Händler am Markt" % handel)
+				_teil -= 1
+				var kr := welt.schichtwelt.brocken as Kruste
+				var h := welt.volk.trupps[1].haus
+				_wahr(h >= 0 and kr.ort(h).distance_to(ich.ort) < 16.0, "die Gräber klopfen %.1f m vor einem" % (kr.ort(h).distance_to(ich.ort) if h >= 0 else -1.0))
+		14: # eine Milbe gerät in den Sog, hängt an der Düse und schnalzt zurück
+			var v := welt.volk
+			if _seit < 0.1:
+				ich.ort = Vector3(-6.0, welt.gelaende.hoehe(-6.0, -0.5), -0.5)
+				ich.werkzeug_waehlen(1)
+				_merk = 0.0
+			if v.sogmilbe.haengt == null and _merk == 0.0 and v.liste.size() > 5:
+				var m := v.liste[5]
+				if _seit > 1.0:
+					m.ort = v._auf(ich.ort + Vector3(1.6, 0, 0))
+					m.hoch = 0.0
+					ich.blicke_zu(m.ort + Vector3.UP * 0.2)
+			st.saugen = _seit > 1.2
+			if v.sogmilbe.haengt:
+				_merk = maxf(_merk, v.sogmilbe.haengt.uhr)
+			if _seit > 6.0 or (_merk > 0.5 and v.sogmilbe.haengt == null):
+				_wahr(_merk > 1.0 and v.liste[5].tat != Milbenvolk.T.SOG and v.liste.size() > 20, "eine Milbe hing %.1f s an der Düse und ist wieder frei" % _merk)
 		_:
 			print("STADTLEBEN fertig, %d Fehler" % _fehler)
 			get_tree().quit()

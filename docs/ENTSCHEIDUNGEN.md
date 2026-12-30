@@ -23,7 +23,14 @@
 - 30.12.2026 Hauptmenü zeigt ein fertiges Bild statt der 3D-Welt, geladen wird hinter einem Ladebalken: Das Übersetzen und Bauen im Hintergrund war das Ruckeln am Titelbildschirm.
 - 30.12.2026 Gebaut wird mit gerechneter Grafikkarte statt --headless, denn nur dann liegen die Shader schon übersetzt im Programm.
 - 30.12.2026 Grafikstufen Niedrig, Mittel, Hoch. Standard ist Hoch, nichts stellt sie von selbst um, nur der Spieler (Marc, 13:10). Beim Optimieren darf man im Bild keinen Unterschied sehen.
+- 30.12.2026 Alle Klänge des letzten Riesen folgen einer Regel, sie steht oben in `werkzeuge/klang/riese3.py` (Achtung, verrät das Ende).
+- 30.12.2026 Die Musik von Schicht 17 bis 21 läuft über `Klang.takt`, gibt aber keinen Takt-Zuschlag (`GEWERTET_BIS`). Alles steht in C-Dur auf derselben Mühlenmelodie, damit in Schicht 21 alle 21 Stimmen zusammenpassen.
 - 30.12.2026 Glattrasur: Die Haut wird in Feldern von 0,5 m gezählt, bezahlt wird nach Anteil am ganzen Bauch. Gastgeber rechnet ab, jedes Feld zahlt je Runde nur einmal, auch zu zweit und nach dem Laden.
+- 30.12.2026 Milbenvolk: Geld und Menge kommen nur aus der Formel in `milben.gd`. Was die Figuren tun (Eimerkette, Klopfen, Handeln), ist reines Bild und läuft auf jedem Rechner für sich, übers Netz gehen nur Zahl und Ziele.
+- 30.12.2026 Reitmilbe liegt auf N und Feilschen auf K, weil H und 6 schon vergeben sind. Wer nicht feilscht, bekommt den normalen Preis.
+- 30.12.2026 Der Basar nimmt nur doppelte Funde, nie Geld: So sind sie auch spät noch etwas wert, und niemand kauft sich den Fortschritt.
+- 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
+- 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.
 - 30.12.2026 Schicht 8: Die Arbeit steckt im Ballon, nie in den Wolken. Beim Knall bricht zuerst die nächste Platte ihr angefangenes Achtel ab, der Rest verteilt sich im Umkreis. Sonst verpufften die ersten zehn Knalle auf zehn Platten, und keine brach.
 - 30.12.2026 Schicht 8: Schlotsurfen hebt bis knapp unter die Decke (gemessen 4,6 m, 8,5 s Luftzeit), nicht 26 m wie in der Vorlage: Die Decke liegt nur 7 m über den Schloten. Hoch hinaus geht es beim Orgelakkord.
 - 30.12.2026 Schicht 8: Die Schlote puffen auch nach dem Durchbruch weiter, damit Surfen und Ballons für Besuche bleiben.
