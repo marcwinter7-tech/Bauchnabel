@@ -81,7 +81,7 @@ func _rollen(i: Kind, dt: float) -> void:
 			i.ap.play("juchzen")
 			if _juchz <= 0.0:
 				_juchz = JUCHZ_S
-				Klang.spiele("milbe_murmelt", i.ort, randf_range(1.7, 2.1), 0.9)
+				Klang.spiele("milbe_kichert", i.ort, randf_range(1.15, 1.4), 0.9)
 	i.will -= dt
 	var ich := welt.ich
 	var hin := (ich.ort - i.ort) * Vector3(1, 0, 1)

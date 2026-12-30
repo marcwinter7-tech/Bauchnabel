@@ -15,6 +15,7 @@ func _ready() -> void:
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
 	Ausgangsstand.setzen(7)
+	Spiel.stand.tiefste = 6 # die Ankunft wird gezeigt
 	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht", "basar", "zunft_der_haendler"]:
 		Spiel.stand.stufen[id] = 1
 	Spiel.stand.milben = 60.0
@@ -38,7 +39,19 @@ func _process(dt: float) -> void:
 	var st := ich.steuerung
 	st.laufen = Vector2.ZERO; st.saugen = false
 	match _teil:
-		0:
+		0: # man landet zum ersten Mal: Schirme, dann führt eine Milbe zum Haus
+			if _seit < 0.2:
+				ich.ort = Vector3(2.0, -96.0, 6.0)
+			if _seit > 1.0 and _merk == 0.0:
+				_merk = 1.0
+				_teil -= 1
+				_wahr(Spiel.stand.tiefste == 7 and welt.volk.ankunft.schirme() and welt.volk._schirme.visible_instance_count > 10, "alle Milben haben Schirme auf (%d)" % welt.volk._schirme.visible_instance_count)
+				_seit = 1.1
+			if _seit > 22.0:
+				var a := welt.volk.ankunft
+				_wahr(a._tut == 3 or a._bote and a._bote.visible, "eine Milbe führt zum Haus, Schritt %d" % a._tut)
+				Spiel.stand.tiefste = 7
+		1:
 			if _seit < 0.2:
 				ich.ort = Vector3(2.0, -96.0, 6.0)
 				ich.werkzeug_waehlen(1)
@@ -46,23 +59,23 @@ func _process(dt: float) -> void:
 				_merk = welt.kitzel.regel.anzeige
 				var l := ich.find_children("*", "Laufrad", true, false)
 				_wahr(l.size() == 1 and (l[0] as Laufrad).visible, "Laufrad hängt am Rucksacksauger")
-		1:
+		2:
 			st.saugen = true
 			if _seit > 2.0:
 				var l := ich.find_children("*", "Laufrad", true, false)[0] as Laufrad
 				_wahr(l._tempo > Laufrad.SCHNELL * 0.9 and l._milben[0].current_animation == "rennen", "beim Saugen rennen sie, Tempo %.1f" % l._tempo)
-		2:
+		3:
 			if _seit > 1.6:
 				var l := ich.find_children("*", "Laufrad", true, false)[0] as Laufrad
 				_wahr(l._milben[0].current_animation == "ruhe" and l._tempo < 1.0, "danach hecheln sie")
-		3:
+		4:
 			if _seit > 13.4:
 				var plus := welt.kitzel.regel.anzeige - _merk
 				_wahr(absf(plus - 4.25) < 0.3, "der Chor füllt die Anzeige um %.2f in 17 s" % plus)
-		4:
+		5:
 			var c := welt.volk.chor
 			_wahr(c.visible and c._mm.instance_count == 30 and welt.schichtwelt.stadt.wand_frei(c._winkel), "der Chor sitzt an der Wand, Winkel %.2f, Höhe %.1f" % [c._winkel, c.global_position.y])
-		5:
+		6:
 			var k := welt.volk.kinder
 			if _seit < 0.1:
 				ich.ort = k._kinder[0].ort + Vector3(0.5, 0, 0)
@@ -70,20 +83,20 @@ func _process(dt: float) -> void:
 				var weit := k._kinder[0].ort.distance_to(ich.ort)
 				var drin := k._kinder.all(func(i: Milbenkinder.Kind) -> bool: return Vector2(i.ort.x, i.ort.z).length() < Masse.rand and absf(i.ort.y - welt.gelaende.hoehe(i.ort.x, i.ort.z)) < 6.0)
 				_wahr(weit > 0.8 and drin, "ein Milbenkind saust davon, %.1f m weit, alle sind auf dem Boden" % weit)
-		6:
+		7:
 			if _seit < 0.1:
 				ich.ort = Vector3(-6.0, welt.gelaende.hoehe(-6.0, 30.0), 30.0)
 			elif _seit > 3.0:
 				var m := welt.volk.kleine_muehle
 				var o := welt.hindernisse_weg(m.position + Vector3(0.3, 0, 0), 0.4)
 				_wahr(m.visible and m.schwung > 0.24 and o.distance_to(m.position) > 1.0, "die Milbenmühle mahlt, Schwung %.2f, man läuft nicht hindurch" % m.schwung)
-		7:
+		8:
 			if _seit < 0.1:
 				ich.ort = Vector3(2.0, -96.0, 6.0)
 				welt.nacht._los()
 			elif _seit > 13.0:
 				_wahr(welt.volk._leuchtet > 0.9, "in der T-Shirt-Nacht leuchten die Milben")
-		8: # Milben-Mineure auf das nächste verschüttete Haus schicken
+		9: # Milben-Mineure auf das nächste verschüttete Haus schicken
 			var kr := welt.schichtwelt.brocken as Kruste
 			if _seit < 0.1:
 				welt.nacht._t = 200.0
@@ -109,10 +122,10 @@ func _process(dt: float) -> void:
 			if _seit > 9.0:
 				var b := kr.liste[_haus]
 				_wahr(b.arbeit > 0.0 or b.rest < _rest, "FUMP löst die Kruste, Rest %.2f -> %.2f, Arbeit %.4f, Kraft %.0f, Härte %.0f, weit %.1f" % [_rest, b.rest, b.arbeit, Spiel.wert("loesekraft"), kr.haerte, kr.ort(_haus).distance_to(ich.mineure.ziel)])
-		9:
+		10:
 			if _seit > 3.0:
 				_wahr(welt.volk.find_children("*", "Mineurtrupp", true, false).is_empty() and ich.mineure.bereit(), "danach ist alles aufgeräumt und neu geladen")
-		10: # Basar am Markt: tauschen, kaufen, anziehen
+		11: # Basar am Markt: tauschen, kaufen, anziehen
 			var karte := (welt.get_parent() as Node).get("basarkarte") as Basarkarte
 			if _seit < 0.1:
 				ich.ort = Vector3(sin(1.0), 0, cos(1.0)) * 3.6 + Vector3.UP * -96.0
@@ -127,7 +140,7 @@ func _process(dt: float) -> void:
 				var nah := welt.volk.basar.nah(ich.ort)
 				karte.schliessen()
 				_wahr(nah and Spiel.stand.perlmutt == vorher + 1 and Spiel.stand.basar.get("hut", "") == "zylinder" and Basar.doppelte(Spiel.stand) == 8, "Basar: ein Knopf getauscht, Zylinder gekauft (nah %s, übrig %d)" % [nah, Basar.doppelte(Spiel.stand)])
-		11: # im Lager steht er noch einmal, Schrubbi trägt den Hut
+		12: # im Lager steht er noch einmal, Schrubbi trägt den Hut
 			if _seit < 0.1:
 				ich.ort = Vector3(-6.4, welt.gelaende.hoehe(-6.4, 29.8), 29.8)
 			elif _seit > 1.0:

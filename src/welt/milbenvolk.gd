@@ -72,6 +72,8 @@ var chor := Kitzelchor.new()
 var kleine_muehle := Milbenmuehle.new()
 var kinder := Milbenkinder.new()
 var basar := Basarstand.new()
+var ankunft := Stadtankunft.new()
+var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
 var _figuren: Array[Figur] = []
@@ -93,7 +95,7 @@ var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
 var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
-	for n: Node in [chor, kleine_muehle, kinder, basar]:
+	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft]:
 		n.set("welt", welt)
 		add_child(n)
 	for k in TRUPPS:
@@ -101,7 +103,12 @@ func _ready() -> void:
 	for h: String in HUETE:
 		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), 300)
 		_mm.append(m)
+	_schirme = _multi(Look.netz("milbe", "Hut_schirm"), _schirm_stoff(), 300)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
+
+static func _schirm_stoff() -> Material:
+	var m := Look.netz("milbe", "Hut_schirm").surface_get_material(0)
+	return Look.stoff(m.resource_name if m else "Perlmutt")
 
 ## Die Fernfassung gibt es nur mit Hut. Ohne Hut ist sie das, was zwei Fassungen gemeinsam haben.
 static func _ohne_hut() -> Mesh:
@@ -716,7 +723,7 @@ func _ausweichen(m: Milbe) -> void:
 # ---------- Zeichnen ----------
 
 func _hut(m: Milbe) -> int:
-	if huete_weg:
+	if huete_weg or ankunft.schirme():
 		return 0
 	if fest and m.nr % 2 == 0:
 		return 4
@@ -745,6 +752,8 @@ func _zeichnen() -> void:
 	var n := PackedInt32Array()
 	n.resize(_mm.size())
 	var lasten := 0
+	var offen_schirm := ankunft.schirme()
+	var n_schirm := 0
 	for m in liste:
 		if m.tat == T.INNEN:
 			if m.bild:
@@ -754,6 +763,9 @@ func _zeichnen() -> void:
 		var soll_gang := 2.0 if traegt or m.tat in [T.KETTE, T.TRAEGT] else 3.0 if m.tat in [T.JUBELT, T.TANZT, T.WINKT] else 1.0 if m.laeuft else 0.0
 		m.gang = move_toward(m.gang, soll_gang, 0.12)
 		var t := _lage(m)
+		if offen_schirm:
+			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis(), Vector3(0, 0.36, -0.01)))
+			n_schirm += 1
 		if traegt and lasten < _last.instance_count:
 			var g := 0.24 + 0.14 * m.zufall
 			_last.set_instance_transform(lasten, Transform3D(Basis(Vector3.UP, m.nr).scaled(Vector3.ONE * g), t * Vector3(0, 0.66, 0)))
@@ -771,6 +783,7 @@ func _zeichnen() -> void:
 	for h in _mm.size():
 		_mm[h].visible_instance_count = n[h]
 	_last.visible_instance_count = lasten
+	_schirme.visible_instance_count = n_schirm
 
 ## Die nächsten Milben sind richtige Figuren mit Augen, Händen und Mienen.
 func _figuren_verteilen(auge: Vector3, dt: float) -> void:
