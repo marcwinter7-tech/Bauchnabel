@@ -1226,7 +1226,7 @@ func _gekauft(id: String, _stufe: int) -> void:
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Rasierer: linke Maustaste halten und durchs Haar laufen.")
 	elif id == "rotzrakete":
-		hinweis.emit("Q halten: Seil spannen. Loslassen: dorthin fliegen, wo ihr hinschaut.")
+		hinweis.emit("Q halten: Seil spannen. Loslassen: dorthin fliegen, wo du hinschaust.")
 	elif id == "troepfchenlupe":
 		hinweis.emit("Der Tropfen am Rüssel bündelt den Sog: Was in der Mitte liegt, kommt doppelt so schnell.")
 	elif id == "fusselharke" and ich.im_nabel():
@@ -1247,7 +1247,7 @@ func _gekauft(id: String, _stufe: int) -> void:
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Gasballon: An einem Schlot oder einer Wolke linke Maustaste halten. Loslassen, und er treibt mit dem Wind davon.")
 	elif id == "zuender":
-		hinweis.emit("Zünder: Mit der rechten Maustaste setzt ihr den Ballon ab, noch einmal rechts wirft den Funken.")
+		hinweis.emit("Zünder: Mit der rechten Maustaste setzt du den Ballon ab, noch einmal rechts wirft den Funken.")
 	elif id == "schlotsurfen":
 		hinweis.emit("Stellt euch auf einen Schlot. Wer genau beim Puff springt, fliegt bis zur Decke.")
 	elif id == "laufsauger":
@@ -1384,9 +1384,9 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "taschenspiegel" and ich.im_nabel():
 		ich.werkzeug = "laserpointer"
 		ich.werkzeug_waehlen(2)
-		hinweis.emit("Taschenspiegel: linke Maustaste setzt einen in den Strahl. Gehalten lenkt ihr das Licht dorthin, wohin ihr schaut.")
+		hinweis.emit("Taschenspiegel: linke Maustaste setzt einen in den Strahl. Gehalten lenkst du das Licht dorthin, wohin du schaust.")
 	elif id == "kristallsegel":
-		hinweis.emit("In der Luft Leertaste halten: Das Segel geht auf. Über leuchtenden Kristallen trägt es euch nach oben.")
+		hinweis.emit("In der Luft Leertaste halten: Das Segel geht auf. Über leuchtenden Kristallen trägt es dich nach oben.")
 	elif id == "schlund":
 		hinweis.emit("Angeschnittene Kristalle verschluckt der Sauger jetzt am Stück: einfach draufhalten.")
 	elif id == "glaeserner_ton":
@@ -1396,7 +1396,7 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "leuchtmilben":
 		hinweis.emit("Leuchtmilben: Wo ein Strahl ins Leere geht, stellt sich eine Milbe mit ihrem Spiegel hin.")
 	elif id == "nasenhaar_peitsche":
-		hinweis.emit("Nasenhaar-Peitsche: Zieht das Werkzeug mit 2 oder dem Mausrad. Links knallt sie, rechts zieht sie euch hin.")
+		hinweis.emit("Nasenhaar-Peitsche: mit 2 oder dem Mausrad in die Hand nehmen. Links knallt sie, rechts zieht sie dich hin.")
 	elif id == "wolkenzieher":
 		hinweis.emit("Beim Saugen mit der Maus Kreise ziehen: Die Wolke wickelt sich auf wie Zuckerwatte.")
 	elif id == "blitzableiter":

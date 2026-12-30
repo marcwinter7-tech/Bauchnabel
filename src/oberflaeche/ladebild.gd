@@ -45,7 +45,7 @@ func _ready() -> void:
 	_flaeche.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 90)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_text = Stil.schrift("Die Schuhe werden geschnürt ...", 30, Stil.CREME, false, 12)
+	_text = Stil.schrift("Die Schuhe werden geschnürt …", 30, Stil.CREME, false, 12)
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_text)
 	_balken = ProgressBar.new()
@@ -78,7 +78,7 @@ func _laden() -> void:
 	Einstellungen.laden_ohne_bremse(true)
 	await Aufwaermen.alles(baum, func(x: float) -> void: _stand(0.8 * x))
 	var t1 := Time.get_ticks_msec()
-	_stand(0.82, "Brunos Haare werden gekämmt ...")
+	_stand(0.82, "Brunos Haare werden gekämmt …")
 	for i in 2:
 		await baum.process_frame
 	baum.change_scene_to_file(SZENE)

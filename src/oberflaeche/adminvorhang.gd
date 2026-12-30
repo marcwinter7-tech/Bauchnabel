@@ -14,7 +14,7 @@ func _ready() -> void:
 	_flaeche.color = Stil.FILZ.darkened(0.35)
 	_flaeche.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_flaeche)
-	var l := Stil.schrift("Der Bauch wird umgebaut ...", 46, Stil.CREME, true, 10)
+	var l := Stil.schrift("Der Bauch wird umgebaut …", 46, Stil.CREME, true, 10)
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

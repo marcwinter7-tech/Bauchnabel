@@ -55,7 +55,6 @@ func _ready() -> void:
 func _seite(titel: String) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var t := Stil.schrift(titel, 30, Stil.KORALLE, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)

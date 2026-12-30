@@ -139,7 +139,9 @@ func _preisgrund(k: TafelKnopf) -> void:
 		_alt.text = "Rückkauf fast geschenkt: Du hattest schon %d Stufe%s." % [k.hoechst, "" if k.hoechst == 1 else "n"]
 	elif k.wird_ueberstufe():
 		_alt.visible = true
-		_alt.text = "Überstufe: kostet jedes Mal das Vierfache. Die nächste Schicht bringt wieder normale Stufen."
+		_alt.text = "Überstufe: kostet jedes Mal das Vierfache."
+		if Riese.geht_tiefer(Spiel.bal, Spiel.stand.tiefste):
+			_alt.text += " Die nächste Schicht bringt wieder normale Stufen."
 
 func _ende(neu: bool) -> void:
 	reset_size()
