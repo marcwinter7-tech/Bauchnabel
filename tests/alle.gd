@@ -1299,6 +1299,85 @@ func test_riesenwechsel() -> void:
 	gleich(s.umschlag, 0.0, "bei Bruno kein Kuvert")
 	wahr(s.haare_duenn.size() > 0, "bei Bruno wachsen Haare")
 
+func test_groesster_umzug() -> void:
+	var b := Spiel.bal
+	var vorher := Spiel.stand
+	for mit: bool in [true, false]:
+		Spiel.stand = _frisch()
+		Ausgangsstand.groesster(mit)
+		var s := Spiel.stand
+		gleich(s.schicht_nr, 17, "die Runde beginnt in Schicht 17")
+		wahr(Riese.bei_groesstem() and Riese.glatt() and Riese.gebaut(b, 17) and not Riese.gebaut(b, 18), "beim dritten Riesen, bis Schicht 17 gebaut")
+		gleich(Nieser.reserve(b, s), 1.5e29 if Kaeufe.voraussetzung_ok(s, b.nach_id["schwarzes_loch_im_beutel"]) else 0.0, "Preis des Lochs bleibt liegen")
+		gleich(s.umschlag, 1e30, "Umschlag von Rockos Mutter")
+		var kopie := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+		gleich(kopie.umschlag, 1e30, "Umschlag überlebt das Speichern")
+		Spiel._umschlag_anfragen()
+		gleich(s.geld, 1e30, "genommen")
+		kopie = Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+		gleich(kopie.umschlag, 0.0, "nach dem Laden kein zweiter")
+		var n := 0
+		for r: Array in Nieser.bezahlbar(b, s):
+			s.geld -= float(r[1])
+			s.stufen[r[0]] = Kaeufe.stufe(s, r[0]) + 1
+			n += 1
+		wahr(s.geld >= 1.5e29, "nach allen bekannten Stufen reicht es noch für das Loch")
+		s.tiefste = 17
+		wahr(Kaeufe.kaufen(b, s, "schwarzes_loch_im_beutel"), "das Loch lässt sich kaufen")
+		gleich(Nieser.reserve(b, s), 0.0, "danach wird nichts mehr zurückgehalten")
+		for r: Array in Nieser.bezahlbar(b, s):
+			s.geld -= float(r[1])
+			s.stufen[r[0]] = Kaeufe.stufe(s, r[0]) + 1
+			n += 1
+		while Kaeufe.kaufen(b, s, "saugerklasse"):
+			pass
+		while Kaeufe.kaufen(b, s, "tank"): # für die nächste Klasse reicht es nicht mehr
+			pass
+		var w := Kaeufe.werte(b, s, "gastgeber")
+		var teile := float(w["tank"]) * Milben.laufrad(b, w, s.milben, s.haus_licht.size()) / b.flocke(17)
+		print("Umzug 3 %s Nieswurz: %d Stufen, danach übrig %s, %.1f Teile im Tank" % ["mit" if mit else "ohne", n, Zahlen.geld(s.geld), teile])
+		wahr(teile >= 8.0, "mindestens 8 Teile im Tank")
+	Spiel.stand = vorher
+
+func test_groesster_stand() -> void:
+	var s := _frisch()
+	gleich(s.daneben, 0.0, "ein neuer Stand zählt von Anfang an")
+	s.daneben = 512.0
+	s.fussel_gesamt = 8.6e21
+	s.groesster = {"angekommen": true, "erinnerungen": [1, 4]}
+	var k := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich(k.daneben, 512.0, "danebengeschossen bleibt")
+	gleich(k.fussel_gesamt, 8.6e21, "Mengen über 9,2 Trio. bleiben heil")
+	wahr(k.groesster["angekommen"] and k.groesster["erinnerungen"].size() == 2, "Merkzettel bleibt")
+	var alt := s.als_daten()
+	alt.erase("daneben")
+	alt.erase("groesster")
+	gleich(Spielstand.aus_daten(JSON.parse_string(JSON.stringify(alt))).daneben, -1.0, "alte Stände kennen die Zahl nicht")
+	wahr(Schlafzimmer.schild(-1.0).contains("ungefähr sehr viele"), "Schild bei alten Ständen")
+	wahr(Schlafzimmer.schild(512.0).contains("512"), "Schild nennt die Zahl")
+
+func test_schlafzimmer_regeln() -> void:
+	var b := Spiel.bal
+	gleich(Schlafzimmer.geloest(0.24), 0.0, "noch hält der Schrank")
+	gleich(Schlafzimmer.geloest(1.0), 1.0, "ganz gefaltet, ganz heraus")
+	var vor := 0.0
+	var schritt := 0.0
+	for k in range(1, 5):
+		var g := Schlafzimmer.geloest(k / 4.0)
+		wahr(g - vor > schritt, "Schub %d bringt mehr als der vorige" % k)
+		schritt = g - vor
+		vor = g
+		wahr(Schlafzimmer.gefaltet(k / 4.0) >= k / 4.0 - 0.001, "gefaltet nach Schub %d" % k)
+	gleich(Schlafzimmer.beutel_kraft(b, 100.0), 100.0 * float(b.roh["rechenmodell"]["loese_je_kraft"]), "Beutel und Hand leisten gleich viel")
+	gleich(Schlafzimmer.beutel_kraft(b, 100.0, true), 1.4 * Schlafzimmer.beutel_kraft(b, 100.0), "Zuckerwatte leistet 1,4-mal so viel")
+	gleich(Schlafzimmer.schnur(b, 17.5, 1), 18.0, "die Schnur endet bei 18 m")
+	gleich(Schlafzimmer.schnur(b, 3.5, -1), 3.0, "und nicht vor den Füßen")
+	for x: float in [0.0, 0.3, 0.6, 0.999]:
+		wahr(Schlafzimmer.traum_ziehen(b, "wind", x) != "wind", "nie zweimal derselbe Traum")
+	gleich(Schlafzimmer.neigung(b, 3.0, false), 15.0, "15 Grad")
+	gleich(Schlafzimmer.neigung(b, 3.0, true), 2.0, "mit Weniger Wackeln 2 Grad")
+	gleich(Schlafzimmer.neigung(b, 6.0, false), 0.0, "danach wieder gerade")
+
 func test_umzug() -> void:
 	var b := Spiel.bal
 	var vorher := Spiel.stand

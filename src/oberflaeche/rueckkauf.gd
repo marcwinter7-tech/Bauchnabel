@@ -47,12 +47,7 @@ func _process(dt: float) -> void:
 func _zaehlen() -> void:
 	_anzahl = 0
 	if Spiel.stand.nieser > 0 and not welt.anfall.laeuft and not (is_instance_valid(welt.hatschis) and welt.hatschis.schon == 0):
-		var geld := Spiel.stand.geld
-		for r: Array in Nieser.rueckkaeufe(Spiel.bal, Spiel.stand):
-			geld -= float(r[1])
-			if geld < 0.0:
-				break
-			_anzahl += 1
+		_anzahl = Nieser.bezahlbar(Spiel.bal, Spiel.stand).size()
 	_knopf.visible = _anzahl > 0
 	_knopf.text = "R   Alles zurückkaufen: %d Stufe%s" % [_anzahl, "" if _anzahl == 1 else "n"]
 

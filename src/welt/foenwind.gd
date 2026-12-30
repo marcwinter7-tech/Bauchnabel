@@ -31,7 +31,7 @@ func _an() -> void:
 	t = 0.0
 	_zeigt.clear()
 	_budget = Spiel.fund_einnahmen() * DAUER_S * float(Haarspray.zahlen(Spiel.bal)["foen"]["menge_je_s_mal"])
-	_menge = Spiel.eigene_leistung().x * DAUER_S * float(Haarspray.zahlen(Spiel.bal)["foen"]["menge_je_s_mal"])
+	_menge = Spiel.eigene_leistung()[0] * DAUER_S * float(Haarspray.zahlen(Spiel.bal)["foen"]["menge_je_s_mal"])
 	Klang.spiele_flach("box_an", 0.7)
 	get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
 		welt.hinweis.emit("Rockos Fön springt an! Rechte Taste halten: Dorthin bläst der Sturm."))

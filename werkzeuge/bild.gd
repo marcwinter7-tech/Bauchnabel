@@ -60,7 +60,7 @@ func _ready() -> void:
 	if _arg.has("geld"):
 		Spiel.stand.geld = float(_arg["geld"])
 	if _arg.has("ohne_hinweis"): # was man längst kann, muss nicht im Bild stehen
-		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt", "_feder_benutzt", "_angel_benutzt"]:
+		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt"]:
 			sz.get("anzeige").set(e, true)
 		if welt.schichtwelt and welt.schichtwelt.finger:
 			welt.schichtwelt.finger.vorbei = true
@@ -2044,6 +2044,29 @@ func szene_rocko() -> void:
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
 				stelle(4.4, 30.6, Vector3(9.4, 3.2, 23.8))
 				await warte(1.2)
+			"friseurstuhl":
+				var platz: Vector3 = welt.lager.zuwachs.friseur._helm.global_position
+				var tuer := (Vector3(-4, 0, 36) - Vector3(-14, 0, 49)).normalized() * 2.9
+				stelle(-14.0 + tuer.x, 49.0 + tuer.z, platz)
+				await warte(1.0)
+			"leine":
+				Spiel.stand.nachwirkung_wahl.clear()
+				Spiel.stand.nachwirkung.assign([Spiel.bal.roh["nachwirkungen"][0]["id"]])
+				stelle(-5.2, 33.2, Vector3(-7.2, welt.gelaende.hoehe(-7.2, 36.4) + 1.6, 36.4))
+				await warte(1.0)
+			"stylisten":
+				kaufen(["stylisten_milben"])
+				welt.schichtwelt.haarspray.stylisten.kommen()
+				await warte(1.0)
+				var m: Stylisten.Milbe = welt.schichtwelt.haarspray.stylisten._liste[0]
+				var h := Vector2(w.liste[m.haar].x, w.liste[m.haar].z)
+				var weg := (m.ort - h).normalized()
+				stelle(m.ort.x + weg.x * 1.6 + weg.y, m.ort.y + weg.y * 1.6 - weg.x, m.bild.global_position + Vector3.UP * 0.3)
+				await warte(0.6)
+			"finger":
+				stelle(4.0, 9.0, Vector3(0.0, -12.0, -6.0))
+				welt.schichtwelt.haarspray._finger(welt.schichtwelt.haarspray._reihen_suchen(2))
+				await warte(3.6)
 			"hand":
 				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
 				welt.schichtwelt.haarspray._nachspruehen()
@@ -2087,10 +2110,41 @@ func szene_rocko() -> void:
 			"dunkel", "reisst", "danach":
 				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))
 				if not welt.get_parent().has_node("Rockoankunft"):
-					welt.get_parent()._ankommen()
+					welt.get_parent()._ankommen(Rockoankunft.new())
 				welt.get_parent().get_node("Rockoankunft").t = {"dunkel": 11.6, "reisst": 20.2, "danach": 28.3}[was]
 				await warte(1.4)
 		await knips("rocko_" + was)
+
+## Beim dritten Riesen, oben. was=haut,himmel,lampe,klingel,milbe,schweben,wind,schnee,blasen
+func szene_groesster() -> void:
+	var ich := welt.ich
+	for was: String in str(_arg.get("was", "himmel,lampe")).split(","):
+		await warte(0.8)
+		match was:
+			"haut":
+				stelle(-3.0, 24.0, Vector3(-3.0, 11.0, -60.0))
+			"himmel":
+				stelle(-3.0, 40.0, Vector3(0.0, 30.0, -60.0))
+			"lampe":
+				stelle(6.0, 34.0, Vector3(9.5, 11.0, 48.0))
+			"klingel", "milbe":
+				stelle(-3.2, 21.6, Vector3(-4.4, welt.gelaende.hoehe(-4.4, 25.2) + 0.6, 25.2))
+				if was == "milbe":
+					var a: Node = welt.get_parent().get_node_or_null("Riesenankunft")
+					if a == null:
+						welt.get_parent()._ankommen(Riesenankunft.new())
+						a = welt.get_parent().get_node("Riesenankunft")
+					a.t = 40.0
+					a._wisch = 0.99
+					await warte(6.6)
+			_:
+				welt.traeume.beginnen(was)
+				stelle(-3.0, 34.0, Vector3(0.0, 14.0, -40.0))
+				await warte(float(_arg.get("nach", "6")))
+				if was == "schweben":
+					ich.nick = -0.25
+		await warte(1.0)
+		await knips("groesster_" + was)
 
 ## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
 func szene_moor() -> void:

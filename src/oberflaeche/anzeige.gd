@@ -354,6 +354,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.lager.zuwachs.friseur.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
+	elif welt.lager.nachttisch and welt.lager.nachttisch.nah(welt.ich.ort):
+		t = welt.lager.nachttisch.aufforderung()
 	elif welt.leine.aufforderung() != "":
 		t = welt.leine.aufforderung()
 	elif welt.bank.nah(welt.ich.ort):
@@ -465,8 +467,6 @@ var _wurf_benutzt := false
 var _geklettert := false
 var _brause_benutzt := false
 var _pumpe_benutzt := false
-var _feder_benutzt := false
-var _angel_benutzt := false
 var _umbau_benutzt := false
 var _spuelung_benutzt := false
 var _rutsche_benutzt := false
@@ -594,14 +594,32 @@ func _lehre_stadt(s: Spieler) -> String:
 	return ""
 
 var _lehre_text := ""
-const NEBENBEI_S := 25.0
-var _neben_uhr := 0.0
+## Nebensachen wie Kitzelfeder und Angel: einmal zeigen, dann nie wieder, auch nicht nach dem nächsten Start.
+const NEBENBEI_S := 12.0
+var _neben_uhr: Dictionary = {}
+
+func _nebenbei(was: String, text: String) -> String:
+	if (Einstellungen.hole("gelernt") as Dictionary).has(was):
+		return ""
+	_neben_uhr[was] = float(_neben_uhr.get(was, 0.0)) + get_process_delta_time()
+	if _neben_uhr[was] > NEBENBEI_S:
+		_gelernt(was)
+	return text
+
+func _gelernt(was: String) -> void:
+	var alles: Dictionary = Einstellungen.hole("gelernt")
+	if not alles.has(was):
+		alles = alles.duplicate()
+		alles[was] = true
+		Einstellungen.merken("gelernt", alles)
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
 	var s := welt.ich
 	var t := ""
 	if st.stufen.is_empty() and st.verdient < 40.0:
+		if st.hatschi_gesamt == 0 and not (Einstellungen.hole("gelernt") as Dictionary).is_empty(): # ganz neues Spiel: alles wieder erklären
+			Einstellungen.merken("gelernt", {})
 		if st.geld >= Kaeufe.preis(Spiel.bal, st, "handsauger"):
 			t = "Tab drücken und den Handsauger kaufen"
 		elif s.tank.menge >= Spiel.wert("hand_tragen") or (s.tank.menge > 0.0 and st.verdient > 0.0 and s.saugen.fuellung() > 0.7):
@@ -650,16 +668,13 @@ func _lehre_zeigen() -> void:
 		t = _lehre_fundgrube(s)
 	elif st.schicht_nr == 7 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_stadt(s)
-	if _neben_uhr > NEBENBEI_S or Spiel.ist_bereit(): # Nebensachen nicht ewig anpreisen und nie am Ende einer Schicht
-		pass
-	elif t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
-		t = "3 drücken: Kitzelfeder nehmen"
-		_neben_uhr += get_process_delta_time()
-	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:
-		t = "4 drücken: Fusselangel nehmen"
-		_neben_uhr += get_process_delta_time()
-	_feder_benutzt = _feder_benutzt or s.werkzeug == "feder"
-	_angel_benutzt = _angel_benutzt or s.werkzeug == "angel"
+	if t == "" and not Spiel.ist_bereit() and not s.sitzt: # nie am Ende einer Schicht
+		if Spiel.frei("kitzelrausch"):
+			t = _nebenbei("feder", "3 drücken: Kitzelfeder nehmen")
+		if t == "" and Spiel.frei("angel") and s.im_nabel():
+			t = _nebenbei("angel", "4 drücken: Fusselangel nehmen")
+	if s.werkzeug in ["feder", "angel"]:
+		_gelernt(s.werkzeug)
 	_pumpe_benutzt = _pumpe_benutzt or s.steuerung.pumpe_neu
 	_schaum_benutzt = _schaum_benutzt or (s.schaum.an and s.schaum.ziel >= 0)
 	_frost_benutzt = _frost_benutzt or (s.frost.an and s.frost.gemerkt > 0.3)

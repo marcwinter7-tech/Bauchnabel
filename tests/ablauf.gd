@@ -40,6 +40,28 @@ func maus(ort: Vector2, gedrueckt: bool) -> void:
 	Input.parse_input_event(e)
 	await get_tree().process_frame
 
+## "Kitzelfeder nehmen" kommt genau einmal und bleibt danach weg, auch nach dem nächsten Start.
+func _hinweis_nur_einmal(baum: SceneTree) -> void:
+	var a: Anzeige = baum.current_scene.get("anzeige")
+	var ich: Spieler = (baum.current_scene.get("welt") as Welt).ich
+	Spiel.stand.stufen["kitzelfeder"] = 1
+	Spiel._werte_puffer.clear()
+	(baum.current_scene.get("welt") as Welt).haare_gefaellt = 1
+	Spiel.stand.zeit_seit_sauger = 100.0
+	ich.werkzeug = "sauger"
+	await warte(0.3)
+	pruefe("Hinweis auf die Kitzelfeder da (%s)" % a._lehre_text, a._lehre_kasten.visible and "Kitzelfeder" in a._lehre_text)
+	Engine.time_scale = 8.0
+	await warte(Anzeige.NEBENBEI_S + 1.0)
+	Engine.time_scale = 1.0
+	pruefe("Hinweis ist wieder weg", not a._lehre_kasten.visible)
+	a._neben_uhr.clear()
+	await warte(0.3)
+	pruefe("und bleibt weg", not a._lehre_kasten.visible)
+	var c := ConfigFile.new()
+	c.load(Einstellungen.PFAD)
+	pruefe("und ist für den nächsten Start gemerkt", (c.get_value("spiel", "gelernt", {}) as Dictionary).has("feder"))
+
 func _ablauf() -> void:
 	# sich selbst aus der aktuellen Szene lösen, damit Szenenwechsel den Test nicht löschen
 	var baum := get_tree()
@@ -87,6 +109,7 @@ func _ablauf() -> void:
 	knopf("Weiterspielen").pressed.emit()
 	await warte(1.0)
 	pruefe("Stand ist wieder da", is_equal_approx(Spiel.stand.geld, 188.0) and Kaeufe.stufe(Spiel.stand, "handsauger") == 1)
+	await _hinweis_nur_einmal(baum)
 	await taste("menue")
 	knopf("Für Mitspieler").pressed.emit()
 	await warte(0.2)

@@ -7,6 +7,7 @@ extends Node
 const KENNUNG := 1_000_000        # Kennungen der Decke: KENNUNG + Platz * 1000 + Zähler. Gastgeber beginnt bei 10 Mio.
 const NACHKOMMEN_S := 0.22
 const WACHSEN_S := 0.32
+const SCHNEE := 0.72               # so viele Plätze tragen dann einen Klumpen
 const HOECHSTENS := 420           # bewegte Teile je Bild
 
 var welt: Welt
@@ -85,6 +86,18 @@ func gold_neu() -> void:
 			teil[p] = -1
 			_setzen(p, true)
 
+## Der Traum vom Winter beginnt: Jeder zweite Platz bekommt sofort sein neues Teil.
+func klumpen() -> void:
+	for p in range(0, teil.size(), 2):
+		if teil[p] < 0:
+			continue
+		_platz_von.erase(teil[p])
+		_bewegt.erase(teil[p])
+		_feld._entfernen(teil[p])
+		teil[p] = -1
+		if not _setzen(p, true):
+			_leer.append([p, 0.5])
+
 ## Unter einem Kristall liegt kein Korn.
 func _im_kristall(o: Vector2) -> bool:
 	return (welt.schichtwelt.brocken as Kristalle).im_weg(Vector3(o.x, masse.hoehe(o.x, o.y), o.y), 0.0)
@@ -100,7 +113,8 @@ func _setzen(p: int, wachsen: bool) -> bool:
 		return false
 	_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
 	var klumpt := Nachwirkung.hat(Spiel.stand, "zuckerguss")
-	var mittel := _wuerfel.randf() < (Nachwirkung.KLUMPT if klumpt else _anteil_mittel) and (dick > 1.4 or thema.salz)
+	var schnee := welt.traeume.ist("schnee") # im Traum vom Winter fällt fast alles in großen Klumpen an
+	var mittel := _wuerfel.randf() < (SCHNEE if schnee else Nachwirkung.KLUMPT if klumpt else _anteil_mittel) and (dick > 1.4 or thema.salz)
 	var gold := _wuerfel.randf() < _gold
 	var g := _wuerfel.randf_range(thema.groesse_mittel.x, thema.groesse_mittel.y) if mittel else _wuerfel.randf_range(thema.groesse.x, thema.groesse.y)
 	var menge := _flocke * (float(Spiel.bal.schicht(thema.nr)["brocken"][1]["flocken"]) if mittel else 1.0)
