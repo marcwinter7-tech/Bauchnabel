@@ -28,6 +28,8 @@ var ringe := Feuerring.new()
 var glueck := Glueckskeks.new()
 var schlitten := Schlitten.new()
 var pumpen := Tauchpumpe.new()
+var boot := Boot.new()
+var mobil := Saugmobil.new()
 
 var _abgleich := 0.0
 var _magen := 240.0
@@ -82,7 +84,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -105,6 +107,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		stoepsel = Stoepsel.new()
 		add_child(stoepsel)
 		stoepsel.aufbauen(w, see, float(d.get("stoepsel", 0.0)))
+	boot.gesichert = d.get("boot", [])
+	mobil.gesichert = d.get("mobil", [])
 	_magen = float(d.get("magen", 200.0))
 
 func packen() -> Dictionary:
@@ -116,6 +120,8 @@ func packen() -> Dictionary:
 			var o := feld._ort[i]
 			lose.append([snappedf(o.x, 0.1), snappedf(o.y, 0.1), snappedf(o.z, 0.1), feld._menge[i], feld._wert[i], feld._art[i], feld._farbe[i].to_html(false)])
 	var d := {"masse": m, "lose": lose, "brocken": brocken.packen(), "trichter": trichter.packen(), "magen": _magen, "adern": brocken.adern_offen()}
+	d["boot"] = boot.packen()
+	d["mobil"] = mobil.packen()
 	if knoten:
 		d["faeden"] = knoten.packen()
 		d["finger"] = finger.vorbei
@@ -125,6 +131,24 @@ func packen() -> Dictionary:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
 	return d
+
+## Woher der Sog dieses Spielers kommt, wenn nicht aus dem Sauger in der Hand. Leer = aus der Hand
+func sogquelle(id: int) -> Dictionary:
+	if mobil.da and mobil.sitze[0] == id:
+		var r := mobil.ruessel()
+		r["weite"] = Spiel.wert("saug_reichweite") * Saugmobil.RUESSEL_WEIT
+		r["cos"] = cos(deg_to_rad(float(Schlamm.zahlen(Spiel.bal)["saugmobil"]["saug_winkel_grad"])))
+		return r
+	if pumpen.bereit(id):
+		return {"ort": pumpen.quelle(id), "richtung": Vector3.UP, "weite": Tauchpumpe.SOG, "cos": -1.0}
+	return {}
+
+## Das Fahrzeug, in das man von hier aus einsteigen kann
+func fahrzeug_nah(p: Vector3) -> Fahrzeug:
+	for f: Fahrzeug in [boot, mobil]:
+		if f.nah(p):
+			return f
+	return null
 
 ## Was mitten im Nabel im Weg steht.
 func hindernis_weg(p: Vector3, r: float) -> Vector3:

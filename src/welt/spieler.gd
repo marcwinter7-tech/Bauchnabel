@@ -21,6 +21,7 @@ var gier := 0.0                   # Blick links/rechts
 var nick := 0.0                   # Blick hoch/runter
 var am_boden := true
 var geschleudert := false         # im Flug vom Haarkatapult
+var sitzt := false                # in Boot oder Saugmobil: der Ort kommt vom Fahrzeug, die Hände bleiben frei
 var gebunden := false             # zieht gerade am Wurzelhaar oder hängt am Seil
 var kamera: Camera3D
 var ansicht: Ansicht
@@ -149,7 +150,7 @@ func _schauen(_dt: float) -> void:
 	nick = clampf(nick + steuerung.dreh.y, -1.5, 1.5)
 
 func _laufen(dt: float) -> void:
-	if gebunden:
+	if gebunden or sitzt:
 		tempo = Vector3.ZERO
 		return
 	var g := welt.gelaende
@@ -333,6 +334,9 @@ func _kamera_stellen(dt: float) -> void:
 
 ## Düse in Ruhehöhe: Ort und Richtung. Davon hängen Sog, Schuss und Flugbahnen ab.
 func muendung() -> Dictionary:
+	var mobil := welt.schichtwelt.mobil if welt.schichtwelt else null
+	if mobil and mobil.da and mobil.sitze[0] == id and werkzeug == "sauger": # geschossen wird aus dem Auswurf des Wagens
+		return {"ort": mobil.auswurf(), "richtung": blick()}
 	var m := auge() + blick() * 1.1
 	if lokal and ansicht and kamera:
 		m = ansicht.muendung_welt() - Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)

@@ -166,6 +166,35 @@ func szene_helfer() -> void:
 		vorher = float(t)
 		await knips("h_%s_%05.1f" % [was, float(t)])
 
+## was=boot|mobil  platz=innen|aussen
+func szene_fahrt() -> void:
+	kaufen(["schaumkanone", "tauchpumpe", "boot", "saugmobil", "kronkorken_boot"])
+	var sw := welt.schichtwelt
+	await warte(0.5)
+	var f: Fahrzeug = sw.boot if _arg.get("was", "boot") == "boot" else sw.mobil
+	if _arg.has("bei"):
+		var p := str(_arg["bei"]).split(",")
+		f.ort = Vector3(float(p[0]), 0, float(p[1]))
+		f.ort.y = f._hoehe(f.ort)
+		f.gier = float(_arg.get("gier", "0.6"))
+	if _arg.get("platz", "innen") == "innen":
+		var s: Array[int] = []
+		s.resize(f.plaetze()); s.fill(0); s[0] = welt.ich.id
+		f._plaetze(s, 0)
+		await warte(0.2)
+		welt.ich.gier = f.gier
+		welt.ich.nick = float(_arg.get("nick", "-0.25"))
+		welt.ich.steuerung.laufen = Vector2(float(_arg.get("lenk", "0")), 1)
+		welt.ich.steuerung.saugen = _arg.has("saugt")
+	else:
+		var vor := Vector3(-sin(f.gier + 0.7), 0, -cos(f.gier + 0.7)) * float(_arg.get("weit", "6"))
+		stelle(f.ort.x + vor.x, f.ort.z + vor.z, f.ort + Vector3.UP * 0.3)
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.0")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		await knips("f_%s_%s_%05.1f" % [_arg.get("was", "boot"), _arg.get("platz", "innen"), float(t)])
+
 func szene_start() -> void:
 	await warte(0.8)
 	await knips()

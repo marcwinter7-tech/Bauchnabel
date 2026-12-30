@@ -89,13 +89,13 @@ func _sog(dt: float) -> void:
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
 	var von: Vector3 = sp.auge() + sp.blick() * 0.3
 	var hin := sp.blick()
-	var pumpe := sp.welt.schichtwelt.pumpen if sp.welt.schichtwelt else null
-	var taucht := pumpe != null and pumpe.bereit(sp.id)
-	if taucht: # der Sog kommt aus der Pumpe, rundherum
-		von = pumpe.quelle(sp.id)
-		hin = Vector3.UP
-		weite = Tauchpumpe.SOG
-		c = -1.0
+	var andere := sp.welt.schichtwelt.sogquelle(sp.id) if sp.welt.schichtwelt else {}
+	var taucht := not andere.is_empty()
+	if taucht: # der Sog kommt aus der Tauchpumpe oder dem Rüssel des Saugmobils
+		von = andere["ort"]
+		hin = andere["richtung"]
+		weite = andere["weite"]
+		c = andere["cos"]
 	var funde := feld.im_kegel(von, hin, weite + (0.0 if taucht else 1.2), c, 1.6)
 	if not taucht:
 		_fels_schlucken(dt, weite)
@@ -231,6 +231,8 @@ func _schiessen(dt: float) -> void:
 		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
 		var ort: Vector3 = sp.muendung()["ort"]
 		sp.welt.teil_schiessen(ort, flugbahn(ort), teil)
+		if sp.sitzt and sp.welt.schichtwelt.mobil.sitze[0] == sp.id:
+			sp.welt.schichtwelt.mobil.schuss()
 		geschossen.emit()
 
 func flugbahn(ort: Vector3) -> Vector3:

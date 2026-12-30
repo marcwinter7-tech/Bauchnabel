@@ -398,8 +398,10 @@ func _process(dt: float) -> void:
 	fusselfeld.koerper.clear()
 	for id: int in spieler:
 		var m := (spieler[id] as Spieler).muendung()
-		if schichtwelt and schichtwelt.pumpen.bereit(id) and (spieler[id] as Spieler).werkzeug == "sauger":
-			m = {"ort": schichtwelt.pumpen.quelle(id), "richtung": Vector3.UP}
+		if schichtwelt and (spieler[id] as Spieler).werkzeug == "sauger":
+			var q := schichtwelt.sogquelle(id)
+			if not q.is_empty():
+				m = q
 		fusselfeld.muendungen[id] = m
 		fusselfeld.koerper.append((spieler[id] as Spieler).ort)
 	fusselfeld.blickpunkt = ich.auge()
@@ -460,7 +462,7 @@ func _benutzen(dt: float) -> void:
 	vorwarnung = maxf(0.0, vorwarnung - dt)
 	if ich.steuerung.benutzen_neu and not anfall.laeuft and (kanone.zielt() or (not ich.gebunden and kanone.nah(ich.ort))):
 		kanone.benutzen()
-	elif ich.steuerung.benutzen_neu and not ich.gebunden and schrubbi.nah(ich) >= 0:
+	elif ich.steuerung.benutzen_neu and not ich.gebunden and not ich.sitzt and schrubbi.nah(ich) >= 0:
 		schrubbi.benutzen(schrubbi.nah(ich))
 	elif schichtwelt:
 		_benutzen_im_nabel()
@@ -489,7 +491,7 @@ func _benutzen_im_nabel() -> void:
 		schichtwelt.kette_zieht.rpc()
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
-	elif st.benutzen_neu and not ich.gebunden:
+	elif st.benutzen_neu and not ich.gebunden and not ich.sitzt and schichtwelt.fahrzeug_nah(ich.ort) == null:
 		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
 		if nr >= 0:
 			schichtwelt.fahren(nr)
@@ -974,6 +976,8 @@ func _mitspieler_da(id: int) -> void:
 func _mitspieler_weg(id: int) -> void:
 	if schichtwelt:
 		schichtwelt.schlitten.vergessen(id)
+		schichtwelt.boot.raus(id)
+		schichtwelt.mobil.raus(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)

@@ -268,10 +268,12 @@ func _aufforderung_zeigen() -> void:
 			t = "Riss aufhämmern …  %d %%" % int(sw.chip.arbeit[welt.ich.hammer.riss] * 100.0)
 		elif welt.ich.hammer.an and welt.ich.hammer.ziel >= 0:
 			t = "Knacken …  %d %%" % int(sw.brocken.liste[welt.ich.hammer.ziel].arbeit * 100.0)
-		elif sw.schlitten.mein_platz() >= 0:
+		elif welt.ich.sitzt or sw.schlitten.mein_platz() >= 0:
 			t = ""
 		elif sw.glueck.nah(welt.ich.ort):
 			t = "E: Glückskeks knacken"
+		elif sw.fahrzeug_nah(welt.ich.ort):
+			t = sw.fahrzeug_nah(welt.ich.ort).anrede()
 		elif sw.schlitten.nah(welt.ich.ort):
 			t = "E: In den Chips-Schlitten steigen"
 		elif sw.trichter.in_der_naehe(welt.ich.ort) >= 0:

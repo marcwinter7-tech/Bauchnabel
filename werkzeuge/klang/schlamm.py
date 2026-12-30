@@ -183,3 +183,45 @@ def anmelden(klang):
             kreis_dazu(y, k * s / 12, strich, [1.0, 0.65, 0.8][k % 3])
         return y
 
+    # ---------- Boot und Saugmobil ----------
+    def blech(f, s, laut=1.0):
+        return moden(s, [(f, 0.9, 0.16), (f * 1.52, 0.5, 0.11), (f * 2.31, 0.35, 0.07), (f * 3.63, 0.2, 0.04)]) * laut
+
+    @klang("boot_paddel", 3, -21, 0.05)
+    def _(i):
+        return raum(mische((0, matsch(0.34, 560 + 70 * i), 1.3), (0.02, blech([392, 440, 349][i], 0.25), 0.18), (0.22, blase(NOTEN[i] * 2, 0.12), 0.5), (0.3, matsch(0.2, 1500), 0.3)), 0.4, 0.12, 2200)
+
+    @klang("boot_schub", 1, -14, 0.03)
+    def _(i):
+        n = int(0.9 * SR)
+        return raum(mische((0, wandernd(rausch(0.9), bogen(n, [(0, 500), (0.25, 2200), (1, 500)]), 1.1) * bogen(n, [(0, 0), (0.1, 1), (1, 0)]), 1.3), (0, matsch(0.6, 700), 1.0), (0.03, blech(523, 0.6), 0.25)), 0.8, 0.2, 2600)
+
+    @klang("boot_rammt", 3, -12, 0.05)
+    def _(i):
+        n = int(0.7 * SR); f = [294, 262, 330][i]
+        return raum(mische((0, blech(f, 1.0), 0.8), (0.004, blech(f * 1.06, 0.8), 0.4), (0, ton(bogen(n, [(0, 130), (0.1, 62), (1, 42)])) * huelle(n, 0.002, 0.13), 1.6), (0.01, matsch(0.5, 480), 1.4), (0.2, blase(NOTEN[i], 0.2), 0.6)), 0.9, 0.22, 2600)
+
+    @klang("mobil_motor", 1, -22, 0.0, schleife=True)
+    def _(i):
+        s = 3.0; n = int(s * SR); t = np.arange(n) / SR          # tuckert wie ein gemütlicher Traktor, 14 Schläge je Sekunde
+        grund = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in [(56, 1, 0), (84, 0.6, 1), (112, 0.45, 2), (168, 0.25, 0.4), (224, 0.12, 1.7)])
+        tuck = 0.55 + 0.45 * np.maximum(0, np.sin(2 * np.pi * 14 * t)) ** 2 + 0.12 * kreis_welle(s, 7)
+        luft = kreis_rausch(s, lambda f: glocke(f, 620, 0.8) + 0.3 * glocke(f, 2100, 0.7)) * 0.16
+        return saettigen(grund * tuck * 0.55, 1.3) + luft * (0.7 + 0.3 * kreis_welle(s, 42))
+
+    @klang("mobil_hupe", 1, -14, 0.0)
+    def _(i):
+        q = lambda s: quietsch([(0, 233), (0.15, 311), (0.8, 300), (1, 220)], s) * (0.75 + 0.25 * ton(np.full(int(s * SR), 31.0)))
+        return raum(mische((0, q(0.18), 1), (0.24, q(0.42), 1.1)), 1.1, 0.26, 2800)
+
+    @klang("reifen_auf", 1, -17, 0.03)
+    def _(i):
+        s = 0.75; n = int(s * SR)
+        return raum(mische((0, wandernd(rausch(s), bogen(n, [(0, 900), (1, 3800)]), 2) * bogen(n, [(0, 0), (0.1, 1), (0.9, 0.9), (1, 0)]), 0.8), (0, quietsch([(0, 180), (1, 520)], s), 0.35), (0.72, moden(0.25, [(520, 1, 0.05), (1040, 0.4, 0.03)]), 0.9)), 0.6, 0.16, 3600)
+
+    @klang("reifen_ab", 1, -19, 0.03)
+    def _(i):
+        s = 0.9; n = int(s * SR)
+        flattern = 0.5 + 0.5 * ton(bogen(n, [(0, 46), (1, 16)]))
+        return raum(mische((0, quietsch([(0, 420), (0.5, 300), (1, 130)], s) * flattern, 0.8), (0, wandernd(rausch(s), bogen(n, [(0, 3600), (1, 700)]), 1.6) * bogen(n, [(0, 0), (0.05, 1), (1, 0)]), 0.7)), 0.6, 0.16, 3200)
+

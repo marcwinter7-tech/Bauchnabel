@@ -1117,5 +1117,66 @@
   "streuung": 0.0,
   "bus": "Effekte",
   "schleife": true
+ },
+ "boot_paddel": {
+  "dateien": [
+   "boot_paddel_0.wav",
+   "boot_paddel_1.wav",
+   "boot_paddel_2.wav"
+  ],
+  "db": -4.3,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "boot_schub": {
+  "dateien": [
+   "boot_schub.wav"
+  ],
+  "db": -2.7,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "boot_rammt": {
+  "dateien": [
+   "boot_rammt_0.wav",
+   "boot_rammt_1.wav",
+   "boot_rammt_2.wav"
+  ],
+  "db": 2.7,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "mobil_motor": {
+  "dateien": [
+   "mobil_motor.wav"
+  ],
+  "db": -9.2,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "mobil_hupe": {
+  "dateien": [
+   "mobil_hupe.wav"
+  ],
+  "db": -3.5,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "reifen_auf": {
+  "dateien": [
+   "reifen_auf.wav"
+  ],
+  "db": -7.6,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "reifen_ab": {
+  "dateien": [
+   "reifen_ab.wav"
+  ],
+  "db": -7.4,
+  "streuung": 0.03,
+  "bus": "Effekte"
  }
 }
