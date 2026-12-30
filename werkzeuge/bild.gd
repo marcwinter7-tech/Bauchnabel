@@ -1641,8 +1641,13 @@ func szene_rocko() -> void:
 	if Spiel.stand.umschlag > 0.0 and not str(_arg.get("was", "")).contains("brief"):
 		Spiel.umschlag_oeffnen()
 	kaufen(["scheitelschlag", "haarspray_fackel"])
-	for f: Node3D in [welt.schichtwelt.boot, welt.schichtwelt.mobil]:
-		if f: f.scale = Vector3.ONE * 0.001 # stehen sonst vor der Kamera
+	if _arg.has("kasse"): # alles zurückgekauft, wie im echten Spiel nach dem Umschlag
+		Spiel.alles_zurueckkaufen()
+	await warte(1.0)
+	for f: Node3D in [welt.schichtwelt.boot, welt.schichtwelt.mobil, welt.schichtwelt.schlitten]:
+		f.set_process(false) # stehen sonst vor der Kamera
+		f.set("da", false)
+		f.visible = false
 	var unten := -21.0
 	for was: String in str(_arg.get("was", "wald,kamm,fackel")).split(","):
 		var ich := welt.ich
@@ -1678,11 +1683,12 @@ func szene_rocko() -> void:
 				await warte(1.2)
 			"tolle":
 				ich.steuerung.saugen = false
-				for r in 24: # freier Platz mit Blick auf die Tolle
-					var p := Vector3(cos(r * TAU / 24.0) * 9.0, unten, sin(r * TAU / 24.0) * 9.0)
-					if welt.hindernisse_weg(p, 1.6) == p:
-						stelle(p.x, p.z, Vector3(0, unten + 6.5, 0))
-						break
+				for k in w.liste.size(): # am Ende steht dort fast nichts mehr
+					if k % 6 != 0 and w.steht(k):
+						w.liste[k].frei = false
+						w._zeigt[k] = 0.0
+				stelle(9.5, 6.0, Vector3(0, unten + 6.5, 0))
+				await warte(0.5)
 				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
 				welt.schichtwelt.haarspray.tolle.beginnen()
 				await warte(2.5)
@@ -1702,6 +1708,40 @@ func szene_rocko() -> void:
 			"bauch":
 				stelle(-3.0, 36.0, Vector3(0.0, 12.0, -60.0))
 				await warte(1.0)
+			"friseur":
+				welt.lager.zuwachs._stellen("friseursalon")
+				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
+				stelle(13.6, 27.4, Vector3(17.2, 2.0, 25.6))
+				await warte(1.2)
+			"box":
+				kaufen(["verstaerker", "lockenwickler"])
+				Spiel.muehlenwerk.schwung = 1.0
+				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
+				stelle(-4.6, 33.6, Vector3(-1.8, 3.2, 27.6))
+				await warte(1.0)
+			"foen":
+				kaufen(["foenwind", "stachelschlucker"])
+				_vor_haar(70, 8.0, 2.0)
+				ich.werkzeug_waehlen(1)
+				welt.foen._an()
+				await warte(2.4)
+			"autogramm":
+				kaufen(["autogrammjaeger"])
+				var vor := ich.ort + ich.blick() * Vector3(1, 0, 1) * 3.4
+				welt.schichtwelt.fund_legen("autogramm_%s" % _arg.get("nr", "8"), vor.x, vor.z)
+				ich.blicke_zu(vor + Vector3.UP * 0.9)
+				await warte(0.6)
+			"signiert":
+				welt.schichtwelt.fund_nehmen()
+				await warte(0.8)
+			"dive":
+				kaufen(["stagedive"])
+				_vor_haar(100, 8.0, 3.0)
+				ich.ort.y += 9.0
+				ich.am_boden = false
+				await warte(1.7)
+				ich.nick = -0.5
+				await warte(0.3)
 			"haut":
 				stelle(-3.0, 23.0, Vector3(-3.0, 11.0, -60.0))
 				await warte(1.0)

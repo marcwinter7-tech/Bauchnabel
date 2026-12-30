@@ -45,6 +45,10 @@ var kitzel := Kitzelrausch.new()
 var nacht := Shirtnacht.new()
 var glatthaut := Glatthaut.new()
 var takt := Taktgefuehl.new()      # Rockos Herzschlag, bei Bruno still
+var dive := Stagedive.new()
+var foen := Foenwind.new()
+var kreisel := Wicklerkreisel.new()
+var box := Verstaerkerbox.new()
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -79,7 +83,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -90,8 +94,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -106,10 +110,13 @@ func _ready() -> void:
 	stoppuhr.aufbauen()
 	leine.aufbauen()
 	kanone.getroffen.connect(Spiel.nieser_starten)
+	foen.aufbauen()
+	kreisel.aufbauen()
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
 	_hindernisse.append(kanone.hindernis())
+	box.aufbauen()
 	_hindernisse.append(nieswurz.hindernis())
 	_bepflanzen()
 	if Spiel.stand.schicht_nr >= 2:

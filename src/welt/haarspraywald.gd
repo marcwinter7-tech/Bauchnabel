@@ -101,7 +101,7 @@ func getroffen_zeigen(k: int, reihe: bool, wie: int, laut := 1.0) -> void:
 	Klang.spiele("kamm_schlag", o, 1.0, laut)
 	if wie == 2:
 		Klang.spiele("kamm_genau", o, 1.0, laut)
-	welt.effekte.zeigen("eisstaub", o, wald.spitzenfarbe(k).lerp(Color.WHITE, 0.4))
+	welt.effekte.zeigen("eisstaub", o, wald.spitzenfarbe(k))
 	if reihe:
 		welt.effekte.zeigen("funken", o)
 		Klang.spiele("stachel_riss", o, 1.0, laut)

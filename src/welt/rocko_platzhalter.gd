@@ -21,6 +21,7 @@ static func teil(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO,
 	var m := MeshInstance3D.new()
 	m.mesh = netz
 	m.material_override = Look.stoff(stoff)
+	m.set_meta("stoff", stoff)
 	m.position = ort
 	m.rotation = dreh
 	m.scale = mass
@@ -210,6 +211,14 @@ static func werkzeug(datei: String) -> Node3D:
 				_hand(rad, kasten(0.010, 0.010, 0.055), "HolzHell", Vector3(cos(a), 0, sin(a)) * 0.07, Vector3(0, -a + PI * 0.5, 0))
 				_hand(rad, kugel(0.014), "Koralle", Vector3(cos(a), 0, sin(a)) * 0.10)
 	return w
+
+## Macht aus einem fertigen Modell ein Teil des Werkzeugs vor der Kamera: eigener Blickwinkel, kein Schatten.
+static func in_die_hand(n: Node3D) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("stoff"):
+			m.material_override = Look.stoff(str(m.get_meta("stoff")), true)
+		m.layers = 3
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func _hand(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO, dreh := Vector3.ZERO, name := "") -> MeshInstance3D:
 	var m := teil(eltern, netz, "Creme", ort, dreh, Vector3.ONE, name)

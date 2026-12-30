@@ -12,6 +12,7 @@ const TEILE := {
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
+	"friseursalon": [Vector2(17.5, 25.5), 4.2, 11, 2.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
@@ -26,6 +27,7 @@ var welt: Welt
 var _matte: Node3D
 var _da: Dictionary = {}               # Name -> [Node3D, Ruheort, Feder]
 var museum := Museum.new()
+var friseur: Friseursalon
 
 ## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
 static func _verdient(name: String, geschafft: int) -> bool:
@@ -111,9 +113,16 @@ func federn(staerke: float) -> void:
 func _stellen(name: String) -> void:
 	var o: Vector2 = TEILE[name][0]
 	var g := welt.gelaende
-	var n: Node3D = load(Look.M + name + ".glb").instantiate()
-	Look.einkleiden(n)
-	Look.lampen(n)
+	var n: Node3D
+	if name == "friseursalon":
+		friseur = Friseursalon.new()
+		friseur.welt = welt
+		friseur.aufbauen()
+		n = friseur
+	else:
+		n = load(Look.M + name + ".glb").instantiate()
+		Look.einkleiden(n)
+		Look.lampen(n)
 	add_child(n)
 	# Der Bauch ist rund: nach der Neigung über die ganze Breite kippen, sonst versinkt eine Seite
 	var neigung := Vector3(g.hoehe(o.x - 3.0, o.y) - g.hoehe(o.x + 3.0, o.y), 6.0, g.hoehe(o.x, o.y - 3.0) - g.hoehe(o.x, o.y + 3.0)).normalized()

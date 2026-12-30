@@ -126,7 +126,7 @@ func _platz_rest() -> float:
 func _sog(dt: float) -> void:
 	var m := sp.muendung()
 	var weite := Spiel.wert("saug_reichweite")
-	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad"), 85.0)))
+	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad") * (float(Haarspray.zahlen(Spiel.bal)["schlucker"]["kegel_mal"]) if Spiel.frei("stachelschlucker") else 1.0), 85.0)))
 	var kraft := Spiel.wert("saugkraft")
 	var feld := sp.welt.fusselfeld
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht

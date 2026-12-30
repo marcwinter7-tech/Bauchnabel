@@ -20,6 +20,8 @@ var _duft := 0.0
 var _modell: Node3D
 var _ap: AnimationPlayer
 var _tempo := 0.0
+var _frisur := -1
+var _haare: BoneAttachment3D
 var _flocken := 0.0
 
 func _ready() -> void:
@@ -63,6 +65,7 @@ func _process(dt: float) -> void:
 		_flocken = minf(_flocken + dt * Saugen.FLOCKEN_JE_S, 4.0)
 		_flocken -= spieler.welt.beifussel.im_sog(spieler.auge(), spieler.blick(), 4.0, 0.7, spieler.id, int(_flocken))
 	_dose_zeigen(dt)
+	_frisur_zeigen()
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
 
 ## Die Deodose hängt auf dem Rücken, sobald sie gekauft ist.
@@ -84,14 +87,31 @@ func _dose_zeigen(dt: float) -> void:
 	elif _dose_ap.current_animation == "schub":
 		_dose_ap.play("leer")
 
+## Aus dem Friseursalon, sitzt mitten auf dem Helm
+func _frisur_zeigen() -> void:
+	var nr := Friseursalon.frisur_von(Spiel.profil_von(spieler.id))
+	if nr == _frisur:
+		return
+	_frisur = nr
+	if _haare:
+		_haare.queue_free()
+		_haare = null
+	if nr >= 0:
+		var helm := _modell.find_child("Helm", true, false) as MeshInstance3D
+		var kasten := helm.get_aabb()
+		var h := RockoPlatzhalter.frisur(nr)
+		var gross := kasten.size.x * 0.5 / 0.31
+		_haare = _am_knochen("Kopf", h, Transform3D(Basis().scaled(Vector3.ONE * gross), kasten.get_center()))
+
 ## Hängt etwas an einen Knochen der Figur. lage gilt im Modell, wenn sie gerade steht.
-func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> void:
+func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> BoneAttachment3D:
 	var sk := _modell.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var h := BoneAttachment3D.new()
 	sk.add_child(h)
 	h.bone_name = knochen
 	h.add_child(was)
 	was.transform = sk.get_bone_global_rest(sk.find_bone(knochen)).affine_inverse() * lage
+	return h
 
 func muendung_ruhe() -> Vector3:
 	return spieler.auge() + spieler.blick() * 0.9 - Vector3.UP * 0.35

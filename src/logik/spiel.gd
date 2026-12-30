@@ -522,7 +522,8 @@ func _bonus(betrag: float, fund: String, leise := false) -> void:
 	stand.geld += betrag
 	stand.verdient += betrag
 	if fund != "":
-		stand.funde[fund] = int(stand.funde.get(fund, 0)) + 1
+		if not Fundstuecke.signiert(fund) and fund != "graues_haar": # die zählen in Rockos Geschichte, nicht im Album
+			stand.funde[fund] = int(stand.funde.get(fund, 0)) + 1
 		_werte_puffer.clear() # das Fundalbum zählt jede neue Art
 		if not leise:
 			fund_gemacht.emit(fund, betrag)
@@ -541,6 +542,17 @@ func rocko_merken(was: String, wert: Variant) -> void:
 @rpc("authority", "call_local", "reliable")
 func _rocko_merken(was: String, wert: Variant) -> void:
 	stand.rocko[was] = wert
+
+## Friseursalon: Frisur auf dem eigenen Helm, -1 = keine
+func frisur_setzen(nr: int) -> void:
+	_frisur.rpc(profil, nr)
+
+@rpc("any_peer", "call_local", "reliable")
+func _frisur(wer: String, nr: int) -> void:
+	if nr >= -1 and nr < Haarspray.FRISUREN.size() and (nr != Haarspray.GRAU or stand.rocko.get("grau_weg", false)):
+		var alle: Dictionary = stand.rocko.get("frisuren", {})
+		alle[wer] = nr
+		stand.rocko["frisuren"] = alle
 
 func ist_bereit() -> bool:
 	return stand.anteil(bal) >= 1.0 and not stand.unten_offen()

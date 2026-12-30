@@ -159,6 +159,7 @@ func zeigen(art: String, ort: Vector3, farbe := Color.TRANSPARENT) -> void:
 		var m := p.material_override as StandardMaterial3D
 		m.albedo_color = farbe
 		m.emission = farbe
+		m.emission_energy_multiplier = 1.3 # sonst überstrahlt es, und jede Farbe wird weiß
 	p.restart()
 
 ## Eine Säule aus Luft oder Wasser, die senkrecht aus dem Boden schießt. Läuft, bis man sie wegnimmt.
