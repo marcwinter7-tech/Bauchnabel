@@ -18,6 +18,7 @@ var _vorher := {}                      # das hatte man vor dem Finale
 var _seit := 0.0
 var _gesamt := 0.0
 var _fehler := 0
+var _ohr := Klangpruefung.new()
 var _bild := -1
 var _dauer: Dictionary = {}
 var _merk: Dictionary = {}
@@ -30,6 +31,7 @@ var _aus := "/tmp/bilder"
 var _knipst := false
 
 func _ready() -> void:
+	add_child(_ohr)
 	Steuerung.tasten_anlegen()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ab="): _ab = int(a.substr(3))
@@ -100,6 +102,7 @@ func _fertig() -> void:
 	print("Dauer je Bild: ", _dauer, "  zusammen %.0f s" % _dauer.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0))
 	print("ENDE %s Nieser %d, Schicht %d, Andenken %s, Geld %.0f, Meister %s" % [_rolle, Spiel.stand.nieser, Spiel.stand.schicht_nr, Spiel.stand.andenken, Spiel.stand.geld, Spiel.stand.get("meister")])
 	print("FINALE fertig, %d Fehler" % _fehler)
+	_fehler += _ohr.bericht()
 	get_tree().quit(mini(_fehler, 1))
 	set_process(false)
 

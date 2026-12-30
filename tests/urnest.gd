@@ -6,11 +6,13 @@ var welt: Welt
 var _teil := 0
 var _seit := 0.0
 var _fehler := 0
+var _ohr := Klangpruefung.new()
 var _merk: Variant
 var _gesamt := 0.0
 var _szene: Node
 
 func _ready() -> void:
+	add_child(_ohr)
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
@@ -232,6 +234,7 @@ func _process(dt: float) -> void:
 			_weiter()
 		12:
 			print("FERTIG, %d Fehler" % _fehler)
+			_fehler += _ohr.bericht()
 			get_tree().quit(1 if _fehler else 0)
 
 func _neu_laden() -> Urfusselnest:

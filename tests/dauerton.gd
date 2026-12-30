@@ -91,7 +91,7 @@ func laut(name: String) -> bool:
 	return laute().has(name)
 
 func laute() -> Array:
-	return Klang._schleifen.keys().filter(func(n: String) -> bool: return Klang._schleifen[n][2] > 0.0)
+	return Klangpruefung.laute()
 
 func pruefe(was: String, gut: bool) -> void:
 	print("%s  %s" % ["ok    " if gut else "FEHLER", was])
@@ -100,17 +100,10 @@ func pruefe(was: String, gut: bool) -> void:
 
 # ---------- Eine ganze Schicht ----------
 
-const DRAUSSEN := ["wind", "feuer", "laufrad", "muenz_strom", "muehle", "atem", "schnarch", "wurm", "publikum", "musik"] # darf oben auf dem Bauch weiterlaufen
+const DRAUSSEN := ["wind", "knurren", "feuer", "laufrad", "muenz_strom", "muehle", "atem", "schnarch", "wurm", "publikum", "musik"] # darf oben auf dem Bauch weiterlaufen
 var _auto: Autospieler
-var _gehoert: Dictionary = {}
 
 func _process(dt: float) -> void:
-	for n: String in laute():
-		_gehoert[n] = float(_gehoert.get(n, 0.0)) + dt
-	for teil: Array in [[Klang._raum, Klang._wer_raum], [Klang._flach, Klang._wer_flach]]:
-		for i in teil[0].size():
-			if teil[0][i].playing:
-				_gehoert[teil[1][i]] = float(_gehoert.get(teil[1][i], 0.0)) + dt
 	if _auto and is_instance_valid(welt) and welt.is_inside_tree() and not get_tree().paused:
 		_auto.schritt(dt)
 
@@ -120,6 +113,8 @@ func _schicht(nr: int) -> void:
 		if a.begins_with("sekunden="):
 			dauer = float(a.trim_prefix("sekunden="))
 	Klang.takt.folgt_ton = false
+	var ohr := Klangpruefung.new()
+	add_child(ohr)
 	await _spiel(nr)
 	Spiel.stand.lage()["geraeumt"] = 0.0
 	for u in Spiel.bal.upgrades:
@@ -129,14 +124,15 @@ func _schicht(nr: int) -> void:
 	Spiel.stand.geld *= 1000.0
 	_auto = Autospieler.new()
 	_auto.welt = welt
-	for k in 10: # in zehn Schritten bis kurz vor den Durchbruch, damit jedes Ereignis einmal kommt
+	var schritte := 9 if nr == 10 else 10 # vor Brunos Finale ist Schluss, das prüft finale.tscn
+	for k in schritte: # in Schritten bis vor den Durchbruch, damit jedes Ereignis einmal kommt
 		Spiel.stand.lage()["geraeumt"] = maxf(float(Spiel.stand.lage()["geraeumt"]), float(Spiel.stand.lage()["noetig"]) * (k + 1) / 10.0)
 		await warte(dauer / 10.0)
-	for k in 260:
+	for k in 260 if nr != 10 else 0:
 		if Spiel.stand.schicht_nr > nr or Spiel.stand.unten_offen():
 			break
 		await warte(1.0)
-	pruefe("Schicht %d durchbrochen" % nr, Spiel.stand.schicht_nr > nr or Spiel.stand.unten_offen())
+	pruefe("Schicht %d durchbrochen" % nr, nr == 10 or Spiel.stand.schicht_nr > nr or Spiel.stand.unten_offen())
 	await warte(6.0)
 	print("        nach dem Durchbruch: ", laute())
 	_auto = null
@@ -159,15 +155,7 @@ func _schicht(nr: int) -> void:
 	get_tree().paused = false
 	_szene.free()
 	await warte(3.5)
-	var endlos := []
-	for p: Node in Klang._raum + Klang._flach:
-		if p.playing and p.stream.get("loop_mode") == AudioStreamWAV.LOOP_FORWARD or p.playing and p.stream.get("loop") == true:
-			endlos.append(p.stream.resource_path)
-	pruefe("Hauptmenü: nichts läuft weiter %s %s" % [laute(), endlos], laute().is_empty() and endlos.is_empty())
-	pruefe("kein Dauergeräusch vergessen %s" % Klang.vergessen, Klang.vergessen.is_empty())
-	pruefe("kein unbekannter Name %s" % Klang.unbekannt, Klang.unbekannt.is_empty())
-	var namen := _gehoert.keys()
-	namen.sort()
-	print("GEHOERT ", " ".join(namen.map(func(n: String) -> String: return "%s:%.0f" % [n, _gehoert[n]])))
+	pruefe("Hauptmenü: nichts läuft weiter %s %s" % [laute(), Klangpruefung.endlose()], laute().is_empty() and Klangpruefung.endlose().is_empty())
+	_fehler += ohr.bericht()
 	print("DAUERTON Schicht %d fertig, %d Fehler" % [nr, _fehler])
 	get_tree().quit(mini(_fehler, 1))
