@@ -1026,6 +1026,49 @@ func szene_bank() -> void:
 			await warte(2.2)
 		await knips("bank_" + was)
 
+## Milbenstadt. frei=Zahl befreiter Häuser  was=blick|haus|kruste  haus=Nummer  von=x,z zu=x,z hoch=  zeiten=
+func szene_stadt() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var kr := sw.brocken as Kruste
+	var ich := welt.ich
+	stadt_freilegen(int(_arg.get("frei", "0")))
+	var von: PackedStringArray = str(_arg.get("von", "1,6.4")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-1,-8")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1])))
+	ich.werkzeug_waehlen(int(_arg.get("werkzeug", "1")))
+	var k := -1
+	if was in ["haus", "kruste"]: # vor dieses Haus, von schräg vorn
+		var nr := int(_arg.get("haus", "3"))
+		k = kr._von_haus[nr]
+		var t: Transform3D = sw.stadt.plan[nr][0]
+		var o := t * Vector3(1.6, 0, 5.2)
+		stelle(o.x, o.z, t * Vector3(0, 1.7, 0))
+	await warte(1.0)
+	if k >= 0:
+		kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte * float(_arg.get("arbeit", "0.6")), 1.0, ich.ort)
+		if was == "haus":
+			await warte(1.2)
+			kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte, 1.0, ich.ort)
+	var t0 := 0.0
+	for s: String in str(_arg.get("zeiten", "0.3")).split(","):
+		await warte(float(s) - t0)
+		t0 = float(s)
+		await knips("%s_%05.1f" % [_arg.get("name", "stadt_" + was), t0])
+
+func stadt_freilegen(n: int) -> void:
+	var sw := welt.schichtwelt
+	var kr := sw.brocken as Kruste
+	for i in n:
+		var k := (i * 37 + 5) % kr.liste.size()
+		kr.liste[k].rest = 0.0
+		kr.liste[k].arbeit = 1.0
+		kr.liste[k].frei = false
+		Spiel.haus_befreit(kr.haus[k])
+		sw.masse.nehmen(kr.liste[k].x * 0.82, kr.liste[k].z * 0.82, 400.0, 2.6)
+	sw.stadt.einrichten(kr)
+	sw.stadt.unruhig = true
+
 ## Fundgrube: was = blick, magnet, schwarm, sauger, wurf, trichter
 func szene_grube() -> void:
 	var was := str(_arg.get("was", "blick"))

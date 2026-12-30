@@ -98,8 +98,7 @@ func _treffer(d: Ding) -> void:
 @rpc("any_peer", "call_local", "unreliable")
 func _kracht(o: Vector3, wucht: float) -> void:
 	if o.is_finite():
-		Klang.spiele("hammer_schlag", o, 0.6, clampf(wucht, 0.0, 1.0))
-		Klang.spiele("muenzlawine_klein", o, 0.85)
+		Klang.spiele("greif_kracht", o, 1.0, clampf(wucht, 0.0, 1.0))
 		welt.effekte.zeigen("funken", o)
 		welt.effekte.zeigen("muenzen", o)
 		welt.fusselfeld.stossen(o, 3.0, Vector3.UP * 9.0)

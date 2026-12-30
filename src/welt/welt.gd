@@ -517,9 +517,13 @@ func _process(dt: float) -> void:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
 
+## Ganz unten atmet der Boden nur noch leise, sonst stünden Häuser und Leute nicht ruhig aufeinander.
+func in_der_stadt() -> bool:
+	return schichtwelt != null and schichtwelt.stadt != null and ich.im_nabel() and ich.ort.y < -60.0
+
 func _umgebung(dt: float) -> void:
 	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / 5.0, TAU)
-	gelaende.atem_hub = move_toward(gelaende.atem_hub, 0.3 if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
+	gelaende.atem_hub = move_toward(gelaende.atem_hub, (0.05 if in_der_stadt() else 0.3) if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
 	if schichtwelt and schichtwelt.thema.fundgrube and (_knurr > 0.0 or _knurr_soll > 0.0):
 		Look.huepfen_setzen(clampf(_knurr * 2.2, 0.0, 1.0)) # die Münzen hüpfen, wenn der Magen knurrt
 	_knurr = move_toward(_knurr, _knurr_soll, dt * 0.35)
