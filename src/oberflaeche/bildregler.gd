@@ -24,30 +24,36 @@ func _process(dt: float) -> void:
 	var k := RenderingServer.viewport_get_measured_render_time_gpu(get_tree().root.get_viewport_rid())
 	if ms > 120.0: # einzelner Hänger, hat nichts mit der Bildgröße zu tun
 		return
-	var f := 1.0 - exp(-dt * 3.0)
-	_abstand = lerpf(_abstand, ms, f)
-	karte_ms = lerpf(karte_ms, k, f)
+	karte_ms = lerpf(karte_ms, k, 1.0 - exp(-dt * 3.0))
 	if not Spiel.laeuft or get_tree().paused or is_instance_valid(Ladebild.da) or not bool(Einstellungen.hole("grafik_auto")):
 		_ruhe = 2.0
 		return
+	var x := regeln(dt, karte_ms, Grafik.nachlass)
+	if x != Grafik.nachlass:
+		Grafik.nachlass = x
+		Einstellungen.merken("grafik_nachlass", x)
+		Grafik.aufloesung_anwenden(get_tree().root)
+
+## Reine Regel: dt = Abstand zum letzten Bild, karte = Rechenzeit der Grafikkarte in ms, jetzt = Anteil. Gibt den neuen Anteil zurück.
+func regeln(dt: float, karte: float, jetzt: float) -> float:
+	_abstand = lerpf(_abstand, dt * 1000.0, 1.0 - exp(-dt * 3.0))
 	_ruhe -= dt
 	if _ruhe > 0.0:
-		return
+		return jetzt
 	# Nur wenn wirklich die Karte bremst. Rechnet der Prozessor zu lange, hilft ein gröberes Bild nicht.
-	var eng := _abstand > ZU_LANGSAM_MS and karte_ms > _abstand * 0.7
+	var eng := _abstand > ZU_LANGSAM_MS and karte > _abstand * 0.7
 	_eng = _eng + dt if eng else maxf(0.0, _eng - dt * 2.0)
-	var hoeher := minf(1.0, Grafik.nachlass / SCHRITT)
-	var luft := Grafik.nachlass < 1.0 and karte_ms * pow(hoeher / Grafik.nachlass, 2.0) < LUFT_MS
+	var hoeher := minf(1.0, jetzt / SCHRITT)
+	var luft := jetzt < 1.0 and karte * pow(hoeher / jetzt, 2.0) < LUFT_MS
 	_luft = _luft + dt if luft else 0.0
-	if _eng > NIEDER_NACH_S and Grafik.nachlass > WENIGSTENS:
-		_stellen(maxf(WENIGSTENS, Grafik.nachlass * SCHRITT))
-	elif _luft > HOCH_NACH_S:
-		_stellen(hoeher)
+	if _eng > NIEDER_NACH_S and jetzt > WENIGSTENS:
+		return _neu(maxf(WENIGSTENS, jetzt * SCHRITT))
+	if _luft > HOCH_NACH_S:
+		return _neu(hoeher)
+	return jetzt
 
-func _stellen(x: float) -> void:
-	Grafik.nachlass = x
-	Einstellungen.merken("grafik_nachlass", x)
-	Grafik.aufloesung_anwenden(get_tree().root)
+func _neu(x: float) -> float:
 	_eng = 0.0
 	_luft = 0.0
 	_ruhe = 2.0
+	return x
