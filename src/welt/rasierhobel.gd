@@ -74,4 +74,4 @@ func _zucken(dt: float, laeuft: bool) -> void:
 	sp.wackeln(0.45)
 	sp.kopfstoss(Vector3(0, 0.7, 0))
 	if _gezuckt in [1, 6]:
-		sp.welt.hinweis.emit("Trocken kratzt es! Erst mit der Schaumkanone einschäumen, dann geht es doppelt so schnell.")
+		sp.welt.hinweis.emit("Trocken kratzt es! Mit Schaum geht es doppelt so schnell und gibt mehr Geld.")

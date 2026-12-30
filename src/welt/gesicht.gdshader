@@ -14,6 +14,11 @@ uniform float mund = 0.;     // offen
 uniform float nacken = 0.;   // Kopf im Nacken, Grad
 uniform float vor = 0.;      // Kopf schnellt vor
 uniform float backen = 0.;
+uniform float laecheln = 0.; // 0 schlaeft ruhig, 1 laechelt im Schlaf. Weich dazwischen: beide Bilder werden aufeinander zu verformt
+uniform sampler2D laecheln_auf : filter_linear_mipmap, repeat_disable, hint_default_black; // dieselbe Kamera, laechelnder Bruno (Blender)
+uniform sampler2D laecheln_fluss : filter_linear, repeat_disable, hint_default_black; // wohin jeder Punkt wandert, Rot/Gruen, 128 = bleibt, Spanne 60 Bildpunkte
+const vec4 LAECHELN = vec4(3640., 1207., 911., 773.); // Ausschnitt im Rundbild in Bildpunkten: links, oben, Breite, Hoehe
+const vec2 RUNDBILD = vec2(8192., 2390.);
 
 const vec2 NASE = vec2(-.27, 16.4);
 const vec2 LIPPEN = vec2(.2, 9.6);
@@ -51,6 +56,14 @@ void fragment() {
 	}
 	vec2 u = vec2(g.x / 360. + .5, clamp((bereich.w - g.y) / (bereich.w - bereich.y), .001, .999));
 	vec3 c = textureLod(zimmer, u, 0.).rgb; c = c * c * 4.;
+	if (laecheln > 0.) {
+		vec2 lp = u * RUNDBILD - LAECHELN.xy, lu = lp / LAECHELN.zw;
+		if (all(greaterThan(lu, vec2(0.))) && all(lessThan(lu, vec2(1.)))) {
+			float l = clamp(laecheln, 0., 1.); vec2 f = (textureLod(laecheln_fluss, lu, 0.).rg * 255. - 128.) / 127. * 60.; vec2 ra = min(lu, 1. - lu) * LAECHELN.zw; float rand = smoothstep(4., 50., min(ra.x, ra.y)); f *= rand;
+			vec3 c0 = textureLod(zimmer, (lp - f * l + LAECHELN.xy) / RUNDBILD, 0.).rgb, c1 = textureLod(laecheln_auf, (lp + f * (1. - l)) / LAECHELN.zw, 0.).rgb;
+			c0 *= c0 * 4.; c1 *= c1 * 4.; c = mix(c0, c1, smoothstep(.25, .75, l) * rand);
+		}
+	}
 	// Nasenloecher gehen auf: weich in das Bild mit den echten Vertiefungen ueberblenden, erst die Loecher, dann die ganze Nase
 	float auf = clamp((fluegel - .12) / .55, 0., 1.);
 	if (auf > 0.) {
