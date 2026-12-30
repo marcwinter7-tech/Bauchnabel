@@ -107,7 +107,7 @@ func _nehmen(name: String) -> void:
 		return
 	var datei: String = Ansicht.DATEI.get(name, name)
 	var fern := Modelle.da(datei + "_fern")
-	_bild = Modelle.laden(datei + "_fern" if fern else datei)
+	_bild = WurmPlatzhalter.spieluhr_in_der_hand(false) if name == "spieluhr" else Modelle.laden(datei + "_fern" if fern else datei)
 	if _bild == null:
 		return
 	_sk.add_child(_bild)

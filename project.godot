@@ -65,6 +65,10 @@ boden_luft={
 "type": "float",
 "value": 0.0
 }
+boden_gaensehaut={
+"type": "float",
+"value": 0.0
+}
 boden_welle={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

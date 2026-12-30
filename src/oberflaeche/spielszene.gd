@@ -161,12 +161,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			Spiel.umschlag_oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 			welt.lager.zuwachs.friseur.benutzen()
+		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.laden and welt.lager.zuwachs.laden.nah(welt.ich.ort):
+			welt.lager.zuwachs.laden.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:
 			wurz.oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.leine.nummer() >= 0:
 			welt.leine.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and not welt.ich.sitzt and welt.bank.nah(welt.ich.ort) and not welt.anfall.laeuft:
-			umbau.oeffnen()
+			if welt.bank.kassette_da():
+				welt.bank.kassette_spielen()
+			else:
+				umbau.oeffnen()
 		elif not pause.visible and welt.blickwahl.ist("basar"):
 			basarkarte.oeffnen()
 		elif not pause.visible and welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):

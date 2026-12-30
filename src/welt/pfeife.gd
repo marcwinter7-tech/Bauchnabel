@@ -1,6 +1,7 @@
 class_name Pfeife
 extends RefCounted
 ## Milbenpfeife. Links tippen: Alle laufen, wohin man zeigt. Links halten: Mir nach! Rechts: Triller, alle werfen die Hüte hoch.
+## Mit dem Stagehand-Sprung ruft der kurze Pfiff nach oben einen Scheinwerfer (scheinwerfer.gd).
 ## Mit den Roadies ruft die rechte Taste im Nabel stattdessen den Fangtrichter dorthin, wohin man zeigt.
 
 const LANG_AB := 0.3
@@ -42,8 +43,9 @@ func schritt(dt: float) -> void:
 			_pause = 0.25
 			benutzt = true
 			sp.ansicht.anim("kurz")
-			_melden(0)
-			sp.welt.effekte.zeigen("funken", ziel + Vector3.UP * 0.3)
+			if not sp.welt.strahler.pfeifen(sp):
+				_melden(0)
+				sp.welt.effekte.zeigen("funken", ziel + Vector3.UP * 0.3)
 		_haelt = 0.0
 	_vorher = druck
 	if sp.steuerung.schiessen and _pause <= 0.0 and not an:

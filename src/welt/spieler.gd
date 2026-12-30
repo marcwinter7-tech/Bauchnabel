@@ -280,7 +280,7 @@ func _laufen(dt: float) -> void:
 	if Admin.fliegt:
 		Freiflug.schritt(self)
 		return
-	if welt.dive.schritt(self, dt):
+	if welt.strahler.schritt(self, dt) or welt.dive.schritt(self, dt):
 		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return

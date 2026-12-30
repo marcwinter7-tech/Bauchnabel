@@ -304,10 +304,11 @@ func _spieluhr_welt() -> Node3D:
 	return n
 
 ## In beiden Händen: Haltung und Bewegungen kommen vom Wirbelglas, bis es das richtige Modell gibt.
-static func spieluhr_in_der_hand() -> Node3D:
+## eigene: vor der eigenen Kamera, sonst vor der Brust eines Mitspielers
+static func spieluhr_in_der_hand(eigene := true) -> Node3D:
 	if gibt_es("spieluhr"):
-		return Look.werkzeug_laden("spieluhr")
-	var w := Look.werkzeug_laden("wirbelglas")
+		return Look.werkzeug_laden("spieluhr") if eigene else Modelle.laden("spieluhr")
+	var w := Look.werkzeug_laden("wirbelglas") if eigene else Modelle.laden("wirbelglas")
 	var weg := w.find_child("Glas", true, false) as MeshInstance3D
 	for n: Node3D in weg.get_children():
 		n.visible = false
@@ -319,7 +320,8 @@ static func spieluhr_in_der_hand() -> Node3D:
 	uhr.position = Vector3(0, -0.05, 0)
 	uhr.rotation.y = 0.5
 	weg.add_child(uhr)
-	in_die_hand(uhr)
+	if eigene:
+		in_die_hand(uhr)
 	return w
 
 static func spieluhr_zeigen(w: Node3D, umdrehungen: float, wahl: String) -> void:
@@ -402,6 +404,59 @@ func _winkerkellen() -> Node3D:
 		teil(k, rolle(0.03, 0.03, 0.5), "Holz", Vector3(0, 0.25, 0))
 		teil(k, rolle(0.20, 0.20, 0.04, 24), "BKoralle" if s < 0.0 else "Petrol", Vector3(0, 0.62, 0), Vector3(PI * 0.5, 0, 0))
 		teil(k, reif(0.19, 0.02), "Creme", Vector3(0, 0.62, 0), Vector3(PI * 0.5, 0, 0))
+	return n
+
+## Bude aus einer Singlehülle: die Hülle steht als Rückwand und Dach, davor eine Theke mit Plattenspieler und Kisten zum Stöbern
+func _plattenladen() -> Node3D:
+	var n := Node3D.new()
+	var huelle := farbstoff(Color("e8637a"), 0.7)
+	eigen(n, kasten(3.0, 2.9, 0.10), huelle, Vector3(0, 1.45, -0.95))
+	eigen(n, kasten(3.0, 0.10, 1.9), huelle, Vector3(0, 2.92, -0.05), Vector3(0.14, 0, 0))
+	teil(n, rolle(1.12, 1.12, 0.05, 48), "Kohle", Vector3(0, 1.62, -0.88), Vector3(PI * 0.5, 0, 0))
+	for r: float in [0.96, 0.80, 0.64]:
+		teil(n, reif(r, 0.008), "Metall", Vector3(0, 1.62, -0.85), Vector3(PI * 0.5, 0, 0))
+	teil(n, rolle(0.42, 0.42, 0.07, 32), "Gold", Vector3(0, 1.62, -0.87), Vector3(PI * 0.5, 0, 0))
+	for s: float in [-1.38, 1.38]:
+		teil(n, rolle(0.06, 0.06, 2.8), "HolzHell", Vector3(s, 1.4, 0.72))
+	teil(n, kasten(2.7, 0.10, 0.95), "HolzHell", Vector3(0, 0.98, 0.15))
+	teil(n, kasten(2.5, 0.92, 0.75), "Petrol", Vector3(0, 0.48, 0.12))
+	for k in 5: # Fransen an der Dachkante
+		teil(n, kasten(0.52, 0.22, 0.03), "Creme" if k % 2 == 0 else "Koralle", Vector3(-1.16 + 0.58 * k, 2.68, 0.88), Vector3(0.1, 0, 0))
+	# Plattenspieler
+	teil(n, kasten(0.98, 0.16, 0.76), "Holz", Vector3(-0.55, 1.10, 0.18))
+	var teller := Node3D.new()
+	teller.name = "Teller"
+	teller.position = Vector3(-0.64, 1.20, 0.18)
+	n.add_child(teller)
+	teil(teller, rolle(0.33, 0.33, 0.035, 40), "Gold")
+	for r: float in [0.28, 0.22, 0.16]:
+		teil(teller, reif(r, 0.004), "Messing", Vector3(0, 0.019, 0))
+	teil(teller, rolle(0.10, 0.10, 0.042, 24), "Koralle")
+	teil(teller, kasten(0.10, 0.045, 0.02), "Creme", Vector3(0.03, 0.0, 0.03)) # damit man sieht, dass sie sich dreht
+	var arm := Node3D.new()
+	arm.name = "Arm"
+	arm.position = Vector3(-0.16, 1.24, -0.08)
+	n.add_child(arm)
+	teil(arm, rolle(0.045, 0.045, 0.10), "Messing")
+	teil(arm, rolle(0.014, 0.014, 0.44), "Creme", Vector3(-0.10, 0.03, 0.20), Vector3(PI * 0.5, -0.45, 0))
+	teil(arm, kasten(0.06, 0.04, 0.10), "Kohle", Vector3(-0.20, 0.01, 0.40), Vector3(0, -0.45, 0))
+	# zwei Kisten voller Platten
+	for s: float in [-1.0, 1.0]:
+		var kiste := Node3D.new()
+		kiste.position = Vector3(s * 0.82, 0.0, 1.05)
+		kiste.rotation.y = s * -0.2
+		n.add_child(kiste)
+		teil(kiste, kasten(0.78, 0.06, 0.62), "Holz", Vector3(0, 0.06, 0))
+		for q: float in [-0.29, 0.29]:
+			teil(kiste, kasten(0.78, 0.36, 0.05), "HolzHell", Vector3(0, 0.22, q))
+		for q: float in [-0.37, 0.37]:
+			teil(kiste, kasten(0.05, 0.36, 0.60), "HolzHell", Vector3(q, 0.22, 0))
+		for k in 7:
+			farbteil(kiste, kasten(0.62, 0.56, 0.045), [Color("e8637a"), Color("2c8a94"), Color("f2c14e"), Color("f7ead2"), Color("7b5bb5"), Color("ef8f4d"), Color("4c9a5b")][(k + (3 if s > 0.0 else 0)) % 7], Vector3(0.02 * sin(k * 2.0), 0.36, -0.22 + 0.072 * k), Vector3(-0.16 + 0.03 * k, 0, 0), Vector3.ONE, "", 0.75)
+	var glas := Marker3D.new()
+	glas.name = "Glas"
+	glas.position = Vector3(0.72, 1.03, 0.18)
+	n.add_child(glas)
 	return n
 
 func _scheinwerfermilbe() -> Node3D:

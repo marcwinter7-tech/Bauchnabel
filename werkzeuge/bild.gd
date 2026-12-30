@@ -921,7 +921,10 @@ func szene_nieser() -> void:
 	stelle(-3.4, 31.0, Vector3(-3.4, 14, -30))
 	welt.ich.werkzeug_waehlen(1)
 	await warte(0.8)
-	Spiel.nieser_starten()
+	if _arg.has("probe"): # nur die Bewegung, auch wenn gerade kein Nieser fällig wäre
+		Spiel.nieser_beginnt.emit()
+	else:
+		Spiel.nieser_starten()
 	for z: String in str(_arg.get("zeiten", "1.5,3.9,6.6,11.0,12.9,13.05,13.35,14.2,15.4")).split(","):
 		while welt.anfall.t < float(z):
 			welt.ich.steuerung.benutzen = not _arg.has("frei") and welt.anfall.t > 5.2

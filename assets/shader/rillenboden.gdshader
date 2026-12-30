@@ -14,7 +14,7 @@ void fragment() {
 	vec3 v = normalize(CAMERA_POSITION_WORLD - wp); float weit = length(VERTEX); float r = length(wp.xz), w = atan(wp.z, wp.x);
 	float s = (r + w / TAU * .42) / .42; float br = fwidth(r) / .42; float da = smoothstep(.55, .12, br); // Spirale. Weit weg verschmelzen die Rillen
 	float ph = s * TAU; float steig = cos(ph) * da; float tal = (.5 + .5 * sin(ph)) * da; float breit = smoothstep(.96, 1., sin(s * TAU / 9.)) * smoothstep(.5, .1, br / 4.); // alle neun Rillen eine Pause wie zwischen zwei Liedern
-	vec3 hin = vec3(wp.x, 0., wp.z) / max(r, .1); vec3 n = normalize(normalize(wn) - hin * steig * .42 * (1. - breit));
+	vec3 hin = vec3(wp.x, 0., wp.z) / max(r, .1); vec3 wb = normalize(wn); if (boden_gaensehaut > 0.) { float g0 = gaensehaut(wp.xz); wb = normalize(wb - vec3(gaensehaut(wp.xz + vec2(.08, 0.)) - g0, 0., gaensehaut(wp.xz + vec2(0., .08)) - g0) / .08); } vec3 n = normalize(wb - hin * steig * .42 * (1. - breit));
 	float a1 = texture(rausch, wp * .06).r - .5, a2 = texture(rausch, wp * .5).r - .5; vec3 a = mix(grund, hell, clamp(.30 + a1 * 1.3 + a2 * .4 + tal * .28, 0., 1.)); a = mix(a, mix(blau, blau * 2.1, clamp(.4 + a1 + tal * .3, 0., 1.)), nacht * .8);
 	vec3 u = umgebungslicht(wp, n); float f = pow(1. - clamp(dot(n, v), 0., 1.), 4.);
 	// Schallplattenglanz: ein heller Faecher quer zu den Rillen

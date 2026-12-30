@@ -26,6 +26,8 @@ var knurr_hub := 0.0
 var knurr_phase := 0.0
 var luft := 0.0                # so hoch hebt sich der ganze Bauch, wenn Bruno zum Niesen Luft holt
 
+var gaensehaut := 0.0          # so hoch wölben sich im Kitzelrausch die Hügel, siehe rauschzugabe.gd
+
 var _haut: PackedFloat32Array
 var _n := 0
 var _halb := 0.0
@@ -74,6 +76,8 @@ func auf_der_lippe(p: Vector3) -> bool:
 ## Atmen und Magenknurren. Muss genau zu boden_welle.gdshaderinc passen.
 func versatz(x: float, z: float) -> float:
 	var atem := atem_hub * sin(atem_phase - sqrt(x * x + z * z) * 0.035) + luft
+	if gaensehaut > 0.0:
+		atem += gaensehaut * smoothstep(0.0, 1.0, (cos(x * 2.6) + cos(x * 1.3 + z * 2.2517) + cos(x * 1.3 - z * 2.2517)) / 3.0)
 	if knurr_hub == 0.0:
 		return atem
 	return atem + knurr_hub * sin(Vector2(x, z + 70.0).length() * 0.45 - knurr_phase)

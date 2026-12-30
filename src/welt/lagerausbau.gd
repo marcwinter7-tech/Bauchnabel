@@ -15,6 +15,7 @@ const TEILE := {
 	"sternwarte": [Vector2(20.6, 38.9), 4.6, 9, 0.0],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"friseursalon": [Vector2(9.8, 23.8), 4.2, 11, 2.0],
+	"plattenladen": [Plattenladen.ORT, 2.9, 99, 1.45],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
@@ -33,11 +34,14 @@ var museum := Museum.new()
 var laternen: Gaslaternen              # nach Schicht 8
 var sternwarte: Sternwarte             # nach Schicht 9
 var friseur: Friseursalon
+var laden: Plattenladen                # mit der Goldenen Schallplatte
 
 ## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
 static func _verdient(name: String, geschafft: int) -> bool:
 	if name.begins_with("grossfund_"):
 		return Spiel.stand.funde.has(name)
+	if name == "plattenladen":
+		return Kaeufe.stufe(Spiel.stand, "goldene_schallplatte") > 0 or Plattenladen.im_glas()
 	return geschafft >= int(TEILE[name][2]) or name == "fundbuero" and Kaeufe.stufe(Spiel.stand, "versteigerung") > 0
 
 static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
@@ -78,7 +82,7 @@ func aufbauen() -> void:
 	museum.welt = welt
 	museum.name = "Museum"
 	add_child(museum)
-	for d: Array in [[Spiel.gekauft, "versteigerung"], [Spiel.fund_gemacht, "grossfund_"]]:
+	for d: Array in [[Spiel.gekauft, "versteigerung"], [Spiel.gekauft, "goldene_schallplatte"], [Spiel.fund_gemacht, "grossfund_"]]:
 		(d[0] as Signal).connect(func(id: String, _x: Variant) -> void:
 			if id.begins_with(d[1]):
 				welt.lager_wachsen())
@@ -137,6 +141,11 @@ func _stellen(name: String) -> void:
 		friseur.welt = welt
 		friseur.aufbauen()
 		n = friseur
+	elif name == "plattenladen":
+		laden = Plattenladen.new()
+		laden.welt = welt
+		laden.aufbauen()
+		n = laden
 	else:
 		n = load(Look.M + name + ".glb").instantiate()
 		Look.einkleiden(n)

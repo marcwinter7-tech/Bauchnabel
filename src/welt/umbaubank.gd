@@ -91,9 +91,36 @@ func nah(ort: Vector3) -> bool:
 			return true
 	return false
 
+## Die alte Kassette aus der Höhle des Ohrwurms: Hier kann man sie einmal abspielen. Mehr geschieht nicht.
+func kassette_da() -> bool:
+	return int(Spiel.stand.rocko.get("kassette", 0)) == 1 and baut < 0.0 and not _baenke.is_empty()
+
+func kassette_spielen() -> void:
+	_kassette_laeuft.rpc()
+
+@rpc("any_peer", "call_local", "reliable")
+func _kassette_laeuft() -> void:
+	if not kassette_da():
+		return
+	Spiel.stand.rocko["kassette"] = 2
+	var b := _baenke[0]
+	for k in _baenke:
+		if welt.ich.ort.distance_to(k.ort) < welt.ich.ort.distance_to(b.ort):
+			b = k
+	var bild := WurmPlatzhalter.holen("kassette_mutti")
+	bild.scale = Vector3.ONE * 0.6
+	b.bild.add_child(bild)
+	bild.position = Vector3(0, 2.0, 0.4)
+	bild.rotation.x = -0.5
+	Klang.spiele("kassette_rauscht", b.ort + Vector3.UP, 1.0, 1.6)
+	Klang.musik.leiser(0.12, 13.0)
+	get_tree().create_timer(12.5).timeout.connect(bild.queue_free)
+
 func aufforderung() -> String:
 	if baut >= 0.0:
 		return ""
+	if kassette_da():
+		return "E: Alte Kassette abspielen"
 	for u: Dictionary in Umbau.liste(Spiel.bal):
 		if Umbau.fehlt(Spiel.bal, Spiel.stand, u["id"]) == "":
 			return "E: Umbauen! Die Knöpfe reichen für: %s" % u["name"]

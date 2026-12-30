@@ -27,10 +27,12 @@ var _saat := -1
 var _schicht := -1
 var _schnauft := 0.0
 var _fontaene := 0.0
+var zugabe: Rauschzugabe
 
 func aufbauen() -> void:
 	name = "Kitzelrausch"
 	regel.aus_daten(Spiel.stand.kitzel)
+	zugabe = Rauschzugabe.new(welt)
 
 func zahlen() -> Dictionary:
 	return Spiel.bal.roh["kitzelrausch"]
@@ -126,6 +128,7 @@ func _los(pause: float, saat: int) -> void:
 	if not Riese.bei_rocko(): # Rocko lacht als Schleife, siehe _lachen
 		Klang.spiele_flach("bruno_lacht")
 	welt.gelacht.emit()
+	zugabe.beginnt()
 	welt.einblendung.emit("Bruno lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
 	welt._knurr_soll = 0.5
 	welt.ich.wackeln(1.0)
@@ -151,7 +154,9 @@ func _lachen(dt: float) -> void:
 	var vorher := _t
 	_t += dt
 	var lang := dauer()
+	welt.ich.schunkeln = 0.0
 	_schunkeln(dt)
+	zugabe.schritt(dt, _t, smoothstep(0.0, 1.5, _t) * (1.0 - smoothstep(lang - 1.5, lang, _t)))
 	schweben = minf(1.0, schweben + dt * 1.2) if _t < lang - 0.8 else maxf(0.0, schweben - dt * 1.3)
 	welt._knurr_soll = 0.5 if _t < lang - 1.0 else 0.0
 	if Riese.bei_rocko():
@@ -190,10 +195,11 @@ func _lachen(dt: float) -> void:
 		if welt.schichtwelt and welt.schichtwelt.kathedrale:
 			welt.schichtwelt.kathedrale.weinen()
 		welt.ich.schunkeln = 0.0
+		zugabe.vorbei()
 		Klang.schleife("schunkeln", 0.0)
 		Klang.schleife("rocko_lacht", 0.0)
 		Klang.spiele_flach("rocko_schnarcht" if Riese.bei_rocko() else "bruno_erschoepft")
-		welt.hinweis.emit("%s schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % ["Rocko" if Riese.bei_rocko() else "Bruno", roundi(regel.pause / 60.0)])
+		welt.hinweis.emit("Bruno schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % roundi(regel.pause / 60.0))
 		if see:
 			see.beben = 0.0
 
@@ -203,7 +209,11 @@ var _schunkel_seite := 0
 
 func _schunkeln(dt: float) -> void:
 	var sw := welt.schichtwelt
-	if sw == null or not Spiel.frei("schunkeln") or Spiel.stand.unten_offen():
+	if sw == null or Spiel.stand.unten_offen():
+		return
+	if Spiel.frei("schunkeln") or Spiel.frei("gaensehaut"): # beides zusammen bringt nicht mehr als eines
+		_mitgerollt(dt)
+	if not Spiel.frei("schunkeln"):
 		return
 	var schlag := Klang.takt.schlag() if Klang.takt.laeuft() else _t * 1.6
 	var an := smoothstep(0.0, 1.5, _t) * (1.0 - smoothstep(dauer() - 1.5, dauer(), _t))
@@ -217,6 +227,9 @@ func _schunkeln(dt: float) -> void:
 			welt.fusselfeld.stossen(von, 5.0, (o - von) * 0.8 + Vector3.UP * 4.0)
 			sw.trichter.getroffen(k - 1, 40.0)
 			welt.effekte.zeigen("glitzer", o)
+
+## Was dabei von selbst im Trichter landet: die Hälfte der eigenen Leistung
+func _mitgerollt(dt: float) -> void:
 	if not Spiel.bin_gastgeber():
 		return
 	var l := Spiel.eigene_leistung()

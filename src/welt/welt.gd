@@ -47,6 +47,8 @@ var nacht := Shirtnacht.new()
 var glatthaut := Glatthaut.new()
 var takt := Taktgefuehl.new()      # Rockos Herzschlag, bei Bruno still
 var dive := Stagedive.new()
+var strahler := Scheinwerfer.new()
+var nachhall := Nachhall.new()
 var foen := Foenwind.new()
 var kreisel := Wicklerkreisel.new()
 var box := Verstaerkerbox.new()
@@ -84,7 +86,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, strahler, nachhall, foen, kreisel, box]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -95,8 +97,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, foen, kreisel, box]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; strahler.name = "Scheinwerfer" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, strahler, nachhall, foen, kreisel, box]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -112,6 +114,7 @@ func _ready() -> void:
 	leine.aufbauen()
 	kanone.getroffen.connect(Spiel.nieser_starten)
 	foen.aufbauen()
+	nachhall.aufbauen()
 	kreisel.aufbauen()
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
@@ -610,6 +613,7 @@ func _umgebung(dt: float) -> void:
 	gelaende.knurr_phase = fmod(gelaende.knurr_phase + dt * 9.0, TAU * 100.0)
 	RenderingServer.global_shader_parameter_set("boden_welle", gelaende.shaderwert())
 	RenderingServer.global_shader_parameter_set("boden_luft", gelaende.luft)
+	RenderingServer.global_shader_parameter_set("boden_gaensehaut", gelaende.gaensehaut)
 	_schnarch = maxf(0.0, _schnarch - dt)
 	kulisse.zug = anfall.wind() + (schichtwelt.orgel.zug if schichtwelt and schichtwelt.orgel else 0.0)
 	kulisse.wind(dt * anfall.windtempo(), 1.0 + (5.0 * sin(clampf(_schnarch / 5.0, 0.0, 1.0) * PI) if _schnarch > 0.0 else 0.0))
@@ -1425,5 +1429,6 @@ func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	RenderingServer.global_shader_parameter_set("boden_luft", 0.0)
+	RenderingServer.global_shader_parameter_set("boden_gaensehaut", 0.0)
 	Klang.alle_schleifen_aus()
 	RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(0, -1000, 0, 0))

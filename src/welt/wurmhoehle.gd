@@ -55,6 +55,9 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	_saeule_bauen()
 	add_child(noten)
 	noten.aufbauen(w, self)
+	var solo := Sololicht.new()
+	add_child(solo)
+	solo.aufbauen(w, self)
 	add_child(ereignisse)
 	ereignisse.aufbauen(w, self, d.get("ereignisse", {}))
 	add_child(schleife)
@@ -449,7 +452,7 @@ func _klingen(_dt: float) -> void:
 	var ich := welt.ich
 	if ich == null:
 		return
-	var da := ich.im_nabel() and not Spiel.stand.unten_offen() and not schleife.stumm() and not ereignisse.liegt_still()
+	var da := ich.im_nabel() and not beleidigt() and not Spiel.stand.unten_offen() and not schleife.stumm() and not ereignisse.liegt_still()
 	Klang.wurm.singe(da)
 	Klang.wurm.ort = kopf()
 	Klang.wurm.kurbeln(gekurbelt())
@@ -461,9 +464,15 @@ func _klingen(_dt: float) -> void:
 	Klang.schleife("wurm_kriecht", 0.35 * nah if absf(gang.tempo) > 0.4 else 0.0, 0.8 + 0.1 * absf(gang.tempo))
 	Klang.schleife("wabe_summt", 0.22 if ich.im_nabel() and waben.naechste(ich.ort) >= 0 and waben.ort(waben.naechste(ich.ort)).distance_to(ich.ort) < 6.0 else 0.0)
 
+## Während der Ohrwurmkur summen alle etwas anderes.
+func beleidigt() -> bool:
+	return Spiel.frei("ohrwurmkur") and welt.kitzel.lacht()
+
 func _gesicht(dt: float) -> void:
 	figur.blick_auf = welt.ich.auge() if welt.ich else Vector3.INF
 	var m := schleife.miene()
+	if m == "" and beleidigt():
+		m = "beleidigt"
 	if m == "":
 		m = ereignisse.miene()
 	if m == "":

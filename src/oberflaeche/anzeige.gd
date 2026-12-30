@@ -352,6 +352,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.lager.umschlag.aufforderung()
 	elif welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 		t = welt.lager.zuwachs.friseur.aufforderung()
+	elif welt.lager.zuwachs.laden and welt.lager.zuwachs.laden.nah(welt.ich.ort):
+		t = welt.lager.zuwachs.laden.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
 	elif welt.leine.aufforderung() != "":
