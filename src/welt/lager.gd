@@ -34,6 +34,11 @@ func aufbauen() -> void:
 	if t:
 		_theke = huette.transform * (t.transform.origin if t.get_parent() == huette else huette.global_transform.affine_inverse() * t.global_position)
 	ausbau.aufnehmen(welt.muehle)
+	var schild := Angebotsschild.new()
+	var so := Vector2(4.4, 35.4)
+	add_child(schild)
+	schild.rotation.y = -0.35
+	_dinge.append([schild, Vector3(so.x, welt.gelaende.hoehe(so.x, so.y) - 0.1, so.y), so])
 	Spiel.kaufbar_geworden.connect(func(_id: String) -> void:
 		_klingel.stoss(Vector3(0, 0, 1.6))
 		Klang.spiele("klingel", _tafel.global_position))

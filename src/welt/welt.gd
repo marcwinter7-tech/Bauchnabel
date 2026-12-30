@@ -18,6 +18,7 @@ var nester := Nester.new()
 var muehle := Muehle.new()
 var lager := Lager.new()
 var pfropf := Haarpfropf.new()
+var lianen := Haarliane.new()
 var katapulte := Haarkatapult.new()
 var effekte := Effekte.new()
 var kulisse := Kulisse.new()
@@ -63,7 +64,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, katapulte]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -184,6 +185,7 @@ func _bepflanzen() -> void:
 				break
 		p.y = gelaende.hoehe(p.x, p.z)
 		_haar_einsetzen(p, false, k, z, st.haare_duenn[k])
+	lianen.aufbauen(self)
 	haarfeld.fertigstellen()
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
 	flaum.aufbauen([Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)])
@@ -290,7 +292,7 @@ func hindernisse_weg(p: Vector3, r: float) -> Vector3:
 		if h.zustand == Haarfeld.Z.STEHT:
 			p = _raus(p, h.wurzel.x, h.wurzel.z, h.dicke + r)
 	if schichtwelt and p.x * p.x + p.z * p.z < 420.0:
-		p = schichtwelt.brocken.hindernis_weg(schichtwelt.knoten.hindernis_weg(p, r), r)
+		p = schichtwelt.trichter.hindernis_weg(schichtwelt.brocken.hindernis_weg(schichtwelt.knoten.hindernis_weg(p, r), r), r)
 	return p
 
 ## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
@@ -350,7 +352,7 @@ func _process(dt: float) -> void:
 		_lage_uhr += dt
 		if _lage_uhr > 0.06:
 			_lage_uhr = 0.0
-			_lage.rpc(ich.ort, ich.gier, ich.nick)
+			_lage.rpc(ich.ort, ich.gier, ich.nick, ich.steuerung.saugen)
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -370,6 +372,9 @@ func _dauerklang() -> void:
 	var f := s.fuellung()
 	Klang.schleife("sauger", s.anlauf, 0.75 + 0.25 * s.anlauf + 0.35 * f)
 	Klang.schleife("rasierer", ich.schneiden.anlauf, 1.0 - 0.18 * ich.schneiden.last)
+	Klang.schleife("harke_zug", 1.0 if ich.harke.an else 0.0, 0.9 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
+	if not lianen.haengt():
+		Klang.schleife("rutschen", clampf(ich.tempo.length() / 12.0, 0.0, 1.0) if ich.rutscht else 0.0, 0.8 + ich.tempo.length() * 0.03)
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
 	Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
 	Klang.schleife("knurren", _knurr * 2.2, 1.0)
@@ -383,7 +388,7 @@ func _benutzen(dt: float) -> void:
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not _im_katapult() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
+	elif ich.gebunden and not _im_katapult() and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
@@ -465,7 +470,7 @@ func _plopp(menge: float, _ort: Vector3) -> void:
 	if ich.werkzeug == "hand":
 		Klang.spiele_flach("aufheben")
 		return
-	ich.ansicht.rueckstoss(Vector3(randf_range(-0.05, 0.05), 0.05, 0.12 * menge))
+	ich.ansicht.rueckstoss(Vector3(randf_range(-0.05, 0.05), 0.05, minf(0.12 * menge, 0.45)))
 	if _plopp_uhr <= 0.0:
 		_plopp_uhr = 1.0 / 12.0
 		var leiter: Array[int] = [0, 2, 4, 7, 9, 12, 9, 7]
@@ -673,7 +678,7 @@ func _maehen_andere(ort: Vector3, radius: float) -> void:
 # ---------- Fundstück, Ereignisse, Durchbruch ----------
 
 func _knopf_zeigen(ort: Vector3) -> void:
-	_knopf = Modelle.laden("knopf_rot") if Modelle.da("knopf_rot") else Platzhalter.teil(Node3D.new(), Platzhalter.zylinder(0.6, 0.6, 0.14, 24), Platzhalter.mat(Color("e2502f")), Vector3.ZERO, Vector3(PI / 2, 0, 0)).get_parent()
+	_knopf = Modelle.laden("knopf_rot")
 	_knopf_ort = ort
 	add_child(_knopf)
 	effekte.zeigen("funken", ort + Vector3.UP * 0.6)
@@ -735,6 +740,8 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("F halten: Je 100 Fusseln im Tank werden ein Knäuel, 2,5-mal so viel wert.")
 	elif id == "wollsocken":
 		hinweis.emit("Umschalt halten: Hänge hinunterrutschen und dabei weitersaugen.")
+	elif id == "haarliane":
+		hinweis.emit("Acht Haare hängen in den Nabel. Spring eins an und schwing dich hinüber.")
 	elif id == "zweiter_fangtrichter":
 		hinweis.emit("T drücken: Der zweite Trichter kommt dorthin, wo du hinschaust.")
 
@@ -780,11 +787,11 @@ func _werkzeug(name: String) -> void:
 		s.werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _lage(ort: Vector3, gier: float, nick: float) -> void:
+func _lage(ort: Vector3, gier: float, nick: float, arbeitet: bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not spieler.has(id):
 		_spieler_anlegen(id, false)
-	(spieler[id] as Spieler).figur.empfangen(ort, gier, nick)
+	(spieler[id] as Spieler).figur.empfangen(ort, gier, nick, arbeitet)
 
 func katapult_melden(k: int) -> void:
 	if Netz.verbunden:

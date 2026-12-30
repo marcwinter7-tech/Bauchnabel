@@ -78,6 +78,7 @@ func kaufen(ids: Array) -> void:
 		Spiel.stand.stufen[id] = int(Spiel.stand.stufen.get(id, 0)) + 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
+	welt.ich.ansicht._gekauft("rucksacksauger")
 
 func reihe(name: String) -> void:
 	for i in int(_arg["bilder"]):
@@ -262,4 +263,57 @@ func szene_knoten() -> void:
 func szene_halm() -> void:
 	stelle(0.0, 13.5, Vector3(5.2, -4, 9.6))
 	await warte(1.0)
+	await knips()
+
+# ---------- Werkzeuge und Figur ----------
+
+func szene_schere() -> void:
+	kaufen(["handsauger"])
+	stelle(-2.0, 33.0, Vector3(-3, 0, 27))
+	welt.ich.werkzeug_waehlen(2)
+	await warte(1.0)
+	welt.ich.steuerung.saugen = true
+	await warte(0.05)
+	await reihe("schere")
+
+func szene_mitspieler() -> void:
+	stelle(4.0, 36.0, Vector3(4, 1, 31.5))
+	for k in 3:
+		welt._spieler_anlegen(20 + k, false)
+		var s: Spieler = welt.spieler[20 + k]
+		var o := Vector3(2.6 + 1.6 * k, 0, 32.0)
+		o.y = welt.gelaende.hoehe(o.x, o.z)
+		s.ort = o
+		s.figur.empfangen(o, PI + 0.5 - 0.5 * k, 0.0, k == 1)
+	await warte(2.0)
+	await reihe("mitspieler")
+
+func szene_fund() -> void:
+	stelle(-6.0, 12.0, Vector3(-6, -6, 6))
+	var k := 0
+	for a: Array in Fundstuecke.ARTEN[2]:
+		var f := Fundstuecke.new()
+		f.welt = welt
+		welt.add_child(f)
+		f.set_process(false)
+		f.legen(a[0], 3.0 + 1.5 * k, 7.0)
+		f._bild.position = Vector3(-9.0 + 1.5 * k, welt.gelaende.hoehe(-6.0, 8.0) + 2.2, 8.0)
+		k += 1
+	await warte(0.6)
+	await knips()
+
+func szene_liane() -> void:
+	kaufen(["haarliane", "rucksacksauger"])
+	stelle(2.0, 19.0, Vector3(0, 0, 0))
+	await warte(1.5)
+	await knips("liane_a")
+	welt.lianen._greifen(0)
+	welt.lianen.liste[0].tempo = Vector3(-6, 0, -9)
+	await warte(0.5)
+	await knips("liane_b")
+
+func szene_billig() -> void:
+	Spiel.stand.letzter_knopf = Spiel.stand.spielzeit - 400.0
+	stelle(4.0, 38.5, Vector3(7, 1, 34))
+	await warte(1.5)
 	await knips()

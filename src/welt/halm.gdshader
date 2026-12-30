@@ -1,13 +1,14 @@
 shader_type spatial;
 // Trinkhalm: weiches Papier mit gewickelten Streifen, Wickelnaht, Glanz und etwas Schmutz am Fuß. UV = (Umfang 0..1, Länge in Metern)
-render_mode ambient_light_disabled;
+render_mode ambient_light_disabled, cull_disabled;
 #include "res://assets/shader/gemeinsam.gdshaderinc"
 uniform vec3 streifen : source_color = vec3(0.78, 0.13, 0.06);
 uniform vec3 papier : source_color = vec3(0.93, 0.87, 0.76);
-uniform float laenge = 30.0;
+uniform float gewachsen = 1000.0; // so viele Meter sind schon da
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
+	if (UV.y > gewachsen) discard;
 	float g = UV.x + UV.y * .42; float s = fract(g * 2.); float w = fwidth(g * 2.) + .004;
 	float rot = smoothstep(.5 - w, .5 + w, s) * (1. - smoothstep(1. - w, 1., s));
 	float naht = 1. - smoothstep(0., .02 + w, min(abs(s - .5), min(s, 1. - s)));

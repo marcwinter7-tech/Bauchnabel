@@ -7,6 +7,7 @@ signal schritt_getan(ort: Vector3)
 signal gesprungen
 
 const AUGE := 1.7
+const KLETTERN := 3.4             # m/s an Bergballen hinauf
 const FALL := 15.0
 const SPRUNG := 6.2
 
@@ -165,7 +166,13 @@ func _laufen(dt: float) -> void:
 	tempo = Vector3(flach.x, tempo.y - FALL * dt, flach.z)
 	var neu := ort + tempo * dt
 	neu = g.begrenzen(neu, 0.7)
-	neu = welt.hindernisse_weg(neu, 0.4)
+	var frei := welt.hindernisse_weg(neu, 0.4)
+	# Wer gegen einen weichen Ballen läuft, klettert daran hoch. So ist man nie eingesperrt.
+	if im_nabel() and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
+		tempo.y = maxf(tempo.y, KLETTERN)
+		frei.y = maxf(neu.y, ort.y + KLETTERN * dt)
+		am_boden = false
+	neu = frei
 	var boden := welt.standhoehe(neu.x, neu.z)
 	var war_am_boden := am_boden
 	if neu.y <= boden or (war_am_boden and tempo.y <= 0.0 and neu.y - boden < 0.45):
@@ -184,7 +191,7 @@ func _laufen(dt: float) -> void:
 			_rutschen(n, dt)
 		else:
 			rutscht = false
-		if n.y < 0.58: # zu steil: abrutschen
+		if n.y < 0.5: # zu steil: abrutschen
 			var hang := Vector3(n.x, 0, n.z).normalized()
 			tempo += hang * 26.0 * dt
 			neu += hang * 2.0 * dt

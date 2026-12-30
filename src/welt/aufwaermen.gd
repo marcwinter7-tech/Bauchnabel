@@ -29,7 +29,7 @@ static func alles(baum: SceneTree) -> void:
 	bild.add_child(kamera)
 	Look.licht_aufbauen(bild)
 	await baum.process_frame
-	var stoffe: Array[Material] = [Platzhalter.mat(Color.WHITE)]
+	var stoffe: Array[Material] = [Formen.mat(Color.WHITE)]
 	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle"]:
 		stoffe.append(Look.material(name))
 	for d in ResourceLoader.list_directory("res://src/welt/"):

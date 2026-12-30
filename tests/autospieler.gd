@@ -198,6 +198,8 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		for k in b.liste.size():
 			if b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
+		for s in welt.schichtwelt.trichter.liste:
+			h.append(Vector3(s.x, 2.4, s.z))
 		for x in range(-20, 21):
 			for y in range(-20, 21):
 				var p := Vector2(x, y)
@@ -206,6 +208,8 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
 				_tal.set_point_solid(Vector2i(x, y), zu and p.distance_to(o) > 0.8)
 		_tal_weg = _tal.get_point_path(Vector2i(clampi(roundi(o.x), -20, 20), clampi(roundi(o.y), -20, 20)), Vector2i(clampi(roundi(z.x), -20, 20), clampi(roundi(z.y), -20, 20)), true)
+	if _tal_weg.is_empty() or _tal_weg[-1].distance_to(z) > 3.0: # zugestellt: drüberklettern
+		return z
 	while _tal_weg.size() > 1 and o.distance_to(_tal_weg[0]) < 1.3:
 		_tal_weg.remove_at(0)
 	if _tal_weg.size() <= 1 or o.distance_to(z) < bis + 1.5:
@@ -245,6 +249,8 @@ func _harken(dt: float) -> void:
 	var b := welt.schichtwelt.brocken
 	if sp.werkzeug != "harke":
 		sp.steuerung.werkzeug = 2
+	if sp.harke.an and sp.harke.ziel >= 0:
+		_brocken = sp.harke.ziel
 	if _brocken < 0 or not b.liste[_brocken].frei or _uhr > 60.0:
 		_runde += 1
 		_wechsel(M.DENKEN)

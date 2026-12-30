@@ -467,6 +467,11 @@ def _(i):
     t = 0.12; k = int(t * SR); f = bogen(k, [(0, 420 + 40 * i), (0.4, 780), (1, 840)])
     return mische((0, sog, 0.8), (0.38, ton(f) * huelle(k, 0.002, 0.03), 0.6))
 
+# ---------- Schichten im Nabel ----------
+
+import schichten
+schichten.anmelden(klang)
+
 # ---------- Schreiben ----------
 
 def lautheit(x):

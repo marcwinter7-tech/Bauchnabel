@@ -551,6 +551,7 @@ func _saugen(i: int, dt: float) -> bool:
 	var lauf := p - _ort[i]
 	_ort[i] = p
 	var g := _groesse[i] * (1.0 if t < 0.7 else lerpf(1.0, 0.22, (t - 0.7) / 0.3))
+	g = minf(g, 0.16 + 0.42 * p.distance_to(ziel)) # quetscht sich zusammen, damit nichts die Sicht füllt
 	var l := lauf.length()
 	if l > 0.001:
 		var vz := lauf / l

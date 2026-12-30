@@ -79,7 +79,7 @@ func _bild_bauen(k: int, z: RandomNumberGenerator) -> Node3D:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.use_custom_data = thema.stoff == "kruemel"
-		mm.mesh = Look.netz(thema.netz, thema.formen[fern * 2] % (k % 5))
+		mm.mesh = Look.netz(thema.netz_gross, thema.formen_gross[fern] % (k % thema.gross_sorten))
 		mm.instance_count = 1
 		mm.set_instance_transform(0, Transform3D())
 		mm.set_instance_color(0, farbe)
@@ -134,7 +134,7 @@ func _process(dt: float) -> void:
 ## Der Brocken, auf den jemand schaut, höchstens so weit weg. -1 = keiner
 func im_blick(auge: Vector3, blick: Vector3, weite: float) -> int:
 	var bestes := -1
-	var beste := weite
+	var beste := INF
 	for k in liste.size():
 		var b := liste[k]
 		if not b.frei:
@@ -142,11 +142,12 @@ func im_blick(auge: Vector3, blick: Vector3, weite: float) -> int:
 		var g := groesse(b)
 		var d := Vector3(b.x, b.y, b.z) - auge
 		var l := d.length() - g
-		if l > beste:
+		if l > weite:
 			continue
 		var quer := (d - blick * d.dot(blick)).length()
-		if d.dot(blick) > 0.0 and quer < g + 0.5 or l < 0.4:
-			beste = l
+		var note := maxf(l, 0.0) + quer * 1.5 # was in der Mitte steht, zählt mehr als was am nächsten ist
+		if (d.dot(blick) > 0.0 and quer < g + 0.5 or l < 0.4) and note < beste:
+			beste = note
 			bestes = k
 	return bestes
 
@@ -161,6 +162,14 @@ func hindernis_weg(p: Vector3, r: float) -> Vector3:
 			if p.y < b.y + g * 0.62:
 				p = welt._raus(p, b.x, b.z, g + r)
 	return p
+
+func im_weg(p: Vector3, r: float) -> bool:
+	for b in liste:
+		if b.frei:
+			var g := groesse(b) * 0.88
+			if p.y < b.y + g * 0.62 and Vector2(p.x - b.x, p.z - b.z).length() < g + r:
+				return true
+	return false
 
 func standhoehe(x: float, z: float, h: float) -> float:
 	for b in liste:
@@ -202,6 +211,7 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 	b.schuebe += 1
 	if letzter:
 		b.rest = 0.0
+		b.frei = false # sonst hängt die Harke an nichts
 	var o := ort(k)
 	var hin := ((von - o) * Vector3(1, 0, 1)).normalized()
 	var los := flocken * 0.45
@@ -215,7 +225,7 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 		var p := o + seite * g * z.randf_range(0.5, 1.0) + Vector3.UP * g * z.randf_range(0.1, 0.9)
 		var menge := los / teile * flocke
 		welt.fusselfeld.anlegen(p, seite * z.randf_range(2.0, 5.5) + Vector3.UP * z.randf_range(1.0, 4.0), menge, menge * wert, thema.farbe(z), Tank.art_fuer(0, thema.nr), basis + q)
-	masse.schuetten(o.x + hin.x * g * 0.7, o.z + hin.z * g * 0.7, flocken - (los if teile > 0 else 0.0), 2.6)
+	masse.schuetten(o.x + hin.x * g * 0.7, o.z + hin.z * g * 0.7, flocken - (los if teile > 0 else 0.0), 5.5)
 	var anteil := flocken / voll
 	masse.lockern(o.x + hin.x * 2.0, o.z + hin.z * 2.0, 7.5 if letzter else 2.5 + 6.0 * anteil, 2.6 if letzter else 0.7)
 	b.neig.stoss(hin * (2.0 + 9.0 * anteil))

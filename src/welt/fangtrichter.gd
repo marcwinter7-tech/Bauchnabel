@@ -4,7 +4,9 @@ extends Node3D
 ## Mit E wird man selbst hochgeschlürft. Die Trichter schwimmen auf der Masse und sinken mit ihr.
 
 const FAHRT_S := 3.0
-const UEBER := 2.5                # so hoch steht die Öffnung über dem Boden
+const WUCHS := 14.0                # m/s, so schnell schiebt sich der Halm aus dem Trichter
+const OEFFNUNG := 2.95             # so hoch liegt der Rand im Modell
+const UEBER := 2.7                # so hoch steht die Öffnung über dem Boden
 const HALM_R := 0.62
 const BALG_TIEFE := 0.16
 const ERSTER := Vector2(5.2, 9.6)
@@ -14,15 +16,16 @@ class Stelle:
 	var z := 0.0
 	var y := 0.0                  # Höhe der Öffnung
 	var bild: Node3D
+	var spieler: AnimationPlayer
 	var halm: MeshInstance3D
 	var bahn := Curve3D.new()
 	var halm_y := INF
+	var wuchs := 0.0              # Meter Halm, die schon nach oben gewachsen sind
 	var stoss := Feder.new(160.0, 9.0)
 
 var welt: Welt
 var liste: Array[Stelle] = []
 var fahrt: Dictionary = {}        # Spieler -> [Stelle, Zeit]
-var _stoff: ShaderMaterial
 
 func aufbauen(w: Welt, orte: Array) -> void:
 	welt = w
@@ -34,9 +37,18 @@ func _dazu(x: float, z: float) -> void:
 	s.x = x
 	s.z = z
 	s.y = welt.gelaende.hoehe(x, z) + UEBER
-	s.bild = Modelle.laden("fangtrichter")
-	if s.bild == null:
-		s.bild = _trichter_formen()
+	s.bild = Node3D.new()
+	var modell := Modelle.laden("fangtrichter")
+	modell.position.y = -OEFFNUNG
+	modell.rotation.y = atan2(-(0.0 - x), -(25.0 - z)) # der Halmansatz zeigt zur Mühle
+	s.bild.add_child(modell)
+	s.spieler = modell.find_child("AnimationPlayer", true, false)
+	var licht := OmniLight3D.new()
+	licht.light_color = Color("ffc074")
+	licht.light_energy = 2.2
+	licht.omni_range = 11.0
+	licht.position = Vector3(0, 1.6, 0)
+	s.bild.add_child(licht)
 	add_child(s.bild)
 	s.halm = MeshInstance3D.new()
 	add_child(s.halm)
@@ -59,32 +71,6 @@ func _melden() -> void:
 	for s in liste:
 		o.append(Vector3(s.x, s.y, s.z))
 	welt.fusselfeld.trichter = o
-
-## Trichter als Drehkörper: Rand aus Messing, Wand koralle, unten der Hals.
-func _trichter_formen() -> Node3D:
-	var n := Node3D.new()
-	var wand := MeshInstance3D.new()
-	wand.mesh = _drehen([Vector2(2.62, 0.0), Vector2(2.5, 0.05), Vector2(2.42, -0.08), Vector2(1.5, -1.0), Vector2(0.75, -1.65), Vector2(0.62, -2.1), Vector2(0.62, -2.6), Vector2(0.78, -2.6), Vector2(0.78, -2.05), Vector2(0.92, -1.6), Vector2(1.7, -0.95), Vector2(2.62, 0.0)], 40)
-	wand.material_override = Look.stoff("Koralle")
-	n.add_child(wand)
-	for r: Array in [[2.6, 0.13, 0.02, "Messing"], [0.8, 0.12, -1.75, "Messing"], [1.72, 0.05, -0.92, "Creme"]]:
-		var t := TorusMesh.new()
-		t.inner_radius = r[0] - r[1]
-		t.outer_radius = r[0] + r[1]
-		t.rings = 40
-		t.ring_segments = 10
-		var mi := MeshInstance3D.new()
-		mi.mesh = t
-		mi.position.y = r[2]
-		mi.material_override = Look.stoff(r[3])
-		n.add_child(mi)
-	var licht := OmniLight3D.new()
-	licht.light_color = Color("ffc074")
-	licht.light_energy = 2.2
-	licht.omni_range = 11.0
-	licht.position = Vector3(0, 1.6, 0)
-	n.add_child(licht)
-	return n
 
 static func _drehen(profil: Array, seiten: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -109,10 +95,10 @@ func _halm_legen(s: Stelle) -> void:
 	var c := Curve3D.new()
 	c.bake_interval = 0.11
 	var zur := Vector3(-s.x, 0, 25.0 - s.z).normalized()
-	var unten := Vector3(s.x, s.y - 2.55, s.z)
-	var seite := Vector3(s.x, s.y - 2.2, s.z) + zur * 3.3
-	c.add_point(unten, Vector3.ZERO, Vector3.DOWN * 1.2)
-	c.add_point(seite, -zur * 1.6 + Vector3.DOWN * 0.9, zur * 0.4 + Vector3.UP * 1.6)
+	var unten := Vector3(s.x, s.y - OEFFNUNG + 1.72, s.z) + zur * 1.9
+	var seite := Vector3(s.x, s.y - 1.0, s.z) + zur * 4.0
+	c.add_point(unten, Vector3.ZERO, zur * 0.9)
+	c.add_point(seite, -zur * 1.2 + Vector3.DOWN * 0.5, zur * 0.4 + Vector3.UP * 1.6)
 	var oben := Vector3(lerpf(s.x, 0.0, 0.5), maxf(4.2, s.y + 5.0), 19.0)
 	c.add_point(seite.lerp(oben, 0.55) + Vector3(0, 1.2, -1.2), (seite - oben) * 0.18, (oben - seite) * 0.18)
 	c.add_point(oben, Vector3(0, -2.4, -1.6), Vector3(0, 1.6, 2.0))
@@ -141,24 +127,30 @@ func _halm_legen(s: Stelle) -> void:
 			var q := i * (ring + 1) + k
 			for e: int in [q, q + ring + 1, q + 1, q + 1, q + ring + 1, q + ring + 2]:
 				st.add_index(e)
-	s.halm.material_override = _halm_stoff()
+	if s.halm.material_override == null:
+		var st2 := ShaderMaterial.new()
+		st2.shader = load("res://src/welt/halm.gdshader")
+		s.halm.material_override = st2
 	s.halm.mesh = st.commit()
 
 ## Der Ziehharmonika-Knick kurz hinter dem Trichter, 0 bis 1
 static func _balg(l: float) -> float:
 	return (0.5 + 0.5 * sin(l * TAU / 0.44)) * smoothstep(1.6, 2.2, l) * (1.0 - smoothstep(5.6, 6.2, l))
 
-func _halm_stoff() -> ShaderMaterial:
-	if _stoff == null:
-		_stoff = ShaderMaterial.new()
-		_stoff.shader = load("res://src/welt/halm.gdshader")
-	return _stoff
-
 func getroffen(nr: int, menge: float) -> void:
 	if nr < liste.size():
 		liste[nr].stoss.stoss(Vector3(0, -minf(0.5 + menge * 0.01, 3.5), 0))
+		if not liste[nr].spieler.is_playing():
+			liste[nr].spieler.play("treffer")
 
 # ---------- Mitfahren ----------
+
+## Der Trichter steht im Weg, höher als sein Rand ist man drüber.
+func hindernis_weg(p: Vector3, r: float) -> Vector3:
+	for s in liste:
+		if p.y < s.y - 0.4:
+			p = welt._raus(p, s.x, s.z, 1.55 + r)
+	return p
 
 func in_der_naehe(ort: Vector3) -> int:
 	for k in liste.size():
@@ -187,6 +179,8 @@ func _process(dt: float) -> void:
 		s.halm.position.y = v
 		if absf(s.halm_y - s.y) > 0.5:
 			_halm_legen(s)
+		s.wuchs = minf(s.wuchs + dt * WUCHS, 200.0)
+		s.halm.material_override.set_shader_parameter("gewachsen", s.wuchs)
 	for wer: int in fahrt.keys():
 		var sp: Spieler = welt.spieler.get(wer)
 		var e: Array = fahrt[wer]

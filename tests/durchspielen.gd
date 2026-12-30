@@ -28,6 +28,8 @@ func _ready() -> void:
 			Spiel.stand.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
 		Spiel.stand.durchbruch = true
 		Spiel.stand.schicht_nr = int(_arg["schicht"])
+		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
+			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
 		Spiel.stand.geld = float(_arg.get("geld", "5300"))
 		for nr in range(2, Spiel.stand.schicht_nr + 1):
 			Spiel.stand.lage_beginnen(Spiel.bal, nr)
@@ -87,7 +89,7 @@ func _process(dt: float) -> void:
 		return
 	auto.schritt(dt)
 	if _arg.has("spur") and Spiel.stand.spielzeit > float(_arg["spur"]) and Engine.get_process_frames() % 60 == 0: # Spur ab Sekunde
-		print("SPUR %s %s ort %s ziel %s maeh %s tank %.0f uhr %.1f weg %d" % [_uhr(Spiel.stand.spielzeit), Autospieler.M.keys()[auto.modus], welt.ich.ort.snappedf(0.1), auto._ziel.snappedf(0.1), auto._maeh_ziel.snappedf(0.1), welt.ich.tank.menge, auto._uhr, auto._weg.size()])
+		print("SPUR %s %s zug %s weg %s ort %s ziel %s maeh %s tank %.0f uhr %.1f weg %d" % [_uhr(Spiel.stand.spielzeit), Autospieler.M.keys()[auto.modus], [auto._brocken, welt.ich.harke.ziel, welt.ich.harke.an, snappedf(welt.schichtwelt.brocken.liste[auto._brocken].arbeit, 0.01), roundi(welt.schichtwelt.brocken.liste[auto._brocken].rest), roundi(Spiel.wert("loesekraft")), welt.schichtwelt.brocken.haerte] if welt.schichtwelt else [], auto._tal_weg.slice(0, 4), welt.ich.ort.snappedf(0.1), auto._ziel.snappedf(0.1), auto._maeh_ziel.snappedf(0.1), welt.ich.tank.menge, auto._uhr, auto._weg.size()])
 	var z := Spiel.stand.spielzeit
 	if z >= _naechste_zeile:
 		_naechste_zeile += 60.0

@@ -4,6 +4,7 @@ extends Node3D
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
 const DATEI := {"hand": "haende", "harke": "fusselharke"} # wenn das Modell anders heißt als das Werkzeug
+const SCHNITT_S := 0.4 # so lang ist die Animation der Schere
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
 
 var spieler: Spieler
@@ -19,8 +20,6 @@ var _hoch := 1.0                   # 1 = weggesteckt, 0 = oben
 var _naechstes := ""
 var _uhr := 0.0
 var _griff := 0.0
-var _schere := -1.0
-var _harke := 0.0
 var _sauger: SaugerTeile
 var _halter: Node3D
 var _getragen: Node3D              # Fussel in der leeren Hand
@@ -28,20 +27,17 @@ var _getragen: Node3D              # Fussel in der leeren Hand
 func _ready() -> void:
 	_halter = Node3D.new()
 	add_child(_halter)
+	Spiel.gekauft.connect(_gekauft)
 	spieler.gelandet.connect(func(w: float) -> void: _rueck.stoss(Vector3(0, -minf(w * 0.09, 0.9), 0)))
 
 func _modell(name: String) -> Node3D:
 	if _modelle.has(name):
 		return _modelle[name]
-	var datei: String = DATEI.get(name, name)
+	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	if Modelle.da(datei):
-		m = Look.werkzeug_laden(datei)
-		m.set_meta("eigener_blick", true)
-		if name == "sauger":
-			_sauger = SaugerTeile.new(spieler, m)
-	else:
-		m = Platzhalter.werkzeug(name)
+	m = Look.werkzeug_laden(datei)
+	if name == "sauger":
+		_sauger = SaugerTeile.new(spieler, m)
 	_halter.add_child(m)
 	m.visible = false
 	_modelle[name] = m
@@ -52,6 +48,17 @@ func _modell(name: String) -> Node3D:
 	if mp:
 		_muendung[name] = mp
 	return m
+
+## Der Rucksacksauger ersetzt den Handsauger: neues Modell, frisch gezogen.
+func _gekauft(id: String, _stufe := 1) -> void:
+	if id != "rucksacksauger" or not _modelle.has("sauger"):
+		return
+	(_modelle["sauger"] as Node3D).queue_free()
+	for d: Dictionary in [_modelle, _animationen, _muendung]:
+		d.erase("sauger")
+	if aktuell == "sauger":
+		aktuell = ""
+		wechseln("sauger")
 
 func wechseln(name: String) -> void:
 	_naechstes = name
@@ -83,11 +90,10 @@ func greifen() -> void:
 		ap.play("aufheben", 0.05)
 
 func schnippen() -> void:
-	_schere = 0.0
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation("benutzen"):
 		ap.stop()
-		ap.play("benutzen", 0.03)
+		ap.play("benutzen", 0.03, SCHNITT_S / Spiel.wert("schnitt_dauer_s"))
 
 ## Ein Schuss: der Sauger ruckt, die Hand wirft.
 func schuss() -> void:
@@ -139,15 +145,16 @@ func _process(dt: float) -> void:
 func _animieren(dt: float) -> void:
 	if aktuell == "sauger" and _sauger:
 		_sauger.schritt(dt)
+	elif aktuell == "rasierer":
+		for k in 3:
+			var n := _modelle["rasierer"].find_child("kauf_klinge_%d" % (k + 1), true, false) as Node3D
+			n.visible = int(Spiel.stand.stufen.get("klinge", 0)) > k
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	if ap == null:
-		_platzhalter_bewegen(dt)
-		return
-	var laeuft: bool = spieler.saugen.an if aktuell == "sauger" else spieler.schneiden.laeuft
+	var laeuft: bool = spieler.saugen.an if aktuell == "sauger" else (spieler.harke.an if aktuell == "harke" else spieler.schneiden.laeuft)
 	var jetzt := ap.current_animation
-	if aktuell in ["sauger", "rasierer"]:
+	if aktuell in ["sauger", "rasierer", "harke"]:
 		if laeuft and jetzt not in ["start", "benutzen"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -170,39 +177,13 @@ func _hand_fuellen(ap: AnimationPlayer) -> void:
 		_getragen.queue_free()
 		_getragen = null
 
-func _platzhalter_bewegen(dt: float) -> void:
-	var m: Node3D = _modelle.get(aktuell)
-	if m == null:
-		return
-	if aktuell == "hand":
-		var g := sin(clampf(_griff / 0.45, 0.0, 1.0) * PI)
-		m.position = Vector3(0, -0.05 * g, -0.28 * g)
-	elif aktuell == "harke":
-		# einhaken, dann in Zügen nach hinten, mit Zittern unter der Last
-		var zug := 1.0 if spieler.harke.an else 0.0
-		_harke = lerpf(_harke, zug, 1.0 - exp(-dt * 9.0))
-		var takt := fmod(_uhr * 0.9, 1.0)
-		var hub := (smoothstep(0.0, 0.7, takt) - smoothstep(0.75, 1.0, takt)) * _harke
-		m.position = Vector3(-0.1 * _harke, 0.05 * _harke, -0.32 * _harke + 0.26 * hub) + Vector3(sin(_uhr * 90.0), cos(_uhr * 77.0), 0) * 0.002 * hub
-		m.rotation = Vector3(-0.28 * _harke + 0.2 * hub, 0.06 * _harke, 0)
-	elif aktuell == "schere" and _schere >= 0.0:
-		_schere += dt
-		var t := _schere / Spiel.wert("schnitt_dauer_s")
-		# ausholen, zuschnappen, nachfedern
-		var auf := 0.42 * smoothstep(0.0, 0.25, t) if t < 0.3 else 0.42 * (1.0 - smoothstep(0.3, 0.38, t))
-		m.get_node("A").rotation.z = 0.16 + auf
-		m.get_node("B").rotation.z = -0.16 - auf
-		if t > 1.2:
-			_schere = -1.0
-
 ## Ort der Düse in der Welt. Die Werkzeuge haben einen eigenen Blickwinkel, das wird hier ausgeglichen.
 func muendung_welt() -> Vector3:
 	var kam := spieler.kamera
 	if not _muendung.has(aktuell):
 		return kam.global_position - kam.global_basis.z * 0.9 + kam.global_basis.x * 0.22 - kam.global_basis.y * 0.22
 	var p := kam.global_transform.affine_inverse() * (_muendung[aktuell] as Node3D).global_position
-	if _modelle[aktuell].has_meta("eigener_blick"):
-		var f := tan(deg_to_rad(kam.fov) * 0.5) / tan(deg_to_rad(EINBLICK) * 0.5)
-		p.x *= f
-		p.y *= f
+	var f := tan(deg_to_rad(kam.fov) * 0.5) / tan(deg_to_rad(EINBLICK) * 0.5) # Werkzeuge haben ihren eigenen Blickwinkel
+	p.x *= f
+	p.y *= f
 	return kam.global_transform * p

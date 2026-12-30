@@ -20,6 +20,7 @@ var finger := Finger.new()
 
 var _abgleich := 0.0
 var _magen := 240.0
+var _muerbe := 1.0
 
 func aufbauen(w: Welt, nr: int) -> void:
 	welt = w
@@ -76,6 +77,12 @@ func _process(dt: float) -> void:
 	if Netz.verbunden and _abgleich > MASSE_ABGLEICH_S:
 		_abgleich = 0.0
 		_masse_setzen.rpc(masse.packen())
+	var m := Kaeufe.muerbe(Spiel.bal, Spiel.stand)
+	if m > _muerbe * 1.9:
+		_muerbe = m
+		_muerbe_werden.rpc(m, randi())
+	elif m <= 1.0:
+		_muerbe = 1.0
 	# mit "Hungriger Bauch" knurrt er öfter
 	_magen -= dt * (1.4 if Spiel.stand.stufen.has("hungriger_bauch") else 1.0)
 	if _magen <= 0.0 and not finger.laeuft():
@@ -120,6 +127,20 @@ func _schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, tei
 	brocken.schub(k, flocken, letzter, von, basis, teile)
 
 # ---------- Ereignisse ----------
+
+## Alles gekauft und trotzdem noch nicht durch: die Schicht gibt von selbst nach.
+@rpc("authority", "call_local", "reliable")
+func _muerbe_werden(mal: float, saat: int) -> void:
+	welt.hinweis.emit("Es knirscht im Boden: Die Schicht wird mürbe. Alles zählt %d-fach!" % roundi(mal))
+	Klang.spiele_flach("geroell_klein", 0.7)
+	welt.ich.wackeln(0.5)
+	var z := RandomNumberGenerator.new()
+	z.seed = saat
+	for k in 5:
+		var a := z.randf() * TAU
+		var r := z.randf_range(4.0, 15.0)
+		masse.lockern(sin(a) * r, cos(a) * r, 4.5, 2.0)
+		welt.effekte.zeigen("staub", Vector3(sin(a) * r, masse.hoehe(sin(a) * r, cos(a) * r) + 0.5, cos(a) * r))
 
 @rpc("authority", "call_local", "reliable")
 func _magenknurren(saat: int) -> void:

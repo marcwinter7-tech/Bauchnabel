@@ -105,7 +105,7 @@ func genommen(i: int) -> void:
 	var ort := _feld._ort[i]
 	var flocken := _feld._menge[i] / _flocke
 	welt.beifussel.dazu(ort, _feld._farbe[i], _feld._wer_saugt, 2 if flocken < 2.0 else 6, _feld._groesse[i] * 0.4)
-	masse.nehmen(ort.x, ort.z, flocken, 0.9 if flocken < 2.0 else 1.6)
+	masse.nehmen(ort.x, ort.z, flocken, 2.0 if flocken < 2.0 else 3.0) # breit und flach, sonst gräbt man sich ein Loch
 	_leer.append([p, NACHKOMMEN_S])
 
 func zupfen(i: int, staerke: float) -> void:
@@ -159,6 +159,12 @@ func _nachkommen(dt: float) -> void:
 
 func _bewegen(dt: float) -> void:
 	var n := 0
+	var ich := welt.ich.ort
+	var auge := welt.ich.auge()
+	if welt.ich.im_nabel():
+		for i in _feld.im_kegel(auge, Vector3.UP, 3.0, -1.0):
+			if _feld._z[i] == Fusselfeld.Z.DECKE:
+				wecken(i)
 	for i: int in _bewegt.keys():
 		n += 1
 		if n > HOECHSTENS:
@@ -178,6 +184,9 @@ func _bewegen(dt: float) -> void:
 			var t: float = b[2] / WACHSEN_S
 			gr = g * (1.0 - pow(1.0 - t, 3.0)) * (1.0 + 0.18 * sin(t * PI))
 		var soll := masse.hoehe(o.x, o.z) + g * 0.12
+		var fuss := Vector2(o.x - ich.x, o.z - ich.z).length()
+		if fuss < g * 0.5 + 0.9: # unter den Füßen wird es eingedrückt und bleibt aus dem Gesicht
+			soll = minf(soll, lerpf(ich.y + 0.75, soll, smoothstep(g * 0.5 + 0.2, g * 0.5 + 0.9, fuss)) - g * 0.42)
 		var liegt := true
 		if o.y > soll + 0.01:
 			b[0] = maxf(b[0] - 13.0 * dt, -9.0)
@@ -202,15 +211,17 @@ func _bewegen(dt: float) -> void:
 			versatz = Vector3(sin(b[2] * 47.0 + i), absf(sin(b[2] * 39.0 + i * 2.0)) * 1.6, sin(b[2] * 53.0 + i * 3.0)) * 0.09 * b[1]
 			b[1] = maxf(0.0, b[1] - dt * 3.0)
 			liegt = false
+		var heimweg := Vector2(o.x, o.z).distance_to(heim[_platz_von[i]])
+		if heimweg > 1.3 and b[2] >= WACHSEN_S: # zu weit gerutscht: hier verschwinden, oben am Hang neu auftauchen
+			b[2] = -WACHSEN_S
+			liegt = false
+		gr = clampf(2.0 * (o.distance_to(auge) - 0.6), minf(0.12, gr), gr) # nichts füllt die Sicht
 		_feld._ort[i] = o + versatz
 		_feld._zeigen(i, _feld._dreh[i].scaled(Vector3.ONE * gr))
 		_feld._ort[i] = o
 		_feld._einsortieren(i)
 		_bewegt.erase(i) # wieder hinten anstellen, damit bei vielen jeder drankommt
 		if not liegt or b[2] < WACHSEN_S:
-			_bewegt[i] = b
-		elif Vector2(o.x, o.z).distance_to(heim[_platz_von[i]]) > 1.3:
-			b[2] = -WACHSEN_S
 			_bewegt[i] = b
 
 # ---------- Beitritt eines Mitspielers ----------

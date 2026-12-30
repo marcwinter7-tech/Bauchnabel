@@ -79,7 +79,7 @@ func _gutschrift(betrag: float, _menge_neu: float, schwung: float) -> void:
 func _spieluhr(schwung: float) -> void:
 	var halb := MELODIE[_ton % MELODIE.size()]
 	Klang.spiele("spieluhr", global_position + Vector3.UP * 2.0, pow(2.0, halb / 12.0), 0.8 + 0.2 * schwung)
-	if schwung > 0.75 and _ton % 2 == 0:
+	if schwung > 0.75 and _ton % 2 == 0 and Kaeufe.stufe(Spiel.stand, "zweite_stimme") > 0:
 		Klang.spiele("spieluhr", global_position + Vector3.UP * 2.0, pow(2.0, ZWEITE[(_ton / 2) % ZWEITE.size()] / 12.0), 0.7)
 	_ton += 1
 

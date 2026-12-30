@@ -19,6 +19,12 @@ func aufbauen(m: Masse, t: Thema) -> void:
 	s.set_shader_parameter("faser_n", load(Look.T + "faser_normal.png"))
 	s.set_shader_parameter("tief", t.grund[0])
 	s.set_shader_parameter("hell", t.grund[1])
+	var z := RandomNumberGenerator.new()
+	z.seed = 40 + t.nr
+	var farben := PackedColorArray()
+	for k in 8:
+		farben.append(t.farbe(z).lerp((t.grund[1] as Color).srgb_to_linear(), 0.4))
+	s.set_shader_parameter("sorten", farben)
 	s.set_shader_parameter("licht_oben", Vector3(Look.LICHT_OBEN.r, Look.LICHT_OBEN.g, Look.LICHT_OBEN.b))
 	s.set_shader_parameter("licht_unten", Vector3(Look.LICHT_UNTEN.r, Look.LICHT_UNTEN.g, Look.LICHT_UNTEN.b))
 	material_override = s

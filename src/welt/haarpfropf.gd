@@ -20,14 +20,6 @@ var _hand := Vector3.ZERO
 
 func aufbauen() -> void:
 	_modell = Modelle.laden("haarpfropf")
-	if _modell == null:
-		_modell = Node3D.new()
-		var k := SphereMesh.new()
-		k.radius = 20.5
-		k.height = 11.0
-		k.radial_segments = 48
-		k.rings = 16
-		Platzhalter.teil(_modell, k, Platzhalter.mat(Color("5a2412"), 0.0, 1.0), Vector3(0, -3.0, 0))
 	add_child(_modell)
 	_haar = welt.haarfeld.sonderhaar(haar_ort(), 0.26)
 	_haar_ruhe()

@@ -3,8 +3,8 @@ extends Node3D
 ## Etwa alle zwei Minuten taucht auf der Masse ein Fundstück auf. Drüberlaufen oder ansaugen: Geld, mal wenig, mal sehr viel.
 
 const ARTEN := {
-	2: [["sockenfaden", "Sockenfaden"], ["hemdknopf", "Hemdknopf"], ["pflasterrest", "Pflasterrest"], ["baustein", "Bunter Baustein"], ["wattestaebchen", "Wattestäbchen"]],
-	3: [["muenze_alt", "Alte Münze"], ["zahnstocher", "Zahnstocher"], ["sonnenblumenkern", "Sonnenblumenkern"], ["perle", "Verlorene Perle"], ["reisskorn", "Reiskorn"]],
+	2: [["sockenfaden", "Sockenfaden", "sockenfaden"], ["hemdknopf", "Hemdknopf", "hemdknopf"], ["pflasterrest", "Pflasterrest", "pflaster"], ["baustein", "Bunter Baustein", "noppenstein"], ["wattestaebchen", "Wattestäbchen", "wattestaebchen"]],
+	3: [["muenze_alt", "Alte Münze", "muenze"], ["zahnstocher", "Zahnstocher", "zahnstocher"], ["sonnenblumenkern", "Sonnenblumenkern", "sonnenblumenkern"], ["perle", "Verlorene Perle", "perle"], ["reisskorn", "Reiskorn", "reiskorn"]],
 }
 
 var welt: Welt
@@ -61,9 +61,7 @@ func legen(id: String, x: float, z: float) -> void:
 	ort = Vector3(x, 0, z)
 	if _bild:
 		_bild.queue_free()
-	_bild = Modelle.laden(id)
-	if _bild == null:
-		_bild = _formen(id)
+	_bild = _modell(id)
 	add_child(_bild)
 	_licht = OmniLight3D.new()
 	_licht.light_color = Color("ffe08a")
@@ -113,37 +111,19 @@ func _gemacht(id: String, betrag: float) -> void:
 	Klang.spiele_flach("fund_nehmen")
 	welt.hinweis.emit("%s gefunden: %s" % [name_von(id), Zahlen.geld(betrag)])
 
-## Einfache, aber sauber bekleidete Formen, bis die Blender-Fundstücke da sind.
-func _formen(id: String) -> Node3D:
-	var n := Node3D.new()
-	var teil := func(netz: Mesh, stoff: String, o := Vector3.ZERO, d := Vector3.ZERO) -> void:
-		Platzhalter.teil(n, netz, Look.stoff(stoff), o, d)
-	match id:
-		"sockenfaden":
-			var p := PackedVector3Array()
-			for i in 60:
-				var t := i / 59.0
-				p.append(Vector3(cos(t * 14.0) * (0.75 - 0.3 * t), t * 0.7 - 0.2, sin(t * 14.0) * (0.75 - 0.3 * t)))
-			teil.call(Knoten.schlauch(p, 0.09, 8), "StoffRot")
-		"hemdknopf", "perle", "muenze_alt":
-			var t := TorusMesh.new()
-			t.inner_radius = 0.5; t.outer_radius = 0.78
-			teil.call(t, "Weiss" if id == "hemdknopf" else "Messing", Vector3.ZERO, Vector3(PI / 2, 0, 0))
-			teil.call(Platzhalter.zylinder(0.6, 0.6, 0.12, 28), "Creme" if id == "hemdknopf" else "Gold", Vector3.ZERO, Vector3(PI / 2, 0, 0))
-			if id == "hemdknopf":
-				for q in 4:
-					teil.call(Platzhalter.zylinder(0.09, 0.09, 0.16, 12), "Kohle", Vector3(0.2 * (1 if q & 1 else -1), 0.2 * (1 if q & 2 else -1), 0), Vector3(PI / 2, 0, 0))
-		"pflasterrest":
-			teil.call(Platzhalter.kiste(1.9, 0.09, 0.7), "Pflaster", Vector3.ZERO, Vector3(0.5, 0, 0.2))
-			teil.call(Platzhalter.kiste(0.65, 0.14, 0.6), "Mull", Vector3.ZERO, Vector3(0.5, 0, 0.2))
-		"baustein":
-			teil.call(Platzhalter.kiste(1.3, 0.5, 0.75), "Rosa", Vector3.ZERO, Vector3(0.3, 0, 0.2))
-			for q in 4:
-				teil.call(Platzhalter.zylinder(0.13, 0.13, 0.66, 16), "Rosa", Vector3(-0.48 + 0.32 * q, 0.02, 0), Vector3(0.3, 0, 0.2))
-		_:
-			teil.call(Platzhalter.zylinder(0.07, 0.07, 1.9, 12), "HolzHell", Vector3.ZERO, Vector3(0, 0, 1.0))
-			for s: float in [-1.0, 1.0]:
-				var k := CapsuleMesh.new()
-				k.radius = 0.2; k.height = 0.62
-				teil.call(k, "Mull", Vector3(sin(1.0) * -0.95 * s, cos(1.0) * 0.95 * s, 0), Vector3(0, 0, 1.0))
-	return n
+## Ein einzelnes Stück aus der Sammeldatei der Schicht
+func _modell(id: String) -> Node3D:
+	var alle := Modelle.laden("funde_%d" % welt.schichtwelt.thema.nr)
+	var name: String = "Fund_" + id
+	for arten: Array in ARTEN.values():
+		for a: Array in arten:
+			if a[0] == id:
+				name = "Fund_" + str(a[2])
+	var n := alle.find_child(name, true, false) as Node3D
+	n.owner = null
+	n.get_parent().remove_child(n)
+	alle.free()
+	var halter := Node3D.new()
+	n.position = Vector3.ZERO
+	halter.add_child(n)
+	return halter

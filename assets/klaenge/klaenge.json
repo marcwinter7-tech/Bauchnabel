@@ -455,5 +455,194 @@
   "db": -9.1,
   "streuung": 0.04,
   "bus": "Effekte"
+ },
+ "lawine_klein": {
+  "dateien": [
+   "lawine_klein_0.wav",
+   "lawine_klein_1.wav",
+   "lawine_klein_2.wav",
+   "lawine_klein_3.wav"
+  ],
+  "db": -6.7,
+  "streuung": 0.06,
+  "bus": "Effekte"
+ },
+ "lawine": {
+  "dateien": [
+   "lawine_0.wav",
+   "lawine_1.wav"
+  ],
+  "db": -1.4,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "geroell_klein": {
+  "dateien": [
+   "geroell_klein_0.wav",
+   "geroell_klein_1.wav",
+   "geroell_klein_2.wav",
+   "geroell_klein_3.wav"
+  ],
+  "db": -1.0,
+  "streuung": 0.06,
+  "bus": "Effekte"
+ },
+ "geroell": {
+  "dateien": [
+   "geroell_0.wav",
+   "geroell_1.wav"
+  ],
+  "db": 0.4,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "harke_haken": {
+  "dateien": [
+   "harke_haken_0.wav",
+   "harke_haken_1.wav",
+   "harke_haken_2.wav",
+   "harke_haken_3.wav"
+  ],
+  "db": -4.8,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "harke_zug": {
+  "dateien": [
+   "harke_zug.wav"
+  ],
+  "db": -8.2,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "presse_fertig": {
+  "dateien": [
+   "presse_fertig_0.wav",
+   "presse_fertig_1.wav"
+  ],
+  "db": -2.8,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "knaeuel_trifft": {
+  "dateien": [
+   "knaeuel_trifft_0.wav",
+   "knaeuel_trifft_1.wav",
+   "knaeuel_trifft_2.wav",
+   "knaeuel_trifft_3.wav"
+  ],
+  "db": -1.5,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "halmfahrt": {
+  "dateien": [
+   "halmfahrt.wav"
+  ],
+  "db": -2.2,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "trichter_stellen": {
+  "dateien": [
+   "trichter_stellen_0.wav",
+   "trichter_stellen_1.wav"
+  ],
+  "db": -2.4,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "faden_los": {
+  "dateien": [
+   "faden_los_0.wav",
+   "faden_los_1.wav",
+   "faden_los_2.wav"
+  ],
+  "db": -2.9,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "knoten_rollt": {
+  "dateien": [
+   "knoten_rollt.wav"
+  ],
+  "db": -0.3,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "knoten_wand": {
+  "dateien": [
+   "knoten_wand.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "knoten_bricht": {
+  "dateien": [
+   "knoten_bricht.wav"
+  ],
+  "db": 2.2,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "finger_kommt": {
+  "dateien": [
+   "finger_kommt.wav"
+  ],
+  "db": 1.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "finger_kratzt": {
+  "dateien": [
+   "finger_kratzt.wav"
+  ],
+  "db": 2.7,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "rutschen": {
+  "dateien": [
+   "rutschen.wav"
+  ],
+  "db": -12.0,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "knistern_gold": {
+  "dateien": [
+   "knistern_gold_0.wav",
+   "knistern_gold_1.wav",
+   "knistern_gold_2.wav"
+  ],
+  "db": -12.2,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "hammer_schlag": {
+  "dateien": [
+   "hammer_schlag_0.wav",
+   "hammer_schlag_1.wav",
+   "hammer_schlag_2.wav",
+   "hammer_schlag_3.wav",
+   "hammer_schlag_4.wav"
+  ],
+  "db": -1.6,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ },
+ "keks_bricht": {
+  "dateien": [
+   "keks_bricht_0.wav",
+   "keks_bricht_1.wav",
+   "keks_bricht_2.wav",
+   "keks_bricht_3.wav"
+  ],
+  "db": 1.7,
+  "streuung": 0.04,
+  "bus": "Effekte"
  }
 }

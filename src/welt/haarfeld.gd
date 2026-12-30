@@ -163,6 +163,12 @@ func formen(h: Haar) -> void:
 	if _bild:
 		_schreiben(h)
 
+func zeigen(h: Haar, da: bool) -> void:
+	if da:
+		_mm[h.block].set_instance_transform(h.im_block, Transform3D(Basis(), h.wurzel))
+	else:
+		_verbergen(h)
+
 func ausblenden(h: Haar) -> void:
 	h.zustand = Z.WEG
 	_verbergen(h)

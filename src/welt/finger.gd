@@ -46,10 +46,10 @@ func _formen() -> Node3D:
 		profil.append(Vector2(sin(a) * DICK, DICK - cos(a) * DICK))
 	profil.append_array([Vector2(DICK * 0.97, 9.0), Vector2(DICK * 1.12, 12.0), Vector2(DICK * 1.02, 15.0), Vector2(DICK * 1.15, 40.0), Vector2(DICK * 1.2, 90.0)])
 	profil.reverse()
-	Platzhalter.teil(n, Fangtrichter._drehen(profil, 40), haut, Vector3.ZERO)
+	Formen.teil(n, Fangtrichter._drehen(profil, 40), haut, Vector3.ZERO)
 	var nagel := SphereMesh.new()
 	nagel.radius = 1.0; nagel.height = 2.0
-	var mi := Platzhalter.teil(n, nagel, Look.stoff("Rosa"), Vector3(0, 3.4, -DICK * 0.72), Vector3(0.12, 0, 0))
+	var mi := Formen.teil(n, nagel, Look.stoff("Rosa"), Vector3(0, 3.4, -DICK * 0.72), Vector3(0.12, 0, 0))
 	mi.scale = Vector3(2.0, 2.9, 1.0)
 	return n
 
