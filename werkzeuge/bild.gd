@@ -661,7 +661,7 @@ func szene_knoten() -> void:
 	await warte(1.0)
 	await knips()
 
-## Bewegungen Bild für Bild mit fester Kamera. was=ziehen|rollen|finger|pfropf, zeiten=0.5,1.0,... ab dem Beginn, sicht=x,y,z,zielx,ziely,zielz
+## Bewegungen Bild für Bild mit fester Kamera. was=ziehen|rollen|finger|pfropf|gitarre (Schicht 11)|schnipsen (Schicht 12), zeiten=0.5,1.0,... ab dem Beginn, sicht=x,y,z,zielx,ziely,zielz
 ## nah=1 lässt weg, was weit weg steht (Haare, Lager), das rechnet viel schneller
 func szene_folge() -> void:
 	var was: String = _arg.get("was", "rollen")
@@ -692,7 +692,7 @@ func szene_folge() -> void:
 		var a := kn.ende_ort(0) * 1.22
 		stelle(a.x, a.z, kn._ball.position)
 	else:
-		if was == "finger": # Höhen zählen ab dem Boden in der Mitte
+		if was in ["finger", "gitarre", "schnipsen"]: # Höhen zählen ab dem Boden in der Mitte
 			var unten := welt.gelaende.hoehe(6.0, 0.0)
 			z[1] += unten
 			z[4] += unten
@@ -709,9 +709,12 @@ func szene_folge() -> void:
 		k.look_at_from_position(Vector3(z[0], z[1], z[2]), Vector3(z[3], z[4], z[5]))
 		k.make_current()
 		welt.ich.ansicht.visible = false
+	Klang.takt.folgt_ton = not was in ["gitarre", "schnipsen"] # hier rechnet das Bild langsamer, als der Ton läuft
 	match was:
 		"rollen": kn.rollen()
 		"finger": welt.schichtwelt.finger.starten()
+		"gitarre": welt.schichtwelt.haarspray._finger(welt.schichtwelt.haarspray._reihen_suchen(2))
+		"schnipsen": welt.schichtwelt.moor.ereignisse._starten(Moorereignisse.E.SCHNIPSEN, welt.schichtwelt.moor.ereignisse._naechste_eins(6), PackedInt32Array())
 	var t := 0.0
 	for wann: String in str(_arg.get("zeiten", "1.0")).split(","):
 		while t < float(wann):

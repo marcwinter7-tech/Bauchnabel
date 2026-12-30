@@ -35,7 +35,7 @@ var _regen: GPUParticles3D
 var _handbild: Node3D
 var _zug := 0.0
 var _plopp := -1.0                    # Zeit, seit der Handschuh heraus ist
-var _finger: Node3D
+var _finger: Hand
 var _geschnippt := 0
 
 func aufbauen(w: Welt, d: Dictionary) -> void:
@@ -152,7 +152,7 @@ func _starten(was: E, start: int, folge: PackedInt32Array) -> void:
 			welt.hinweis.emit("Rocko schnipst im Schlaf, auf der Zwei und auf der Vier!")
 			Klang.spiele_flach("finger_kommt", 1.0, 0.7)
 			if _finger == null:
-				_finger = Modelle.laden("finger")
+				_finger = Hand.new(true)
 				add_child(_finger)
 			_finger.visible = true
 
@@ -304,9 +304,23 @@ func _schnipsen(vor: float) -> void:
 		_geschnippt = nr + 1
 		_schnipp(nr)
 	var weg := smoothstep(0.0, 1.0, (Klang.takt.schlag() - _start - anzahl * 2.0 - 1.0) / 4.0)
-	var hieb := exp(-Klang.takt.phase() * 6.0) if nr >= 0 else 0.0
-	_finger.position = Vector3(0, -welt.schichtwelt.thema.tiefe + 11.0 + 45.0 * pow(1.0 - da, 2.0) + 45.0 * weg * weg - 1.2 * hieb, -9.0)
-	_finger.rotation = Vector3(0.5, 0, 0.35 * hieb)
+	# Zwei Schläge für einen Schnipser: Der Zeigefinger krümmt sich zum Daumen und drückt, auf der Zwei schnellt er heraus und federt nach
+	var x := fposmod(Klang.takt.schlag() - _start - 1.0, 2.0)
+	var an := float(da >= 0.75 and weg <= 0.0)
+	var spannt := smoothstep(0.7, 1.35, x) * an * (1.0 - float(seit >= anzahl * 2 - 1))
+	var los := exp(-x * 2.6) * cos(x * 13.0) * an * float(seit >= 1)
+	var drueckt := smoothstep(1.35, 2.0, x) * spannt
+	var zittert := sin(uhr * 70.0) * drueckt
+	_finger.beuge = Vector3(0.10, 0.34, 0.14)
+	var ziel := Vector3(-2.0, -welt.schichtwelt.thema.tiefe + 12.0 + 60.0 * pow(1.0 - da, 2.0) + 75.0 * weg * weg, -3.0)
+	ziel += Vector3(0.8 * sin(Klang.takt.schlag() * PI * 0.5), 1.6 * spannt - 1.8 * los + zittert * 0.08, 0)
+	_finger.greifen(ziel, Finger.ARM * (4.0 + maxf(0.0, ziel.y + welt.schichtwelt.thema.tiefe - 14.0) * 0.4), Finger.ARM)
+	# erst jetzt der Finger: So bleibt die Hand ruhig, während er schnellt
+	_finger.beuge = Vector3(0.10, 0.34, 0.14).lerp(Vector3(0.36, 1.34, 0.56), spannt) - Vector3(0.24, 0.30, 0.16) * los + Vector3(0.0, 0.05, 0.07) * drueckt + Vector3.ONE * 0.012 * zittert
+	_finger.daumen = 0.10 * spannt + 0.05 * drueckt - 0.16 * los
+	_finger.faust = 0.05 * spannt + 0.04 * los
+	_finger.arm_zur(Vector3(Finger.ARM.x * 75.0, 42.0, Finger.ARM.y * 75.0), get_process_delta_time())
+	_finger.setzen()
 	if weg >= 1.0 and vor > 1.0:
 		_finger.visible = false
 		art = E.NICHTS
@@ -315,7 +329,7 @@ func _schnipsen(vor: float) -> void:
 func _schnipp(nr: int) -> void:
 	var o := Vector3(0, -welt.schichtwelt.thema.tiefe + 9.0, -6.0)
 	Klang.spiele_flach("schnipsen_%d" % (nr % 2))
-	welt.effekte.zeigen("funken", o)
+	welt.effekte.zeigen("funken", _finger.daumenspitze())
 	welt.ich.wackeln(0.55)
 	welt.fusselfeld.stossen(Vector3(0, welt.gelaende.hoehe(0, -6), -6), 16.0, Vector3.UP * 5.0)
 	var br := welt.schichtwelt.brocken as Moorklumpen
