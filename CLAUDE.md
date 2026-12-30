@@ -19,5 +19,6 @@ Stolperfallen
 - Alles auf dem Bauch wird in Ruhehöhe gerechnet; Atmen und Knurren addiert erst der Shader (`boden_versatz`) bzw. `Gelaende.versatz()`.
 - Bilder ohne Grafikkarte: `werkzeuge/bild.sh`, dauert einige Sekunden pro Bild. Immer nur eines zugleich (rund 7 GB Speicher).
 - Jeder Knoten mit `@rpc` braucht einen festen Namen, sonst findet ihn das Netz beim Mitspieler nicht.
-- Neue Oberflächen in `src/welt/aufwaermen.gd` eintragen.
+- Neue Oberflächen in `src/welt/aufwaermen.gd` eintragen. Bauen nur mit `werkzeuge/bauen.sh`: sammelt sie (`vorab.gd`) und übersetzt die Shader ins Programm; mit `--headless` gebaut fehlen sie still.
+- Was oft vorkommt, bekommt ein einfaches Netz nur für den Schatten. Godots Dreieckszähler übersieht Netze mit eigenen Sparstufen: Aufwand mit `bild.sh szene=zeit` (Millisekunden) vergleichen, Rechenzeit der Skripte mit `tests/rechenzeit.tscn -- schicht=2`.
 - Zu zweit prüfen: `werkzeuge/koop.sh schicht=4 kram=1 dauer=75`. Speichern mittendrin: `durchspielen.tscn -- stand=<Platz> laden=<Sekunde>`.

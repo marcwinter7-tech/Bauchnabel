@@ -51,7 +51,7 @@ Fussel in der Hand: `var f := Look.fussel_in_hand(haende, sorte, farbe)`, beim W
 ## Dichtes Fell (ersetzt HaarBand mit Look.material("flaum") im Spielfeld)
 Ein Netz ist ein ganzes Büschel, das zusammen gemäht wird. Netze per Code: `Look.bueschel("deck")` (11 lange Halme), `"deck_fern"` (5 breitere), `"unter"` (22 kurze, dunkle Unterwolle), `"unter_fern"`. Material: `Look.material("fell")` für deck, `Look.material("unterwolle")` für unter.
 - MultiMesh mit use_colors und use_custom_data. Instanz: Basis entlang der Bodennormale mal Größe, keine Drehung um Y. Farbe (1,1,1,1). Custom = Biegung x, Biegung z (Länge 0,85 bis 1,5), Zufall 0..1, Länge nach dem Schnitt (1 = ganz, 0,06 = Stoppel).
-- Richtwerte: Raster 0,34 m für deck (Größe 0,85 bis 1,35, mit großen Wirbeln), 0,40 m für unter (Größe 0,38 bis 0,62). Bis 17 m das nahe Netz, dahinter "_fern". Nur deck nah wirft Schatten.
+- Richtwerte: Raster 0,34 m für deck (Größe 0,85 bis 1,35, mit großen Wirbeln), 0,40 m für unter (Größe 0,38 bis 0,62). Bis 17 m das nahe Netz, dahinter "_fern". Schatten wirft nur deck in der Nähe, über das "_fern"-Netz als reiner Schattenwerfer. Dazwischen gibt es für deck noch "_mittel".
 - `Look.fell_maske_setzen(ImageTexture)`: L8, 400 x 400, 0,25 m je Bildpunkt, Mitte = Nabel, weiß = Fell. Darunter wird die Haut dunkel und stoppelig. Beim Mähen den Bildpunkt auf 0 setzen und die Textur aktualisieren.
 - Frei bleiben: Mühle (Radius 4,4), Hütte 5,2, Tafel und Feuer 5,2 um (6,8 32,2), Zelt 3,4 um (12,2 34,8), Weg vom Start. Beispiel mit Übergang: schau.gd, Funktionen dichte und _wiese.
 

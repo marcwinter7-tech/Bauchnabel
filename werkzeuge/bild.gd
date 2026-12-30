@@ -952,3 +952,17 @@ func szene_vergleich() -> void:
 			z.append(RenderingServer.viewport_get_render_info(vp, art, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6)
 			z.append(RenderingServer.viewport_get_render_info(vp, art, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		print("Bild %-10s zeigt %.2f Mio. Dreiecke in %d Aufrufen, Schatten %.2f Mio. in %d" % ([o[0]] + z))
+
+## Rechenzeit je Bild ohne Grafikkarte: fast nur Dreiecke, darum ein ehrliches Maß dafür (Godots Zähler übersieht Netze mit eigenen Sparstufen)
+func szene_zeit() -> void:
+	var liste: Array = VERGLEICH[int(_arg.get("schicht", "1"))]
+	for o: Array in liste:
+		if _arg.has("nur") and o[0] != _arg["nur"]: continue
+		stelle(o[1], o[2], o[3])
+		await warte(5.0)
+		get_viewport().disable_3d = false
+		for i in 2: await RenderingServer.frame_post_draw
+		var t := Time.get_ticks_msec()
+		for i in 3: await RenderingServer.frame_post_draw
+		print("Bild %s rechnet %d ms" % [o[0], (Time.get_ticks_msec() - t) / 3])
+		get_viewport().disable_3d = true
