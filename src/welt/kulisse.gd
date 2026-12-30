@@ -29,14 +29,12 @@ var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurd
 func aufbauen() -> void:
 	Look.tiefe_setzen(1)
 	_licht = Look.licht_aufbauen(self)
+	Look.riese_setzen("rocko" if Riese.bei_rocko() else "bruno", _licht) # Haut, Licht und Haarwald gehören allen Welten
 	_landschaft = Look.landschaft_bauen(self, false)
-	Rockobuehne.haut_setzen(Riese.bei_rocko())
 	if Riese.bei_rocko():
 		buehne = Rockobuehne.new()
 		add_child(buehne)
 		buehne.aufbauen(umgebung())
-		for m: MultiMeshInstance3D in _landschaft.find_children("*", "MultiMeshInstance3D", true, false):
-			m.free() # Rocko lässt sich enthaaren
 	_haarwald_sparen()
 	RenderingServer.frame_pre_draw.connect(aussortieren) # erst, wenn die Kamera ihren Platz für dieses Bild hat
 

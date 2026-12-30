@@ -26,7 +26,8 @@ var _sonne := 1.0
 var _drueckte := false
 var _hin := Vector3(0, 0, 1)
 var _scherbe: Node3D
-var _splitter: Array = []             # [Bild, Ort, Tempo, Achse]
+var _splitter: Array = []             # [Stück oder Platz in _scherben, Lage, Tempo, Drehung, Warten]
+var _scherben: MultiMesh
 var _boden := 0.0
 var _geplatzt := 0
 var _helfer := 0
@@ -34,10 +35,13 @@ var _helfer := 0
 func aufbauen(gesichert: int) -> void:
 	risse = gesichert
 	_boden = -welt.schichtwelt.thema.tiefe
-	_bild = RockoPlatzhalter.modell("tolle")
+	_bild = Modelle.laden("tolle")
+	for m: MeshInstance3D in _bild.find_children("*", "MeshInstance3D", true, false):
+		m.material_override = Look.material("tolle")
 	_bild.position.y = _boden
 	add_child(_bild)
 	_risse_zeigen()
+	(Look.material("lack_boden") as ShaderMaterial).set_shader_parameter("riss", 0.0)
 	if Spiel.stand.unten_offen():
 		phase = P.WEG
 		_bild.visible = false
@@ -113,13 +117,18 @@ func _riss(n: int) -> void:
 		uhr = 0.0
 		welt.takt.stumm = true
 
+## Der Riss leuchtet im Lack, und die Stücke rücken ein wenig auseinander.
 func _risse_zeigen() -> void:
-	for s: Node3D in _bild.find_children("Stueck_*", "Node3D", true, false):
-		var k := int(str(s.name).get_slice("_", 1))
-		var auf := clampf(risse - 0.0, 0.0, 4.0) * 0.05
-		s.position = s.get_meta("ruhe", s.position)
-		s.set_meta("ruhe", s.position)
-		s.position += Vector3(sin(k * 2.4), 0.1, cos(k * 2.4)) * auf
+	var weit := clampf(float(risse) / _noetig(), 0.0, 1.0)
+	(Look.material("tolle") as ShaderMaterial).set_shader_parameter("risse", weit)
+	for s: Node3D in _stuecke():
+		if not s.has_meta("ruhe"):
+			s.set_meta("ruhe", s.position)
+		var ruhe: Vector3 = s.get_meta("ruhe")
+		s.position = ruhe + (Vector3(ruhe.x, 0, ruhe.z).normalized() + Vector3.UP * 0.4) * 0.10 * weit
+
+func _stuecke() -> Array[Node]:
+	return _bild.find_children("Stueck_*", "Node3D", true, false)
 
 func _process(dt: float) -> void:
 	uhr += dt
@@ -184,36 +193,59 @@ func _fallen() -> void:
 			var o := Vector3(0, _boden + 0.8, -HOCH * _geplatzt / STUECKE)
 			welt.effekte.zeigen("eisstaub", o, [Color("ff5fae"), Color("43d6d8"), Color("ffc23d")][_geplatzt % 3])
 			_geplatzt += 1
+		(Look.material("lack_boden") as ShaderMaterial).set_shader_parameter("riss", smoothstep(lang + 1.0, lang + 3.0, uhr))
 	if uhr >= lang + 3.0:
 		_boden_auf()
 
+## Die 24 Stücke fliegen auseinander, dazwischen ein Regen aus kleinen Splittern.
 func _zerspringen() -> void:
-	_bild.visible = false
 	var z := RandomNumberGenerator.new()
 	z.seed = 1114
-	for k in STUECKE * 3:
-		var m := MeshInstance3D.new()
-		m.mesh = RockoPlatzhalter.scherbe(k % 5)
-		m.material_override = RockoPlatzhalter.lack(k % 3)
-		m.scale = Vector3.ONE * z.randf_range(0.5, 1.4)
-		add_child(m)
-		_splitter.append([m, Vector3(z.randf_range(-1.6, 1.6), _boden + z.randf_range(0.5, 3.0), -HOCH * k / (STUECKE * 3.0)), Vector3(z.randf_range(-4, 4), z.randf_range(3, 9), z.randf_range(-3, 3)), Vector3(z.randf_range(-1, 1), z.randf_range(-1, 1), 0.3).normalized() * z.randf_range(3, 9), k * 0.03])
+	for s: Node3D in _stuecke():
+		var lage := transform.affine_inverse() * s.global_transform
+		var weg := Vector3(z.randf_range(-5, 5), z.randf_range(3, 8), z.randf_range(-4, 4))
+		_splitter.append([s, lage, weg, Vector3(z.randf_range(-1, 1), z.randf_range(-0.5, 0.5), z.randf_range(-1, 1)).normalized() * z.randf_range(1.0, 3.5), 0.08 * -lage.origin.z / HOCH])
+	_scherben = MultiMesh.new()
+	_scherben.transform_format = MultiMesh.TRANSFORM_3D
+	_scherben.use_colors = true
+	_scherben.use_custom_data = true
+	_scherben.mesh = Look.netz("gestein_lacksplitter", "LacksplitterMittel0")
+	_scherben.instance_count = STUECKE * 6
+	for k in _scherben.instance_count:
+		var o := Vector3(z.randf_range(-2.4, 2.4), _boden + z.randf_range(0.5, 4.0), -HOCH * k / _scherben.instance_count)
+		var lage := Transform3D(Basis.from_euler(Vector3(z.randf(), z.randf(), z.randf()) * TAU).scaled(Vector3.ONE * z.randf_range(0.5, 1.6)), o)
+		_scherben.set_instance_color(k, Color.WHITE)
+		_scherben.set_instance_custom_data(k, Color(0, 0, (k % 3) * 0.33, z.randf()))
+		_scherben.set_instance_transform(k, lage)
+		_splitter.append([k, lage, Vector3(z.randf_range(-5, 5), z.randf_range(3, 10), z.randf_range(-3, 3)), Vector3(z.randf_range(-1, 1), z.randf_range(-1, 1), 0.3).normalized() * z.randf_range(3, 9), k * 0.01])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = _scherben
+	mi.material_override = Look.material("lacksplitter")
+	mi.custom_aabb = AABB(Vector3(-40, -90, -40), Vector3(80, 120, 80))
+	add_child(mi)
 
 func _splittern(dt: float) -> void:
 	var tiefer := phase >= P.FAHRT
 	for s: Array in _splitter:
 		s[4] -= dt
-		var m: MeshInstance3D = s[0]
-		m.position = s[1]
 		if s[4] > 0.0:
 			continue
+		var lage: Transform3D = s[1]
 		s[2].y -= 13.0 * dt
-		s[1] += s[2] * dt
-		m.rotate(s[3].normalized(), s[3].length() * dt)
-		if not tiefer and s[1].y < _boden + 0.2:
-			s[1].y = _boden + 0.2
+		lage.origin += s[2] * dt
+		var gross := s[0] is Node3D
+		var liegt := _boden + (0.9 if gross else 0.2)
+		if (s[3] as Vector3).length() > 0.01:
+			lage.basis = Basis((s[3] as Vector3).normalized(), (s[3] as Vector3).length() * dt) * lage.basis
+		if not tiefer and lage.origin.y < liegt:
+			lage.origin.y = liegt
 			s[2] = Vector3.ZERO
-			s[3] = s[3].normalized() * 0.001
+			s[3] = Vector3.ZERO
+		s[1] = lage
+		if gross:
+			(s[0] as Node3D).global_transform = transform * lage
+		else:
+			_scherben.set_instance_transform(s[0], lage)
 
 ## Der Lack springt wie eine Eisdecke, darunter funkelt es violett.
 func _boden_auf() -> void:

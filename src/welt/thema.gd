@@ -150,8 +150,9 @@ static func fuer(nr_: int) -> Thema:
 			t.unter = "Eins, zwei, drei, JETZT."
 			t.stein = true
 			t.lack = true
-			for k in 5: # Platzhalter, bis es gestein_lacksplitter gibt
-				t.sorten.append(_stein("kristall", k % 4))
+			for k in 5:
+				t.sorten.append(_sorte("gestein_lacksplitter", ["LacksplitterNah%d" % k, "LacksplitterMittel%d" % k, "LacksplitterFern%d" % k], "lacksplitter", "lacksplitter", 1.25))
+				t.sorten[-1].dicke = 0.4
 			t.stoff_boden = "lack_boden"
 			t.je_m2 = 1.35
 			t.groesse = Vector2(0.35, 0.7)

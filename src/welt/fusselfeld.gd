@@ -145,7 +145,14 @@ func _nachfaerben(i: int) -> void:
 	var m := _mm[_in[i]]
 	m.set_instance_color(_platz[i], _toenung(i).lerp(Color(2.4, 0.9, 0.25), 0.55 * _glut[i]))
 	if m.use_custom_data:
+		if Tank.schicht_von(_art[i]) == 11: # Lacksplitter tragen eine der drei Farben ihrer Spitzen
+			m.set_instance_color(_platz[i], Color.WHITE * (1.0 + _glut[i]))
+			m.set_instance_custom_data(_platz[i], Color(0, 0, _spitzenton(_farbe[i]), fmod(i * 0.618, 1.0)))
+			return
 		m.set_instance_custom_data(_platz[i], Color(0, 0.0 if Tank.schicht_von(_art[i]) == 5 else _glut[i], 0, fmod(i * 0.618, 1.0)))
+
+static func _spitzenton(c: Color) -> float: # 0 Pink, 0,33 Petrol, 0,66 Gelb
+	return 0.33 if c.b > c.r else 0.66 if c.g > c.b else 0.0
 
 ## Welches der fünf Netze dieses Teil hat. In der Milbenstadt sind nur die mittleren Teile Müllbündel mit Schleife.
 func _form(i: int) -> int:
