@@ -62,6 +62,7 @@ var beutel: Lochbeutel
 var mottenlampe: Mottenlampe
 var gleitet := false              # auf Spiegelstiefeln übers Moor
 var gabel: Stimmgabel
+var kanone: Basskanone             # Schicht 14
 var ring: Ringlauf                # Magnetschuhe: oben ist, wo der Kopf hinzeigt
 var tritt := Tritt.new()
 var tank := Tank.new()
@@ -119,6 +120,7 @@ func _ready() -> void:
 	kugelwerfer = Kugelwerfer.new(self)
 	streuer = Juckstreuer.new(self)
 	gabel = Stimmgabel.new(self)
+	kanone = Basskanone.new(self)
 	ring = Ringlauf.new(self)
 	blitzgabel = Blitzgabel.new(self)
 	flug = Flug.new(self)
@@ -223,6 +225,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "magnet"
 				elif welt.schichtwelt.thema.lack and Spiel.frei("scheitelschlag"):
 					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
+				elif welt.schichtwelt.thema.boxen and Spiel.frei("basskanone"):
+					neu = "basskanone"
 				elif welt.schichtwelt.thema.rost and Spiel.frei("stimmgabel") and werkzeug != "stimmgabel":
 					neu = "stimmgabel"
 				elif welt.schichtwelt.thema.moor and Spiel.frei("discokugel") and werkzeug != "discokugel": # noch einmal 2: der alte Hammer
@@ -272,6 +276,7 @@ func _process(dt: float) -> void:
 			kugelwerfer.schritt(dt)
 			streuer.schritt(dt)
 			gabel.schritt(dt)
+			kanone.schritt(dt)
 			blitzgabel.schritt(dt)
 			windhose.schritt(dt)
 			mottenlampe.schritt(dt)

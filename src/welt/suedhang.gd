@@ -4,11 +4,12 @@ extends Node3D
 ## Steht im Spielstand für immer, auch wenn die Schicht längst wieder zu ist. Ein Fenster brennt immer.
 ## Dazu der Bahnhof der Achterbahn: Von hier fährt man ohne Halt bis zur tiefsten offenen Schicht.
 
-const WINKEL := [-88.0, -55.0]          # Grad links und rechts der Blickrichtung
-const R := [27.0, 45.5]
+const WINKEL := [-124.0, -55.0]         # Grad links und rechts der Blickrichtung
+const R := [26.0, 46.5]
 const GROSS := 0.47                    # halbe Breite eines Hauses
-const TUER := 1.05                     # so weit vor dem Haus läuft die Straße
+const TUER := 1.2                      # so weit vor dem Haus läuft die Straße
 const BREIT := 0.5
+const KASTEN := AABB(Vector3(-60, -20, -45), Vector3(80, 50, 100))
 const WAECHST_S := 1.4
 const BAHNHOF := Vector2(-9.0, 33.0)
 const NAH := 3.0
@@ -16,6 +17,7 @@ const FAHRT_M_S := 24.0
 
 var welt: Welt
 var _haeuser: Array[MultiMesh] = []
+var _sockel: MultiMesh                  # unter jedem Haus ein Steinsockel bis in die Haut
 var _platz: Array = []                 # je Haus [Form, Nummer im Netz, Ort, Drehung, Straße, Reihenfolge]
 var _da := PackedFloat32Array()        # je Haus gezeigte Größe
 var _soll := PackedFloat32Array()
@@ -60,9 +62,20 @@ func _neu() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = Stadtnetz.stoff()
-		mi.custom_aabb = AABB(Vector3(-70, -10, 10), Vector3(100, 40, 70))
+		mi.custom_aabb = KASTEN
 		add_child(mi)
 		_haeuser.append(mm)
+	_sockel = MultiMesh.new()
+	_sockel.transform_format = MultiMesh.TRANSFORM_3D
+	_sockel.use_colors = true
+	_sockel.use_custom_data = true
+	_sockel.mesh = _sockelnetz()
+	_sockel.instance_count = plan.size()
+	var so := MultiMeshInstance3D.new()
+	so.multimesh = _sockel
+	so.material_override = Stadtnetz.stoff()
+	so.custom_aabb = KASTEN
+	add_child(so)
 	var nummer := {}
 	_da.resize(plan.size())
 	_soll.resize(plan.size())
@@ -73,7 +86,9 @@ func _neu() -> void:
 		var p := platz_von(plan[k][0], plan[k][1])
 		var str := int(plan[k][3])
 		var reihe := _platz.filter(func(q: Array) -> bool: return q[4] == str).size()
-		_platz.append([f, nr, Vector3(p.x, _grund(p), p.y), float(plan[k][2]) + atan2(p.x, p.y), str, reihe])
+		var dreh := float(plan[k][2]) + atan2(p.x, p.y)
+		var ecken := _ecken(p, dreh)
+		_platz.append([f, nr, Vector3(p.x, ecken.y, p.y), dreh, str, reihe, ecken.x])
 		_da[k] = 0.0
 	_pflastern()
 	_ziele()
@@ -85,12 +100,32 @@ func _neu() -> void:
 	_licht.omni_range = 6.0
 	add_child(_licht)
 
-## Am Hang steckt das Haus bergauf in der Haut, statt bergab in der Luft zu hängen
-func _grund(p: Vector2) -> float:
-	var y := INF
-	for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		y = minf(y, welt.gelaende.haut(p.x + e.x * GROSS, p.y + e.y * GROSS))
-	return y + 0.08
+## Tiefste und höchste Stelle der Haut unter dem Haus, an seinen wirklichen Ecken: Es steht eben auf der hohen, der Sockel reicht bis unter die tiefe.
+func _ecken(p: Vector2, dreh: float) -> Vector2:
+	var tief := INF
+	var hoch := -INF
+	for x in 3:
+		for z in 3:
+			var e := Vector2(x - 1, z - 1).rotated(-dreh) * GROSS * 1.05
+			var y := welt.gelaende.haut(p.x + e.x, p.y + e.y)
+			tief = minf(tief, y)
+			hoch = maxf(hoch, y)
+	return Vector2(tief - 0.12, hoch + 0.02)
+
+static func _sockelnetz() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.append_from(RockoPlatzhalter.kasten(1.0, 1.0, 1.0), 0, Transform3D.IDENTITY)
+	var a := st.commit().surface_get_arrays(0)
+	var farben := PackedColorArray()
+	var uv := PackedVector2Array()
+	for k in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		farben.append(Color(0.34, 0.29, 0.25, 0.6)) # Stein
+		uv.append(Vector2.ZERO)
+	a[Mesh.ARRAY_COLOR] = farben
+	a[Mesh.ARRAY_TEX_UV2] = uv
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 ## Dieselben Straßen wie unten, von Haustür zu Haustür
 func _pflastern() -> void:
@@ -154,8 +189,13 @@ func _setzen(k: int) -> void:
 	var feder := 1.0 + 0.18 * sin(g * PI)
 	var mm := _haeuser[q[0]]
 	var h := GROSS * Stadtnetz.HOEHE
-	mm.set_instance_transform(q[1], Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3(GROSS * 2.0 * feder, GROSS * 2.0 * g, GROSS * 2.0 * feder) if g > 0.01 else Vector3.ONE * 0.001), q[2] + Vector3.UP * (h * g - 0.12)))
+	mm.set_instance_transform(q[1], Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3(GROSS * 2.0 * feder, GROSS * 2.0 * g, GROSS * 2.0 * feder) if g > 0.01 else Vector3.ONE * 0.001), q[2] + Vector3.UP * (h * g - 0.05)))
 	mm.set_instance_color(q[1], Color.WHITE)
+	var steht: float = q[2].y
+	var tief: float = q[6]
+	_sockel.set_instance_transform(k, Transform3D(Basis(Vector3.UP, q[3]) * Basis.from_scale(Vector3(GROSS * 2.1, steht - tief, GROSS * 2.1) * (1.0 if g > 0.01 else 0.001)), Vector3(q[2].x, (steht + tief) * 0.5, q[2].z)))
+	_sockel.set_instance_color(k, Color.WHITE)
+	_sockel.set_instance_custom_data(k, Color(0, 0, 0, 0.5))
 	mm.set_instance_custom_data(q[1], Color(0, 0, 1.0 if g > 0.95 and (k * 7) % 5 < 3 else 0.0, fmod(k * 0.618, 1.0)))
 
 func gebaut() -> int:

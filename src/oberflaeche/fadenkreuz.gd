@@ -23,8 +23,9 @@ func _takt(m: Vector2) -> void:
 	draw_arc(m, lerpf(46.0, 9.0, p), 0, TAU, 40, Color(farbe, (0.75 if vier else 0.4) * smoothstep(0.0, 0.35, p)), 3.0 if vier else 2.0, true)
 	if p < 0.16: # kurzer Schein genau auf dem Schlag
 		draw_arc(m, 9.0 + 40.0 * p, 0, TAU, 32, Color(Stil.GARN if t.zaehlzeit() == 3 else Stil.CREME, 0.9 * (1.0 - p / 0.16)), 3.0, true)
-	if spieler.werkzeug == "kamm" and spieler.kamm.ladung > 0.0:
-		var voll := spieler.kamm.geholt()
+	var kanone := Basskanone.in_der_hand(spieler) and spieler.kanone.ladung > 0.0
+	if kanone or spieler.werkzeug == "kamm" and spieler.kamm.ladung > 0.0:
+		var voll := spieler.kanone.geladen() if kanone else spieler.kamm.geholt()
 		draw_arc(m, 26.0, -PI * 0.5, -PI * 0.5 + TAU, 48, Color(Stil.TINTE, 0.3), 5.0, true)
 		draw_arc(m, 26.0, -PI * 0.5, -PI * 0.5 + TAU * voll, 48, Stil.KORALLE.lerp(Stil.GARN, voll), 4.0, true)
 

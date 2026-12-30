@@ -140,6 +140,11 @@ func _einmal_erklaeren() -> void:
 func sprung_mal() -> float:
 	if not an or Klang.takt.treffer() == 0:
 		return 1.0
+	var g := welt.schichtwelt.graben if welt.schichtwelt else null
+	if g and Spiel.frei("basssprung") and g.tuerme.box_unter(welt.ich.ort) >= 0: # die Box wirft einen hoch
+		_bewegt(false)
+		g.abheben_melden(welt.ich.ort)
+		return sqrt(float(Boxengraben.zahlen(Spiel.bal)["basssprung"]["hoehe_mal"]))
 	_bewegt(false)
 	_tempo_bis = Klang.takt.schlag() + float(Spiel.bal.roh["takt"]["schritt_dauer_schlaege"])
 	return sqrt(float(Spiel.bal.roh["takt"]["sprung_hoehe_mal"]))
@@ -238,7 +243,7 @@ func _process(dt: float) -> void:
 	_dauer = maxf(0.0, _dauer - dt)
 	_klatscht = maxf(0.0, _klatscht - dt)
 	_waerme = move_toward(_waerme, 1.0 if _klatscht > 0.0 else 0.0, dt * 0.6)
-	var drueckt := welt.ich.steuerung.saugen and not welt.ich.werkzeug in ["hand", "sauger", "kamm", "feder", "angel", "pfeife"] and not welt.ich.gebunden
+	var drueckt := welt.ich.steuerung.saugen and not welt.ich.werkzeug in ["hand", "sauger", "kamm", "feder", "angel", "pfeife", "basskanone", "donnerwolke"] and not welt.ich.gebunden
 	if drueckt and not _drueckte:
 		var wie := schlagen()
 		if wie > 0:
@@ -248,6 +253,8 @@ func _process(dt: float) -> void:
 	var unten := 1.0 if welt.ich.im_nabel() else 0.45
 	if stumm:
 		Klang.takt.spuren([0.0, 0.0, 0.0, 0.0])
+	elif welt.schichtwelt and welt.schichtwelt.graben:
+		Klang.takt.spuren(welt.schichtwelt.graben.spuren(1.0 if welt.ich.im_nabel() else 0.45))
 	else:
 		Klang.takt.spuren([1.0, (0.25 + 0.75 * schwung) * unten * (1.0 - leer), smoothstep(2.0, 6.0, serie) * (1.0 - leer), maxf(leer, 1.0 if _klatscht > 0.0 else 0.0)])
 	Klang.takt.klar(LAGER_KLAR if not welt.ich.im_nabel() else welt.schichtwelt.moor.klar() if welt.schichtwelt.moor else 1.0)

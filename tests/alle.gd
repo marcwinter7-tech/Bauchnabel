@@ -1936,6 +1936,97 @@ func test_riesenhand_liste() -> void:
 		h.schritt(0.1)
 	wahr(h.liste.is_empty() and h.phase == Handliste.P.FORT, "alles abgearbeitet")
 
+# ---------- Schicht 14: Boxengraben ----------
+
+func test_graben_kraft_geht_nie_verloren() -> void:
+	var offen := PackedFloat32Array()
+	for k in 12:
+		offen.append(1.0)
+	var naechste := PackedInt32Array(range(12))
+	for n: int in [0, 1, 3, 6]: # ein Turm, drei, sechs oder keiner im Kegel: immer dieselbe Arbeit
+		var t := Boxengraben.verteilen(offen, PackedInt32Array(range(n)), naechste, 0.8)
+		gleich(snappedf(_reihe(t), 0.0001), 0.8, "%d Türme im Kegel" % n)
+	var fast := offen.duplicate()
+	fast[0] = 0.1
+	var u := Boxengraben.verteilen(fast, PackedInt32Array([0]), naechste, 0.8)
+	gleich(snappedf(u[0], 0.0001), 0.1, "ein fast freier Turm nimmt nur, was er braucht")
+	gleich(snappedf(_reihe(u), 0.0001), 0.8, "der Rest geht an den nächsten")
+
+func _reihe(a: PackedFloat32Array) -> float:
+	var s := 0.0
+	for x in a:
+		s += x
+	return s
+
+func test_graben_plaetze() -> void:
+	var bal := Spiel.bal
+	var zahl := 109
+	var da := Boxengraben.plaetze().filter(func(p: Variant) -> bool: return not Grabenereignisse.reserviert(p[0]))
+	wahr(da.size() >= 90, "Platz an der Wand für die meisten Türme: %d" % da.size())
+	gleich(Boxengraben.tuerme(zahl, Vector2(2, 2)).size(), zahl, "so viele Türme stehen in der Schlucht")
+	gleich(bal.roh["boxengraben"]["elf"]["schlaege_je_stufe"], 2.0, "zwei Schläge je Raste")
+
+func test_graben_stufen_und_raste() -> void:
+	var bal := Spiel.bal
+	gleich(Boxengraben.stufe(0.0), 1, "die Anzeige beginnt bei 1")
+	gleich(Boxengraben.stufe(1.0), 10, "und geht bis 10")
+	gleich(Boxengraben.raste(bal, 0.0), 0, "Regler unten")
+	gleich(Boxengraben.raste(bal, 20.0), 10, "zwanzig Schläge bis zehn")
+	gleich(Boxengraben.raste(bal, 999.0), 10, "weiter geht er nicht")
+
+func test_graben_pumpe_bringt_im_mittel_nichts_dazu() -> void:
+	var s := 0.0
+	for k in 1000:
+		s += Boxengraben.pumpe((k + 0.5) / 1000.0)
+	gleich(snappedf(s / 1000.0, 0.01), 1.0, "Bassgetriebe: derselbe Sog, nur im Takt")
+
+func test_taktmuehle_genau_anderthalb() -> void:
+	for stueck: float in [0.05, 0.31, 1.0, 2.7]: # von Kleinkram bis Megafussel
+		var t := Salventakt.new()
+		var schlag := 0.0
+		var menge := 0.0
+		var wert := 0.0
+		var dt := 1.0 / 60.0
+		while schlag < 400.0:
+			t.schritt(schlag, 0.46875, true, schlag == 0.0, dt)
+			while t.hat_noch():
+				wert += stueck * t.stueck(stueck, 2.0)
+				menge += stueck
+			schlag += dt / 0.46875
+		wahr(absf(wert / menge - 1.5) < 0.02, "Salven mit Stücken von %.2f: Faktor %.3f" % [stueck, wert / menge])
+
+func test_graben_trichter_bleibt_frei() -> void:
+	var bal := Spiel.bal
+	var t: Array[Vector2] = [Vector2(2.0, 2.0)]
+	var boxen := PackedVector2Array([Vector2(-6, -8), Vector2(6, 9), Vector2(-6, 6), Vector2(0, -14)])
+	var feld := Boxengraben.schubfeld(bal, boxen, t, 1.5)
+	var z := RandomNumberGenerator.new()
+	z.seed = 14
+	for k in 60:
+		var p := Vector2(z.randf_range(-6.5, 6.5), z.randf_range(-14.0, 14.0))
+		if p.distance_to(t[0]) < 1.5 + Boxengraben.FREI_VOR_TRICHTER:
+			continue
+		var von := p.distance_to(t[0])
+		for schlag in 400:
+			p = Boxengraben.ruecken(p, Boxengraben.feld_bei(feld, p.x, p.y), t, 1.5)
+		wahr(p.distance_to(t[0]) >= 1.5 + Boxengraben.FREI_VOR_TRICHTER - 0.01, "kein Teil hüpft von selbst hinein")
+		wahr(p.distance_to(t[0]) <= von + 0.01, "und keins wandert weg")
+
+func test_moshpit_kreis() -> void:
+	var p := PackedVector2Array()
+	for k in 24:
+		p.append(Vector2(2, -3) + Vector2(sin(k * 0.3), cos(k * 0.3)) * 3.0)
+	var r := Boxengraben.kreis(p, 10.0)
+	wahr(Vector2(r.x, r.y).distance_to(Vector2(2, -3)) < 0.05 and absf(r.z - 3.0) < 0.05, "findet Mitte und Radius: %s" % r)
+	var gerade := PackedVector2Array()
+	for k in 24:
+		gerade.append(Vector2(k * 0.4, 1.0))
+	gleich(Boxengraben.kreis(gerade, 10.0).z, 0.0, "geradeaus laufen ist kein Moshpit")
+	var q := Vector2(5, 0)
+	for k in 200:
+		q = Boxengraben.strudel(q, Vector2.ZERO, 0.1, true)
+	wahr(q.length() < 2.0, "der Strudel zieht zur Mitte: %.2f" % q.length())
+
 ## Schicht 19: Ein Blitz bündelt nur, wo die Kraft arbeitet. Regen und Wetter bringen genau, was die Datei verspricht.
 func test_wolken_blitze() -> void:
 	var b := Spiel.bal

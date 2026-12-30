@@ -27,6 +27,7 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	w.gelaende.tief = t.nr >= 3
 	w.gelaende.stadt = t.milben
 	w.gelaende.himmel = t.himmel
+	w.gelaende.schlucht = t.boxen
 	w.kulisse.nabel_oeffnen(t.nr >= 3)
 	if t.nr >= 3:
 		kram = Wandkram.new()

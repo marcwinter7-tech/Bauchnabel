@@ -106,6 +106,7 @@ var _budget := 0.0                    # Fusseln, die noch als sichtbare Teile ve
 var _murmel_uhr := 3.0
 var _abgleich := 0.0
 var _huch := 0.0
+var _takt := -1.0                     # Teil des Schlags, -1 = jede arbeitet, wie sie will
 var _feier := 0.0                     # so lange läutet noch der Feierabend
 var _fest_orte: Array[Vector3] = []
 var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
@@ -476,6 +477,8 @@ func buchen(dt: float) -> void:
 	var lose := stuecke - am_haus
 	if welt.schichtwelt.piercing:
 		lose -= welt.schichtwelt.piercing.helfer_trug(lose)
+	elif welt.schichtwelt.graben:
+		lose -= welt.schichtwelt.graben.helfer_trug(lose)
 	_budget = minf(_budget + lose, lose * 4.0)
 	var masse := welt.schichtwelt.masse
 	var n := 4
@@ -546,6 +549,9 @@ func _process(dt: float) -> void:
 		Klang.schleife("trappeln", 0.0)
 		Klang.schleife("trappeln_viele", 0.0)
 		return
+	_takt = -1.0 # Trommlermilben: Alle Schaufeln sausen auf den Schlag herunter
+	if Spiel.frei("trommler"):
+		_takt = Klang.takt.phase() if Klang.takt.laeuft() else fposmod(Time.get_ticks_msec() / 468.75, 1.0)
 	_huch -= dt
 	_feier -= dt
 	_reihen()
@@ -870,7 +876,7 @@ func _lage(m: Milbe) -> Transform3D:
 	if m.wand != 0.0:
 		b = b * Basis(Vector3.RIGHT, -1.35 * m.wand)
 	if m.tat == T.ARBEITET and m.bild == null:
-		b = b * Basis(Vector3.RIGHT, 0.45 * absf(sin(m.uhr * 11.0 + m.nr)))
+		b = b * Basis(Vector3.RIGHT, 0.6 * exp(-_takt * 4.0) if _takt >= 0.0 else 0.45 * absf(sin(m.uhr * 11.0 + m.nr)))
 	elif m.tat == T.KUGELT:
 		b = b * Basis(Vector3.RIGHT, m.uhr * 11.5)
 	elif m.tat == T.HAELT and m.bild == null: # flattert waagerecht im Wind
@@ -1043,6 +1049,8 @@ func _figur_spielen(f: Figur) -> void:
 		a = zuenfte.gebaerde(m)
 	if f.ap.current_animation != a and not (a == "kopfdrehen" and f.ap.assigned_animation == a):
 		f.ap.play(a, 0.12)
+	if a == "klopfen" and _takt >= 0.0:
+		f.ap.seek(_takt * f.ap.current_animation_length, true)
 
 # ---------- Klang ----------
 

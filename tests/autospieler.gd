@@ -55,7 +55,7 @@ func schritt(dt: float) -> void:
 		modus = M.KNOPF
 	if not Spiel.stand.angebote.is_empty():
 		Spiel.versteigern()
-	if sp.im_nabel() and _bergen(dt):
+	if sp.im_nabel() and (_im_graben() or _bergen(dt)):
 		return
 	if wuensche and wuensche.schritt(dt):
 		_freikommen(dt)
@@ -367,6 +367,8 @@ func _geradeaus(ziel: Vector3, dt: float, bis := 0.5) -> bool:
 	return false
 
 func _rand() -> float:
+	if welt.schichtwelt and welt.schichtwelt.graben:
+		return 14.5
 	return 18.0 if welt.gelaende.stadt or not welt.gelaende.tief else 15.5
 
 ## Wegsuche im Nabel: um Bergballen und Knoten herum.
@@ -416,6 +418,11 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 				h.append(Vector3(m.x, 2.85, m.z))
 		if welt.schichtwelt.bohnen and welt.schichtwelt.bohnen.da() and modus != M.BOHNE:
 			h.append(Vector3(welt.schichtwelt.bohnen._platz.x, 1.9, welt.schichtwelt.bohnen._platz.z))
+		var graben := welt.schichtwelt.graben
+		if graben:
+			for k in b.liste.size():
+				if graben.tuerme.tuerme[k].wo == Boxentuerme.W.SPIELT and absf(b.liste[k].x) < Boxengraben.HALB:
+					h.append(Vector3(b.liste[k].x, graben.tuerme.tuerme[k].kante * 0.54 + 0.5, b.liste[k].z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
 			for q in s.bahn.get_baked_points(): # das Rohr kommt schräg herunter
@@ -429,7 +436,7 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		for x in range(-20, 21):
 			for y in range(-20, 21):
 				var p := Vector2(x, y)
-				var zu := p.length() > _rand() + 0.3 or eben and absf(Look.stadt_hoehe(x, y) - hier) > 1.5
+				var zu := p.length() > _rand() + 0.3 or graben != null and absf(p.x) > Boxengraben.HALB - 0.6 or eben and absf(Look.stadt_hoehe(x, y) - hier) > 1.5
 				for q in h:
 					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
 				if welt.schichtwelt.zimmer and not zu: # Möbel und Wände sind Kästen, Türen bleiben offen
@@ -478,7 +485,7 @@ func _denken_im_nabel() -> void:
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
 	if welt.schichtwelt.rakete.bereit() and welt.schichtwelt.rakete.ort().distance_to(welt.ich.ort) < 8.0:
 		welt.schichtwelt.rakete.zuenden()
-	if Spiel.frei({"laserpointer": "laser", "juckstreuer": "riesenhand"}.get(_loeser(), "mottenlampe" if _loeser() == "mottenschwarm" else _loeser())) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 380 if welt.schichtwelt.kleinstadt else 160) or welt.schichtwelt.thema.rost):
+	if Spiel.frei({"laserpointer": "laser", "juckstreuer": "riesenhand"}.get(_loeser(), "mottenlampe" if _loeser() == "mottenschwarm" else _loeser())) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 380 if welt.schichtwelt.kleinstadt else 160) or welt.schichtwelt.thema.rost or welt.schichtwelt.graben):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -534,6 +541,8 @@ func _loeser() -> String:
 		return "juckstreuer"
 	if welt.schichtwelt.thema.rost and Spiel.frei("stimmgabel"):
 		return "stimmgabel"
+	if welt.schichtwelt.graben: # mit dem Hammer rührt er die Türme nicht an
+		return "basskanone"
 	if welt.schichtwelt.thema.zimmer and Spiel.frei("schwarzes_loch"):
 		return "beutel"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
@@ -981,6 +990,39 @@ func _loslassen(ladung: float) -> bool:
 		return false
 	return t.auf_der_vier() and t.treffer() == 2 if _will_takt else t.treffer() == 0
 
+## Basskanone: vor den nächsten Turm, vier Schläge laden, loslassen, wie es die Hand trifft. Danach saugt er, was heruntergefallen ist.
+func _ballern(dt: float) -> void:
+	var sp := welt.ich
+	var tu := welt.schichtwelt.graben.tuerme
+	if sp.werkzeug != "basskanone":
+		sp.steuerung.werkzeug = 2 if Engine.get_process_frames() % 6 == 0 else 0
+		return
+	if _brocken < 0 or not tu.liste[_brocken].frei:
+		_brocken = _naechster_brocken()
+	if _brocken < 0 or _uhr > 26.0:
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	var o := tu.ort(_brocken)
+	if Vector2(o.x - sp.ort.x, o.z - sp.ort.z).length() > 6.0:
+		_geradeaus(o, dt, 5.0)
+		return
+	_schau(o, dt)
+	if sp.kanone.an and _loslassen(sp.kanone.ladung / Klang.takt.schlag_s() * 0.55):
+		schlaege[0] += 1
+		schlaege[1] += 1 if Klang.takt.treffer() > 0 else 0
+		_will_takt = randf() < im_takt
+		return
+	sp.steuerung.saugen = true
+
+## Liegt Rockos Handtuch über ihm, zieht er mit. Den Stecker schieben nach 40 s die Milben allein.
+func _im_graben() -> bool:
+	var g := welt.schichtwelt.graben
+	if g == null or not g.ereignisse.tuch_nah(welt.ich.ort):
+		return false
+	welt.ich.steuerung.benutzen = true
+	return true
+
 ## Mit Kamm und Fackel im Wechsel an die Stachelhaare. Eine Reihe macht er fertig, bevor er weitergeht.
 func _kaemmen(dt: float) -> void:
 	var sp := welt.ich
@@ -1145,6 +1187,9 @@ func _harken(dt: float) -> void:
 	if _loeser() == "stimmgabel":
 		_klingen(dt)
 		return
+	if _loeser() == "basskanone":
+		_ballern(dt)
+		return
 	if _loeser() in Mottenzug.LAMPEN:
 		_locken(dt)
 		return
@@ -1198,7 +1243,7 @@ func _suchen_im_nabel() -> void:
 		var w := k * 2.4 + _runde
 		var r := 1.5 + 0.42 * k
 		var p := Vector2(sp.ort.x + sin(w) * r, sp.ort.z + cos(w) * r)
-		if p.length() > _rand():
+		if p.length() > _rand() or welt.schichtwelt.graben and absf(p.x) > 6.0:
 			continue
 		var s := m.dicke(p.x, p.y) * 0.5 - r * 0.7 + minf(2.0, m.hoehe(p.x, p.y) - sp.ort.y) * 0.4
 		if s > best:
@@ -1243,6 +1288,14 @@ func _faden(dt: float) -> void:
 		return
 	if welt.schichtwelt.kleinstadt:
 		_rathaus(dt)
+		return
+	if welt.schichtwelt.graben: # an den nächsten Griff und mitlaufen
+		var a := welt.schichtwelt.graben.aufelf
+		if a.phase == AufElf.P.DREHT:
+			if a._griff >= 0:
+				welt.ich.steuerung.benutzen = true
+			elif _geradeaus(a._griff_ort(0), dt, 1.9):
+				welt.ich.steuerung.benutzen = true
 		return
 	if welt.schichtwelt.piercing: # anschubsen wie eine Schaukel, mal gut, mal daneben
 		var l := welt.schichtwelt.piercing.laeuten
@@ -1485,7 +1538,7 @@ func _sammeln(dt: float) -> void:
 	var sp := welt.ich
 	if sp.im_nabel() and _spiegeln(dt):
 		return
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "juckstreuer", "stimmgabel", "klangprisma", "blitzgabel", "beutel", "fingerfarben", "zuckerwattenmaschine", "mottenlampe", "mottenschwarm"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "juckstreuer", "stimmgabel", "klangprisma", "basskanone", "donnerwolke", "blitzgabel", "beutel", "fingerfarben", "zuckerwattenmaschine", "mottenlampe", "mottenschwarm"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -1529,7 +1582,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "juckstreuer", "stimmgabel", "klangprisma", "blitzgabel", "beutel", "fingerfarben", "zuckerwattenmaschine", "mottenlampe", "mottenschwarm"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "juckstreuer", "stimmgabel", "klangprisma", "basskanone", "donnerwolke", "blitzgabel", "beutel", "fingerfarben", "zuckerwattenmaschine", "mottenlampe", "mottenschwarm"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1
@@ -1618,7 +1671,7 @@ func _kitzeln(dt: float) -> void:
 		rauschs += 1
 		_wechsel(M.SAMMELN)
 		return
-	if _uhr > (30.0 if welt.schichtwelt.licht or welt.schichtwelt.kleinstadt else 70.0) or k.regel.pause > 0.0 or not sp.im_nabel(): # zwischen Kristallen und Häusern kommt er nicht an jede Stelle
+	if _uhr > (30.0 if welt.schichtwelt.licht or welt.schichtwelt.kleinstadt or welt.schichtwelt.graben else 70.0) or k.regel.pause > 0.0 or not sp.im_nabel(): # zwischen Kristallen und Häusern kommt er nicht an jede Stelle
 		_wechsel(M.SAMMELN)
 		return
 	if sp.werkzeug != "feder":

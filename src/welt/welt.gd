@@ -64,6 +64,9 @@ var spieler: Dictionary = {}       # Kennung -> Spieler
 var ich: Spieler
 var autospieler: Object = null     # gesetzt, wenn ein Test spielt
 
+var lichtshow := Lichtshow.new()
+var mosh := Moshpit.new()
+var koffer := Tourkoffer.new()
 var _hindernisse: Array[Vector3] = [] # x, Radius, z
 var _plan_hart: Array[Vector3] = []  # dasselbe, wie es beim ersten Pflanzen der Runde war
 var _plan_frei: Array[Vector3] = []
@@ -91,7 +94,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, traeume, suedhang, nachhall, schnuppen, himmelslager]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, lichtshow, mosh, koffer, traeume, suedhang, nachhall, schnuppen, himmelslager]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -103,7 +106,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; glocke.name = "Glocke"; traeume.name = "Traeume"; suedhang.name = "Suedhang"; nachhall.name = "Nachhall"; schnuppen.name = "Sternschnuppen"; himmelslager.name = "Himmelslager"; surfen.name = "Crowdsurfen" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, traeume, suedhang, nachhall, schnuppen, himmelslager]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, surfen, foen, kreisel, box, lichtshow, mosh, koffer, traeume, suedhang, nachhall, schnuppen, himmelslager]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -496,6 +499,7 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 			Klang.spiele_flach("komet", 1.0, 0.45)
 		elif schichtwelt and schichtwelt.moor:
 			Klang.spiele_flach("matsch_bloerp", 1.0, 0.7))
+	s.saugen.salve.connect(sogklang.salve)
 	s.schneiden.schnitt.connect(func(da: bool, o: Vector3) -> void:
 		Klang.spiele_flach("schere", 1.0 if da else 1.12, 1.0 if da else 0.6)
 		if da:
@@ -563,6 +567,8 @@ func standhoehe(x: float, z: float) -> float:
 	var h := schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
 	if schichtwelt.kleinstadt:
 		return schichtwelt.kleinstadt.standhoehe(x, z, h)
+	if schichtwelt.graben:
+		return maxf(h, schichtwelt.graben.standhoehe(x, z))
 	if schichtwelt.piercing and ich:
 		return maxf(h, Ringlauf.standhoehe(x, z, ich.ort.y))
 	if schichtwelt.festplatz:
@@ -725,6 +731,8 @@ func _benutzen(dt: float) -> void:
 		suedhang.einsteigen()
 	elif ich.steuerung.benutzen_neu and seilbahn.benutzen():
 		pass
+	elif ich.steuerung.benutzen_neu and koffer.benutzen():
+		pass
 	elif schichtwelt:
 		_benutzen_im_nabel()
 	if kanone.zielt():
@@ -732,7 +740,7 @@ func _benutzen(dt: float) -> void:
 	if not unten and pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (suedhang.faehrt() or schichtwelt.trichter.faehrt(ich.id) or _am_faden or schichtwelt.kleinstadt and schichtwelt.kleinstadt.bahn.faehrt())):
+	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (suedhang.faehrt() or schichtwelt.trichter.faehrt(ich.id) or _am_faden or schichtwelt.kleinstadt and schichtwelt.kleinstadt.bahn.faehrt())) and not koffer.reist():
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
@@ -765,6 +773,8 @@ func _benutzen_im_nabel() -> void:
 	elif schichtwelt.kleinstadt and (st.benutzen or st.benutzen_neu) and schichtwelt.kleinstadt.benutzen(st.benutzen_neu):
 		pass
 	elif schichtwelt.piercing and schichtwelt.piercing.benutzen(st):
+		pass
+	elif schichtwelt.graben and schichtwelt.graben.benutzen(st):
 		pass
 	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ball.benutzen():
 		_am_faden = true
@@ -1299,6 +1309,32 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Schieß mit dem Sauger gegen eine blanke Stelle am Ring. DONG! Acht Sekunden lang zählt alles doppelt.")
 	elif id == "ohrlaeppchen_echo":
 		hinweis.emit("Fünf Sekunden nach jedem Schlag kommt der Ton von Rockos Ohr zurück. Das kitzelt.")
+	elif id == "basskanone":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Basskanone: linke Maustaste halten, dann auf einen Turm loslassen. WUMM!")
+	elif id == "taktmuehle":
+		hinweis.emit("Der Sauger schießt jetzt in Salven, genau im Takt. Einfach gedrückt halten.")
+	elif id == "rueckkopplung":
+		hinweis.emit("Rechte Maustaste mit der Basskanone: Monitorboxen aufstellen. Dazwischen brummt der Staub von selbst ab.")
+	elif id == "bassgetriebe":
+		hinweis.emit("Der Sauger pumpt jetzt im Takt. Auf jedem Schlag zieht er doppelt so kräftig.")
+	elif id == "plektrumwurf":
+		hinweis.emit("Mit jedem Schuss der Basskanone fliegen drei Plektren mit. Zack, zack, zack kommen sie zurück in den Handschuh.")
+	elif id == "basssprung":
+		hinweis.emit("Stell dich auf eine spielende Box und spring auf den Schlag. Sie wirft dich bis unters Dach.")
+	elif id == "moshpit":
+		hinweis.emit("Lauf im Graben drei Sekunden im Kreis. Die Milben rennen mit, und alles strudelt in die Mitte.")
+	elif id == "trommlermilben":
+		hinweis.emit("Die Trommlermilben sitzen an der Bühne. Mit ihnen arbeiten alle Milben im Takt.")
+	elif id == "lichtshow":
+		hinweis.emit("Wo sich zwei Lichtkegel kreuzen, liegt gleich ein Fund.")
+	elif id == "zugabe":
+		hinweis.emit("Kurz vor dem Ende eines Kitzelrauschs noch einmal C: ZUGABE! Manchmal lacht Rocko wieder los.")
+	elif id == "tourkoffer":
+		hinweis.emit("Im Lager stehen zwei Rollkoffer. E: einsteigen. E halten: Koffer mitnehmen und woanders abstellen.")
+	elif id == "backgroundchor":
+		hinweis.emit("Neben dem Trichter singt jetzt eine winzige zweite Mühle. Sie frisst, was danebenfällt.")
 	elif id == "spiegelstiefel":
 		hinweis.emit("Umschalt im Laufen: über das Moor gleiten. Eure Spur trocknet den Boden.")
 	elif id == "roadies":
@@ -1510,6 +1546,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.kleinstadt.flug.von_selbst()
 	elif nr == 13 and schichtwelt.piercing:
 		schichtwelt.piercing.laeuten.von_selbst()
+	elif nr == 14 and schichtwelt.graben:
+		schichtwelt.graben.aufelf.von_selbst()
 	elif nr == 19 and schichtwelt.wolken:
 		schichtwelt.wolken.amboss.von_selbst()
 	elif nr == 17 and schichtwelt.zimmer:
@@ -1562,12 +1600,15 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.schlitten.vergessen(id)
 		schichtwelt.boot.raus(id)
 		schichtwelt.mobil.raus(id)
+		if schichtwelt.druck:
+			schichtwelt.druck.boxen.spieler_weg(id)
 		if schichtwelt.laeufer:
 			schichtwelt.laeufer.raus(id)
 			schichtwelt.orgel.mitspieler_weg(id)
 		if schichtwelt.licht:
 			schichtwelt.licht.mitspieler_weg(id)
 	reitmilbe.vergessen(id)
+	koffer.spieler_weg(id)
 	himmelslager.vergessen(id)
 	dive.getragen.erase(id)
 	surfen.reiter.erase(id)

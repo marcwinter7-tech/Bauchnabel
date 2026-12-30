@@ -2687,6 +2687,85 @@ func szene_ring() -> void:
 		await knips("ring_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 	_arg = gewollt
 
+## Boxengraben. was=ankunft|schuss|fall..., von=x,z oder von=x,y,z, zu3=x,y,z, blank=0..1 Anteil freier Türme, weg=0..1 Anteil Staub weg,
+## hand=2, zeiten=0.5,1, halb=1 zeigt Türme mitten im Mantel
+func szene_graben() -> void:
+	var sw := welt.schichtwelt
+	var g := sw.graben
+	var ich := welt.ich
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(Array(str(_arg.get("kauf", "basskanone")).split(",")))
+	var blank := float(_arg.get("blank", "0"))
+	for k in g.tuerme.liste.size():
+		if fmod(k * 0.618, 1.0) < blank and not _arg.has("steht"):
+			g.tuerme.liste[k].rest = 0.0
+			g.tuerme.liste[k].arbeit = 1.0
+			g.tuerme._hinstellen(k)
+		elif _arg.has("halb"):
+			g.tuerme.liste[k].arbeit = fmod(k * 0.381, 1.0)
+	if blank > 0.0:
+		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * blank
+	var weg := float(_arg.get("weg", "0"))
+	if weg > 0.0:
+		for k in sw.masse.hoch.size():
+			sw.masse.hoch[k] = lerpf(sw.masse.hoch[k], sw.masse.boden[k], weg)
+		sw.bild.alles_neu()
+		sw.decke.leeren()
+		sw.decke.fuellen()
+	var von: PackedStringArray = str(_arg.get("von", "0,-9")).split(",")
+	ich.ort = Vector3(float(von[0]), 0, float(von[von.size() - 1]))
+	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z) if von.size() == 2 else float(von[1])
+	ich.werkzeug_waehlen(int(_arg.get("hand", "2")))
+	var a := str(_arg.get("zu3", "0,-71,4")).split(",")
+	if _arg.has("um"): # von=x,y,z und zu3=x,y,z zählen ab dem Trichter oder dem ersten Tourkoffer
+		var t := sw.trichter.liste[0]
+		var o: Vector3 = Vector3(t.x, welt.gelaende.hoehe(t.x, t.z), t.z) if _arg["um"] == "trichter" else welt.koffer.koffer[0].bild.global_position
+		for k in 3:
+			von[k] = str(float(von[k]) + o[k])
+			a[k] = str(float(a[k]) + o[k])
+	var e := g.ereignisse
+	Klang.takt.folgt_ton = false # hier dauert ein Bild viel länger als in echt
+	if e.art == Grabenereignisse.E.STROM:
+		e._strom_da()
+	e.angekommen = was != "ankunft"
+	if was in ["mosh", "licht", "limo", "tuch", "regler", "wumm", "finger"]: # etwas muss herumliegen, das mitmacht
+		for q in 7:
+			sw.druck.wegblasen(Vector3(sin(q * 2.1) * 3.0, ich.ort.y + 1.0, q * 3.0 - 9.0), Vector3(1 if q % 2 else -1, 0, 0), 1.0, true, 120)
+		await warte(1.0)
+	var ereignis: int = {"limo": Grabenereignisse.E.LIMO, "tuch": Grabenereignisse.E.HANDTUCH, "mikro": Grabenereignisse.E.MIKROFON, "strom": Grabenereignisse.E.STROM, "finger": Grabenereignisse.E.FINGER}.get(was, 0)
+	if ereignis:
+		e._starten(ereignis, floori(Klang.takt.schlag()) + 4 if was == "finger" else 1, e._solo_suchen())
+	match was:
+		"mosh": welt.mosh._beginnt(Vector2(0, 2), 4.0, false)
+		"licht": welt.lichtshow.ankuendigen("trommelstock", float(_arg.get("bei", "2")), 5.0)
+		"koffer": welt.koffer._abstellen(0, Vector2(1.6, 6.0))
+		"lager":
+			Spiel.stand.geschafft = 14
+			welt.lager_wachsen()
+		"regler", "wumm":
+			e.mikro = 2; e.strom_war = true; e.finger_war = true
+			g.aufelf._beginnt()
+			g.aufelf.schlaege = float(_arg.get("raste", "0")) * 2.0
+			if was == "wumm":
+				g.aufelf._weiter(AufElf.P.KLEMMT)
+				g.aufelf.uhr = AufElf.KLEMMT_S - 0.05
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			if von.size() == 3:
+				ich.ort = Vector3(float(von[0]), float(von[1]), float(von[2]))
+				ich.tempo = Vector3.ZERO
+			ich.blicke_zu(Vector3(float(a[0]), float(a[1]), float(a[2])))
+			if _arg.has("welle") and vorher > 1.0 and vorher <= 1.051: # jemand anders schießt: Ort x, z und Richtung x, z
+				var w := str(_arg["welle"]).split_floats(",")
+				sw.druck.schiessen(Vector3(w[0], welt.standhoehe(w[0], w[1]) + 1.4, w[1]), Vector3(w[2], 0, w[3]), 1.0, 1.0, true, _arg.has("donner"))
+			if _arg.has("schuss"): # laden, bis es so weit ist, dann los
+				var wann := float(_arg["schuss"])
+				ich.steuerung.saugen = vorher < wann and vorher > wann - 1.8
+		await knips("graben_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
 
 ## Milben-Festival. was=ankunft|nester|lampe|schwarm|raub|regen|kind|finger|ballade|rakete|surfen|stand|glut|garderobe|motte|tanz|mond|summen|oeffnen, abend=0..1, leer=0..1 (so viele Nester sind weg), von=x,z zu=x,z hoch=<m> zeiten=...
 func szene_festival() -> void:
