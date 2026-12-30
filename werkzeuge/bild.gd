@@ -1802,18 +1802,24 @@ func szene_schlote() -> void:
 			sw.laeufer._plaetze(plaetze, 0)
 			ich.steuerung.saugen = true
 			ich.steuerung.laufen.y = 1.0
-			for k in 45: # er dreht sich dorthin, wohin der Fahrer schaut
-				ich.blicke_zu(ziel + Vector3.UP * 5.0)
+			var hin := (ziel - sw.laeufer.ort) * Vector3(1, 0, 1)
+			for k in 30: # er dreht sich dorthin, wohin der Fahrer schaut
+				ich.blicke_zu(ich.auge() + hin.normalized() * 30.0 + Vector3.DOWN * float(_arg.get("tief", "7")))
 				await warte(0.1)
+			print("Reiten: Blick %.2f, Laufsauger %.2f, Platz %d" % [ich.gier, sw.laeufer.gier, sw.laeufer.mein_platz()])
 		"bohne":
 			await warte(1.0)
 			var b := sw.bohnen
-			var ab := b._platz * 0.62 # von der Seite, auf der kein Halm davorsteht
-			for w: float in [0.35, -0.35, 0.6, -0.6, 0.0]:
-				var p := (b._platz * 0.66).rotated(Vector3.UP, w)
-				if welt.hindernisse_weg(p, 1.2) == p and not sw.trichter.liste.any(func(x: Variant) -> bool: return Geometry2D.get_closest_point_to_segment(Vector2(x.x, x.z), Vector2(p.x, p.z), Vector2(b._platz.x, b._platz.z)).distance_to(Vector2(x.x, x.z)) < 3.5):
+			var ab := b._platz * 0.62
+			var bestes := -INF
+			for w in 24: # ein Fleck, von dem kein Halm und keine Trommel davorsteht
+				var p := b._platz + Vector3(sin(w * TAU / 24.0), 0, cos(w * TAU / 24.0)) * 6.5
+				var luft := 9.0 - 40.0 * welt.hindernisse_weg(p, 1.0).distance_to(p) - maxf(0.0, Vector2(p.x, p.z).length() - 16.0) * 9.0
+				for x: Vector3 in sw.trichter.liste.map(func(q: Variant) -> Vector3: return Vector3(q.x, 0, q.z)) + [sw.trommel._ort]:
+					luft = minf(luft, Geometry2D.get_closest_point_to_segment(Vector2(x.x, x.z), Vector2(p.x, p.z), Vector2(b._platz.x, b._platz.z)).distance_to(Vector2(x.x, x.z)))
+				if luft > bestes:
+					bestes = luft
 					ab = p
-					break
 			stelle(ab.x, ab.z, b._platz + Vector3.UP * 1.6)
 			await warte(0.5)
 			b._schuss()
