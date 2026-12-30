@@ -153,7 +153,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 				fertig = Schaumstrahl.stoff()
 		"funke":
 			var k := SphereMesh.new()
-			k.radius = g * 0.4; k.height = g * 0.8; k.radial_segments = 6; k.rings = 3
+			k.radius = g * 0.4; k.height = g * 0.8; k.radial_segments = 12; k.rings = 6
 			netz = k
 			mat.emission_enabled = true
 			mat.emission = a["farbe"]
