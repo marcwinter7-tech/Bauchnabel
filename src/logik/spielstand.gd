@@ -26,6 +26,8 @@ var ereignisse: Dictionary = {}     # id -> true
 var zeit_seit_sauger := -1.0
 var durchbruch := false
 var seit_nachrieseln := 0.0
+var tal_geraeumt := 0               # Kostprobe im Fusseltal
+var flaum := ""                     # gemähte Stellen, klein gepackt
 
 func schicht_beginnen(bal: Balancing, anzahl_spieler: int) -> void:
 	spielerzahl_menge = anzahl_spieler
@@ -47,7 +49,23 @@ func schicht_beginnen(bal: Balancing, anzahl_spieler: int) -> void:
 func _voll(bal: Balancing, name: String, feld: String, f: float) -> PackedFloat32Array:
 	var a := PackedFloat32Array()
 	a.resize(int(roundf(float(bal.objekt(name)["anzahl"]) * f)))
-	a.fill(float(bal.objekt(name)[feld]))
+	a.fill(maxf(1.0, float(bal.objekt(name)[feld])))
+	return a
+
+## Tausende Haare als kurzer Text: s steht, l liegt, w weg.
+static func _packen(a: PackedFloat32Array) -> String:
+	var b := PackedByteArray()
+	b.resize(a.size())
+	for i in a.size():
+		b[i] = 115 if a[i] > 0.0 else (108 if a[i] == 0.0 else 119)
+	return b.get_string_from_ascii()
+
+static func _auspacken(t: String) -> PackedFloat32Array:
+	var b := t.to_ascii_buffer()
+	var a := PackedFloat32Array()
+	a.resize(b.size())
+	for i in b.size():
+		a[i] = 1.0 if b[i] == 115 else (0.0 if b[i] == 108 else -1.0)
 	return a
 
 func anteil(bal: Balancing) -> float:
@@ -66,9 +84,10 @@ func als_daten() -> Dictionary:
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
-			"haare_duenn": Array(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
+			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
 			"knopf_rot": knopf_rot, "ereignisse": ereignisse.duplicate(), "zeit_seit_sauger": zeit_seit_sauger,
 			"durchbruch": durchbruch, "seit_nachrieseln": seit_nachrieseln,
+			"tal_geraeumt": tal_geraeumt, "flaum": flaum,
 		},
 	}
 
@@ -88,7 +107,7 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.geraeumt = float(a.get("geraeumt", 0.0))
 	s.gesamt = float(a.get("gesamt", 0.0))
 	s.lose = int(a.get("lose", 0))
-	s.haare_duenn = PackedFloat32Array(a.get("haare_duenn", []))
+	s.haare_duenn = _auspacken(str(a.get("haare_duenn", "")))
 	s.haare_dick = PackedFloat32Array(a.get("haare_dick", []))
 	s.nester = PackedFloat32Array(a.get("nester", []))
 	s.knopf_rot = bool(a.get("knopf_rot", false))
@@ -96,4 +115,6 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.zeit_seit_sauger = float(a.get("zeit_seit_sauger", -1.0))
 	s.durchbruch = bool(a.get("durchbruch", false))
 	s.seit_nachrieseln = float(a.get("seit_nachrieseln", 0.0))
+	s.tal_geraeumt = int(a.get("tal_geraeumt", 0))
+	s.flaum = str(a.get("flaum", ""))
 	return s

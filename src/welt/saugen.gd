@@ -1,0 +1,201 @@
+class_name Saugen
+extends RefCounted
+## Linke Taste: aufheben oder saugen. Rechte Taste: werfen oder schießen.
+## Wirkt nur mit Hand oder Sauger in der Hand; schießen geht immer mit dem, was im Tank ist.
+
+signal geschluckt(teil: Dictionary)
+signal tank_voll
+signal geschossen
+signal nest_zittert(nr: int, anteil: float)
+
+var sp: Spieler
+var an := false                 # Sauger läuft gerade
+var anlauf := 0.0               # 0 aus, 1 volle Drehzahl
+var schiesst := false
+var _vorrat := 0.0              # angesammelte Saugkraft in Fusseln
+var _schuss_uhr := 0.0
+var _griff_uhr := 0.0
+var _unterwegs := 0.0           # Menge, die schon fliegt, aber noch nicht im Tank ist
+var _angefragt: Dictionary = {}
+var _nest_nr := -1
+var _nest_uhr := 0.0
+var _voll_gemeldet := false
+
+func _init(s: Spieler) -> void:
+	sp = s
+
+func tankgroesse() -> float:
+	return Spiel.wert("tank") if sp.werkzeug != "hand" and Spiel.frei("handsauger") else Spiel.wert("hand_tragen")
+
+func fuellung() -> float:
+	return sp.tank.anteil(tankgroesse())
+
+func schritt(dt: float) -> void:
+	var st := sp.steuerung
+	for k: int in _angefragt.keys():
+		_angefragt[k] -= dt
+		if _angefragt[k] <= 0.0:
+			_angefragt.erase(k)
+	an = st.saugen and sp.werkzeug == "sauger"
+	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
+	_schiessen(dt)
+	if schiesst:
+		_nest_loslassen()
+		return
+	if sp.werkzeug == "sauger":
+		if anlauf > 0.35 and an:
+			_sog(dt)
+		else:
+			_nest_loslassen()
+	elif sp.werkzeug == "hand":
+		_greifen(dt)
+
+func _platz() -> bool:
+	return sp.tank.menge + _unterwegs < tankgroesse() - 0.001
+
+func _platz_rest() -> float:
+	return tankgroesse() - sp.tank.menge - _unterwegs
+
+func _sog(dt: float) -> void:
+	var m := sp.muendung()
+	var weite := Spiel.wert("saug_reichweite")
+	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad"), 85.0)))
+	var kraft := Spiel.wert("saugkraft")
+	var feld := sp.welt.fusselfeld
+	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
+	var von: Vector3 = sp.auge() + sp.blick() * 0.3
+	var funde := feld.im_kegel(von, sp.blick(), weite + 1.2, c, 1.6)
+	if not _platz():
+		if not _voll_gemeldet and (not funde.is_empty()):
+			_voll_gemeldet = true
+			tank_voll.emit()
+		_nest_loslassen()
+		return
+	_voll_gemeldet = false
+	_vorrat = minf(_vorrat + kraft * dt, maxf(1.0, kraft * 0.12))
+	for k in mini(funde.size(), 60):
+		var i := funde[k]
+		if _vorrat >= 1.0 and _platz():
+			var nr := feld.kennung(i)
+			if _angefragt.has(nr):
+				continue
+			_vorrat -= 1.0
+			_unterwegs += feld.teil(i)["menge"]
+			_angefragt[nr] = 0.6
+			sp.welt.teil_ansaugen(nr)
+		else:
+			# Was noch nicht dran ist, zappelt schon in Richtung Düse
+			var d: Vector3 = (m["ort"] as Vector3) - feld.ort_von(i)
+			var l := maxf(d.length(), 0.6)
+			feld.zupfen(i, (d / l * 9.0 + Vector3(randf_range(-1, 1), randf_range(0.2, 1.8), randf_range(-1, 1)) * 5.0) * dt * minf(1.6, 2.4 / l))
+	if _platz():
+		var offen := _platz_rest()
+		for h in sp.welt.haarfeld.liegende_im_kegel(von, sp.blick(), weite + 1.2, c, 6):
+			if _vorrat < 1.0 or offen <= 0.0:
+				break
+			if _angefragt.has(-1 - h.nr):
+				continue
+			_angefragt[-1 - h.nr] = 0.6
+			var menge := float(Spiel.bal.objekt("haar_dick" if h.dick else "haar_duenn")["fussel"])
+			_unterwegs += menge
+			offen -= menge
+			_vorrat -= menge # ein dickes Haar macht Schulden und braucht dadurch länger
+			sp.welt.haar_ansaugen(h.nr, clampf(menge / kraft, 0.34, 2.4) + h.zufall * 0.08)
+	_nest_ziehen(dt, von, weite, c, kraft)
+
+## Ein ganzes Nest sträubt sich kurz und verschwindet dann mit einem Schluck.
+func _nest_ziehen(dt: float, von: Vector3, weite: float, c: float, kraft: float) -> void:
+	if Spiel.wert("schluckgroesse") < float(Spiel.bal.objekt("fusselnest")["groesse"]) or not _platz():
+		_nest_loslassen()
+		return
+	var nr := sp.welt.nester.im_kegel(von, sp.blick(), weite + 2.0, c)
+	if nr != _nest_nr:
+		_nest_loslassen()
+		_nest_nr = nr
+	if nr < 0:
+		return
+	_nest_uhr += dt
+	var dauer := clampf(sp.welt.nester.menge(nr) / kraft * 0.4, 0.35, 2.2)
+	sp.welt.nester.zittern(nr, _nest_uhr / dauer)
+	nest_zittert.emit(nr, _nest_uhr / dauer)
+	if _nest_uhr >= dauer:
+		_unterwegs += sp.welt.nester.menge(nr)
+		_nest_nr = -1
+		_nest_uhr = 0.0
+		sp.welt.nest_schlucken(nr)
+
+func _nest_loslassen() -> void:
+	if _nest_nr >= 0:
+		sp.welt.nester.zittern(_nest_nr, 0.0)
+	_nest_nr = -1
+	_nest_uhr = 0.0
+
+func _greifen(dt: float) -> void:
+	_griff_uhr = maxf(0.0, _griff_uhr - dt)
+	if not sp.steuerung.saugen or _griff_uhr > 0.0:
+		return
+	if not _platz():
+		if not _voll_gemeldet:
+			_voll_gemeldet = true
+			tank_voll.emit()
+		return
+	_voll_gemeldet = false
+	var feld := sp.welt.fusselfeld
+	var i := feld.naechstes(sp.auge() - Vector3.UP * 0.5, sp.blick(), 3.0)
+	if i >= 0 and not _angefragt.has(feld.kennung(i)):
+		_griff_uhr = Spiel.wert("hand_aufheben_s")
+		_unterwegs += feld.teil(i)["menge"]
+		_angefragt[feld.kennung(i)] = 0.8
+		sp.ansicht.greifen()
+		sp.welt.teil_ansaugen(feld.kennung(i))
+		return
+	var nr := sp.welt.nester.im_kegel(sp.auge(), sp.blick(), 3.4, 0.6)
+	if nr >= 0:
+		_griff_uhr = 0.2
+		sp.ansicht.greifen()
+		sp.welt.nest_zupfen(nr, 1)
+
+## Von der Welt gerufen, sobald ein Teil in der Düse verschwunden ist.
+func angekommen(teil: Dictionary) -> void:
+	_unterwegs = maxf(0.0, _unterwegs - teil["menge"])
+	sp.tank.fuellen(teil)
+	geschluckt.emit(teil)
+
+## Anfrage wurde abgelehnt, weil jemand anders schneller war.
+func abgelehnt(menge: float) -> void:
+	_unterwegs = maxf(0.0, _unterwegs - menge)
+
+func _schiessen(dt: float) -> void:
+	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
+	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
+		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
+	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
+	if not schiesst:
+		return
+	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
+	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
+		_schuss_uhr += 1.0 / rate
+		var teil := sp.tank.entnehmen()
+		var ort: Vector3 = sp.muendung()["ort"]
+		sp.welt.teil_schiessen(ort, flugbahn(ort), teil)
+		geschossen.emit()
+
+func flugbahn(ort: Vector3) -> Vector3:
+	var g := Fusselfeld.SCHWERKRAFT
+	var weite := Spiel.wert("schussweite")
+	var feld := sp.welt.fusselfeld
+	var b := sp.blick()
+	if feld.trichter != Vector3.INF:
+		var d := feld.trichter - ort
+		var l := Vector2(d.x, d.z).length()
+		var schief := absf(wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI))
+		if l < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
+			# Blick zur Mühle genügt: schöner Bogen genau in den Trichter
+			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
+			var vy := sqrt(2.0 * g * oben)
+			var t := (vy + sqrt(maxf(vy * vy - 2.0 * g * d.y, 0.0))) / g
+			var in_radius := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * feld.trichter_radius * 0.5
+			return Vector3((d.x + in_radius.x) / t, vy, (d.z + in_radius.y) / t)
+	var v := (b + Vector3.UP * 0.28).normalized() * sqrt(weite * g) * randf_range(0.95, 1.05)
+	v += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.35
+	return feld.zielen(ort, v)

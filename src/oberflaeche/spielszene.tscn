@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+[ext_resource type="Script" path="res://src/oberflaeche/spielszene.gd" id="1"]
+[ext_resource type="Script" path="res://src/welt/welt.gd" id="2"]
+[node name="Spielszene" type="Node"]
+script = ExtResource("1")
+[node name="Welt" type="Node3D" parent="."]
+script = ExtResource("2")

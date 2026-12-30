@@ -1,0 +1,733 @@
+class_name Welt
+extends Node3D
+## Setzt den Bauch zusammen und verbindet Regeln (Spiel) mit allem Sichtbaren.
+## Alle Netzaufrufe rund um Fusseln, Haare und Nester stehen hier.
+
+signal hinweis(text: String)
+signal einblendung(titel: String, unter: String)
+signal knopf_da
+
+const SAAT := 20261230
+
+var gelaende := Gelaende.new()
+var fusselfeld := Fusselfeld.new()
+var haarfeld := Haarfeld.new()
+var flaum := Flaum.new()
+var nester := Nester.new()
+var muehle := Muehle.new()
+var lager := Lager.new()
+var pfropf := Haarpfropf.new()
+var katapulte := Haarkatapult.new()
+var effekte := Effekte.new()
+var kulisse := Kulisse.new()
+var spieler: Dictionary = {}       # Kennung -> Spieler
+var ich: Spieler
+var autospieler: Object = null     # gesetzt, wenn ein Test spielt
+
+var _hindernisse: Array[Vector3] = [] # x, Radius, z
+var _dicke_gefaellt := 0
+var _knopf: Node3D
+var _knopf_ort := Vector3.ZERO
+var _lage_uhr := 0.0
+var _schnitt_puffer: Dictionary = {}
+var _schnitt_uhr := 0.0
+var _knurr := 0.0
+var _knurr_soll := 0.0
+var _schnarch := 0.0
+var _plopp_ton := 0
+var _plopp_uhr := 0.0
+var _knick_uhr := 0.0
+var _schluerf_uhr := 0.0
+var _fall_rest := 0.0
+
+func _ready() -> void:
+	fusselfeld.gelaende = gelaende
+	haarfeld.gelaende = gelaende
+	flaum.gelaende = gelaende
+	nester.gelaende = gelaende
+	effekte.gelaende = gelaende
+	for n: Node in [muehle, lager, pfropf, katapulte, kulisse]:
+		n.set("welt", self)
+	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
+	fusselfeld.trichter = muehle.ruhe + Vector3.UP * Muehle.HOEHE
+	fusselfeld.trichter_radius = Spiel.bal.muehle("trichter_radius")
+	fusselfeld.zielhilfe = Spiel.bal.muehle("zielhilfe_m")
+	haarfeld.muendungen = fusselfeld.muendungen
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"
+	for n: Node in [kulisse, fusselfeld, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, katapulte]:
+		add_child(n)
+	gelaende.nabel_offen = Spiel.stand.durchbruch
+	kulisse.aufbauen()
+	lager.aufbauen()
+	katapulte.aufbauen()
+	pfropf.aufbauen()
+	_hindernisse = [Vector3(muehle.ruhe.x, 1.9, muehle.ruhe.z)]
+	_hindernisse.append_array(lager.hindernisse())
+	_bepflanzen()
+	fusselfeld.getroffen.connect(_getroffen)
+	fusselfeld.angekommen.connect(_angekommen)
+	fusselfeld.aufgekommen.connect(func(o: Vector3, w: float) -> void:
+		if randf() < 0.25: Klang.spiele("fussel_faellt", o, 1.0, minf(w * 0.08, 0.6)))
+	haarfeld.gefaellt.connect(_haar_gefaellt)
+	haarfeld.aufgeschlagen.connect(_haar_aufgeschlagen)
+	haarfeld.gepackt.connect(func(nr: int, _s: int) -> void:
+		var h := haarfeld.haare[nr]
+		if h.dick or _schluerf_uhr <= 0.0:
+			_schluerf_uhr = 0.07
+			Klang.spiele("haar_schluerfen", h.p[0], 0.7 if h.dick else randf_range(1.0, 1.3), 1.0 if h.dick else 0.6))
+	haarfeld.verschluckt.connect(_haar_verschluckt)
+	Spiel.ereignis.connect(_ereignis)
+	Spiel.nachrieseln.connect(func(n: int) -> void: _rieseln(n, "Bruno kratzt sich kurz. Es rieselt."))
+	Spiel.bereit_fuer_durchbruch.connect(func() -> void:
+		hinweis.emit("Geschafft! Zieht am leuchtenden Wurzelhaar.")
+		Klang.spiele_flach("bereit"))
+	Spiel.gekauft.connect(_gekauft)
+	Spiel.lose_zaehlen = func() -> int: return fusselfeld.lose
+	Spiel.tank_abfragen = func() -> Array: return ich.tank.als_liste() if ich else []
+	Spiel.flaum_abfragen = flaum.als_text
+	Netz.mitspieler_da.connect(_mitspieler_da)
+	Netz.mitspieler_weg.connect(_mitspieler_weg)
+	_spieler_anlegen(Netz.eigene_id(), true)
+	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
+
+# ---------- Bepflanzen ----------
+
+func _zufallsort(z: RandomNumberGenerator, innen: float, aussen: float, breite := 0.96) -> Vector3:
+	var w := z.randf_range(-1, 1) * Gelaende.HALBWINKEL * breite
+	var r := sqrt(z.randf_range(innen * innen, aussen * aussen))
+	return Vector3(sin(w) * r, 0, cos(w) * r)
+
+func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> bool:
+	for h in _hindernisse:
+		if Vector2(p.x - h.x, p.z - h.z).length() < h.y + abstand:
+			return false
+	if Vector2(p.x - Haarpfropf.HAAR_ORT.x, p.z - Haarpfropf.HAAR_ORT.y).length() < 3.0:
+		return false
+	for k in Haarkatapult.ORTE:
+		if Vector2(p.x - k.x, p.z - k.y).length() < 3.0:
+			return false
+	if _im_lager(p, abstand * 0.5):
+		return false
+	for a in andere:
+		if Vector2(p.x - a.x, p.z - a.z).length() < je:
+			return false
+	return true
+
+## Das Lager ist eine haarfreie Lichtung mit freiem Blick über den Nabel.
+func _im_lager(p: Vector3, plus: float) -> bool:
+	var q := Vector2(p.x, p.z)
+	var radius := float(Spiel.bal.start()["lager"]["radius_m"])
+	if q.distance_to(Gelaende.LAGER) < radius + plus or q.distance_to(Gelaende.START) < 2.6 + plus:
+		return true
+	return Geometry2D.get_closest_point_to_segment(q, Gelaende.LAGER, Vector2(0.0, 18.0)).distance_to(q) < 4.6 + plus
+
+func _bepflanzen() -> void:
+	var st := Spiel.stand
+	var z := RandomNumberGenerator.new()
+	z.seed = SAAT
+	var belegt: Array[Vector3] = []
+	var nest_orte: Array[Vector3] = []
+	var eng := 1.0 / sqrt(float(st.spielerzahl_menge))
+	for k in st.nester.size():
+		var p := _suchen(z, 30.0, 42.5, 2.4, belegt, 6.0 * eng)
+		p.y = gelaende.hoehe(p.x, p.z)
+		nest_orte.append(p)
+		belegt.append(p)
+	nester.aufbauen(nest_orte, int(Spiel.bal.objekt("fusselnest")["fussel"]), st.nester, fusselfeld._mm[1].mesh)
+	for k in st.haare_dick.size():
+		var p := _suchen(z, 25.0, 44.0, 2.6, belegt, 3.9 * eng)
+		p.y = gelaende.hoehe(p.x, p.z)
+		belegt.append(p)
+		_haar_einsetzen(p, true, k, z, st.haare_dick[k])
+	# Dünne Haare: gleichmäßig dicht wie echte Haare. Ein grobes Raster verhindert kahle Stellen und Klumpen.
+	var je_zelle: Dictionary = {}
+	for k in st.haare_duenn.size():
+		var p := Vector3.ZERO
+		for versuch in 60:
+			p = _zufallsort(z, 21.5, 44.8, 1.0)
+			if _im_lager(p, 0.3 * z.randf()):
+				continue
+			var c := Vector2i(floori(p.x * 0.8), floori(p.z * 0.8))
+			if int(je_zelle.get(c, 0)) <= versuch / 12 + 1:
+				je_zelle[c] = int(je_zelle.get(c, 0)) + 1
+				break
+		p.y = gelaende.hoehe(p.x, p.z)
+		_haar_einsetzen(p, false, k, z, st.haare_duenn[k])
+	haarfeld.fertigstellen()
+	var frei: Array[Vector3] = []
+	for h in _hindernisse:
+		frei.append(Vector3(h.x, h.y + 1.3, h.z))
+	frei.append(Vector3(Gelaende.LAGER.x, 6.4, Gelaende.LAGER.y))
+	frei.append(Vector3(Gelaende.START.x, 2.2, Gelaende.START.y))
+	frei.append(Vector3(1.0, 4.4, 23.0))
+	var menge: int = [6000, 12000, 20000][clampi(int(Einstellungen.hole("qualitaet")), 0, 2)]
+	flaum.aufbauen(menge, frei)
+	flaum.aus_text(st.flaum)
+	_fusseln_verteilen(z)
+
+func _suchen(z: RandomNumberGenerator, innen: float, aussen: float, abstand: float, belegt: Array[Vector3], je: float) -> Vector3:
+	var p := Vector3.ZERO
+	for versuch in 200:
+		p = _zufallsort(z, innen, aussen)
+		if _frei(p, abstand, belegt, je * (1.0 - versuch / 260.0)):
+			return p
+	return p
+
+func _haar_einsetzen(p: Vector3, dick: bool, platz: int, z: RandomNumberGenerator, rest: float) -> void:
+	var l: Array = Spiel.bal.start()["feld"]["haar_laenge_m"]
+	var h := haarfeld.pflanzen(p, dick, platz, z, rest, Vector2(l[0], l[1]))
+	if rest < 0.0:
+		haarfeld.entfernen(h)
+	elif rest == 0.0:
+		haarfeld.hinlegen(h)
+	if dick and rest <= 0.0:
+		_dicke_gefaellt += 1
+
+func _fusseln_verteilen(z: RandomNumberGenerator) -> void:
+	var st := Spiel.stand
+	if st.durchbruch:
+		_tal_fuellen()
+	var n := st.lose
+	var haufen := 0
+	if st.geraeumt <= 0.0:
+		haufen = mini(int(Spiel.bal.start()["haufen_neben_muehle_fussel"]), n)
+		fusselfeld.anlegen(_auf_boden(Vector3(2.0, 0, 33.4), 0.3), Vector3.ZERO, 1, 1, Color("d8492c"))
+		haufen -= 1
+		n -= 1
+	for k in haufen:
+		var w := k * 2.399
+		var r := 0.32 * sqrt(float(k % 14))
+		fusselfeld.anlegen(_auf_boden(Vector3(-3.6 + cos(w) * r, 0, 30.2 + sin(w) * r), 0.3 + 0.42 * floorf(k / 14.0)), Vector3.ZERO)
+	for k in n - haufen:
+		# nahe der Mühle dichter
+		var p := _zufallsort(z, 22.5, 44.0 if z.randf() < 0.6 else 33.0, 0.94)
+		fusselfeld.anlegen(_auf_boden(p, 0.4), Vector3.ZERO)
+	for k in 45:
+		fusselfeld.schritt(1.0 / 40.0)
+
+func _auf_boden(p: Vector3, plus: float) -> Vector3:
+	return Vector3(p.x, gelaende.hoehe(p.x, p.z) + plus, p.z)
+
+## Kostprobe: der Hang im offenen Nabel liegt voller Fusseln.
+func _tal_fuellen() -> void:
+	var k: Dictionary = Spiel.bal.start()["kostprobe_fusseltal"]
+	var z := RandomNumberGenerator.new()
+	z.seed = SAAT + 1
+	for i in maxi(0, int(k["fussel"]) - Spiel.stand.tal_geraeumt):
+		var r := 17.5 * sqrt(z.randf())
+		var w := z.randf() * TAU
+		fusselfeld.hinlegen(_auf_boden(Vector3(cos(w) * r, 0, sin(w) * r), 0.22 + z.randf() * 0.35), float(k["wert"]))
+
+# ---------- Spieler ----------
+
+func _spieler_anlegen(id: int, lokal: bool) -> void:
+	if spieler.has(id):
+		return
+	var s := Spieler.new()
+	s.name = "Spieler%d" % id
+	s.welt = self
+	s.id = id
+	s.lokal = lokal
+	s.ort = Vector3(Gelaende.START.x + (0.0 if lokal else 1.5), 0, Gelaende.START.y)
+	s.ort.y = gelaende.hoehe(s.ort.x, s.ort.z)
+	add_child(s)
+	spieler[id] = s
+	if lokal:
+		ich = s
+		s.gier = -0.12
+		s.nick = -0.02
+		_geraeusche_verbinden(s)
+
+func _geraeusche_verbinden(s: Spieler) -> void:
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schritt", 1.0, 0.5))
+	s.gelandet.connect(func(w: float) -> void:
+		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
+		if w > 5.0: effekte.zeigen("staub", s.ort))
+	s.gesprungen.connect(func() -> void: Klang.spiele_flach("springen"))
+	s.saugen.tank_voll.connect(func() -> void:
+		Klang.spiele_flach("tank_voll")
+		if s.werkzeug == "sauger":
+			s.ansicht.rueckstoss(Vector3(0, 0.6, 0.8))
+			effekte.zeigen("staub", s.muendung()["ort"]))
+	s.saugen.geschossen.connect(func() -> void:
+		s.ansicht.rueckstoss(Vector3(randf_range(-0.12, 0.12), 0.12, 0.75), Vector3(0.5, 0, 0))
+		Klang.spiele_flach("schuss" if s.werkzeug == "sauger" else "werfen", randf_range(0.92, 1.1)))
+	s.schneiden.schnitt.connect(func(da: bool, o: Vector3) -> void:
+		Klang.spiele_flach("schere", 1.0 if da else 1.12, 1.0 if da else 0.6)
+		if da:
+			s.ansicht.rueckstoss(Vector3(0, 0, 0.7), Vector3(0.4, 0.3, 0))
+			effekte.zeigen("schnipsel", o))
+	s.schneiden.gemaeht.connect(func(m: float, o: Vector3) -> void:
+		if m > 0.1 or randf() < 0.25:
+			effekte.zeigen("schnipsel", o + Vector3.UP * 0.3))
+
+func hindernisse_weg(p: Vector3, r: float) -> Vector3:
+	for h in _hindernisse:
+		p = _raus(p, h.x, h.z, h.y + r)
+	for h in haarfeld.dicke:
+		if h.zustand == Haarfeld.Z.STEHT:
+			p = _raus(p, h.wurzel.x, h.wurzel.z, h.dicke + r)
+	return p
+
+func _raus(p: Vector3, x: float, z: float, r: float) -> Vector3:
+	var dx := p.x - x
+	var dz := p.z - z
+	var l2 := dx * dx + dz * dz
+	if l2 >= r * r or l2 < 0.00001:
+		return p
+	var l := sqrt(l2)
+	return Vector3(x + dx / l * r, p.y, z + dz / l * r)
+
+# ---------- Jeder Frame ----------
+
+func _process(dt: float) -> void:
+	_umgebung(dt)
+	for id: int in spieler:
+		fusselfeld.muendungen[id] = (spieler[id] as Spieler).muendung()
+	katapulte.pruefen(ich)
+	_benutzen(dt)
+	_dauerklang()
+	_plopp_uhr -= dt
+	_knick_uhr -= dt
+	_schluerf_uhr -= dt
+	_schnitt_uhr += dt
+	if _schnitt_uhr > 0.08 and not _schnitt_puffer.is_empty():
+		for nr: int in _schnitt_puffer:
+			_schnitt_anfragen.rpc_id(1, PackedInt32Array([nr]), _schnitt_puffer[nr])
+		_schnitt_puffer.clear()
+		_schnitt_uhr = 0.0
+	if Netz.verbunden:
+		_lage_uhr += dt
+		if _lage_uhr > 0.06:
+			_lage_uhr = 0.0
+			_lage.rpc(ich.ort, ich.gier, ich.nick)
+	if _knopf:
+		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
+		_knopf.rotate_y(dt * 1.2)
+
+func _umgebung(dt: float) -> void:
+	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / 5.0, TAU)
+	gelaende.atem_hub = move_toward(gelaende.atem_hub, 0.3 if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
+	_knurr = move_toward(_knurr, _knurr_soll, dt * 0.35)
+	gelaende.knurr_hub = _knurr
+	gelaende.knurr_phase = fmod(gelaende.knurr_phase + dt * 9.0, TAU * 100.0)
+	RenderingServer.global_shader_parameter_set("boden_welle", gelaende.shaderwert())
+	_schnarch = maxf(0.0, _schnarch - dt)
+	kulisse.wind(dt, 1.0 + (5.0 * sin(clampf(_schnarch / 5.0, 0.0, 1.0) * PI) if _schnarch > 0.0 else 0.0))
+
+func _dauerklang() -> void:
+	var s := ich.saugen
+	var f := s.fuellung()
+	Klang.schleife("sauger", s.anlauf, 0.75 + 0.25 * s.anlauf + 0.35 * f)
+	Klang.schleife("rasierer", ich.schneiden.anlauf, 1.0 - 0.18 * ich.schneiden.last)
+	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
+	Klang.schleife("atem", 0.5 if Einstellungen.hole("atmen") else 0.0, 1.0)
+	Klang.schleife("knurren", _knurr * 2.2, 1.0)
+
+func _benutzen(_dt: float) -> void:
+	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
+		ich.gebunden = true
+		_zieht.rpc()
+	elif ich.gebunden and not _im_katapult():
+		ich.gebunden = false
+	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
+		Spiel.knopf_aufheben()
+
+func _im_katapult() -> bool:
+	for b in katapulte.liste:
+		if b.uhr >= 0.0 and b.uhr < Haarkatapult.SPANNEN and b.wer == ich.id:
+			return true
+	return false
+
+@rpc("any_peer", "call_local", "unreliable_ordered")
+func _zieht() -> void:
+	pfropf.zieher[_absender()] = 0.3
+
+func _absender() -> int:
+	var a := multiplayer.get_remote_sender_id()
+	return a if a != 0 else Netz.eigene_id()
+
+# ---------- Lose Teile ----------
+
+func teil_ansaugen(kennung: int) -> void:
+	if Spiel.bin_gastgeber():
+		_sog_bestaetigen(kennung, ich.id)
+	else:
+		_sog_anfragen.rpc_id(1, kennung)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _sog_anfragen(kennung: int) -> void:
+	if Spiel.bin_gastgeber():
+		_sog_bestaetigen(kennung, multiplayer.get_remote_sender_id())
+
+func _sog_bestaetigen(kennung: int, wer: int) -> void:
+	if fusselfeld.ist_lose(kennung):
+		_sog.rpc(kennung, wer)
+	elif wer == ich.id:
+		ich.saugen.abgelehnt(1.0)
+	else:
+		_sog_abgelehnt.rpc_id(wer)
+
+@rpc("authority", "call_remote", "reliable")
+func _sog_abgelehnt() -> void:
+	ich.saugen.abgelehnt(1.0)
+
+@rpc("authority", "call_local", "reliable")
+func _sog(kennung: int, wer: int) -> void:
+	fusselfeld.ansaugen(kennung, wer, 1.0 if spieler.has(wer) and (spieler[wer] as Spieler).werkzeug != "hand" else 1.25)
+
+func _angekommen(wer: int, teil: Dictionary, ort: Vector3) -> void:
+	if wer != ich.id:
+		return
+	ich.saugen.angekommen(teil)
+	_plopp(teil["menge"], ort)
+
+func _plopp(menge: float, _ort: Vector3) -> void:
+	if ich.werkzeug == "hand":
+		Klang.spiele_flach("aufheben")
+		return
+	ich.ansicht.rueckstoss(Vector3(randf_range(-0.05, 0.05), 0.05, 0.12 * menge))
+	if _plopp_uhr <= 0.0:
+		_plopp_uhr = 1.0 / 12.0
+		var leiter: Array[int] = [0, 2, 4, 7, 9, 12, 9, 7]
+		_plopp_ton = (_plopp_ton + 1 + (randi() % 2)) % leiter.size()
+		Klang.spiele_flach("plopp_klein", pow(2.0, leiter[_plopp_ton] / 12.0))
+
+func teil_schiessen(ort: Vector3, tempo: Vector3, teil: Dictionary) -> void:
+	var nr := fusselfeld.schiessen(ich.id, ort, tempo, teil)
+	if Netz.verbunden and nr >= 0:
+		_schuss.rpc(nr, ort, tempo, teil["menge"], teil["wert"], teil["farbe"], teil["art"])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _schuss(nr: int, ort: Vector3, tempo: Vector3, menge: float, wert: float, farbe: Color, art: int) -> void:
+	fusselfeld.schiessen(multiplayer.get_remote_sender_id(), ort, tempo, {"menge": menge, "wert": wert, "farbe": farbe, "art": art}, nr)
+
+func _getroffen(wer: int, menge: float, wert: float, _ort: Vector3) -> void:
+	if wer == ich.id:
+		if is_equal_approx(wert, float(Spiel.bal.start()["kostprobe_fusseltal"]["wert"])) and Spiel.stand.durchbruch:
+			Spiel.stand.tal_geraeumt += 1
+		Spiel.treffer_melden(menge, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _streuen(ort: Vector3, anzahl: int, wert: float, basis: int, haarig: bool) -> void:
+	for k in anzahl:
+		var w := randf() * TAU
+		fusselfeld.anlegen(ort + Vector3(cos(w) * 0.4, 0.2 + randf() * 0.8, sin(w) * 0.4), Vector3(cos(w) * randf_range(1, 3), randf_range(2, 5), sin(w) * randf_range(1, 3)), 1.0, wert,
+			Fusselfeld.HAARFARBE if haarig else Color.TRANSPARENT, 0, basis + k)
+
+func streuen(ort: Vector3, anzahl: int, wert := 1.0) -> void:
+	_streuen.rpc(ort, anzahl, wert, fusselfeld.kennungen_holen(anzahl), false)
+
+# ---------- Haare ----------
+
+func haare_schneiden(nrs: PackedInt32Array, kraft: float) -> void:
+	if Spiel.bin_gastgeber():
+		_schnitt.rpc(nrs, kraft, ich.ort)
+	elif nrs.size() == 1:
+		_schnitt_puffer[nrs[0]] = float(_schnitt_puffer.get(nrs[0], 0.0)) + kraft
+	else:
+		_schnitt_anfragen.rpc_id(1, nrs, kraft)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _schnitt_anfragen(nrs: PackedInt32Array, kraft: float) -> void:
+	if Spiel.bin_gastgeber() and nrs.size() < 200 and kraft > 0.0 and kraft < 1e6:
+		var s: Spieler = spieler.get(multiplayer.get_remote_sender_id())
+		if s:
+			_schnitt.rpc(nrs, kraft, s.ort)
+
+@rpc("authority", "call_local", "reliable")
+func _schnitt(nrs: PackedInt32Array, kraft: float, von: Vector3) -> void:
+	for nr in nrs:
+		if nr < 0 or nr >= haarfeld.haare.size():
+			continue
+		var h := haarfeld.haare[nr]
+		if h.zustand != Haarfeld.Z.STEHT or h.platz < 0:
+			continue
+		haarfeld.schneiden(h, kraft, von)
+		_haar_merken(h)
+
+func _haar_merken(h: Haarfeld.Haar) -> void:
+	if h.dick:
+		Spiel.stand.haare_dick[h.platz] = h.rest
+	else:
+		Spiel.stand.haare_duenn[h.platz] = h.rest
+
+func _haar_gefaellt(nr: int, dick: bool, ort: Vector3) -> void:
+	if dick or _knick_uhr <= 0.0:
+		_knick_uhr = 0.05
+		Klang.spiele("haar_knickt", ort, 0.6 if dick else 1.25, 1.0 if dick else 0.5)
+	if dick:
+		effekte.zeigen("schnipsel", ort + Vector3.UP * 0.4)
+		flaum.maehen(ort, 1.1)
+		_dicke_gefaellt += 1
+		if _dicke_gefaellt >= int(Spiel.bal.start()["knopf_rot"]["unter_haar_dick_nr"]) and not Spiel.stand.knopf_rot and _knopf == null:
+			_knopf_zeigen(ort)
+	if Spiel.bin_gastgeber():
+		var o := Spiel.bal.objekt("haar_dick" if dick else "haar_duenn")
+		var h := haarfeld.haare[nr]
+		if dick:
+			get_tree().create_timer(0.75, false).timeout.connect(func() -> void:
+				streuen(h.p[7], int(o["laesst_fallen_fussel"])))
+		else: # jedes dritte dünne Haar lässt einen Fussel fallen
+			_fall_rest += float(o["laesst_fallen_fussel"])
+			if _fall_rest >= 1.0:
+				_fall_rest -= 1.0
+				streuen(h.p[5], 1)
+
+func _haar_aufgeschlagen(_nr: int, dick: bool, ort: Vector3) -> void:
+	Klang.spiele("haar_schlaegt_auf", ort, 0.75 if dick else 1.2, 1.0 if dick else 0.6)
+	effekte.zeigen("staub", ort)
+	if dick:
+		effekte.zeigen("flusen", ort)
+		ich.wackeln(clampf(1.1 - ich.ort.distance_to(ort) / 22.0, 0.0, 0.75))
+		fusselfeld.stossen(ort, 2.6, Vector3.UP * 6.0)
+
+func haar_ansaugen(nr: int, dauer: float) -> void:
+	if Spiel.bin_gastgeber():
+		_haar_bestaetigen(nr, ich.id, dauer)
+	else:
+		_haar_anfragen.rpc_id(1, nr, dauer)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _haar_anfragen(nr: int, dauer: float) -> void:
+	if Spiel.bin_gastgeber() and nr >= 0 and nr < haarfeld.haare.size():
+		_haar_bestaetigen(nr, multiplayer.get_remote_sender_id(), dauer)
+
+func _haar_bestaetigen(nr: int, wer: int, dauer: float) -> void:
+	var h := haarfeld.haare[nr]
+	if h.zustand == Haarfeld.Z.LIEGT and h.platz >= 0:
+		_haar_sog.rpc(nr, wer, dauer)
+
+@rpc("authority", "call_local", "reliable")
+func _haar_sog(nr: int, wer: int, dauer: float) -> void:
+	var h := haarfeld.haare[nr]
+	if not fusselfeld.muendungen.has(wer):
+		return
+	haarfeld.ansaugen(h, wer, dauer)
+	h.rest = -1.0
+	_haar_merken(h)
+
+func _haar_verschluckt(nr: int, wer: int) -> void:
+	if wer != ich.id:
+		return
+	var h := haarfeld.haare[nr]
+	var o := Spiel.bal.objekt("haar_dick" if h.dick else "haar_duenn")
+	ich.saugen.angekommen({"menge": float(o["fussel"]), "wert": float(o["wert"]), "farbe": Fusselfeld.HAARFARBE, "art": 2 if h.dick else 1})
+	ich.ansicht.rueckstoss(Vector3(0, 0.5, 1.6) if h.dick else Vector3(0, 0.08, 0.3), Vector3(1.2, 0, 0.6) * (1.0 if h.dick else 0.2))
+	if h.dick:
+		Klang.spiele_flach("haar_weg", 0.8)
+	else:
+		_plopp(1.0, Vector3.ZERO)
+
+# ---------- Nester ----------
+
+func nest_zupfen(nr: int, anzahl: int) -> void:
+	if Spiel.bin_gastgeber():
+		_nest_zupfen.rpc(nr, anzahl, fusselfeld.kennungen_holen(anzahl))
+	else:
+		_nest_anfragen.rpc_id(1, nr, anzahl)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _nest_anfragen(nr: int, anzahl: int) -> void:
+	if Spiel.bin_gastgeber() and nr >= 0 and nr < nester.liste.size() and anzahl > 0 and anzahl < 50:
+		_nest_zupfen.rpc(nr, anzahl, fusselfeld.kennungen_holen(anzahl))
+
+func _nestwert() -> float:
+	var o := Spiel.bal.objekt("fusselnest")
+	return float(o["wert"]) / float(o["fussel"])
+
+@rpc("authority", "call_local", "reliable")
+func _nest_zupfen(nr: int, anzahl: int, basis: int) -> void:
+	var teile := nester.abnehmen(nr, anzahl)
+	for k in teile.size():
+		var p: Vector3 = teile[k][0]
+		var weg := (p - nester.ort(nr)).normalized()
+		fusselfeld.anlegen(p, weg * 2.5 + Vector3.UP * 3.0, 1.0, _nestwert(), teile[k][1], 3, basis + k)
+	Spiel.stand.nester[nr] = nester.menge(nr)
+	Klang.spiele("nest_zupfen", nester.ort(nr))
+	effekte.zeigen("flusen", nester.ort(nr))
+
+func nest_schlucken(nr: int) -> void:
+	if Spiel.bin_gastgeber():
+		_nest_schluck_ok(nr, ich.id)
+	else:
+		_nest_schluck_anfragen.rpc_id(1, nr)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _nest_schluck_anfragen(nr: int) -> void:
+	if Spiel.bin_gastgeber() and nr >= 0 and nr < nester.liste.size():
+		_nest_schluck_ok(nr, multiplayer.get_remote_sender_id())
+
+func _nest_schluck_ok(nr: int, wer: int) -> void:
+	var n := nester.menge(nr)
+	if n > 0:
+		_nest_schluck.rpc(nr, wer, fusselfeld.kennungen_holen(n))
+
+@rpc("authority", "call_local", "reliable")
+func _nest_schluck(nr: int, wer: int, basis: int) -> void:
+	var ort := nester.ort(nr)
+	var teile := nester.abnehmen(nr, nester.menge(nr))
+	for k in teile.size():
+		fusselfeld.anlegen(teile[k][0], Vector3.ZERO, 1.0, _nestwert(), teile[k][1], 3, basis + k)
+		fusselfeld.ansaugen(basis + k, wer, 1.0 + 1.5 * k / teile.size())
+	Spiel.stand.nester[nr] = 0.0
+	Klang.spiele("nest_schluck", ort)
+	effekte.zeigen("staub", ort)
+	effekte.zeigen("flusen", ort)
+	if wer == ich.id:
+		ich.ansicht.rueckstoss(Vector3(0, 0.8, 2.6), Vector3(2.0, 0, 1.0))
+		ich.wackeln(0.5)
+
+func maehen(ort: Vector3, radius: float) -> float:
+	if Netz.verbunden:
+		_maehen_andere.rpc(ort, radius)
+	return flaum.maehen(ort, radius)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _maehen_andere(ort: Vector3, radius: float) -> void:
+	flaum.maehen(ort, minf(radius, 4.0))
+
+# ---------- Fundstück, Ereignisse, Durchbruch ----------
+
+func _knopf_zeigen(ort: Vector3) -> void:
+	var pfad := "res://assets/modelle/knopf_rot.glb"
+	_knopf = (load(pfad) as PackedScene).instantiate() if ResourceLoader.exists(pfad) else Platzhalter.teil(Node3D.new(), Platzhalter.zylinder(0.6, 0.6, 0.14, 24), Platzhalter.mat(Color("e2502f")), Vector3.ZERO, Vector3(PI / 2, 0, 0)).get_parent()
+	_knopf_ort = ort
+	add_child(_knopf)
+	effekte.zeigen("funken", ort + Vector3.UP * 0.6)
+	Klang.spiele("fund", ort)
+	knopf_da.emit()
+	hinweis.emit("Da liegt etwas Rotes unter dem Haar!")
+	if not Spiel.knopf_gefunden.is_connected(_knopf_weg):
+		Spiel.knopf_gefunden.connect(_knopf_weg)
+
+func _knopf_weg() -> void:
+	if _knopf:
+		effekte.zeigen("funken", _knopf_ort + Vector3.UP * 0.6)
+		_knopf.queue_free()
+		_knopf = null
+	Klang.spiele_flach("fund_nehmen")
+	einblendung.emit("Roter Knopf gefunden", "Ab jetzt gibt es 10 % mehr Geld für alles.")
+
+func _rieseln(n: int, text: String) -> void:
+	hinweis.emit(text)
+	if Spiel.bin_gastgeber():
+		var z := RandomNumberGenerator.new()
+		z.randomize()
+		_regen.rpc(n, z.seed, fusselfeld.kennungen_holen(n))
+
+@rpc("authority", "call_local", "reliable")
+func _regen(n: int, saat: int, basis: int) -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = saat
+	fusselfeld.rieseln(n, z, basis)
+
+func _ereignis(id: String) -> void:
+	var e: Dictionary = {}
+	for x: Dictionary in Spiel.bal.start()["ereignisse"]:
+		if x["id"] == id:
+			e = x
+	if e.is_empty():
+		return
+	var f := Spiel.bal.koop_menge(Spiel.stand.spielerzahl_menge)
+	match id:
+		"magenknurren":
+			_knurr_soll = 0.42
+			ich.wackeln(0.8)
+			Klang.spiele_flach("magenknurren")
+			get_tree().create_timer(float(e["dauer_s"]) * 0.6, false).timeout.connect(func() -> void: _knurr_soll = 0.0)
+		"schnarcher":
+			_schnarch = float(e["dauer_s"])
+			Klang.spiele_flach("schnarchen")
+	_rieseln(int(roundf(float(e["fussel"]) * f)), e["text"])
+
+func _gekauft(id: String, _stufe: int) -> void:
+	if id == "handsauger" and ich.werkzeug == "hand":
+		ich.werkzeug_waehlen(1)
+	elif id == "rasierer" and Spiel.frei("rasierer"):
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Rasierer: linke Maustaste halten und durchs Haar laufen.")
+	elif id == "haarkatapult":
+		hinweis.emit("Spring auf eines der gebogenen Haare und schau, wohin du fliegen willst.")
+
+func durchbruch() -> void:
+	if Spiel.bin_gastgeber() and not Spiel.stand.durchbruch:
+		Spiel.durchbruch_ausloesen()
+		_plopp_alle.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _plopp_alle() -> void:
+	_tal_fuellen()
+	pfropf.plopp()
+	ich.gebunden = false
+	ich.wackeln(1.4)
+	ich.kopfstoss(Vector3(0, 2.0, 0))
+	for k in 5:
+		effekte.zeigen("flusen", Vector3(randf_range(-12, 12), 2, randf_range(4, 20)))
+	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
+	if Spiel.bin_gastgeber():
+		var z := randi()
+		_regen.rpc(60, z, fusselfeld.kennungen_holen(60))
+	# kurze Zeitlupe, dann der Blick ins Tal
+	if not Netz.verbunden:
+		Engine.time_scale = 0.3
+		get_tree().create_timer(0.4, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+	get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
+		einblendung.emit("Schicht 2: Das Fusseltal", "Bis zum Ring: noch 9 Schichten"))
+
+# ---------- Mitspieler ----------
+
+func werkzeug_melden(name: String) -> void:
+	if Netz.verbunden:
+		_werkzeug.rpc(name)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _werkzeug(name: String) -> void:
+	var s: Spieler = spieler.get(multiplayer.get_remote_sender_id())
+	if s:
+		s.werkzeug = name
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _lage(ort: Vector3, gier: float, nick: float) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not spieler.has(id):
+		_spieler_anlegen(id, false)
+	(spieler[id] as Spieler).figur.empfangen(ort, gier, nick)
+
+func katapult_melden(k: int) -> void:
+	if Netz.verbunden:
+		_katapult.rpc(k)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _katapult(k: int) -> void:
+	if k >= 0 and k < katapulte.liste.size():
+		katapulte.ausloesen(k, multiplayer.get_remote_sender_id())
+
+func _mitspieler_da(id: int) -> void:
+	hinweis.emit("Ein Mitspieler ist da!")
+	if Spiel.bin_gastgeber():
+		Spiel.spielerzahl_setzen(Netz.mitspieler.size())
+	_spieler_anlegen(id, false)
+
+func _mitspieler_weg(id: int) -> void:
+	if spieler.has(id):
+		(spieler[id] as Spieler).queue_free()
+		spieler.erase(id)
+		fusselfeld.muendungen.erase(id)
+	if Spiel.bin_gastgeber():
+		Spiel.spielerzahl_setzen(Netz.mitspieler.size())
+
+## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
+@rpc("any_peer", "call_remote", "reliable")
+func welt_anfragen() -> void:
+	if Spiel.bin_gastgeber():
+		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen())
+
+@rpc("authority", "call_remote", "reliable")
+func _welt_empfangen(d: Dictionary) -> void:
+	fusselfeld.auspacken(d)
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	Klang.alle_schleifen_aus()
+	RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(0, -1000, 0, 0))

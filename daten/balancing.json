@@ -5,14 +5,17 @@
   "hand_tragen": 5,
   "hand_aufheben_s": 0.7,
   "lauftempo": 6.0,
-  "saugkraft": 7.0,
+  "saugkraft": 10.0,
   "saug_reichweite": 4.0,
   "saug_winkel_grad": 28,
   "schluckgroesse": 1,
-  "tank": 30,
-  "schussrate": 20.0,
+  "tank": 40,
+  "schussrate": 26.0,
   "schussweite": 14.0,
+  "schnitt_dauer_s": 0.4,
+  "schnitt_haare": 4,
   "loesekraft": 3.0,
+  "mahd_breite": 2.2,
   "preis": 1.0
  },
  "muehle": {
@@ -30,23 +33,32 @@
   "max_spieler": 4
  },
  "start": {
+  "feld": {
+   "innen_radius": 20,
+   "aussen_radius": 38,
+   "haare_je_m2": 0.73,
+   "haar_laenge_m": [
+    8,
+    14
+   ]
+  },
   "objekte": {
    "fussel_lose": {
-    "anzahl": 250,
+    "anzahl": 300,
     "fussel": 1,
     "wert": 1,
     "groesse": 1
    },
    "haar_duenn": {
-    "anzahl": 90,
-    "schnittpunkte": 3,
-    "fussel": 4,
-    "wert": 7,
+    "anzahl": 2400,
+    "schnittpunkte": 0,
+    "fussel": 1,
+    "wert": 1.5,
     "groesse": 1,
-    "laesst_fallen_fussel": 4
+    "laesst_fallen_fussel": 0.33
    },
    "haar_dick": {
-    "anzahl": 30,
+    "anzahl": 40,
     "schnittpunkte": 14,
     "fussel": 12,
     "wert": 30,
@@ -54,14 +66,14 @@
     "laesst_fallen_fussel": 10
    },
    "fusselnest": {
-    "anzahl": 10,
+    "anzahl": 12,
     "schnittpunkte": 0,
     "fussel": 40,
     "wert": 56,
     "groesse": 2
    }
   },
-  "durchbruch_anteil": 0.8,
+  "durchbruch_anteil": 0.55,
   "nachrieseln": {
    "alle_s": 60,
    "fussel": 15,
@@ -86,6 +98,11 @@
     "text": "Festhalten, er schnarcht!"
    }
   ],
+  "lager": {
+   "abstand_zur_mitte_m": 26,
+   "radius_m": 7,
+   "haarfrei": true
+  },
   "haarpfropf": {
    "zieh_dauer_s": 6,
    "zieh_dauer_min_s": 2.5,
@@ -130,7 +147,7 @@
    "schicht": 1,
    "preis": 18,
    "stufen": 4,
-   "preis_faktor": 1.9,
+   "preis_faktor": 2.15,
    "braucht": [
     "handsauger"
    ],
@@ -151,7 +168,7 @@
    "schicht": 1,
    "preis": 25,
    "stufen": 4,
-   "preis_faktor": 1.9,
+   "preis_faktor": 2.15,
    "braucht": [
     "handsauger"
    ],
@@ -170,7 +187,7 @@
    "art": "neu",
    "text": "Der Sauger schluckt jetzt ganze Fusselnester am Stück.",
    "schicht": 1,
-   "preis": 300,
+   "preis": 480,
    "stufen": 1,
    "preis_faktor": 1,
    "braucht": [
@@ -191,7 +208,7 @@
    "art": "verhalten",
    "text": "Viel breiterer Sog und +25 % Saugkraft, ideal für Teppiche aus Fusseln.",
    "schicht": 1,
-   "preis": 560,
+   "preis": 1200,
    "stufen": 1,
    "preis_faktor": 1,
    "braucht": [
@@ -218,7 +235,7 @@
    "art": "verhalten",
    "text": "Doppelte Reichweite und +25 % Saugkraft, holt Haare aus der Ferne wie Spaghetti.",
    "schicht": 1,
-   "preis": 560,
+   "preis": 1200,
    "stufen": 1,
    "preis_faktor": 1,
    "braucht": [
@@ -245,7 +262,7 @@
    "art": "neu",
    "text": "Mäht dünne Haare in ganzen Bahnen, solange du läufst.",
    "schicht": 1,
-   "preis": 120,
+   "preis": 130,
    "stufen": 1,
    "preis_faktor": 1,
    "braucht": [
@@ -264,11 +281,11 @@
    "name": "Scharfe Klinge",
    "zweig": "werkzeuge",
    "art": "zahl",
-   "text": "+50 % Schnittkraft je Stufe.",
+   "text": "+50 % Schnittkraft und 20 % breitere Bahn je Stufe.",
    "schicht": 1,
    "preis": 90,
    "stufen": 3,
-   "preis_faktor": 1.9,
+   "preis_faktor": 2.4,
    "braucht": [
     "rasierer"
    ],
@@ -277,6 +294,11 @@
      "wert": "loesekraft",
      "op": "mal",
      "je_stufe": 1.5
+    },
+    {
+     "wert": "mahd_breite",
+     "op": "mal",
+     "je_stufe": 1.2
     }
    ]
   },
@@ -289,7 +311,7 @@
    "schicht": 1,
    "preis": 35,
    "stufen": 4,
-   "preis_faktor": 1.9,
+   "preis_faktor": 2.15,
    "braucht": [
     "handsauger"
    ],
@@ -329,9 +351,9 @@
    "art": "zahl",
    "text": "Volles Tempo zahlt weitere +25 % je Stufe.",
    "schicht": 1,
-   "preis": 240,
+   "preis": 320,
    "stufen": 2,
-   "preis_faktor": 2.0,
+   "preis_faktor": 2.6,
    "braucht": [
     "schwung"
    ],
@@ -371,7 +393,7 @@
    "art": "neu",
    "text": "Spring auf ein gebogenes Haar und lass dich durch die Luft schleudern.",
    "schicht": 1,
-   "preis": 210,
+   "preis": 280,
    "stufen": 1,
    "preis_faktor": 1,
    "braucht": [

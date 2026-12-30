@@ -1,0 +1,55 @@
+class_name Steuerung
+extends RefCounted
+## Was ein Spieler gerade tun will. Kommt von Tastatur und Maus oder vom automatischen Spieler.
+
+var laufen := Vector2.ZERO    # x rechts, y vorwärts
+var dreh := Vector2.ZERO      # Blickbewegung in diesem Bild, Bogenmaß
+var springen := false         # nur im Bild des Drückens
+var saugen := false
+var schiessen := false
+var benutzen := false         # gehalten
+var benutzen_neu := false     # nur im Bild des Drückens
+var werkzeug := 0             # 1 oder 2 = wechseln, 0 = nichts
+
+func von_eingabe(maus: Vector2) -> void:
+	var gefangen := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	laufen = Vector2.ZERO
+	dreh = Vector2.ZERO
+	springen = false; saugen = false; schiessen = false; benutzen = false; benutzen_neu = false
+	werkzeug = 0
+	if not gefangen:
+		return
+	laufen = Input.get_vector("links", "rechts", "zurueck", "vor")
+	var f: float = 0.0022 * float(Einstellungen.hole("maus"))
+	dreh = Vector2(-maus.x * f, -maus.y * f * (-1.0 if Einstellungen.hole("maus_umkehren") else 1.0))
+	springen = Input.is_action_just_pressed("springen")
+	saugen = Input.is_action_pressed("saugen")
+	schiessen = Input.is_action_pressed("schiessen")
+	benutzen = Input.is_action_pressed("benutzen")
+	benutzen_neu = Input.is_action_just_pressed("benutzen")
+	if Input.is_action_just_pressed("werkzeug_1"):
+		werkzeug = 1
+	elif Input.is_action_just_pressed("werkzeug_2"):
+		werkzeug = 2
+	elif Input.is_action_just_pressed("werkzeug_wechseln"):
+		werkzeug = 3
+
+static func tasten_anlegen() -> void:
+	var t := {
+		"vor": [KEY_W, KEY_UP], "zurueck": [KEY_S, KEY_DOWN], "links": [KEY_A, KEY_LEFT], "rechts": [KEY_D, KEY_RIGHT],
+		"springen": [KEY_SPACE], "benutzen": [KEY_E], "tafel": [KEY_TAB], "menue": [KEY_ESCAPE],
+		"werkzeug_1": [KEY_1], "werkzeug_2": [KEY_2],
+	}
+	for name: String in t:
+		if not InputMap.has_action(name):
+			InputMap.add_action(name, 0.3)
+			for k: Key in t[name]:
+				var e := InputEventKey.new()
+				e.physical_keycode = k
+				InputMap.action_add_event(name, e)
+	for paar: Array in [["saugen", MOUSE_BUTTON_LEFT], ["schiessen", MOUSE_BUTTON_RIGHT], ["werkzeug_wechseln", MOUSE_BUTTON_WHEEL_UP], ["werkzeug_wechseln", MOUSE_BUTTON_WHEEL_DOWN]]:
+		if not InputMap.has_action(paar[0]):
+			InputMap.add_action(paar[0])
+		var e := InputEventMouseButton.new()
+		e.button_index = paar[1]
+		InputMap.action_add_event(paar[0], e)

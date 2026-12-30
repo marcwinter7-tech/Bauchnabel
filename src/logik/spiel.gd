@@ -26,6 +26,7 @@ var laeuft := false
 var speichern_erlaubt := true
 var lose_zaehlen: Callable          # die Welt sagt, wie viele Fusseln gerade lose herumliegen
 var tank_abfragen: Callable         # Inhalt des eigenen Tanks fürs Speichern
+var flaum_abfragen: Callable        # gemähte Stellen fürs Speichern
 
 var _werte_puffer: Dictionary = {}
 var _seit_speichern := 0.0
@@ -78,6 +79,8 @@ func sichern() -> void:
 		stand.lose = lose_zaehlen.call()
 	if tank_abfragen.is_valid():
 		stand.spieler_daten(profil)["tank"] = tank_abfragen.call()
+	if flaum_abfragen.is_valid():
+		stand.flaum = flaum_abfragen.call()
 	Speicher.sichern(stand, platz)
 	_seit_speichern = 0.0
 

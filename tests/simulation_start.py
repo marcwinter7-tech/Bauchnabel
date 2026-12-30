@@ -57,7 +57,11 @@ def lauf(D,koennen=1.0,spieler=1,strategie="gemischt",ruhig=True):
                 k=O["fusselnest"];nest-=1;boden.append([k["wert"]/k["fussel"],k["fussel"]]);t+=2/n/koennen;continue
             kraft=G["loesekraft"]*(4 if r else 1)*koennen
             if dick>0 and (kraft>=12 or duenn==0):k=O["haar_dick"];dick-=1;dn+=1;nr=dn
-            elif duenn>0:k=O["haar_duenn"];duenn-=1;nr=0
+            elif duenn>0:
+                k=O["haar_duenn"];m=min(duenn,max(8,ziel/1.33));duenn-=m
+                if r: rate=G["mahd_breite"]*G["lauftempo"]*0.75*D["start"]["feld"]["haare_je_m2"]*koennen
+                else: rate=G["schnitt_haare"]/(G["schnitt_dauer_s"]+0.45)*koennen
+                t+=m/rate/n;boden.append([k["wert"],m]);boden.append([1.,m*k["laesst_fallen_fussel"]]);continue
             elif nest>0:
                 k=O["fusselnest"];nest-=1;boden.append([k["wert"]/k["fussel"],k["fussel"]]);t+=8/n/koennen;continue
             else:

@@ -1,0 +1,232 @@
+class_name Spieler
+extends Node3D
+## Ein Mitglied des Putztrupps: laufen, springen, schauen. Rechnet in Ruhehöhe des Bauchs.
+
+signal gelandet(wucht: float)
+signal schritt_getan(ort: Vector3)
+signal gesprungen
+
+const AUGE := 1.7
+const FALL := 15.0
+const SPRUNG := 6.2
+
+var welt: Welt
+var id := 1
+var lokal := true
+var steuerung := Steuerung.new()
+var ort := Vector3.ZERO           # Füße, Ruhehöhe
+var tempo := Vector3.ZERO
+var gier := 0.0                   # Blick links/rechts
+var nick := 0.0                   # Blick hoch/runter
+var am_boden := true
+var geschleudert := false         # im Flug vom Haarkatapult
+var gebunden := false             # zieht gerade am Wurzelhaar oder hängt am Seil
+var kamera: Camera3D
+var ansicht: Ansicht
+var saugen: Saugen
+var schneiden: Schneiden
+var tank := Tank.new()
+var werkzeug := "hand"
+var figur: Mitspieler
+
+var _maus := Vector2.ZERO
+var _luftzeit := 0.0
+var _sprungwunsch := 0.0
+var _schrittweg := 0.0
+var _hoehe_weich := 0.0
+var _kopf := Feder.new(130.0, 15.0)
+var _wackel := 0.0
+var _wackel_uhr := 0.0
+var _stoss_uhr := 0.0
+var _fov_plus := 0.0
+var _dickicht := 0.0              # 0 frei, 1 mitten im Haar
+var _dickicht_uhr := 0.0
+var _dickicht_soll := 0.0
+
+func _ready() -> void:
+	saugen = Saugen.new(self)
+	schneiden = Schneiden.new(self)
+	if lokal:
+		kamera = Camera3D.new()
+		kamera.near = 0.04
+		kamera.far = 900.0
+		kamera.fov = float(Einstellungen.hole("sichtfeld"))
+		add_child(kamera)
+		kamera.make_current()
+		ansicht = Ansicht.new()
+		ansicht.spieler = self
+		kamera.add_child(ansicht)
+		werkzeug_waehlen(1)
+	else:
+		figur = Mitspieler.new()
+		figur.spieler = self
+		add_child(figur)
+	_hoehe_weich = ort.y
+
+func _unhandled_input(e: InputEvent) -> void:
+	if lokal and e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_maus += (e as InputEventMouseMotion).relative
+
+func blick() -> Vector3:
+	return Vector3(-sin(gier) * cos(nick), sin(nick), -cos(gier) * cos(nick))
+
+func auge() -> Vector3:
+	return ort + Vector3.UP * AUGE
+
+func blicke_zu(ziel: Vector3) -> void:
+	var d := ziel - auge()
+	gier = atan2(-d.x, -d.z)
+	nick = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.5, 1.5)
+
+func werkzeug_waehlen(platz: int) -> void:
+	if platz == 3:
+		platz = 1 if werkzeug in ["schere", "rasierer"] else 2
+	var neu := werkzeug
+	if platz == 1:
+		neu = "sauger" if Spiel.frei("handsauger") else "hand"
+	elif platz == 2:
+		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
+	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
+		werkzeug = neu
+		if ansicht:
+			ansicht.wechseln(neu)
+		if lokal and welt:
+			welt.werkzeug_melden(neu)
+
+func _process(dt: float) -> void:
+	dt = minf(dt, 0.05)
+	if lokal:
+		if welt.autospieler == null:
+			steuerung.von_eingabe(_maus)
+		_maus = Vector2.ZERO
+		_schauen(dt)
+		_laufen(dt)
+		if steuerung.werkzeug > 0:
+			werkzeug_waehlen(steuerung.werkzeug)
+		if not gebunden:
+			saugen.schritt(dt)
+			schneiden.schritt(dt)
+		_kamera_stellen(dt)
+		RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(ort.x, ort.y, ort.z, 1.0))
+	else:
+		position = ort + Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)
+
+func _schauen(_dt: float) -> void:
+	gier = wrapf(gier + steuerung.dreh.x, -PI, PI)
+	nick = clampf(nick + steuerung.dreh.y, -1.5, 1.5)
+
+func _laufen(dt: float) -> void:
+	if gebunden:
+		tempo = Vector3.ZERO
+		return
+	var g := welt.gelaende
+	var vorn := Vector3(-sin(gier), 0, -cos(gier))
+	var rechts := Vector3(-vorn.z, 0, vorn.x)
+	var wunsch := rechts * steuerung.laufen.x + vorn * steuerung.laufen.y
+	if wunsch.length_squared() > 1.0:
+		wunsch = wunsch.normalized()
+	_dickicht_uhr -= dt
+	if _dickicht_uhr <= 0.0:
+		_dickicht_uhr = 0.12
+		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
+	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
+	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht)
+	var flach := Vector3(tempo.x, 0, tempo.z)
+	if am_boden:
+		flach = flach.lerp(wunsch, 1.0 - exp(-dt * (13.0 if wunsch.length_squared() > 0.1 else 11.0)))
+	elif geschleudert:
+		flach += wunsch * 0.7 * dt
+	else:
+		flach = flach.lerp(wunsch, 1.0 - exp(-dt * 3.2))
+	# Springen verzeiht: kurz nach der Kante und kurz vor dem Aufkommen zählt es auch
+	_sprungwunsch = 0.13 if steuerung.springen else maxf(0.0, _sprungwunsch - dt)
+	if _sprungwunsch > 0.0 and _luftzeit < 0.12:
+		tempo.y = SPRUNG
+		_sprungwunsch = 0.0
+		_luftzeit = 1.0
+		am_boden = false
+		_kopf.stoss(Vector3(0, -0.7, 0))
+		gesprungen.emit()
+	tempo = Vector3(flach.x, tempo.y - FALL * dt, flach.z)
+	var neu := ort + tempo * dt
+	neu = g.begrenzen(neu, 0.7)
+	neu = welt.hindernisse_weg(neu, 0.4)
+	var boden := g.hoehe(neu.x, neu.z)
+	var war_am_boden := am_boden
+	if neu.y <= boden or (war_am_boden and tempo.y <= 0.0 and neu.y - boden < 0.45):
+		if not war_am_boden:
+			var wucht := -tempo.y
+			if wucht > 1.5:
+				_kopf.stoss(Vector3(0, -clampf(wucht * 0.28, 0.4, 3.2), 0))
+				gelandet.emit(wucht)
+		neu.y = boden
+		tempo.y = 0.0
+		am_boden = true
+		geschleudert = false
+		_luftzeit = 0.0
+		var n := g.normale(neu.x, neu.z)
+		if n.y < 0.58: # zu steil: abrutschen
+			var hang := Vector3(n.x, 0, n.z).normalized()
+			tempo += hang * 26.0 * dt
+			neu += hang * 2.0 * dt
+	else:
+		am_boden = false
+		_luftzeit += dt
+	var weg := Vector2(neu.x - ort.x, neu.z - ort.z).length()
+	ort = neu
+	if am_boden and weg > 0.001:
+		_schrittweg += weg
+		if _schrittweg > 2.1:
+			_schrittweg = 0.0
+			schritt_getan.emit(ort)
+	_stoss_uhr -= dt
+	if _stoss_uhr <= 0.0 and weg / maxf(dt, 0.001) > 1.0:
+		_stoss_uhr = 0.09
+		welt.fusselfeld.stossen(ort + Vector3.UP * 0.25, 0.75, tempo)
+
+func schleudern(v: Vector3) -> void:
+	tempo = v
+	am_boden = false
+	geschleudert = true
+	_luftzeit = 1.0
+
+func wackeln(staerke: float) -> void:
+	if Einstellungen.hole("wackeln"):
+		_wackel = maxf(_wackel, staerke)
+
+func kopfstoss(v: Vector3) -> void:
+	_kopf.stoss(v)
+
+func laufanteil() -> float:
+	return clampf(Vector2(tempo.x, tempo.z).length() / 6.0, 0.0, 1.6) if am_boden else 0.0
+
+func schrittphase() -> float:
+	return _schrittweg / 2.1
+
+func _kamera_stellen(dt: float) -> void:
+	_hoehe_weich = ort.y if not am_boden else lerpf(_hoehe_weich, ort.y, 1.0 - exp(-dt * 22.0))
+	if absf(_hoehe_weich - ort.y) > 0.6:
+		_hoehe_weich = ort.y
+	var v := welt.gelaende.versatz(ort.x, ort.z)
+	position = Vector3(ort.x, _hoehe_weich + v, ort.z)
+	_kopf.schritt(dt)
+	var ph := schrittphase() * TAU
+	var l := laufanteil()
+	var bob := Vector3(0, -absf(sin(ph * 0.5)) * 0.045 * l + 0.02 * l, 0)
+	_wackel = maxf(0.0, _wackel - dt * 1.6)
+	_wackel_uhr += dt
+	var w := _wackel * _wackel
+	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
+	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
+	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012)
+	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
+	kamera.fov = float(Einstellungen.hole("sichtfeld")) + _fov_plus
+
+## Düse in Ruhehöhe: Ort und Richtung. Davon hängen Sog, Schuss und Flugbahnen ab.
+func muendung() -> Dictionary:
+	var m := auge() + blick() * 1.1
+	if lokal and ansicht and kamera:
+		m = ansicht.muendung_welt() - Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)
+	elif not lokal and figur:
+		m = figur.muendung_ruhe()
+	return {"ort": m, "richtung": blick()}

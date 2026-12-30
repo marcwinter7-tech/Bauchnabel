@@ -1,0 +1,118 @@
+class_name Effekte
+extends Node3D
+## Kurze Partikel: Staub, Haarschnipsel, Münzen, Funken. Aus einem Vorrat, damit nichts ruckelt.
+
+var gelaende: Gelaende
+var _vorrat: Dictionary = {}
+var _dran: Dictionary = {}
+
+const ARTEN := {
+	"staub": {"n": 14, "zeit": 0.9, "tempo": 2.2, "streu": 80.0, "schwere": -0.6, "gross": 0.5, "farbe": Color(0.93, 0.78, 0.64, 0.5), "vorrat": 8, "form": "wolke"},
+	"schnipsel": {"n": 16, "zeit": 0.8, "tempo": 4.5, "streu": 55.0, "schwere": 11.0, "gross": 0.16, "farbe": Color("a5441a"), "vorrat": 8, "form": "span"},
+	"muenzen": {"n": 5, "zeit": 0.75, "tempo": 5.0, "streu": 32.0, "schwere": 13.0, "gross": 0.2, "farbe": Color("f7b84a"), "vorrat": 10, "form": "muenze"},
+	"flusen": {"n": 10, "zeit": 1.2, "tempo": 2.6, "streu": 90.0, "schwere": 1.6, "gross": 0.12, "farbe": Color("6fa09a"), "vorrat": 8, "form": "span"},
+	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
+}
+
+func _ready() -> void:
+	for name: String in ARTEN:
+		var a: Dictionary = ARTEN[name]
+		var liste: Array[GPUParticles3D] = []
+		for i in int(a["vorrat"]):
+			liste.append(_bauen(a))
+		_vorrat[name] = liste
+		_dran[name] = 0
+
+func _bauen(a: Dictionary) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = a["n"]
+	p.lifetime = a["zeit"]
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.emitting = false
+	p.visibility_aabb = AABB(Vector3(-6, -4, -6), Vector3(12, 12, 12))
+	var m := ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = a["streu"]
+	m.initial_velocity_min = float(a["tempo"]) * 0.45
+	m.initial_velocity_max = a["tempo"]
+	m.gravity = Vector3(0, -float(a["schwere"]), 0)
+	m.damping_min = 0.8
+	m.damping_max = 1.8
+	m.scale_min = 0.6
+	m.scale_max = 1.4
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 0.22
+	m.particle_flag_rotate_y = false
+	m.angle_min = 0.0
+	m.angle_max = 360.0
+	m.angular_velocity_min = -500.0
+	m.angular_velocity_max = 500.0
+	var kurve := Curve.new()
+	kurve.add_point(Vector2(0.0, 0.5))
+	kurve.add_point(Vector2(0.15, 1.0))
+	kurve.add_point(Vector2(1.0, 0.0))
+	var kt := CurveTexture.new()
+	kt.curve = kurve
+	m.scale_curve = kt
+	p.process_material = m
+	var g := float(a["gross"])
+	var netz: PrimitiveMesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = a["farbe"]
+	match a["form"]:
+		"wolke":
+			netz = QuadMesh.new()
+			(netz as QuadMesh).size = Vector2(g, g)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			mat.albedo_texture = _weich()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			mat.proximity_fade_enabled = true
+			mat.proximity_fade_distance = 0.4
+		"muenze":
+			var z := CylinderMesh.new()
+			z.top_radius = g * 0.5; z.bottom_radius = g * 0.5; z.height = g * 0.14; z.radial_segments = 14
+			netz = z
+			mat.metallic = 1.0
+			mat.roughness = 0.22
+			m.particle_flag_align_y = true
+		"funke":
+			var k := SphereMesh.new()
+			k.radius = g * 0.4; k.height = g * 0.8; k.radial_segments = 6; k.rings = 3
+			netz = k
+			mat.emission_enabled = true
+			mat.emission = a["farbe"]
+			mat.emission_energy_multiplier = 3.0
+		_:
+			var s := BoxMesh.new()
+			s.size = Vector3(g * 0.14, g, g * 0.14)
+			netz = s
+			m.particle_flag_align_y = true
+	netz.material = mat
+	p.draw_pass_1 = netz
+	add_child(p)
+	return p
+
+static func _weich() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.8))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.width = 64
+	t.height = 64
+	return t
+
+## ort in Ruhehöhe
+func zeigen(art: String, ort: Vector3, farbe := Color.TRANSPARENT) -> void:
+	var liste: Array = _vorrat[art]
+	var p: GPUParticles3D = liste[_dran[art]]
+	_dran[art] = (int(_dran[art]) + 1) % liste.size()
+	p.position = ort + Vector3.UP * gelaende.versatz(ort.x, ort.z)
+	if farbe.a > 0.0:
+		((p.draw_pass_1 as PrimitiveMesh).material as StandardMaterial3D).albedo_color = farbe
+	p.restart()

@@ -1,0 +1,487 @@
+class_name Fusselfeld
+extends Node3D
+## Alle losen Teile: liegen, rollen, eingesaugt werden, zur Mühle fliegen.
+## Liegende Teile kosten nichts, nur bewegte werden gerechnet. Haare haben ihre eigene Datei (haarfeld.gd).
+
+signal getroffen(spieler: int, menge: float, wert: float, ort: Vector3)
+signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
+signal aufgekommen(ort: Vector3, wucht: float)
+
+enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS }
+
+const MAX := 6000
+const FORMEN := 5
+const RASTER := 128
+const ZELLE := 1.0
+const SCHWERKRAFT := 13.0
+const FARBEN: Array[Color] = [
+	Color("2f6f8f"), Color("1f4f7a"), Color("27426b"), Color("6fa09a"), Color("8fb8ac"),
+	Color("2f6f8f"), Color("3b86a0"), Color("1b3358"), Color("cdbfa6"), Color("d8492c"), Color("dc9a2e"),
+]
+const HAARFARBE := Color("a5441a")
+
+var gelaende: Gelaende
+var trichter := Vector3.INF         # Mitte der Mühlenöffnung in Ruhelage
+var trichter_radius := 2.5
+var zielhilfe := 1.0
+var muendungen: Dictionary = {}     # Spieler -> {"ort": Vector3, "richtung": Vector3} in Ruhelage
+var lose := 0                       # liegende und rollende Teile
+
+var _z := PackedByteArray()
+var _ort := PackedVector3Array()
+var _tempo := PackedVector3Array()
+var _dreh: Array[Basis] = []
+var _groesse := PackedFloat32Array()
+var _farbe := PackedColorArray()
+var _menge := PackedFloat32Array()
+var _wert := PackedFloat32Array()
+var _art := PackedByteArray()
+var _wer := PackedInt32Array()
+var _uhr := PackedFloat32Array()
+var _dauer := PackedFloat32Array()
+var _von := PackedVector3Array()
+var _schiefe := PackedVector3Array()
+var _schl := PackedInt64Array()     # Netzkennung
+
+var _aktiv := PackedInt32Array()
+var _frei := PackedInt32Array()
+var _kopf := PackedInt32Array()     # Raster: erstes Teil je Zelle
+var _naechst := PackedInt32Array()
+var _davor := PackedInt32Array()
+var _zelle := PackedInt32Array()
+var _mm: Array[MultiMesh] = []
+var _nach_schl: Dictionary = {}
+var _zaehler := 0
+var _bild := 0
+
+func _init() -> void:
+	_z.resize(MAX); _art.resize(MAX)
+	_ort.resize(MAX); _tempo.resize(MAX); _von.resize(MAX); _schiefe.resize(MAX)
+	_groesse.resize(MAX); _menge.resize(MAX); _wert.resize(MAX); _uhr.resize(MAX); _dauer.resize(MAX)
+	_farbe.resize(MAX); _wer.resize(MAX); _schl.resize(MAX)
+	_naechst.resize(MAX); _davor.resize(MAX); _zelle.resize(MAX)
+	_zelle.fill(-1)
+	_kopf.resize(RASTER * RASTER)
+	_kopf.fill(-1)
+	_dreh.resize(MAX)
+	_dreh.fill(Basis())
+	for i in range(MAX - 1, -1, -1):
+		_frei.append(i)
+
+func _ready() -> void:
+	var meshe := _meshe_laden()
+	for f in FORMEN:
+		var m := MultiMesh.new()
+		m.transform_format = MultiMesh.TRANSFORM_3D
+		m.use_colors = true
+		m.use_custom_data = true
+		m.mesh = meshe[f % meshe.size()]
+		m.instance_count = ceili(float(MAX) / FORMEN)
+		for i in m.instance_count:
+			m.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -500, 0)))
+			m.set_instance_custom_data(i, Color(1, 1, 1, 1))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = m
+		mi.custom_aabb = AABB(Vector3(-70, -40, -70), Vector3(140, 90, 140))
+		add_child(mi)
+		_mm.append(m)
+
+func _meshe_laden() -> Array[Mesh]:
+	var aus: Array[Mesh] = []
+	for i in FORMEN:
+		var pfad := "res://assets/modelle/fussel_%d.res" % i
+		if ResourceLoader.exists(pfad):
+			aus.append(load(pfad))
+	if aus.is_empty():
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://src/welt/fussel.gdshader")
+		var zufall := RandomNumberGenerator.new()
+		zufall.seed = 4
+		for i in FORMEN:
+			aus.append(_knubbel(zufall, mat))
+	return aus
+
+static func _knubbel(zufall: RandomNumberGenerator, mat: Material) -> Mesh:
+	var s := SphereMesh.new()
+	s.radius = 0.5
+	s.height = 1.0
+	s.radial_segments = 10
+	s.rings = 6
+	var a := s.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ph := zufall.randf() * 9.0
+	for i in v.size():
+		var p := v[i]
+		v[i] = p * (1.0 + 0.16 * sin(p.x * 9.0 + ph) * cos(p.y * 8.0 + ph) + 0.1 * sin(p.z * 13.0 + ph))
+	a[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mat)
+	return m
+
+# ---------- Anlegen und Entfernen ----------
+
+func neue_kennung() -> int:
+	_zaehler += 1
+	return Netz.eigene_id() * 10_000_000 + _zaehler
+
+func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := Color.TRANSPARENT, art := 0, kennung := -1) -> int:
+	if _frei.is_empty():
+		return -1
+	var i := _frei[_frei.size() - 1]
+	_frei.resize(_frei.size() - 1)
+	if kennung < 0:
+		kennung = neue_kennung()
+	_z[i] = Z.ROLLT
+	_ort[i] = ort
+	_tempo[i] = tempo
+	_menge[i] = menge
+	_wert[i] = wert
+	_art[i] = art
+	_farbe[i] = FARBEN[randi() % FARBEN.size()] if farbe.a == 0.0 else farbe
+	_groesse[i] = randf_range(0.42, 0.68) * pow(maxf(menge, 0.2), 0.33)
+	_dreh[i] = Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
+	_uhr[i] = 0.0
+	_schl[i] = kennung
+	_nach_schl[kennung] = i
+	_mm[i % FORMEN].set_instance_color(i / FORMEN, _farbe[i])
+	_aktiv.append(i)
+	lose += 1
+	_einsortieren(i)
+	return i
+
+## Reserviert zusammenhängende Kennungen, damit alle Mitspieler dieselben Teile meinen.
+func kennungen_holen(n: int) -> int:
+	var erste := Netz.eigene_id() * 10_000_000 + _zaehler + 1
+	_zaehler += n
+	return erste
+
+func ist_lose(kennung_nr: int) -> bool:
+	var i: int = _nach_schl.get(kennung_nr, -1)
+	return i >= 0 and (_z[i] == Z.LIEGT or _z[i] == Z.ROLLT)
+
+## Legt ein Teil fertig ab, ohne dass es noch rollt. Für große Mengen auf einmal.
+func hinlegen(ort: Vector3, wert: float) -> void:
+	var i := anlegen(ort, Vector3.ZERO, 1.0, wert)
+	if i < 0:
+		return
+	_z[i] = Z.LIEGT
+	_aktiv.resize(_aktiv.size() - 1)
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+
+func packen() -> Dictionary:
+	var o := PackedVector3Array(); var w := PackedFloat32Array(); var f := PackedColorArray(); var k := PackedInt64Array()
+	for i in MAX:
+		if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT:
+			o.append(_ort[i]); w.append(_wert[i]); f.append(_farbe[i]); k.append(_schl[i])
+	return {"o": o, "w": w, "f": f, "k": k}
+
+func auspacken(d: Dictionary) -> void:
+	leeren()
+	for j in (d["o"] as PackedVector3Array).size():
+		var i := anlegen(d["o"][j], Vector3.ZERO, 1.0, d["w"][j], d["f"][j], 0, d["k"][j])
+		if i >= 0:
+			_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+
+func _entfernen(i: int) -> void:
+	if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT:
+		lose -= 1
+	_z[i] = Z.FREI
+	_austragen(i)
+	_nach_schl.erase(_schl[i])
+	_mm[i % FORMEN].set_instance_transform(i / FORMEN, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -500, 0)))
+	_frei.append(i)
+
+func leeren() -> void:
+	for i in MAX:
+		if _z[i] != Z.FREI:
+			_entfernen(i)
+	_aktiv.clear()
+	lose = 0
+
+func _zelle_von(p: Vector3) -> int:
+	var x := clampi(int(p.x / ZELLE) + RASTER / 2, 0, RASTER - 1)
+	var z := clampi(int(p.z / ZELLE) + RASTER / 2, 0, RASTER - 1)
+	return z * RASTER + x
+
+func _einsortieren(i: int) -> void:
+	var c := _zelle_von(_ort[i])
+	if c == _zelle[i]:
+		return
+	_austragen(i)
+	var k := _kopf[c]
+	_naechst[i] = k
+	_davor[i] = -1
+	if k >= 0:
+		_davor[k] = i
+	_kopf[c] = i
+	_zelle[i] = c
+
+func _austragen(i: int) -> void:
+	var c := _zelle[i]
+	if c < 0:
+		return
+	if _davor[i] >= 0:
+		_naechst[_davor[i]] = _naechst[i]
+	else:
+		_kopf[c] = _naechst[i]
+	if _naechst[i] >= 0:
+		_davor[_naechst[i]] = _davor[i]
+	_zelle[i] = -1
+
+# ---------- Suchen ----------
+
+## Lose Teile im Kegel, das nächste zuerst. Gibt Indizes zurück.
+func im_kegel(ort: Vector3, richtung: Vector3, weite: float, cos_winkel: float, nah := 1.2) -> PackedInt32Array:
+	var funde: Array[Vector2] = []
+	var x0 := clampi(int((ort.x - weite) / ZELLE) + RASTER / 2 - 1, 0, RASTER - 1)
+	var x1 := clampi(int((ort.x + weite) / ZELLE) + RASTER / 2 + 1, 0, RASTER - 1)
+	var z0 := clampi(int((ort.z - weite) / ZELLE) + RASTER / 2 - 1, 0, RASTER - 1)
+	var z1 := clampi(int((ort.z + weite) / ZELLE) + RASTER / 2 + 1, 0, RASTER - 1)
+	for cz in range(z0, z1 + 1):
+		for cx in range(x0, x1 + 1):
+			var i := _kopf[cz * RASTER + cx]
+			while i >= 0:
+				if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT:
+					var d := _ort[i] - ort
+					var l := d.length()
+					if l < weite and (l < nah or d.dot(richtung) > l * cos_winkel):
+						funde.append(Vector2(l, i))
+				i = _naechst[i]
+	funde.sort()
+	var aus := PackedInt32Array()
+	for f in funde:
+		aus.append(int(f.y))
+	return aus
+
+func naechstes(ort: Vector3, richtung: Vector3, weite: float) -> int:
+	var a := im_kegel(ort, richtung, weite, 0.72, 0.0)
+	return a[0] if not a.is_empty() else -1
+
+func ort_von(i: int) -> Vector3:
+	return _ort[i]
+
+func kennung(i: int) -> int:
+	return _schl[i]
+
+func teil(i: int) -> Dictionary:
+	return {"menge": _menge[i], "wert": _wert[i], "farbe": _farbe[i], "art": _art[i]}
+
+# ---------- Bewegen ----------
+
+## Der Sog zupft an allem im Kegel, bevor es abhebt.
+func zupfen(i: int, zug: Vector3) -> void:
+	if _z[i] == Z.LIEGT:
+		_z[i] = Z.ROLLT
+		_uhr[i] = 0.0
+		_aktiv.append(i)
+	_tempo[i] += zug
+
+func stossen(ort: Vector3, radius: float, tempo: Vector3) -> void:
+	for i in im_kegel(ort, Vector3.UP, radius, -1.0):
+		var weg := (_ort[i] - ort) * Vector3(1, 0, 1)
+		zupfen(i, (weg.normalized() * 1.4 + tempo * 0.35 + Vector3.UP * randf() * 0.8) * 0.4)
+
+func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
+	var i: int = _nach_schl.get(kennung_nr, -1)
+	if i < 0 or (_z[i] != Z.LIEGT and _z[i] != Z.ROLLT):
+		return false
+	if _z[i] == Z.LIEGT:
+		_aktiv.append(i)
+	_z[i] = Z.SOG
+	lose -= 1
+	_austragen(i)
+	_wer[i] = spieler
+	_von[i] = _ort[i]
+	_uhr[i] = 0.0
+	var m: Dictionary = muendungen.get(spieler, {"ort": _ort[i], "richtung": Vector3.UP})
+	var d := _ort[i].distance_to(m["ort"])
+	_dauer[i] = clampf(0.16 + d * 0.055, 0.2, 0.62) * dauer_faktor
+	_schiefe[i] = Vector3(randf_range(-1, 1), randf_range(0.2, 1.2), randf_range(-1, 1)) * (0.15 + d * 0.1)
+	return true
+
+## Verschießt ein Teil. Liefert die Kennung.
+func schiessen(spieler: int, ort: Vector3, tempo: Vector3, t: Dictionary, kennung_nr := -1) -> int:
+	var i := anlegen(ort, tempo, t["menge"], t["wert"], t["farbe"], t["art"], kennung_nr)
+	if i < 0:
+		return -1
+	lose -= 1
+	_austragen(i)
+	_z[i] = Z.SCHUSS
+	_wer[i] = spieler
+	return _schl[i]
+
+## Lenkt eine Flugbahn, die knapp danebengehen würde, in den Trichter.
+func zielen(ort: Vector3, tempo: Vector3) -> Vector3:
+	if trichter == Vector3.INF:
+		return tempo
+	var h := trichter.y - ort.y
+	var wurzel := tempo.y * tempo.y - 2.0 * SCHWERKRAFT * h
+	var ziel := Vector2(trichter.x - ort.x, trichter.z - ort.z)
+	var flach := Vector2(tempo.x, tempo.z)
+	if wurzel < 0.0:
+		return tempo
+	var t := (tempo.y + sqrt(wurzel)) / SCHWERKRAFT
+	var daneben := (flach * t).distance_to(ziel)
+	if daneben > trichter_radius + zielhilfe or t < 0.05:
+		return tempo
+	var innen := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * trichter_radius * 0.55
+	var neu := (ziel + innen) / t
+	return Vector3(neu.x, tempo.y, neu.y)
+
+func _process(dt: float) -> void:
+	schritt(minf(dt, 0.05))
+
+func schritt(dt: float) -> void:
+	_bild += 1
+	var n := 0
+	for k in _aktiv.size():
+		var i := _aktiv[k]
+		var weiter := false
+		match _z[i]:
+			Z.ROLLT: weiter = _rollen(i, dt)
+			Z.SOG: weiter = _saugen(i, dt)
+			Z.SCHUSS: weiter = _fliegen(i, dt)
+		if weiter:
+			_aktiv[n] = i
+			n += 1
+	# Während der Schleife neu dazugekommene Teile behalten
+	_aktiv.resize(n)
+
+func _zeigen(i: int, b: Basis) -> void:
+	_mm[i % FORMEN].set_instance_transform(i / FORMEN, Transform3D(b, _ort[i]))
+
+func _rollen(i: int, dt: float) -> bool:
+	var v := _tempo[i]
+	var p := _ort[i]
+	var r := _groesse[i] * 0.42
+	v.y -= SCHWERKRAFT * dt
+	v *= 1.0 - 0.35 * dt
+	p += v * dt
+	var boden := gelaende.hoehe(p.x, p.z) + r
+	var am_boden := false
+	if p.y <= boden:
+		var nrm := gelaende.normale(p.x, p.z)
+		var hinein := v.dot(nrm)
+		if hinein < 0.0:
+			if hinein < -3.0:
+				aufgekommen.emit(p, -hinein)
+			v -= nrm * hinein * (1.32 if hinein < -1.2 else 1.0)
+		p.y = boden
+		am_boden = true
+		v *= maxf(0.0, 1.0 - 3.4 * dt)
+	# Nachbarn wegdrücken, damit Haufen auch Haufen bleiben
+	if (i + _bild) & 1 == 0:
+		var c := _zelle[i]
+		for cz: int in [-RASTER, 0, RASTER]:
+			for cx in range(-1, 2):
+				var q := c + cz + cx
+				if q < 0 or q >= _kopf.size():
+					continue
+				var j := _kopf[q]
+				while j >= 0:
+					if j != i:
+						var d := p - _ort[j]
+						var platz := (r + _groesse[j] * 0.42) * 0.92
+						var l2 := d.length_squared()
+						if l2 < platz * platz:
+							var l := sqrt(l2)
+							var ab := d / l if l > 0.001 else Vector3(0.1, 1, 0).normalized()
+							p += ab * (platz - l) * 0.55
+							var rein := v.dot(ab)
+							if rein < 0.0:
+								v -= ab * rein * 1.05
+							if ab.y > 0.35:
+								am_boden = true
+					j = _naechst[j]
+	p = gelaende.begrenzen(p, 0.5)
+	p.y = maxf(p.y, gelaende.hoehe(p.x, p.z) + r)
+	var weg := p - _ort[i]
+	_ort[i] = p
+	_tempo[i] = v
+	_einsortieren(i)
+	var flach := Vector3(weg.z, 0.0, -weg.x)
+	var l3 := flach.length()
+	if l3 > 0.0005:
+		_dreh[i] = _dreh[i].rotated(flach / l3, l3 / r * 0.8)
+	if am_boden and v.length_squared() < 0.12:
+		_uhr[i] += dt
+	else:
+		_uhr[i] = maxf(0.0, _uhr[i] - dt * 0.5)
+	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
+	if _uhr[i] > 0.35:
+		_z[i] = Z.LIEGT
+		_dreh[i] = _dreh[i].orthonormalized()
+		return false
+	return true
+
+func _saugen(i: int, dt: float) -> bool:
+	_uhr[i] += dt
+	var t := minf(_uhr[i] / _dauer[i], 1.0)
+	var m: Dictionary = muendungen.get(_wer[i], {})
+	if m.is_empty():
+		_entfernen(i)
+		return false
+	var ziel: Vector3 = m["ort"]
+	var vorn: Vector3 = ziel + (m["richtung"] as Vector3) * (0.5 + _von[i].distance_to(ziel) * 0.28)
+	# Erst zögern, dann reißen: die Zeit läuft beschleunigt
+	var e := t * t * (0.35 + 0.65 * t)
+	var a := _von[i].lerp(_von[i] + _schiefe[i], minf(1.0, e * 2.0)).lerp(vorn, e)
+	var p := a.lerp(vorn.lerp(ziel, e), e)
+	var lauf := p - _ort[i]
+	_ort[i] = p
+	var g := _groesse[i] * (1.0 if t < 0.7 else lerpf(1.0, 0.22, (t - 0.7) / 0.3))
+	var l := lauf.length()
+	if l > 0.001:
+		var vz := lauf / l
+		var streck := clampf(1.0 + l / maxf(dt, 0.001) * 0.035, 1.0, 2.3)
+		var seite := vz.cross(Vector3.UP if absf(vz.y) < 0.95 else Vector3.RIGHT).normalized()
+		var hoch := seite.cross(vz)
+		var quer := g / sqrt(streck)
+		_zeigen(i, Basis(seite * quer, hoch * quer, vz * g * streck))
+	if t >= 1.0:
+		angekommen.emit(_wer[i], teil(i), p)
+		_entfernen(i)
+		return false
+	return true
+
+func _fliegen(i: int, dt: float) -> bool:
+	var v := _tempo[i]
+	var p := _ort[i]
+	_uhr[i] += dt
+	v.y -= SCHWERKRAFT * dt
+	var q := p + v * dt
+	if trichter != Vector3.INF and v.y < 0.0 and p.y >= trichter.y and q.y <= trichter.y:
+		var f := (p.y - trichter.y) / maxf(p.y - q.y, 0.0001)
+		var s := p.lerp(q, f)
+		if Vector2(s.x - trichter.x, s.z - trichter.z).length() <= trichter_radius:
+			getroffen.emit(_wer[i], _menge[i], _wert[i], s)
+			_entfernen(i)
+			return false
+	_ort[i] = q
+	_tempo[i] = v
+	var l := v.length()
+	var g := _groesse[i] * smoothstep(0.0, 0.12, _uhr[i] + 0.03)
+	var vz := v / maxf(l, 0.001)
+	var seite := vz.cross(Vector3.UP if absf(vz.y) < 0.95 else Vector3.RIGHT).normalized()
+	var hoch := seite.cross(vz)
+	var dreh := _uhr[i] * 7.0 + i
+	var s2 := seite * cos(dreh) + hoch * sin(dreh)
+	_zeigen(i, Basis(s2 * g * 0.88, vz.cross(s2) * g * 0.88, vz * g * 1.3))
+	if q.y < gelaende.hoehe(q.x, q.z) + _groesse[i] * 0.4:
+		_z[i] = Z.ROLLT
+		_uhr[i] = 0.0
+		lose += 1
+		_tempo[i] = v * Vector3(0.5, 0.6, 0.5)
+		_einsortieren(i)
+	return true
+
+# ---------- Verteilen ----------
+
+func rieseln(anzahl: int, zufall: RandomNumberGenerator, basis := -1, wert := 1.0, hoehe := 9.0) -> void:
+	for k in anzahl:
+		var w := zufall.randf_range(-0.9, 0.9) * Gelaende.HALBWINKEL
+		var r := zufall.randf_range(Gelaende.INNEN + 4.0, Gelaende.AUSSEN - 4.0)
+		var p := Vector3(sin(w) * r, 0.0, cos(w) * r)
+		p.y = gelaende.hoehe(p.x, p.z) + hoehe + zufall.randf() * hoehe
+		anlegen(p, Vector3(zufall.randf_range(-1.5, 1.5), 0, zufall.randf_range(-1.5, 1.5)), 1.0, wert, Color.TRANSPARENT, 0, basis + k if basis >= 0 else -1)
