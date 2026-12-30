@@ -36,11 +36,14 @@ var lose_zaehlen: Callable          # die Welt sagt, wie viele Fusseln gerade lo
 var tank_abfragen: Callable         # Inhalt des eigenen Tanks fürs Speichern
 var flaum_abfragen: Callable        # gemähte Stellen fürs Speichern
 var lage_abfragen: Callable         # Masse und Brocken der tiefsten Schicht fürs Speichern
+var glatt_abfragen: Callable        # glatte Haut, Schaum und liegende Röllchen fürs Speichern
 
 var _werte_puffer: Dictionary = {}
 var _wuensche: Array = []          # [Werte und Faktoren, Restzeit]
 var _seit_speichern := 0.0
 var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
+var _ruhige: Array[Vector2] = []    # dasselbe ohne Kitzelrausch und Geldwunsch, misst die besten Einnahmen für die Glattrasur
+var _gemessen_ab := 0.0
 var _war_kaufbar: Dictionary = {}
 var _bereit_gemeldet := false
 var _sendepuffer: Dictionary = {}   # Schicht -> [Menge, Wert]
@@ -78,6 +81,8 @@ func _zuruecksetzen() -> void:
 	_werte_puffer.clear()
 	_wuensche.clear()
 	_einnahmen.clear()
+	_ruhige.clear()
+	_gemessen_ab = stand.spielzeit
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
 	_bereit_gemeldet = stand.unten_offen()
@@ -96,12 +101,17 @@ func sichern() -> void:
 	if flaum_abfragen.is_valid():
 		stand.flaum = flaum_abfragen.call()
 	_lage_holen()
+	_glatt_holen()
 	Speicher.sichern(stand, platz)
 	_seit_speichern = 0.0
 
 func _lage_holen() -> void:
 	if lage_abfragen.is_valid() and stand.schicht_nr >= 2:
 		stand.lage()["welt"] = lage_abfragen.call()
+
+func _glatt_holen() -> void:
+	if glatt_abfragen.is_valid():
+		stand.glattrasur.merge(glatt_abfragen.call(), true)
 
 func _notification(was: int) -> void:
 	if was == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -175,6 +185,31 @@ func euro_pro_minute() -> float:
 		summe += e.y
 	return summe * 60.0 / clampf(stand.spielzeit, 10.0, 60.0)
 
+func _einnahme_merken(betrag: float) -> void:
+	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	if not _wuensche.any(func(w: Array) -> bool: return w[0].has("preis")):
+		_ruhige.append(_einnahmen[-1])
+
+## Das beste Mittel über 60 s, das es je gab, auch in früheren Runden. Der Gastgeber misst.
+func _beste_messen() -> void:
+	while not _ruhige.is_empty() and _ruhige[0].x < stand.spielzeit - 60.0:
+		_ruhige.pop_front()
+	if _ruhige.is_empty() or stand.spielzeit - _gemessen_ab < 60.0:
+		return
+	var summe := 0.0
+	for e in _ruhige:
+		summe += e.y
+	if summe / 60.0 > float(stand.glattrasur.get("beste", 0.0)):
+		stand.glattrasur["beste"] = summe / 60.0
+
+## Euro je Sekunde, nach denen sich die Glattrasur richtet. Alte Stände haben noch nichts gemessen: dann das Mittel dieser Schicht.
+func beste_einnahmen() -> float:
+	var b := float(stand.glattrasur.get("beste", 0.0))
+	if b > 0.0:
+		return b
+	var schicht := float(stand.lage()["verdient"]) / maxf(60.0, float(stand.lage()["zeit"])) if stand.schicht_nr >= 2 else (stand.verdient - stand.runde_ab) / maxf(60.0, stand.zeit_oben)
+	return maxf(euro_pro_minute() / 60.0, schicht)
+
 # ---------- Zeit ----------
 
 func _process(dt: float) -> void:
@@ -184,6 +219,7 @@ func _process(dt: float) -> void:
 	if stand.feder > 0.0:
 		stand.feder_zeit += dt
 	_auktionen_altern(dt)
+	_basar_altern(dt)
 	_volk_wachsen(dt)
 	_wuensche_altern(dt)
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
@@ -196,6 +232,7 @@ func _process(dt: float) -> void:
 	_treffer_senden(dt)
 	if not bin_gastgeber():
 		return
+	_beste_messen()
 	_nachwirkungen_altern(dt)
 	if stand.feder > 0.0 and stand.feder_zeit >= float(Fundgrube.zahlen(bal)["schwungspeicher"]["voll_s"]):
 		feder_loslassen()
@@ -271,12 +308,30 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 	stand.fussel_gesamt += int(roundf(menge))
 	muehlenwerk.schwung = schwung
 	muehlenwerk.seit_treffer = 0.0
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	_einnahme_merken(betrag)
 	gutgeschrieben.emit(betrag, menge, schwung)
 	geld_geaendert.emit(stand.geld, betrag)
 	fortschritt_geaendert.emit(stand.anteil(bal))
 	_kaufbar_pruefen()
 	_bereit_pruefen()
+
+## Geld der Glattrasur: genau dieser Betrag, ohne Schwung, ohne Fusseln für die Schicht.
+func glattgeld_melden(betrag: float) -> void:
+	if bin_gastgeber():
+		_glattgeld_anfragen(betrag)
+	else:
+		_glattgeld_anfragen.rpc_id(1, betrag)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _glattgeld_anfragen(betrag: float) -> void:
+	if bin_gastgeber() and betrag > 0.0 and is_finite(betrag):
+		_glattgeld.rpc(betrag)
+
+@rpc("authority", "call_local", "reliable")
+func _glattgeld(betrag: float) -> void:
+	stand.glattrasur["geld"] = float(stand.glattrasur.get("geld", 0.0)) + betrag
+	_bonus(betrag, "")
+	gutgeschrieben.emit(betrag, 0.0, muehlenwerk.schwung)
 
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
@@ -303,7 +358,7 @@ func _feder_los(betrag: float) -> void:
 	if stand.schicht_nr >= 2:
 		stand.lage()["verdient"] += betrag
 	_bonus(betrag, "")
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	_einnahme_merken(betrag)
 	feder_los.emit(betrag)
 
 ## Geld, das nicht aus der Mühle kommt (Fundstücke). Der Gastgeber rechnet den Betrag aus.
@@ -327,7 +382,7 @@ func _knoepfe_dazu(n: int) -> void:
 func fund_auszahlen(betrag: float, id: String) -> void:
 	if not bin_gastgeber() or betrag <= 0.0:
 		return
-	if float(werte("gastgeber").get("versteigerung", 0.0)) <= 0.0 or stand.auktionen.size() + stand.angebote.size() >= Versteigerung.PLAETZE:
+	if float(werte("gastgeber").get("versteigerung", 0.0)) <= 0.0 and float(werte("gastgeber").get("zunft_haendler", 0.0)) <= 0.0 or stand.auktionen.size() + stand.angebote.size() >= Versteigerung.PLAETZE:
 		bonus_geben(betrag, id)
 		return
 	stand.angebote.append([id, roundf(betrag), Versteigerung.BEDENKEN_S])
@@ -335,8 +390,75 @@ func fund_auszahlen(betrag: float, id: String) -> void:
 
 ## H: das älteste Angebot versteigern lassen
 func versteigern() -> void:
-	if not stand.angebote.is_empty():
+	if not stand.angebote.is_empty() and frei("versteigerung"):
 		_versteigern_anfragen.rpc_id(1)
+
+## K: einschlagen. Wo der Zeiger stand, weiß nur, wer hinschaut, darum meldet jeder Rechner selbst, ob es saß.
+func einschlagen() -> bool:
+	var a: Array = stand.angebote[0]
+	var sitzt := Feilschen.trifft(bal, str(a[0]), float(a[1]), Versteigerung.BEDENKEN_S - float(a[2]))
+	_einschlag_anfragen.rpc_id(1, str(a[0]), float(a[1]), sitzt)
+	return sitzt
+
+@rpc("any_peer", "call_local", "reliable")
+func _einschlag_anfragen(id: String, betrag: float, sitzt: bool) -> void:
+	if not bin_gastgeber() or stand.angebote.is_empty() or float(werte("gastgeber").get("zunft_haendler", 0.0)) <= 0.0:
+		return
+	var a: Array = stand.angebote[0]
+	if str(a[0]) != id or absf(float(a[1]) - betrag) > 1.0: # inzwischen war jemand anderes schneller
+		return
+	stand.angebote.pop_front()
+	_auktionen_melden()
+	bonus_geben(float(a[1]) * Feilschen.mal(bal, sitzt), id)
+	_eingeschlagen.rpc(id, roundf(float(a[1]) * Feilschen.mal(bal, sitzt)), sitzt)
+
+signal eingeschlagen(id: String, betrag: float, sitzt: bool)
+
+@rpc("authority", "call_local", "reliable")
+func _eingeschlagen(id: String, betrag: float, sitzt: bool) -> void:
+	eingeschlagen.emit(id, betrag, sitzt)
+
+# ---------- Basar ----------
+
+signal basar_geaendert(gekauft: Dictionary)
+
+## was = "knopf" (doppelte Funde gegen einen Knopf), "angebot", "hut" oder "farbe" (anziehen, was man schon hat)
+func basar(was: String, id := "") -> void:
+	_basar_anfragen.rpc_id(1, was, id)
+
+@rpc("any_peer", "call_local", "reliable")
+func _basar_anfragen(was: String, id: String) -> void:
+	if not bin_gastgeber() or float(werte("gastgeber").get("basar", 0.0)) <= 0.0:
+		return
+	var neu := {}
+	match was:
+		"knopf":
+			if Basar.tauschen(bal, stand):
+				neu = {"art": "knopf", "id": ""}
+		"angebot":
+			neu = Basar.kaufen(bal, stand)
+		_:
+			if Basar.waehlen(stand, was, id):
+				neu = {"art": "um", "id": id}
+	if not neu.is_empty():
+		_basar_setzen.rpc(stand.basar, stand.funde, stand.perlmutt, neu)
+		sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _basar_setzen(b: Dictionary, funde: Dictionary, perlmutt: int, neu: Dictionary) -> void:
+	stand.basar = b.duplicate(true)
+	stand.funde = funde.duplicate()
+	stand.perlmutt = perlmutt
+	_werte_puffer.clear() # ein neuer Fund im Album zählt
+	werte_geaendert.emit()
+	basar_geaendert.emit(neu)
+
+func _basar_altern(dt: float) -> void:
+	if not stand.basar.is_empty():
+		stand.basar["rest"] = maxf(0.0, float(stand.basar.get("rest", 0.0)) - dt)
+	if bin_gastgeber() and float(stand.basar.get("rest", 0.0)) <= 0.0 and float(werte("gastgeber").get("basar", 0.0)) > 0.0:
+		Basar.wechseln(bal, stand, randf())
+		_basar_setzen.rpc(stand.basar, stand.funde, stand.perlmutt, {})
 
 @rpc("any_peer", "call_local", "reliable")
 func _versteigern_anfragen() -> void:
@@ -522,7 +644,7 @@ func _nachwirkungen_altern(dt: float) -> void:
 @rpc("authority", "call_local", "reliable")
 func _echo(betrag: float) -> void:
 	_bonus(betrag, "")
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	_einnahme_merken(betrag)
 	echo_zahlt.emit(betrag)
 
 # ---------- Umbaubank ----------
@@ -645,6 +767,7 @@ func _nieser_beginnt() -> void:
 ## Mitten im weißen Bild: alter Stand weg, neue Runde da.
 func nieser_vollenden() -> void:
 	if bin_gastgeber() and _niest:
+		_vor_neuer_runde()
 		var plus := Nieser.neue_runde(bal, stand)
 		_runde_neu.rpc(stand.als_daten(), plus)
 		stand_sofort_sichern()
@@ -653,9 +776,16 @@ func nieser_vollenden() -> void:
 func nieser_still_vollenden() -> void:
 	if bin_gastgeber() and _niest:
 		_niest = false
+		_vor_neuer_runde()
 		Nieser.neue_runde(bal, stand)
 		stand_sofort_sichern()
 		laeuft = false
+
+## Röllchen im Tank oder auf der Haut zählen noch für die alte Runde.
+func _vor_neuer_runde() -> void:
+	_glatt_holen()
+	if tank_abfragen.is_valid():
+		stand.spieler_daten(profil)["tank"] = tank_abfragen.call()
 
 func stand_sofort_sichern() -> void:
 	if speichern_erlaubt:
@@ -745,6 +875,7 @@ func _stand_anfragen() -> void:
 		if flaum_abfragen.is_valid():
 			stand.flaum = flaum_abfragen.call()
 		_lage_holen()
+		_glatt_holen()
 		stand_senden(multiplayer.get_remote_sender_id())
 
 ## Der Gastgeber schickt einem neuen Mitspieler den ganzen Stand.

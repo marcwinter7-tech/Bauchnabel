@@ -11,11 +11,13 @@ const TEILE := {
 	"trampolin": [Vector2(-10.2, 38.4), 3.0, 5, 0.0],
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
+	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
 }
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
+const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
 const TUCH_HOCH := 0.92                # Sprungtuch des Trampolins
 const TUCH_R := 1.65
 const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens und höchstens hoch
@@ -50,6 +52,10 @@ func hindernisse() -> Array[Vector3]:
 	for name: String in _da:
 		if float(TEILE[name][3]) > 0.0:
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
+	if _da.has("milbenviertel"): # zwischen Zelten, Feuer und Bühne kann man herumlaufen
+		for h in VIERTEL:
+			var p := (_da["milbenviertel"][3] as Basis) * Vector3(h.x, 0, h.z)
+			l.append(Vector3(TEILE["milbenviertel"][0].x + p.x, h.y, TEILE["milbenviertel"][0].y + p.z))
 	return l
 
 func aufbauen() -> void:
@@ -113,7 +119,7 @@ func _stellen(name: String) -> void:
 	var neigung := Vector3(g.hoehe(o.x - 3.0, o.y) - g.hoehe(o.x + 3.0, o.y), 6.0, g.hoehe(o.x, o.y - 3.0) - g.hoehe(o.x, o.y + 3.0)).normalized()
 	n.basis = Basis(Quaternion(Vector3.UP, neigung)) * Basis(Vector3.UP, atan2(Gelaende.START.x - o.x, Gelaende.START.y - o.y))
 	n.basis = n.basis.scaled(Vector3.ONE * float(KLEINER.get(name, 1.0)))
-	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - Lager.SENKEN, o.y), Feder.new(150.0, 9.0), n.basis]
+	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - (Lager.SENKEN if name != "milbenviertel" else -0.1), o.y), Feder.new(150.0, 9.0), n.basis]
 	museum.dazu(name, n)
 	match name:
 		"garage":
@@ -121,8 +127,30 @@ func _stellen(name: String) -> void:
 				_bewohner(n, "Stellplatz", "saugmobil", 1.0)
 		"trampolin":
 			_matte = n.find_child("Matte", true, false)
+		"milbenviertel":
+			_viertel(n)
 		"badeteich":
 			_bewohner(n, "Ente", "badeente", 0.0)
+
+## Acht Milben wohnen im Viertel: kochen, winken, tanzen vor der Bühne, liegen in der Hängematte
+func _viertel(n: Node3D) -> void:
+	for k in 8:
+		var platz := n.find_child("Platz_%d" % k, true, false) as Node3D
+		var m := Modelle.laden("milbe_mittel")
+		platz.add_child(m)
+		for was: String in ["Koffer", "Klammer", "Zunge"]:
+			var teil := m.find_child(was, true, false) as Node3D
+			if teil:
+				teil.visible = false
+		for h: Node3D in m.find_children("Hut_*", "Node3D", true, false):
+			h.visible = h.name.begins_with("Hut_" + ["nuss", "party", "erbse", "zylinder"][k % 4]) and k != 7
+		for t: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+			t.set_instance_shader_parameter("fell", Milbenvolk.FELLE[(k * 3 + 1) % 8])
+		var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var tut: String = ["ruhe", "klopfen", "tanzen", "winken", "tanzen", "tanzen", "ruhe", "jubeln"][k]
+		ap.get_animation(tut).loop_mode = Animation.LOOP_LINEAR
+		ap.play(tut)
+		ap.seek(k * 0.13)
 
 ## mass = 1 lässt die Größe, 0 passt das Modell auf 1,5 m ein
 func _bewohner(haus: Node3D, marker: String, datei: String, mass: float) -> void:

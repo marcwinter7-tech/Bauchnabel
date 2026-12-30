@@ -26,8 +26,42 @@ func _werte() -> Dictionary:
 func kraft() -> float:
 	return Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"])
 
+## Rasierhobel gekauft: Oben auf dem Bauch legt sich der Strahl als breite Schaumbahn auf die Haut.
+var _haut := Vector2.INF
+var _haut_r := 0.0
+
+func _einschaeumen(dt: float) -> bool:
+	var haut := sp.welt.glatthaut
+	if sp.werkzeug != "schaum" or not sp.steuerung.saugen or not haut.geht() or sp.im_nabel():
+		_haut = Vector2.INF
+		_haut_r = 0.0
+		return false
+	var p := _auftreffen()
+	if p == Vector3.INF:
+		return true
+	var breit := float(Glattrasur.zahlen(Spiel.bal)["schaum_breite_m"]) * 0.5
+	_haut_r = minf(breit, maxf(_haut_r, 0.8) + dt * 6.0) # quillt am Anfang erst auf
+	var neu := Vector2(p.x, p.z)
+	if _haut == Vector2.INF or _haut.distance_to(neu) > 6.0:
+		_haut = neu
+	_haut_uhr -= dt
+	if _haut_uhr <= 0.0 and (_haut_r < breit or _haut.distance_to(neu) > 0.4):
+		_haut_uhr = 0.08
+		haut.einschaeumen(_haut, neu, _haut_r)
+		_haut = neu
+	return true
+
+var _haut_uhr := 0.0
+
 func schritt(dt: float) -> void:
 	var sw := sp.welt.schichtwelt
+	if _einschaeumen(dt):
+		an = true
+		ziel = -1
+		ladung = 0.0
+		if sw and sw.see:
+			_nachwirken(sw, dt)
+		return
 	if sw == null or sw.see == null:
 		an = false
 		_wartet.clear()
@@ -68,6 +102,9 @@ func _treffer(sw: Schichtwelt) -> Vector3:
 		var b := sw.brocken.liste[ziel]
 		var weg := (sp.ort - sw.brocken.ort(ziel)) * Vector3(1, 0, 1)
 		return sw.brocken.ort(ziel) + weg.normalized() * sw.brocken.groesse(b) * randf_range(0.9, 1.3) + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
+	return _auftreffen()
+
+func _auftreffen() -> Vector3:
 	var p := sp.auge()
 	var v := sp.blick() * Schaumstrahl.TEMPO
 	for k in 24:

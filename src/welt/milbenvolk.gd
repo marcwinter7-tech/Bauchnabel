@@ -68,6 +68,12 @@ var klammern := false                 # Wäscheklammer auf der Nase
 var huete_weg := false                # die Bö hat sie mitgenommen
 var sturm := 0.0                      # Bruno seufzt: alle halten sich fest
 
+var chor := Kitzelchor.new()
+var kleine_muehle := Milbenmuehle.new()
+var kinder := Milbenkinder.new()
+var basar := Basarstand.new()
+var ankunft := Stadtankunft.new()
+var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
 var _figuren: Array[Figur] = []
@@ -89,12 +95,20 @@ var _schlangen: Dictionary = {}       # Spieler -> Trupp der Polonaise
 var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
+	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft]:
+		n.set("welt", welt)
+		add_child(n)
 	for k in TRUPPS:
 		trupps.append(Trupp.new())
 	for h: String in HUETE:
 		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), 300)
 		_mm.append(m)
+	_schirme = _multi(Look.netz("milbe", "Hut_schirm"), _schirm_stoff(), 300)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
+
+static func _schirm_stoff() -> Material:
+	var m := Look.netz("milbe", "Hut_schirm").surface_get_material(0)
+	return Look.stoff(m.resource_name if m else "Perlmutt")
 
 ## Die Fernfassung gibt es nur mit Hut. Ohne Hut ist sie das, was zwei Fassungen gemeinsam haben.
 static func _ohne_hut() -> Mesh:
@@ -270,6 +284,16 @@ func pfiff(wer: int, art: int, ort: Vector3, haus: int) -> void:
 		m.warten = randf_range(0.0, 0.16)
 	get_tree().create_timer(0.28, false).timeout.connect(func() -> void: Klang.spiele("chor_antwort", s.ort + s.blick() * 4.0))
 
+## Bei allen gerufen: Fünf Milben tragen eine Sprengladung von hier nach dort.
+@rpc("any_peer", "call_local", "reliable")
+func mineure_los(von: Vector3, nach: Vector3) -> void:
+	if not von.is_finite() or not nach.is_finite() or not Umbau.hat(Spiel.stand, "milben_mineure") or von.distance_to(nach) > Mineure.WEITE * 1.6:
+		return
+	var t := Mineurtrupp.new()
+	t.welt = welt
+	add_child(t)
+	t.los(von, nach)
+
 func _pfiff_von(p: Vector3) -> Trupp:
 	var best: Trupp = null
 	for t: Trupp in pfiffe.values():
@@ -431,12 +455,15 @@ func _process(dt: float) -> void:
 	_feier -= dt
 	_reihen()
 	var auge := welt.ich.auge()
+	var eile := _nachtschicht(dt)
+	for f in _figuren:
+		f.ap.speed_scale = eile
 	for m in liste:
 		var weit := m.ort.distance_squared_to(auge)
 		if weit < 200.0:
-			_leben(m, dt)
+			_leben(m, dt * eile)
 		elif (_bild + m.nr) % 3 == 0: # weit weg reicht jedes dritte Bild
-			_leben(m, dt * 3.0)
+			_leben(m, dt * eile * 3.0)
 	_figuren_verteilen(auge, dt)
 	_zeichnen()
 	_klingen(auge, dt)
@@ -451,6 +478,33 @@ func _wechsel(m: Milbe, tat: T, dauer := 2.0) -> void:
 	m.dauer = dauer
 	m.laeuft = false
 	m.rennt = false
+
+## Nachtschicht: Unter dem Shirt leuchten sie wie Glühwürmchen, und alles geht doppelt so schnell.
+func _nachtschicht(dt: float) -> float:
+	var n := welt.nacht.dunkel() if Spiel.frei("nachtschicht") else 0.0
+	if absf(n - _leuchtet) > 0.004 or n == 0.0 and _leuchtet > 0.0:
+		_leuchtet = n
+		(Look.material("milbe") as ShaderMaterial).set_shader_parameter("nachtglanz", lerpf(0.35, 3.2, n))
+		if _gluehen.is_empty() and n > 0.0:
+			for k in GLUEHT:
+				var l := OmniLight3D.new()
+				l.light_color = Color("ffd070")
+				l.omni_range = 5.0
+				l.shadow_enabled = false
+				add_child(l)
+				_gluehen.append(l)
+	for k in _gluehen.size():
+		var l := _gluehen[k]
+		var m: Milbe = liste[k * 7 % liste.size()] if not liste.is_empty() else null
+		l.visible = m != null and _leuchtet > 0.02
+		if l.visible:
+			l.position = l.position.lerp(m.ort + Vector3.UP * 0.9, 1.0 - exp(-dt * 5.0))
+			l.light_energy = 1.5 * _leuchtet
+	return lerpf(1.0, float(Milben.stadt(Spiel.bal)["nachtschicht"]["tempo_bild_mal"]), n)
+
+const GLUEHT := 5
+var _leuchtet := 0.0
+var _gluehen: Array[OmniLight3D] = []
 
 func _leben(m: Milbe, dt: float) -> void:
 	m.uhr += dt
@@ -669,7 +723,7 @@ func _ausweichen(m: Milbe) -> void:
 # ---------- Zeichnen ----------
 
 func _hut(m: Milbe) -> int:
-	if huete_weg:
+	if huete_weg or ankunft.schirme():
 		return 0
 	if fest and m.nr % 2 == 0:
 		return 4
@@ -698,6 +752,8 @@ func _zeichnen() -> void:
 	var n := PackedInt32Array()
 	n.resize(_mm.size())
 	var lasten := 0
+	var offen_schirm := ankunft.schirme()
+	var n_schirm := 0
 	for m in liste:
 		if m.tat == T.INNEN:
 			if m.bild:
@@ -707,6 +763,9 @@ func _zeichnen() -> void:
 		var soll_gang := 2.0 if traegt or m.tat in [T.KETTE, T.TRAEGT] else 3.0 if m.tat in [T.JUBELT, T.TANZT, T.WINKT] else 1.0 if m.laeuft else 0.0
 		m.gang = move_toward(m.gang, soll_gang, 0.12)
 		var t := _lage(m)
+		if offen_schirm:
+			_schirme.set_instance_transform(n_schirm, t * Transform3D(Basis(), Vector3(0, 0.36, -0.01)))
+			n_schirm += 1
 		if traegt and lasten < _last.instance_count:
 			var g := 0.24 + 0.14 * m.zufall
 			_last.set_instance_transform(lasten, Transform3D(Basis(Vector3.UP, m.nr).scaled(Vector3.ONE * g), t * Vector3(0, 0.66, 0)))
@@ -724,6 +783,7 @@ func _zeichnen() -> void:
 	for h in _mm.size():
 		_mm[h].visible_instance_count = n[h]
 	_last.visible_instance_count = lasten
+	_schirme.visible_instance_count = n_schirm
 
 ## Die nächsten Milben sind richtige Figuren mit Augen, Händen und Mienen.
 func _figuren_verteilen(auge: Vector3, dt: float) -> void:

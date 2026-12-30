@@ -190,6 +190,8 @@ func _sog(dt: float) -> void:
 			offen -= menge
 			_vorrat -= menge # ein dickes Haar macht Schulden und braucht dadurch länger
 			sp.welt.haar_ansaugen(h.nr, clampf(menge / kraft, 0.34, 2.4) + h.zufall * 0.08)
+	if _platz() and not taucht:
+		_unterwegs += sp.welt.glatthaut.ansaugen(von, hin, weite + 1.2, c, _platz_rest(), dt)
 	if not taucht:
 		_nest_ziehen(dt, von, weite, c, kraft)
 
@@ -321,7 +323,10 @@ func _schiessen(dt: float) -> void:
 		var stufe := Tank.stufe_von(teil["art"])
 		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
 		var ort: Vector3 = sp.muendung()["ort"]
-		sp.welt.teil_schiessen(ort, flugbahn(ort), teil)
+		if teil["art"] == Tank.ROELLCHEN:
+			sp.welt.glatthaut.schiessen(ort, flugbahn(ort), teil["wert"])
+		else:
+			sp.welt.teil_schiessen(ort, flugbahn(ort), teil)
 		if sp.sitzt and sp.welt.schichtwelt.mobil.sitze[0] == sp.id:
 			sp.welt.schichtwelt.mobil.schuss()
 		geschossen.emit()

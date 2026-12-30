@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05), "magnet": Vector3(0.09, -0.10, -0.02)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76, "magnet": 0.82} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -46,6 +46,7 @@ func _modell(name: String) -> Node3D:
 	m.position = m.position * klein + GRIFF * (1.0 - klein) + LAGE.get(datei, Vector3.ZERO)
 	if name == "sauger":
 		_sauger = SaugerTeile.new(spieler, m)
+		Laufrad.anbauen(spieler, m)
 		var schlauch := m.find_child("Schlauch", true, false) as Node3D
 		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
 			schlauch.global_basis = Basis(Vector3.BACK, -0.8) * schlauch.global_basis.scaled(Vector3.ONE * 0.8)
@@ -299,10 +300,15 @@ func _animieren(dt: float) -> void:
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
 	elif aktuell == "splitterschlag":
 		_laden_zeigen()
+	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
+		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
+	elif aktuell == "hobel":
+		_hobeln(dt)
+		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
@@ -322,6 +328,46 @@ func _animieren(dt: float) -> void:
 				ap.queue("ruhe")
 	if _naechstes == "" and (not ap.is_playing() or jetzt in ["ruhe", "halten"]):
 		_spiele("halten" if aktuell == "hand" and spieler.tank.menge > 0.0 and ap.has_animation("halten") else "ruhe", 0.2)
+
+## Rasierhobel: ansetzen, schieben, abheben. Angesetzt liegt die Klinge auf der Haut, egal wohin man schaut.
+var _angesetzt := 0.0
+
+func _hobeln(dt: float) -> void:
+	var m: Node3D = _modelle["hobel"]
+	var ap: AnimationPlayer = _animationen["hobel"]
+	var h := spieler.hobel
+	ap.get_animation("schieben").loop_mode = Animation.LOOP_LINEAR
+	var jetzt := ap.current_animation
+	ap.speed_scale = lerpf(0.25, 1.25, h.schub()) if jetzt == "schieben" else 1.0
+	if h.an and jetzt not in ["ansetzen", "schieben"]:
+		_spiele("ansetzen")
+		ap.queue("schieben")
+	elif not h.an and jetzt in ["ansetzen", "schieben"]:
+		_spiele("abheben")
+		ap.queue("ruhe")
+	elif _naechstes == "" and not ap.is_playing():
+		_spiele("ruhe", 0.2)
+	(m.find_child("Schaumrolle", true, false) as Node3D).visible = h.schaum > 0.25
+	_angesetzt = move_toward(_angesetzt, 1.0 if h.an else 0.0, dt / 0.2)
+	# Die Klinge liegt im Modell 23,5 Grad unter der Blicklinie. Gedreht wird um das Auge, bis sie genau dort aufliegt, wo gehobelt wird.
+	var d := Rasierhobel.abstand()
+	var p := spieler.ort + Vector3(-sin(spieler.gier), 0, -cos(spieler.gier)) * d
+	var tief := spieler.auge().y - spieler.welt.gelaende.hoehe(p.x, p.z)
+	var ab := atan2(tief, d) + spieler.nick
+	var im_bild := atan(tan(clampf(ab, -1.4, 1.4)) / weitung(spieler.kamera.fov))
+	var dreh := (HOBEL_AB - im_bild) * smoothstep(0.0, 1.0, _angesetzt) + clampf(-spieler.nick * 0.35, -0.3, 0.3) * (1.0 - _angesetzt)
+	m.transform = Transform3D(Basis(Vector3.RIGHT, dreh)) * _hobel_ruhe(m)
+
+const HOBEL_AB := deg_to_rad(23.5)
+
+func _hobel_ruhe(m: Node3D) -> Transform3D:
+	if not m.has_meta("ruhe"):
+		m.set_meta("ruhe", m.transform)
+	return m.get_meta("ruhe")
+
+## Um so viel weiter ist das echte Blickfeld als das der Werkzeuge.
+static func weitung(sichtfeld: float) -> float:
+	return tan(deg_to_rad(sichtfeld) * 0.5) / tan(deg_to_rad(EINBLICK) * 0.5)
 
 ## Frostsprüher: Düse nach Wahl, und je länger man sprüht, desto mehr Reif sitzt auf Dose und Handschuhen.
 var _reif_dick := 0.15
@@ -384,7 +430,7 @@ func muendung_welt() -> Vector3:
 func _in_welt(o: Vector3) -> Vector3:
 	var kam := spieler.kamera
 	var p := kam.global_transform.affine_inverse() * o
-	var f := tan(deg_to_rad(kam.fov) * 0.5) / tan(deg_to_rad(EINBLICK) * 0.5) # Werkzeuge haben ihren eigenen Blickwinkel
+	var f := weitung(kam.fov) # Werkzeuge haben ihren eigenen Blickwinkel
 	p.x *= f
 	p.y *= f
 	return kam.global_transform * p
