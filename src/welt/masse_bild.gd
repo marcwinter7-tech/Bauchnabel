@@ -5,6 +5,8 @@ extends MeshInstance3D
 var masse: Masse
 var _hoch: PackedFloat32Array
 var _neu := false
+var mithoerer := Callable()       # will wissen, wo sich etwas geändert hat (Milbenstadt: gekehrtes Pflaster)
+var _kante := PackedFloat32Array() # Milbenstadt: an hohen Stufen taucht der leere Grund tiefer weg, sonst sticht er heraus
 var _wand := false                # senkrechte Wände: der Grund läuft bis unter sie durch
 var _aussen: Dictionary = {}      # Punkt am Rand der Masse -> Punkte dahinter, die seine Höhe zeigen
 var _bild: Image
@@ -13,6 +15,8 @@ var _textur: ImageTexture
 func aufbauen(m: Masse, t: Thema) -> void:
 	masse = m
 	_wand = t.nr >= 3
+	if t.milben:
+		_kanten_messen()
 	_hoch = m.hoch.duplicate()
 	if _wand:
 		_rand_zuordnen()
@@ -62,7 +66,18 @@ func _rand_zuordnen() -> void:
 
 ## Wo nichts mehr liegt, taucht der Grund unter Haut oder Boden, damit beide nicht flimmern.
 func _sichtbar(k: int) -> float:
-	return masse.hoch[k] - 0.7 * (1.0 - smoothstep(0.05, 0.55, masse.hoch[k] - masse.boden[k]))
+	return masse.hoch[k] - (0.7 if _kante.is_empty() else 0.7 + _kante[k]) * (1.0 - smoothstep(0.05, 0.55, masse.hoch[k] - masse.boden[k]))
+
+func _kanten_messen() -> void:
+	var n := Masse.N
+	_kante.resize(n * n)
+	for k in n * n:
+		var i := k % n
+		var j := k / n
+		var h := 0.0
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+			h = maxf(h, absf(masse.boden[clampi(j + d.y, 0, n - 1) * n + clampi(i + d.x, 0, n - 1)] - masse.boden[k]))
+		_kante[k] = h * 1.2
 
 ## punkte = Schlüssel aus Masse.geaendert
 func nachziehen(punkte: Dictionary) -> void:
@@ -71,6 +86,8 @@ func nachziehen(punkte: Dictionary) -> void:
 		if _aussen.has(k):
 			for q in _aussen[k]:
 				_hoch[q] = _hoch[k]
+	if mithoerer.is_valid() and not punkte.is_empty():
+		mithoerer.call(punkte)
 	_neu = _neu or not punkte.is_empty()
 
 func alles_neu() -> void:

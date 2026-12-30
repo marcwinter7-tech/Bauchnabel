@@ -150,6 +150,7 @@ class Spiel:
                 while e and s.preis(e[0])<=s.geld:
                     s.kaufe(e[0]);e=sorted(s.offen(True),key=s.wunsch)
                 s.stufen_kaufen(l,0.3 if e else 1.0)
+            s.rasieren(l,erst,t0)
             if dauer is not None and s.t-t0>=dauer-s.R["durchbruch_s"]/2 and not plan:break
             if not erst and s.t-t0>s.R["wiederbesuch_max_s"]:break
             if s.t-t0>6*3600:raise SystemExit(f"Schicht {nr} dauert zu lange")
@@ -158,7 +159,19 @@ class Spiel:
         s.t+=(s.R["durchbruch_s"] if erst else 8)/2
         if not erst and s.t-t0<s.R["wiederbesuch_min_s"]:s.t=t0+s.R["wiederbesuch_min_s"]
         s.log.append((nr,erst,s.t-t0,s.t))
+    def rasieren(s,l,erst,t0):
+        """Glatte Haut: einmal je Runde den ganzen Bauch rasieren. Zahlt feste Sekunden der besten Einnahmen, die man je hatte, kostet Zeit, bringt keinen Fortschritt."""
+        Q=s.D.get("glattrasur");o=getattr(s,"rasur_offen",1.0)
+        if not Q or s.kalib:return
+        u,h,w,sch=s.rate(l);bez=(u*sch+h)*w;s.beste=max(getattr(s,"beste",0),bez)
+        if "rasierhobel" not in s.st or l["nr"]>10 or o<=0 or getattr(s,"rasur_nie",False):return
+        ab=getattr(s,"rasur_ab",20)
+        if (erst or getattr(s,"rasur_warten",False)) and (not erst or s.t-t0<ab):return
+        z=(Q["arbeit_s"]*o+Q["weg_s"])/s.k/(1+(s.n-1)*.8);g=s.beste*(Q["sekunden_wert"]+Q["sekunden_abschluss"])*o
+        s.geld+=g+h*w*z;s.lauf_geld+=g+h*w*z;s.ges+=g;s.t+=z;s.rasur_offen=0.
+        s.rasurlog=getattr(s,"rasurlog",[])+[(l["nr"],round(s.t/60),z,g/bez)]
     def niesen(s):
+        if hasattr(s,"rasurlog"):s.rasur_offen=s.D["glattrasur"]["nachwuchs"] # was einmal glatt war, bleibt glatt, nur ein Teil waechst nach
         N=s.D["nieswurz"]
         # Es zaehlt die beste Runde: Wer dieselbe Runde wiederholt, bekommt nur einen Hatschi
         soll=math.floor(N["basis"]*(s.lauf_geld/N["geld_basis"]/(1+s.D["koop"]["preis_je_zusatzspieler"]*(s.n-1)))**N["hoch"])

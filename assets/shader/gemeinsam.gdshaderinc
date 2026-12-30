@@ -7,11 +7,14 @@ uniform float nabel_boden = -27.; uniform vec3 nabel_glut = vec3(0.); uniform fl
 // Umgebungslicht fuer lose Dinge: oben Zimmer, unten Rueckschein der Haut, im Nabel dunkler
 // ab Schicht 5 liegt eine Decke darueber: die Sonne kommt dort nicht mehr hin (0), egal wie weit ihre Schatten reichen
 float sonne_da(bool sonne, float y) { return sonne && nabel_boden < -60. && y < -50. ? 0. : 1.; }
+// Milbenstadt: Karte mit dem Schein von Fenstern und Laternen (r = Helligkeit, g = Hoehe der Lichter). Setzt Look.stadt_licht()
+uniform sampler2D stadt_karte : filter_linear, repeat_disable, hint_default_black; uniform vec3 stadtfarbe = vec3(1.36, .92, .54);
+vec3 stadtlicht(vec3 ort, vec3 n) { if (nabel_boden > -90. || ort.y > -70.) return vec3(0.); vec2 k = textureLod(stadt_karte, (ort.xz + 20.) / 40., 0.).rg; float d = (ort.y - k.g) / 2.6; float hell = k.r / (1. + .35 * k.r); return stadtfarbe * hell * exp(-d * d) * (.62 - .38 * n.y * sign(d + .001) * min(1., abs(d) * 4.)); }
 vec3 umgebungslicht(vec3 ort, vec3 n) {
 	float r = length(ort.xz); float im_nabel = max(1. - smoothstep(16., 23., r), smoothstep(-3., -7., ort.y) * (1. - smoothstep(26., 32., r)));
 	float tief = mix(1., mix(nabel_rest, .85, smoothstep(nabel_boden, -1., ort.y)), im_nabel);
 	vec3 glut = nabel_glut * im_nabel * (1. - smoothstep(nabel_boden - 1., nabel_boden + 15., ort.y)) * (.72 - .28 * n.y);
-	return mix(licht_unten, licht_oben, n.y * .5 + .5) * tief * mix(vec3(1.), nabel_ton, im_nabel) + glut;
+	return mix(licht_unten, licht_oben, n.y * .5 + .5) * tief * mix(vec3(1.), nabel_ton, im_nabel) + glut + stadtlicht(ort, n);
 }
 // Roentgenbrille: 0 = aus, 1 = auf. Setzt Look.roentgen_setzen(). Welt wird tiefblau mit hellen Raendern, Metall leuchtet
 uniform float roentgen = 0.;

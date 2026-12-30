@@ -68,7 +68,7 @@ func _treffen() -> void:
 	sp.wackeln(0.5 + 0.7 * _wucht)
 	sp.ansicht.rueckstoss(Vector3(0, 0.8, 2.6) * _wucht, Vector3(1.6, 0, 0) * _wucht)
 	if sw == null or not sp.im_nabel():
-		Klang.spiele("splitter", o)
+		Klang.spiele("splitterschlag", o)
 		return
 	sw.splittern.rpc(o, _wucht)
 	var weit := float(zahlen()["radius_m"])

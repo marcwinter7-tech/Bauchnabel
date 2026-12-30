@@ -13,7 +13,7 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 | Handsauger | Sauger | Neues Können | 12 € | 1 | Saugt Fusseln und gefällte Haare ein und schießt sie wieder aus. |
 | Stärkerer Motor | Sauger | Mehr Kraft | 18 € | 4, +1 je Schicht | +30 % Saugkraft je Stufe. |
 | Größerer Tank | Sauger | Mehr Kraft | 25 € | 4, +1 je Schicht | +40 % Platz im Tank je Stufe (ab Stufe 5: +30 %). |
-| Großes Maul | Sauger | Neues Können | 480 € | 1 | Der Sauger schluckt jetzt ganze Fusselnester am Stück. |
+| Großes Maul | Sauger | Neues Können | 400 € | 1 | Der Sauger schluckt jetzt ganze Fusselnester am Stück. |
 | Trichterdüse (Entweder-oder) | Sauger | Andere Spielweise | 1.200 € | 1 | Viel breiterer Sog und +25 % Saugkraft, ideal für Teppiche aus Fusseln. |
 | Rüsseldüse (Entweder-oder) | Sauger | Andere Spielweise | 1.200 € | 1 | Doppelte Reichweite und +25 % Saugkraft, holt Haare aus der Ferne wie Spaghetti. |
 | Rasierer | Werkzeuge | Neues Können | 130 € | 1 | Mäht dünne Haare in ganzen Bahnen, solange du läufst. |
@@ -22,7 +22,6 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 | Schwungrad | Mühle und Fusion | Neues Können | 60 € | 1 | Jeder Treffer dreht die Mühle schneller. Volles Tempo zahlt +50 %. |
 | Schwere Schwungscheibe | Mühle und Fusion | Mehr Kraft | 320 € | 2 | Volles Tempo zahlt weitere +25 % je Stufe. |
 | Flinke Sohlen | Bewegung | Mehr Kraft | 45 € | 2 | +12 % Lauftempo je Stufe. |
-| Haarkatapult | Bewegung | Neues Können | 280 € | 1 | Spring auf ein gebogenes Haar und lass dich durch die Luft schleudern. |
 
 ### Schicht 2: Fusseltal
 
@@ -79,6 +78,7 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 | Robotertakt | Helfer und Milben | Mehr Kraft | 42 Mio. € | 2, +1 je Schicht | Alle Helfer arbeiten 10 % schneller je Stufe. |
 | Fusselangel | Glück und Funde | Neues Können | 190 Mio. € | 1 | Angelt im Schlamm nach Funden. Große Brocken wehren sich. |
 | Saugmobil | Sauger | Neues Können | 200 Mio. € | 1 | Ein Fahrzeug mit riesigem Rüssel. Einer lenkt, drei bedienen die Schläuche. |
+| Rasierhobel | Werkzeuge | Neues Können | 38 Mio. € | 1 | Schäumt den Bauch ein und zieht spiegelglatte Bahnen, ganz ohne Stoppeln. Jedes glatte Stück Haut bringt extra Geld. |
 | Kicherpunkte | Der Riese | Neues Können | 570 Mio. € | 1 | Kitzlige Stellen glühen. Wer sie trifft, füllt die Kitzelanzeige dreimal so schnell. |
 | Seifenblasen | Werkzeuge | Andere Spielweise | 610 Mio. € | 1 | Brocken steigen in Blasen auf und platzen über dem Trichter. |
 | Schlammkugeln | Mühle und Fusion | Andere Spielweise | 640 Mio. € | 1 | Getrocknete Schlammkugeln treffen wie Kanonenkugeln und halten den Schwung. |

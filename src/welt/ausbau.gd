@@ -2,6 +2,8 @@ class_name Ausbau
 extends Node
 ## Macht Käufe im Lager sichtbar: Teile namens kauf_<id> oder kauf_<id>_<stufe> erscheinen erst mit dem Kauf.
 
+const ABGESCHAFFT := ["haarkatapult"] # steckt noch im Modell der Hütte
+
 var _teile: Array = []      # [Node3D, id, Stufe, Zielgröße, Feder oder null]
 
 func _ready() -> void:
@@ -19,7 +21,9 @@ func aufnehmen(modell: Node) -> void:
 		if Spiel.bal.nach_id.has(t):
 			_teile.append([n, t, stufe, (n as Node3D).scale, null])
 		else:
-			push_warning("Ausbau: unbekannter Kauf im Modell: " + str(n.name))
+			(n as Node3D).visible = false
+			if t not in ABGESCHAFFT:
+				push_warning("Ausbau: unbekannter Kauf im Modell: " + str(n.name))
 	_abgleichen(false)
 
 func _abgleichen(mit_schwung: bool) -> void:

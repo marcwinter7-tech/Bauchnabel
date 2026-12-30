@@ -1,5 +1,5 @@
 shader_type spatial;
-// Fussel in einem einzigen Netz. UV2.x: 0 Kern, bis 1 Faserschalen, 2 lose Faeden, 3 Haar. Farbe = Eckpunkt x Instanz.
+// Fussel in einem einzigen Netz. UV2.x: 0 Kern, bis 1 Faserschalen, 2 lose Faeden, 3 Haar oder Band, 4 Fahne (weht, UV2.y = Abstand vom Stab). Farbe = Eckpunkt x Instanz.
 render_mode ambient_light_disabled, cull_disabled;
 #include "gemeinsam.gdshaderinc"
 uniform sampler2D fnormal : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D fhoehe : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -8,6 +8,7 @@ varying vec3 op; varying vec3 on; varying float lage; varying mat3 tb; varying v
 vec3 nrm(vec2 t) { t = t * 2. - 1.; return vec3(t, sqrt(max(0., 1. - dot(t, t)))); }
 void vertex() {
 	if (werkzeug) { Z_CLIP_SCALE = .12; if (!IN_SHADOW_PASS) { float f = sign(PROJECTION_MATRIX[1][1]) / tan(sichtfeld * PI / 360.); float seite = PROJECTION_MATRIX[1][1] / PROJECTION_MATRIX[0][0]; PROJECTION_MATRIX[0][0] = f / seite; PROJECTION_MATRIX[1][1] = f; } } else Z_CLIP_SCALE = 1.;
+	if (UV2.x > 3.5) { float w_ = MODEL_MATRIX[3].x * 3. + MODEL_MATRIX[3].z * 5.; VERTEX.z += sin(TIME * 7. + w_ - UV2.y * 5.) * .055 * UV2.y; VERTEX.y += sin(TIME * 5.3 + w_ - UV2.y * 3.) * .02 * UV2.y - .05 * UV2.y * UV2.y; }
 	gr = tal ? 1. : max(1., pow(length(MODEL_MATRIX[1].xyz), .75)); op = VERTEX; on = NORMAL; lage = UV2.x; if (lage < 1.5) VERTEX += NORMAL * dicke * lage / gr; tb = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz));
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vl = COLOR.a;
 	if (tal || boden_folgen) VERTEX += (inverse(MODEL_MATRIX) * vec4(0., boden_versatz(tal ? wp.xz : MODEL_MATRIX[3].xz), 0., 0.)).xyz;

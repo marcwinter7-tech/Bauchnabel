@@ -143,8 +143,14 @@ func _nachfaerben(i: int) -> void:
 	if m.use_custom_data:
 		m.set_instance_custom_data(_platz[i], Color(0, 0.0 if Tank.schicht_von(_art[i]) == 5 else _glut[i], 0, fmod(i * 0.618, 1.0)))
 
+## Welches der fünf Netze dieses Teil hat. In der Milbenstadt sind nur die mittleren Teile Müllbündel mit Schleife.
+func _form(i: int) -> int:
+	if Tank.schicht_von(_art[i]) != 7:
+		return i % FORMEN
+	return 3 + i % 2 if Tank.form_von(_art[i]) == 5 else i % 3
+
 func _einblenden(i: int, stufe: int) -> void:
-	var k: int = _sorte[Tank.schicht_von(_art[i])] + i % FORMEN * STUFEN + stufe
+	var k: int = _sorte[Tank.schicht_von(_art[i])] + _form(i) * STUFEN + stufe
 	if _in[i] == k or _kugel.has(i):
 		return
 	if _belegt[k].size() >= _mm[k].instance_count: # Nah-Plätze sind knapp

@@ -65,7 +65,8 @@ func _process(dt: float) -> void:
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
 	if _kram and _t < dauer:
-		if _schicht == 5: _kram5(dt)
+		if _schicht == 6: _kram6_schritt(dt)
+		elif _schicht == 5: _kram5(dt)
 		elif _schicht == 4: _kram4(dt)
 		else: _kram_schritt(dt)
 	elif _t < dauer:
@@ -156,7 +157,7 @@ func _kram_schritt(dt: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _kram_kaufen() -> void:
-	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KRAM_5 if _schicht == 5 else KRAM_4):
+	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
@@ -369,6 +370,18 @@ func _kram4(dt: float) -> void:
 const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterkette", "ueberraschungskugel", "schleimrutsche", "umbaubank", "blasenflug"]
 var _k5: Array[int] = []
 
+var _kram6: KoopKram6
+
+func _kram6_schritt(dt: float) -> void:
+	if welt.spieler.size() < 2 or welt.schichtwelt == null:
+		return
+	if _kram6 == null:
+		_kram6 = KoopKram6.new()
+		_kram6.welt = welt
+		_kram6.chef = rolle == "gastgeber"
+	if _kram6.schritt(dt):
+		_kram_kaufen()
+
 ## Alles in der Kaugummihöhle macht der Gast, der Gastgeber schaut zu. Danach pusten beide die Riesenblase auf.
 func _kram5(dt: float) -> void:
 	var ich := welt.ich
@@ -378,6 +391,8 @@ func _kram5(dt: float) -> void:
 		return
 	_k_uhr += dt
 	var kl := sw.brocken as Klumpen
+	if kl == null: # die Blase ist geplatzt, beide sind schon eine Schicht tiefer
+		return
 	var plan: Array[float] = [3.0, 4.0, 7.0, 9.0, 11.0, 14.0, 17.0, 20.0, 24.0, 26.0, 28.0]
 	if _stufe < plan.size() and _k_uhr > plan[_stufe]:
 		_stufe += 1
@@ -413,7 +428,7 @@ func _kram5(dt: float) -> void:
 			9: _melde5("Blase da")
 	if _stufe == 2 and not chef and kl.liste[_k5[0]].hart <= 0.0:
 		sw.frieren_melden(PackedInt32Array([_k5[0]]), Spiel.wert("loesekraft") * 6.0, Spiel.wert("loesekraft"))
-	if _stufe >= 9 and sw.blase.offen():
+	if _stufe >= 9 and sw.blase and sw.blase.offen():
 		sw.blase_pusten.rpc()
 		if _k_uhr > _weit + 5.0:
 			_weit = _k_uhr

@@ -625,3 +625,33 @@ func test_stoffe() -> void:
 	for m: String in fehlt:
 		if m not in Stoffpruefung.UMGEBUNG and not m.begins_with("gestein_"): # die kleidet look.gd selbst ein
 			gleich(fehlt[m], [], "alle Stoffe bekannt in " + m)
+
+## Das Milbenvolk: Wachstum, Plätze, Leistung und was nach einem Nieser bleibt
+func test_milben() -> void:
+	var b := Spiel.bal
+	var w := {"milben_platz": 100.0, "milben_wachstum": 1.0, "tank": 1000.0, "saugkraft": 1e9, "milben_leistung": 4.0, "laufrad": 1.0}
+	gleich(Milben.plaetze(b, w, 0), 100.0, "Pfeife bringt 100 Plätze")
+	gleich(Milben.plaetze(b, w, 25), 200.0, "je Haus 4 % mehr")
+	gleich(Milben.plaetze(b, w, 109), 340.0, "höchstens 60 Häuser zählen")
+	var n := 0.0
+	for i in 60:
+		n = Milben.wachsen(b, w, n, 60, 1.0)
+	wahr(n > 55.0 and n < 62.0, "aus 30 werden in einer Minute rund 60")
+	for i in 600:
+		n = Milben.wachsen(b, w, n, 60, 1.0)
+	gleich(n, 340.0, "voll ist voll")
+	gleich(Milben.wachsen(b, {}, 170.0, 60, 9.0), 170.0, "ohne Pfeife bleibt die Zahl stehen")
+	gleich(Milben.rate(b, w, 100.0, 1), 0.6 * pow(1000.0, 0.8) * pow(100.0, 0.1926) * 2.0, "Leistung nach Formel")
+	gleich(Milben.rate(b, w, 0.0, 1), 0.0, "ohne Volk keine Leistung")
+	gleich(Milben.laufrad(b, w, 170.0, 60), 1.3, "halb volles Haus, halber Zuschlag")
+	gleich(Milben.laufrad(b, {"milben_platz": 100.0}, 100.0, 0), 1.0, "ohne Laufrad kein Zuschlag")
+	gleich(Milben.nach_nieser(341.0), 170.5, "nach dem Nieser genau die Hälfte")
+	var s := _frisch()
+	s.milben = 123.0
+	s.haus_licht.assign([4, 9])
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich(t.milben, 123.0, "Milben gespeichert")
+	gleich(Array(t.haus_licht), [4, 9], "Häuser gespeichert")
+	Nieser.neue_runde(b, t)
+	gleich(t.haus_licht.size(), 2, "Häuser bleiben nach dem Nieser")
+	gleich(t.milben, 61.5, "Milben halbiert")

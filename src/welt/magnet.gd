@@ -72,6 +72,7 @@ func schritt(dt: float) -> void:
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.3 if an else 0.45))
 	if vorher > 0.0 or anlauf > 0.0:
 		Klang.schleife("magnet_summt", anlauf * 0.8, 0.85 + 0.2 * anlauf + (0.06 if ziel >= 0 else 0.0))
+		Klang.schleife("sturm_schmirgelt", anlauf if ziel >= 0 and art() == "magnetsturm" else 0.0)
 		Look.magnet_setzen(sp.muendung()["ort"] if anlauf > 0.0 else Vector3(0, -999, 0))
 	if sw and sw.birne and (not dran or art() != "greifstrahl"):
 		sw.birne.schwingen(dt, false, -1, 0.0)

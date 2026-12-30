@@ -149,3 +149,23 @@ Ursprung am Boden, Front +Z, wie die anderen nach dem Boden kippen, `Look.einkle
 
 ## Grelle Blitzpunkte (30.12., 10:20)
 Haare, Haut und mehrere andere Shader konnten in seltenen Bildpunkten durch null teilen, das gab einen schwarzen Punkt mit weißem Hof. Behoben in haar, haar_farbe, haut, fell, flaum, boden, brocken, honig, kaugummi, schlammsee. Suchen lässt sich so etwas mit bauchnabel-quellen/nanpruef.py an Bildern.
+
+## Wichtig: rausch3d.res austauschen (30.12., 11:30)
+`assets/texturen/rausch3d.res` war bis eben leer, Godot hat dafür still ein grobes Schachbrett eingesetzt. Jetzt steckt echtes Rauschen darin (64 x 64 x 64, mit Verkleinerungsstufen). Fast alle Stoffe lesen diese Datei, also unbedingt mit übernehmen. Neu erzeugen nur mit Grafik (nie `--headless`, sonst wird sie wieder leer): rausch_stufen.py und rausch.gd in den Quellen.
+Außerdem: `haut.gdshader` begrenzt jetzt sein Ergebnis. An winzigen, schräg gesehenen Dreiecken wurde ein Bildpunkt negativ, und die Hautstreuung hat daraus einen schwarzen Fleck gemacht.
+
+## Schicht 4: kleine Schlammbatzen neu (30.12., 11:30)
+`gestein_batzen.glb` und `schlammbatzen.glb` samt der vier Bilder `gestein_batzen_*.png`: flache, runde Tropfen, zwei davon ineinandergelaufen. Namen, Ursprung (Unterseite bei -0,57), Zusatzwerte und Stoffe sind gleich. Höhe ist schon 0,4 der Breite, deshalb **in alle Richtungen gleich skalieren** und nicht noch einmal flach drücken. Etwa 0,1 x Größe in den Boden einsinken lassen.
+
+## Schicht 7: Milbenstadt (Bilder 49 bis 53)
+**Aufbau** (Reihenfolge wie in quellen/grube.gd, Funktion `milbenstadt()`): `Look.tiefe_setzen(7)`, `Look.wand_bauen(self, -70, -98, 7)`, `Look.nabel_licht(self, 7)` (Rückgabe `li` merken), `Look.stadt_grund_bauen(self)`, `Look.stadt_ausstatten(self, licht, girlanden, staub)`.
+- **Boden und Stufen**: Netz `Stadtgrund`, Höhe an jeder Stelle `Look.stadt_hoehe(x, z)` (auch für Kollision und Laufen). Drei Stufen bei Radius 9,7, 13,4 und 17,0, je 4 m hoch, Treppen laut `Look.RAMPEN`. Sauber gemachte Stellen: Bild 160 x 160 im Rot-Kanal, deckt 40 x 40 m ab, als Wert `sauber` am Stoff `milben_boden`. 0 = Staub, 1 = Knopfpflaster und bunte Wände.
+- **Häuser**: `Look.stadtplan()` liefert 109 Plätze `[Transform3D, Form 0 bis 5, Zufall, hängt an der Wand]`. Netze `HausNah0..5`, `HausMittel`, `HausFern` aus `milbenhaus.glb`, Stoff `milbenhaus`, INSTANCE_CUSTOM r = Licht 0 bis 1, g = Staub, a = Zufall (Farbe). Marker `Tuer`, `Schild`, `Rauch` je Form.
+- **Kruste**: `milbenkruste.glb`, vier Teile je Haus: `KrusteDach`, `KrusteFenster`, `KrusteTuer`, `KrusteGarten`, jeweils `Nah` und `Fern` plus Form. Gleiche Lage wie das Haus, Stoff `milbenkruste`, INSTANCE_CUSTOM r = 0 fest bis 1 kurz vorm Abfallen. Schönste Reihenfolge: Dach, Fenster, Tür, Garten. Teile als Ganzes abfallen lassen.
+- **Licht**: `Look.stadt_licht([[ort, stärke], ...])` einmal mit allen Lichtern, danach je befreitem Haus `Look.stadt_licht_dazu(Look.licht_vor(lage), 1.0)`. Das ist nur ein kleines Bild und kostet keine echten Lampen. `Look.stadt_setzen(0 bis 1, li)` weich mit dem Fortschritt mitziehen: kalt und blau wird warm.
+- **Milben**: bis etwa 20 echte (`milbe.glb`), dahinter `milbe_fern.glb` als MultiMesh mit Stoff `milbe_fern`: INSTANCE_CUSTOM r = Gang (0 steht und schaut, 1 läuft, 2 trägt, 3 jubelt), g = Tempo, b = Zufall, a = Farbe. Für ganz viele `Look.gewusel_bauen(eltern, punkte, breite, boden, dichte)`, Dichte 0,3 sieht am ruhigsten aus.
+- **Flusen**: `staubfluse.glb`, Netze `FluseNah0..4`, `BuendelNah0..1` (auch Mittel und Fern), Stoff `fluse`, dazu `Faehnchen` als Zeichen der Milben.
+- **Feste Stücke**: `milbenstadt_teile.glb`, stellt `stadt_ausstatten` selbst auf. Marker `Koenigin` (Platz auf dem Balkon) und `Wasser` (Brunnenspiegel).
+
+## Lager wächst nach Schicht 7: milbenviertel.glb (Bild 54)
+Zelte, Kochstelle, Bühne mit Rutsche und die Bergstation der Seilbahn auf einem Filzteppich. Beispielplatz (x, z) = (-17.6, 40.2), 0,22 m angehoben. `Look.einkleiden`. Marker `Seil` (Ende der Seilbahn), `Feuer`, `Haengematte`, `Platz_0` bis `Platz_7` für Milben.

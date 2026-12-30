@@ -237,7 +237,8 @@ func _process(dt: float) -> void:
 			_zeigen(_naechstes)
 	else:
 		_naechstes = ""
-		_hoch = move_toward(_hoch, 0.0, dt / 0.26)
+		var trommelt := spieler.welt.schichtwelt != null and spieler.welt.schichtwelt.trommel.dabei() # da schwingen die Schlägel
+		_hoch = move_toward(_hoch, 1.0 if trommelt else 0.0, dt / 0.26)
 	_traeg.ziel = Vector3(st.dreh.x / maxf(dt, 0.001) * 0.011, -st.dreh.y / maxf(dt, 0.001) * 0.009, 0).limit_length(0.09)
 	_traeg.schritt(dt)
 	_rueck.schritt(dt)

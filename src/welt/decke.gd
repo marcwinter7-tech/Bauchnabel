@@ -108,7 +108,7 @@ func _setzen(p: int, wachsen: bool) -> bool:
 	var i := _feld.decke_anlegen(Vector3(o.x, masse.hoehe(o.x, o.y) + g * _hub(), o.y), g, menge, wert, farbe, Tank.art_fuer(4 if gold else (5 if mittel else 0), thema.nr), KENNUNG + p * 1000 + zaehler[p] % 1000)
 	if i < 0:
 		return false
-	if thema.schlamm: # Batzen schwimmen flach
+	if thema.schlamm or thema.milben and mittel: # Batzen schwimmen flach, Müllbündel stehen mit der Schleife nach oben
 		_feld._dreh[i] = Basis(Vector3.UP, _wuerfel.randf() * TAU) * Basis(Vector3.RIGHT, _wuerfel.randf_range(-0.12, 0.12))
 		_feld._zeigen(i, _feld._dreh[i].scaled(Vector3.ONE * g))
 	teil[p] = i
@@ -201,7 +201,7 @@ func _nachkommen(dt: float) -> void:
 
 ## So hoch sitzt die Mitte eines Teils über dem Boden, je Meter Größe
 func _hub() -> float:
-	return 0.18 if thema.schlamm else 0.12
+	return 0.18 if thema.schlamm else 0.3 if thema.milben else 0.12
 
 func _bewegen(dt: float) -> void:
 	var n := 0

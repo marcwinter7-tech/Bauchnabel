@@ -131,6 +131,8 @@ func _mitte() -> void:
 	_wurzel.add_child(_wunsch)
 	_fundkarte = Fundkarte.new()
 	_setzen(_fundkarte, Control.PRESET_CENTER_RIGHT, Vector2(-36, 0))
+	_fundkarte.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_fundkarte.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_blatt = Kartenblatt.new()
 	_blatt.welt = welt
 	_setzen(_blatt, Control.PRESET_BOTTOM_LEFT, Vector2(36, -36))
@@ -333,6 +335,9 @@ func _aufforderung_zeigen() -> void:
 	if t != "" and t != _aufforderung_text.text:
 		_aufforderung_text.text = t
 		_mittig(_aufforderung, 0.0)
+	# beim Trommeln muss man das Fell sehen, dann rutscht der Kasten nach unten
+	var trommelt := welt.schichtwelt != null and welt.schichtwelt.trommel.dabei()
+	_aufforderung.position.y = _wurzel.size.y * 0.5 + (330.0 if trommelt else 120.0)
 
 ## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt.
 var _harke_benutzt := false
@@ -442,7 +447,7 @@ func _lehre_zeigen() -> void:
 	_harke_benutzt = _harke_benutzt or s.harke.an
 	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)
 	_brause_benutzt = _brause_benutzt or s.steuerung.werfen_neu
-	_lehre_kasten.visible = t != ""
+	_lehre_kasten.visible = t != "" and not _aufforderung.visible
 	if t != "" and t != _lehre.text:
 		_lehre.text = t
 		_mittig(_lehre_kasten, 0.0)

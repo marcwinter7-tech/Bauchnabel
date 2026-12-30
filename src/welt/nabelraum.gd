@@ -22,6 +22,7 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	Look.tiefe_setzen(t.nr)
 	Look.wand_fundgrube(t.fundgrube)
 	w.gelaende.tief = t.nr >= 3
+	w.gelaende.stadt = t.milben
 	w.kulisse.nabel_oeffnen(t.nr >= 3)
 	if t.nr >= 3:
 		_unten = WAND_OBEN

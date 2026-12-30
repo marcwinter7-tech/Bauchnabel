@@ -1,0 +1,18 @@
+shader_type spatial;
+// Verkrusteter Staub auf den Milbenhaeusern: Filz und Fusseln, dreiseitig aufgelegt. Zusatzwerte: r = Risse 0..1 (kurz vor dem Abfallen), b = Wackeln, a = Zufall
+render_mode ambient_light_disabled, cull_disabled;
+#include "gemeinsam.gdshaderinc"
+uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform sampler2D bild : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable; uniform vec3 staub : source_color = vec3(.6); uniform float kachel = 4.2;
+varying vec3 op; varying vec3 on; varying vec3 wp; varying mat3 tb; varying flat vec4 cu;
+vec3 h33(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+float kanten(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) { vec3 g = vec3(float(x), float(y), float(z)); vec3 r = g + h33(i + g) - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b) - sqrt(a); }
+void vertex() { cu = INSTANCE_CUSTOM; op = VERTEX; on = NORMAL; VERTEX += NORMAL * (texture(rausch, op * .5 + cu.a).r - .5) * .22; float s = cu.b; VERTEX.x += sin(TIME * 43. + op.y * 3.) * .02 * s; VERTEX.z += sin(TIME * 51. + op.x * 3.) * .02 * s; tb = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)); wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
+void fragment() {
+	vec3 n = normalize(on); float d = length(VERTEX); vec3 b = pow(abs(n), vec3(4.)); b /= b.x + b.y + b.z; vec3 p = op / kachel + cu.a * 3.; vec4 fx = texture(bild, p.zy), fy = texture(bild, p.xz), fz = texture(bild, p.xy); vec4 rx = texture(relief, p.zy), ry = texture(relief, p.xz), rz = texture(relief, p.xy); vec4 f = fx * b.x + fy * b.y + fz * b.z; vec4 r = rx * b.x + ry * b.y + rz * b.z;
+	vec3 k = vec3(0., 1. - 2. * rx.g, rx.r * 2. - 1.) * b.x + vec3(ry.r * 2. - 1., 0., 1. - 2. * ry.g) * b.y + vec3(rz.r * 2. - 1., 1. - 2. * rz.g, 0.) * b.z; n = normalize(n + k * .75);
+	float m = texture(rausch, op * .22 + cu.a).r, fein = texture(rausch, op * 2.1).r, sch = texture(rausch, vec3(op.x * .10, op.y * .55, op.z * .10) + cu.a).r; float hl = dot(f.rgb, vec3(.35, .45, .2)); vec3 a = staub * hl * 1.6 * mix(.72, 1.22, m); a = mix(a, f.rgb * .9, smoothstep(.62, .70, texture(rausch, op * .31 + cu.a * 2.).r) * .55); a *= mix(.70, 1.12, smoothstep(.35, .62, sch)) * mix(.88, 1.1, fein); float ao = f.a * mix(.55, 1., smoothstep(.1, .8, r.b));
+	if (!FRONT_FACING) { a *= .45; n = -n; }
+	if (cu.r > .01) { vec3 v3 = vec3(texture(rausch, op * .45 + .1).r, texture(rausch, op * .45 + .4).r, texture(rausch, op * .45 + .8).r) - .5; float q = kanten(op * 1.25 + cu.a * 13. + v3 * 1.6) * (.6 + 1.1 * texture(rausch, op * .8 + .6).r); float da = smoothstep(.0, .14, cu.r * 1.2 - smoothstep(.3, .7, m)); float br = mix(.016, .085, cu.r); float s = (1. - smoothstep(br * .5, br, q)) * da; a = mix(a * mix(1., 1.5, (1. - smoothstep(br, br * 2.2, q)) * da), vec3(.022, .015, .018), s * .94); ao *= 1. - s * .7; if (s > .8 && cu.r > .75) EMISSION = vec3(1., .5, .18) * .5 * smoothstep(.75, 1., cu.r); }
+	vec3 w = normalize(tb * n), v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz); NORMAL = normalize((VIEW_MATRIX * vec4(w, 0.)).xyz); float ra = pow(1. - clamp(abs(dot(w, v)), 0., 1.), 2.5); ALBEDO = a; ROUGHNESS = 1.; SPECULAR = .1; AO = ao; AO_LIGHT_AFFECT = .5; EMISSION += a * umgebungslicht(wp, w) * mix(.28, 1.06, ao) * (1. + ra * .8);
+}
+void light() { float so = sonne_da(LIGHT_IS_DIRECTIONAL, wp.y); DIFFUSE_LIGHT += so * clamp((dot(NORMAL, LIGHT) + .25) / 1.25, 0., 1.) * ATTENUATION * LIGHT_COLOR / PI; }
