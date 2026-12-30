@@ -42,6 +42,12 @@ func _ready() -> void:
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
+	if _arg.has("fest"): # gleiche Würfel in jedem Lauf, damit sich zwei Stände Punkt für Punkt vergleichen lassen
+		seed(1)
+		for n: Node in [welt.fusselfeld, welt.beifussel, welt.nester]:
+			for w: String in ["_wuerfel", "_zufall"]:
+				if n.get(w) is RandomNumberGenerator:
+					n.get(w).seed = 1
 	add_child(sz)
 	print("Aufbau: %d ms" % (Time.get_ticks_msec() - t0))
 	# Zwischen den Bildern die 3D-Ansicht abschalten: spart hier Minuten (kein Grafikchip)
@@ -965,3 +971,61 @@ func szene_zeit() -> void:
 		for i in 3: await RenderingServer.frame_post_draw
 		print("Bild %s rechnet %d ms" % [o[0], (Time.get_ticks_msec() - t) / 3])
 		get_viewport().disable_3d = true
+
+## Zeigt derselbe Augenblick mit und ohne Aussortieren (Kulisse) Punkt für Punkt dasselbe Bild? Angehaltene Zeit, Weg vom Rand hinab,
+## mit stärkstem Wind, Atmen und Knurren. wege=0,1,2 wählt aus, bilder=1 legt die Bilder ab.
+const ABSTIEG: Array = [[24.5, 1.8, 0.4], [21.0, 1.0, 0.4], [20.0, -2.4, 0.4], [18.5, -4.0, 2.0], [17.5, -6.0, 3.5], [15.0, -9.0, 5.0], [14.0, -13.0, 1.2], [12.0, -18.0, 2.8], [11.0, -24.0, 4.4], [9.0, -31.0, 0.4], [10.0, -38.0, 2.0]]
+## Oben auf dem Bauch einmal rundum: Winkel, Abstand, Blickrichtung
+const RUNDUM: Array = [[1.6, 37.5, 0.0], [1.6, 37.5, 1.6], [1.6, 37.5, 3.1], [1.6, 37.5, 4.7], [4.0, 30.0, 0.8], [5.5, 42.0, 2.4]]
+func szene_verdeckt() -> void:
+	var oben := int(_arg.get("schicht", "1")) == 1
+	await warte(1.0)
+	get_tree().paused = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE # sonst erbt die Welt das Weiterlaufen
+	for c: CanvasLayer in get_child(0).find_children("*", "CanvasLayer", true, false):
+		c.visible = c.name == "Schliff"
+	var k := Camera3D.new()
+	k.fov = welt.ich.kamera.fov; k.near = welt.ich.kamera.near; k.far = welt.ich.kamera.far
+	add_child(k)
+	k.current = true
+	RenderingServer.global_shader_parameter_set("wind_staerke", float(_arg.get("wind", "1.5")))
+	for i in (RUNDUM if oben else ABSTIEG).size():
+		if _arg.has("wege") and not str(i) in str(_arg["wege"]).split(","): continue
+		var o: Array = (RUNDUM if oben else ABSTIEG)[i]
+		if oben:
+			var ort := Vector3(cos(o[0]) * o[1], 0, sin(o[0]) * o[1])
+			ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 1.7
+			k.look_at_from_position(ort, ort + Vector3(cos(o[2]), -0.05, sin(o[2])))
+		else:
+			var ort := Vector3(cos(o[2]) * o[0], o[1], sin(o[2]) * o[0])
+			k.look_at_from_position(ort, Vector3(-cos(o[2] + 0.3) * 30.0, 6.0, -sin(o[2] + 0.3) * 30.0))
+		RenderingServer.global_shader_parameter_set("wind_zeit", 7.3 * i)
+		RenderingServer.global_shader_parameter_set("boden_welle", Vector4(0.3, 1.7 * i, 0.5, 2.3 * i))
+		var b: Array[Image] = []
+		var ms: Array[int] = []
+		var halme: Array[int] = []
+		get_viewport().disable_3d = false
+		for art in 3: # alles, aussortiert, noch einmal alles (zeigt, ob das Bild von selbst flimmert)
+			welt.kulisse.alles_zeigen = art != 1
+			welt.kulisse.aussortieren()
+			await RenderingServer.frame_post_draw
+			var t := Time.get_ticks_msec()
+			await RenderingServer.frame_post_draw
+			ms.append(Time.get_ticks_msec() - t)
+			b.append(get_viewport().get_texture().get_image())
+			var n := 0
+			for m in welt.kulisse._wald: n += m.multimesh.visible_instance_count if m.visible and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
+			halme.append(n)
+		get_viewport().disable_3d = true
+		var aus := [0, 0, 0]
+		for y in b[0].get_height():
+			for x in b[0].get_width():
+				var c := b[0].get_pixel(x, y)
+				var d := b[1].get_pixel(x, y)
+				var h := maxi(maxi(absi(c.r8 - d.r8), absi(c.g8 - d.g8)), absi(c.b8 - d.b8))
+				aus[0] += int(h > 0); aus[1] = maxi(aus[1], h)
+				aus[2] += int(c != b[2].get_pixel(x, y))
+		print("Weg %d bei %.1v: %d Punkte anders, höchstens %d von 255 (Gegenprobe %d), Schattenhalme %d statt %d, %d statt %d ms" % [i, k.global_position, aus[0], aus[1], aus[2], halme[1], halme[0], ms[1], ms[0]])
+		if _arg.has("bilder"):
+			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i])
