@@ -1,0 +1,47 @@
+class_name SaugerTeile
+extends RefCounted
+## Zeigt am Sauger, was gekauft wurde (Düsen, Motoren, größerer Tank) und wie voll er ist.
+
+var _s: Spieler
+var _teile: Dictionary = {}
+var _fuellung: Array[Node3D] = []
+var _feder := Feder.new(170.0, 9.0) # der Inhalt wackelt nach
+var _zeigt := -1
+var _hoehe := 1.0
+
+func _init(spieler: Spieler, modell: Node3D) -> void:
+	_s = spieler
+	for n: String in ["Duese_normal", "Duese_breit", "Duese_lang", "Grosses_maul", "Motor_1", "Motor_2", "Motor_3", "Motor_4", "Tank"]:
+		_teile[n] = modell.find_child(n, true, false)
+	for i in 24:
+		var f := modell.find_child("Fuellung_%02d" % i, true, false) as Node3D
+		if f:
+			_fuellung.append(f)
+	_s.saugen.geschluckt.connect(func(_t: Dictionary) -> void: _feder.stoss(Vector3(0, 0.9, 0)))
+
+func schritt(dt: float) -> void:
+	var st := Spiel.stand.stufen
+	var breit := int(st.get("duese_breit", 0)) > 0
+	var lang := int(st.get("duese_lang", 0)) > 0
+	# Rüssel und Trichter schließen sich aus; wer nichts davon hat, sieht die normale Düse
+	_sichtbar("Duese_breit", breit and not lang)
+	_sichtbar("Duese_lang", lang)
+	_sichtbar("Duese_normal", not breit and not lang)
+	_sichtbar("Grosses_maul", int(st.get("grosses_maul", 0)) > 0 and not breit and not lang)
+	for k in 4:
+		_sichtbar("Motor_%d" % (k + 1), int(st.get("motor", 0)) > k)
+	var tank: Node3D = _teile["Tank"]
+	if tank:
+		_hoehe = lerpf(_hoehe, 1.0 + 0.125 * mini(4, int(st.get("tank", 0))), 1.0 - exp(-dt * 6.0))
+		var w := _feder.schritt(dt).y * 0.05
+		tank.scale = Vector3(1.0 - w * 0.5, _hoehe * (1.0 + w), 1.0 - w * 0.5)
+	var voll := ceili(_s.saugen.fuellung() * _fuellung.size() - 0.01)
+	if voll != _zeigt:
+		_zeigt = voll
+		for i in _fuellung.size():
+			_fuellung[i].visible = i < voll
+
+func _sichtbar(name: String, ja: bool) -> void:
+	var n: Node3D = _teile[name]
+	if n and n.visible != ja:
+		n.visible = ja

@@ -15,15 +15,25 @@ func _ready() -> void:
 	var gr: PackedStringArray = str(_arg.get("gr", "1280x720")).split("x")
 	get_window().mode = Window.MODE_WINDOWED
 	get_window().size = Vector2i(int(gr[0]), int(gr[1]))
+	if _arg.has("entwurf"): # schnelle Vorschau: ohne Kantenglättung und Feinheiten
+		Einstellungen.werte["qualitaet"] = 0
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, 0.5, 2, 50, 300)
 	var t0 := Time.get_ticks_msec()
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
+	await Aufwaermen.alles(get_tree())
+	print("Aufgewärmt: %d ms" % (Time.get_ticks_msec() - t0))
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
 	add_child(sz)
 	print("Aufbau: %d ms" % (Time.get_ticks_msec() - t0))
+	# Zwischen den Bildern die 3D-Ansicht abschalten: spart hier Minuten (kein Grafikchip)
+	get_viewport().disable_3d = true
 	await get_tree().process_frame
 	await call("szene_" + _arg["szene"])
 	get_tree().quit()
@@ -32,16 +42,25 @@ func warte(sek: float) -> void:
 	var ende := Time.get_ticks_msec()
 	var t := 0.0
 	while t < sek:
+		var a := Time.get_ticks_msec()
 		await get_tree().process_frame
+		if Time.get_ticks_msec() - a > 1500:
+			print("Bild dauert: %d ms bei %.2f s" % [Time.get_ticks_msec() - a, t])
 		t += minf(get_process_delta_time(), 0.05)
 	ende = Time.get_ticks_msec() - ende
 
 func knips(name := "") -> void:
-	await RenderingServer.frame_post_draw
+	var t := Time.get_ticks_msec()
+	get_viewport().disable_3d = false
+	for i in int(_arg.get("vorlauf", "2")):
+		await RenderingServer.frame_post_draw
 	var b := get_viewport().get_texture().get_image()
 	var pfad := "%s/%s.png" % [_arg["aus"], _arg["szene"] if name == "" else name]
+	get_viewport().disable_3d = true
 	b.save_png(pfad)
-	print("Bild: ", pfad)
+	print("Bild: %s (%d ms, %.1f Mio. Dreiecke, %d Aufrufe)" % [pfad, Time.get_ticks_msec() - t,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 func kaufen(ids: Array) -> void:
 	for id: String in ids:
@@ -97,25 +116,36 @@ func szene_rasieren() -> void:
 	await warte(0.5)
 	await reihe("rasieren")
 
+## Sucht den größten Fusselhaufen und stellt sich davor.
+func zum_haufen() -> void:
+	var l := welt.fusselfeld.liegende()
+	var beste := Vector3.ZERO
+	var meiste := 0
+	for a: Array in l:
+		var n := 0
+		for b: Array in l:
+			if (a[1] as Vector3).distance_to(b[1]) < 1.8: n += 1
+		if n > meiste and (a[1] as Vector3).distance_to(welt.muehle.ruhe) > 5.0:
+			meiste = n
+			beste = a[1]
+	var weg := (Vector3(Gelaende.LAGER.x, 0, Gelaende.LAGER.y) - beste).normalized() * 3.6
+	stelle(beste.x + weg.x, beste.z + weg.z, beste + Vector3.UP * 0.4)
+
 func szene_saugen() -> void:
-	kaufen(["handsauger", "motor", "motor", "motor", "motor", "tank", "tank", "tank", "tank"])
-	stelle(9.0, 38.0, Vector3(16, 0.6, 41))
-	var nrs := PackedInt32Array()
-	for h in welt.haarfeld.duenne_vor(welt.ich.ort, welt.ich.blick(), 9.0, 7.0, 90):
-		nrs.append(h.nr)
-	welt.haare_schneiden(nrs, 1.0)
+	kaufen(["handsauger", "motor", "motor", "motor", "motor", "tank", "tank", "tank", "tank", "duese_breit"])
+	zum_haufen()
 	welt.ich.werkzeug_waehlen(1)
-	await warte(1.6)
-	welt.ich.blicke_zu(welt.ich.ort + Vector3(3.5, 0.2, 1.5))
+	await warte(0.8)
 	welt.ich.steuerung.saugen = true
-	await warte(0.45)
+	await warte(0.42)
 	await reihe("saugen")
 
 func szene_schiessen() -> void:
 	kaufen(["handsauger", "schwung"])
 	stelle(3.0, 35.0, welt.muehle.ruhe + Vector3.UP * 3)
+	var wuerfel := RandomNumberGenerator.new()
 	for i in 200:
-		welt.ich.tank.fuellen({"menge": 1.0, "wert": 1.5, "farbe": Fusselfeld.FARBEN[i % 11], "art": 0})
+		welt.ich.tank.fuellen({"menge": 1.0, "wert": 1.5, "farbe": Look.fussel_farbe(wuerfel), "art": 0})
 	welt.ich.werkzeug_waehlen(1)
 	await warte(0.5)
 	welt.ich.steuerung.schiessen = true
@@ -163,5 +193,10 @@ func szene_mahd() -> void:
 func szene_menue() -> void:
 	get_child(0).free()
 	add_child(load("res://src/oberflaeche/start.tscn").instantiate())
-	await warte(0.3)
+	await warte(2.5)
+	await knips()
+
+func szene_lager() -> void:
+	stelle(1.0, 37.5, Vector3(7.5, 1.0, 30))
+	await warte(4.6) # bis die Einblendung weg ist
 	await knips()

@@ -1,20 +1,20 @@
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode ambient_light_disabled, cull_back;
 // Ein Haar entlang von 12 Kurvenpunkten. Steht, fällt, liegt oder flutscht in den Sauger.
 // Die Punkte stehen in einer Textur: eine Zeile je Haar, Ort relativ zur Wurzel, im Alpha-Kanal
 // 0 Dicke, 1 Zufall, 2 Windanteil, 3 Einzug (Anfang steckt in der Düse), 4 erstes sichtbares Stück, 5 Markierung, 6 Schütteln
-#include "boden_welle.gdshaderinc"
-#include "haar_farbe.gdshaderinc"
+// Farbe, Licht und Wind kommen aus assets/shader, damit alle Haarsorten gleich aussehen und gleich schwingen.
+#include "res://assets/shader/gemeinsam.gdshaderinc"
+#include "res://assets/shader/haar_biegen.gdshaderinc"
+#include "res://assets/shader/haar_farbe.gdshaderinc"
 
-global uniform vec2 wind_richtung;
-global uniform float wind_staerke;
-global uniform float wind_zeit;
 global uniform vec4 spieler_ort;
 uniform sampler2D punkte : filter_nearest, repeat_disable;
 
 varying float v_laengs;
 varying float v_zufall;
 varying float v_markiert;
+varying vec3 v_ort;
 
 vec3 kurve(int zeile, float t, out vec3 richtung) {
 	float x = clamp(t, 0.0, 1.0) * 11.0;
@@ -52,26 +52,35 @@ void vertex() {
 	float auge = length(mitte + vec3(0.0, boden_versatz(mitte.xz), 0.0) - CAMERA_POSITION_WORLD);
 	dicke *= mix(1.0, smoothstep(0.5, 2.6, auge), step(0.01, wind));
 	vec3 v = mitte + (seite * VERTEX.x + vorn * VERTEX.z) * dicke * eng;
-	// Wind: durchlaufende Böen, dazu feines Zittern
-	float g = t * t * wind;
-	vec2 wd = wind_richtung;
-	float b1 = sin(wind_zeit * 1.1 - dot(wurzel.xz, wd) * 0.16 + zufall * 1.4);
-	float b2 = sin(wind_zeit * 2.7 - dot(wurzel.xz, wd) * 0.4 + zufall * 6.0);
-	v.xz += (wd * (0.55 + 0.45 * b1) + vec2(-wd.y, wd.x) * b2 * 0.2) * wind_staerke * g * 0.7;
-	v.y += (b1 * 0.16 + b2 * 0.05) * wind_staerke * g;
+	vec2 bg = wind_biegung(wurzel.xz, zufall, t) * wind * t * t * 2.1;
+	v.xz += bg;
+	v.y -= dot(bg, bg) * 0.12;
 	// Vorbeilaufen drückt stehende Haare zur Seite
 	vec3 weg = v - (spieler_ort.xyz + vec3(0.0, 1.2, 0.0));
 	float nah = 1.0 - smoothstep(0.3, 1.5, length(weg * vec3(1.0, 0.6, 1.0)));
 	v += normalize(weg * vec3(1.0, 0.3, 1.0) + vec3(0.001)) * nah * 0.85 * smoothstep(0.01, 0.2, t) * step(0.01, wind);
 	v += seite * sin(TIME * 70.0 + t * 9.0) * schuettel * 0.14 * smoothstep(0.0, 0.4, t);
 	v.y += boden_versatz(v.xz);
+	v_ort = v;
 	VERTEX = v - wurzel;
 	NORMAL = normalize(seite * NORMAL.x + vorn * NORMAL.z + r * NORMAL.y);
 	v_laengs = mix(ab, 1.0, t);
 	v_zufall = zufall;
 }
 void fragment() {
-	haar_oberflaeche(v_laengs, v_zufall, ALBEDO, ROUGHNESS, SPECULAR, BACKLIGHT);
+	vec3 a = haar_farbe(v_laengs, v_zufall);
+	if (UV.y < 0.004 && v_laengs > 0.02) { a = vec3(0.9, 0.48, 0.17); } // helle Schnittfläche
+	ALBEDO = a;
+	ROUGHNESS = 0.34;
+	SPECULAR = 0.5;
+	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float dicht = mix(0.25, 1.0, smoothstep(0.0, 0.6, v_laengs));
+	AO = dicht;
+	AO_LIGHT_AFFECT = 0.5;
 	float rand = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = vec3(1.0, 0.72, 0.4) * v_markiert * (0.05 + rand * 0.5);
+	EMISSION = a * umgebungslicht(v_ort, n) * dicht * 1.05 + vec3(1.0, 0.72, 0.4) * v_markiert * (0.05 + rand * 0.5);
+}
+void light() {
+	DIFFUSE_LIGHT += haar_streulicht(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += haar_glanz(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI;
 }

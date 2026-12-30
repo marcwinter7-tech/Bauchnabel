@@ -5,6 +5,7 @@ extends Node3D
 
 signal getroffen(spieler: int, menge: float, wert: float, ort: Vector3)
 signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
+signal angesaugt(kennung: int, spieler: int)
 signal aufgekommen(ort: Vector3, wucht: float)
 
 enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS }
@@ -14,10 +15,6 @@ const FORMEN := 5
 const RASTER := 128
 const ZELLE := 1.0
 const SCHWERKRAFT := 13.0
-const FARBEN: Array[Color] = [
-	Color("2f6f8f"), Color("1f4f7a"), Color("27426b"), Color("6fa09a"), Color("8fb8ac"),
-	Color("2f6f8f"), Color("3b86a0"), Color("1b3358"), Color("cdbfa6"), Color("d8492c"), Color("dc9a2e"),
-]
 const HAARFARBE := Color("a5441a")
 
 var gelaende: Gelaende
@@ -25,6 +22,7 @@ var trichter := Vector3.INF         # Mitte der Mühlenöffnung in Ruhelage
 var trichter_radius := 2.5
 var zielhilfe := 1.0
 var muendungen: Dictionary = {}     # Spieler -> {"ort": Vector3, "richtung": Vector3} in Ruhelage
+var blickpunkt := Vector3.ZERO      # für die Feinheit beim Zeichnen
 var lose := 0                       # liegende und rollende Teile
 
 var _z := PackedByteArray()
@@ -49,7 +47,17 @@ var _kopf := PackedInt32Array()     # Raster: erstes Teil je Zelle
 var _naechst := PackedInt32Array()
 var _davor := PackedInt32Array()
 var _zelle := PackedInt32Array()
+# Zeichnen: je Form drei Feinheiten. Jede Liste ist lückenlos, damit nur Sichtbares Zeit kostet.
+const STUFEN := 3
+const NAH_M := 5.5
+const FERN_M := 20.0
 var _mm: Array[MultiMesh] = []
+var _belegt: Array[PackedInt32Array] = [] # je MultiMesh: Platz -> Teil
+var _platz := PackedInt32Array()          # Teil -> Platz
+var _in := PackedInt32Array()             # Teil -> MultiMesh oder -1
+var _lage: Array[Transform3D] = []
+var _pruef := 0
+var _wuerfel := RandomNumberGenerator.new()
 var _nach_schl: Dictionary = {}
 var _zaehler := 0
 var _bild := 0
@@ -65,48 +73,83 @@ func _init() -> void:
 	_kopf.fill(-1)
 	_dreh.resize(MAX)
 	_dreh.fill(Basis())
+	_platz.resize(MAX); _in.resize(MAX); _in.fill(-1)
+	_lage.resize(MAX); _lage.fill(Transform3D())
 	for i in range(MAX - 1, -1, -1):
 		_frei.append(i)
 
 func _ready() -> void:
-	var meshe := _meshe_laden()
+	var mat := Look.material("fussel").duplicate() as ShaderMaterial
+	mat.set_shader_parameter("boden_folgen", true)
+	var zufall := RandomNumberGenerator.new()
+	zufall.seed = 4
 	for f in FORMEN:
-		var m := MultiMesh.new()
-		m.transform_format = MultiMesh.TRANSFORM_3D
-		m.use_colors = true
-		m.use_custom_data = true
-		m.mesh = meshe[f % meshe.size()]
-		m.instance_count = ceili(float(MAX) / FORMEN)
-		for i in m.instance_count:
-			m.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -500, 0)))
-			m.set_instance_custom_data(i, Color(1, 1, 1, 1))
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = m
-		mi.custom_aabb = AABB(Vector3(-70, -40, -70), Vector3(140, 90, 140))
-		add_child(mi)
-		_mm.append(m)
+		for stufe in STUFEN:
+			var m := MultiMesh.new()
+			m.transform_format = MultiMesh.TRANSFORM_3D
+			m.use_colors = true
+			m.mesh = [Look.netz("fussel", "FusselNah%d" % f), Look.netz("fussel", "FusselFern%d" % f), _knubbel(zufall)][stufe]
+			m.instance_count = [60, MAX / FORMEN, MAX / FORMEN][stufe]
+			m.visible_instance_count = 0
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = m
+			mi.material_override = mat
+			mi.custom_aabb = AABB(Vector3(-70, -40, -70), Vector3(140, 90, 140))
+			add_child(mi)
+			_mm.append(m)
+			_belegt.append(PackedInt32Array())
 
-func _meshe_laden() -> Array[Mesh]:
-	var aus: Array[Mesh] = []
-	for i in FORMEN:
-		var pfad := "res://assets/modelle/fussel_%d.res" % i
-		if ResourceLoader.exists(pfad):
-			aus.append(load(pfad))
-	if aus.is_empty():
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://src/welt/fussel.gdshader")
-		var zufall := RandomNumberGenerator.new()
-		zufall.seed = 4
-		for i in FORMEN:
-			aus.append(_knubbel(zufall, mat))
-	return aus
+func _einblenden(i: int, stufe: int) -> void:
+	var k := i % FORMEN * STUFEN + stufe
+	if _in[i] == k:
+		return
+	if _belegt[k].size() >= _mm[k].instance_count: # Nah-Plätze sind knapp
+		if _in[i] >= 0:
+			return
+		k += 1
+	_ausblenden(i)
+	_in[i] = k
+	_platz[i] = _belegt[k].size()
+	_belegt[k].append(i)
+	_mm[k].visible_instance_count = _belegt[k].size()
+	_mm[k].set_instance_color(_platz[i], _farbe[i])
+	_mm[k].set_instance_transform(_platz[i], _lage[i])
 
-static func _knubbel(zufall: RandomNumberGenerator, mat: Material) -> Mesh:
+func _ausblenden(i: int) -> void:
+	var k := _in[i]
+	if k < 0:
+		return
+	# das letzte Teil der Liste rückt in die Lücke
+	var letzter := _belegt[k].size() - 1
+	var j := _belegt[k][letzter]
+	var p := _platz[i]
+	if j != i:
+		_belegt[k][p] = j
+		_platz[j] = p
+		_mm[k].set_instance_color(p, _farbe[j])
+		_mm[k].set_instance_transform(p, _lage[j])
+	_belegt[k].resize(letzter)
+	_mm[k].visible_instance_count = letzter
+	_in[i] = -1
+
+func _stufe_fuer(i: int) -> int:
+	var d := _lage[i].origin.distance_squared_to(blickpunkt)
+	return 0 if d < NAH_M * NAH_M else (1 if d < FERN_M * FERN_M else 2)
+
+## Reihum prüfen, ob ein Teil feiner oder gröber gezeichnet werden sollte.
+func _feinheit_pruefen() -> void:
+	for k in MAX / 10:
+		_pruef = (_pruef + 1) % MAX
+		if _in[_pruef] >= 0:
+			_einblenden(_pruef, _stufe_fuer(_pruef))
+
+## Grobe Kugel für weit entfernte Fusseln.
+static func _knubbel(zufall: RandomNumberGenerator) -> Mesh:
 	var s := SphereMesh.new()
 	s.radius = 0.5
 	s.height = 1.0
-	s.radial_segments = 10
-	s.rings = 6
+	s.radial_segments = 9
+	s.rings = 5
 	var a := s.get_mesh_arrays()
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ph := zufall.randf() * 9.0
@@ -114,9 +157,12 @@ static func _knubbel(zufall: RandomNumberGenerator, mat: Material) -> Mesh:
 		var p := v[i]
 		v[i] = p * (1.0 + 0.16 * sin(p.x * 9.0 + ph) * cos(p.y * 8.0 + ph) + 0.1 * sin(p.z * 13.0 + ph))
 	a[Mesh.ARRAY_VERTEX] = v
+	var weiss := PackedColorArray(); weiss.resize(v.size()); weiss.fill(Color.WHITE)
+	var kern := PackedVector2Array(); kern.resize(v.size())
+	a[Mesh.ARRAY_COLOR] = weiss
+	a[Mesh.ARRAY_TEX_UV2] = kern
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.surface_set_material(0, mat)
 	return m
 
 # ---------- Anlegen und Entfernen ----------
@@ -138,13 +184,14 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	_menge[i] = menge
 	_wert[i] = wert
 	_art[i] = art
-	_farbe[i] = FARBEN[randi() % FARBEN.size()] if farbe.a == 0.0 else farbe
+	_farbe[i] = Look.fussel_farbe(_wuerfel) if farbe.a == 0.0 else farbe
 	_groesse[i] = randf_range(0.42, 0.68) * pow(maxf(menge, 0.2), 0.33)
 	_dreh[i] = Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
 	_uhr[i] = 0.0
 	_schl[i] = kennung
 	_nach_schl[kennung] = i
-	_mm[i % FORMEN].set_instance_color(i / FORMEN, _farbe[i])
+	_lage[i] = Transform3D(_dreh[i].scaled(Vector3.ONE * _groesse[i]), ort)
+	_einblenden(i, _stufe_fuer(i))
 	_aktiv.append(i)
 	lose += 1
 	_einsortieren(i)
@@ -169,6 +216,14 @@ func hinlegen(ort: Vector3, wert: float) -> void:
 	_aktiv.resize(_aktiv.size() - 1)
 	_zeigen(i, _dreh[i].scaled(Vector3.ONE * _groesse[i]))
 
+## Alles Liegende als [Kennung, Ort, Farbe], für die kleinen Flocken drumherum.
+func liegende() -> Array:
+	var l := []
+	for i in MAX:
+		if _z[i] == Z.LIEGT or _z[i] == Z.ROLLT:
+			l.append([_schl[i], _ort[i], _farbe[i]])
+	return l
+
 func packen() -> Dictionary:
 	var o := PackedVector3Array(); var w := PackedFloat32Array(); var f := PackedColorArray(); var k := PackedInt64Array()
 	for i in MAX:
@@ -189,7 +244,7 @@ func _entfernen(i: int) -> void:
 	_z[i] = Z.FREI
 	_austragen(i)
 	_nach_schl.erase(_schl[i])
-	_mm[i % FORMEN].set_instance_transform(i / FORMEN, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -500, 0)))
+	_ausblenden(i)
 	_frei.append(i)
 
 func leeren() -> void:
@@ -290,6 +345,7 @@ func ansaugen(kennung_nr: int, spieler: int, dauer_faktor := 1.0) -> bool:
 		_aktiv.append(i)
 	_z[i] = Z.SOG
 	lose -= 1
+	angesaugt.emit(kennung_nr, spieler)
 	_austragen(i)
 	_wer[i] = spieler
 	_von[i] = _ort[i]
@@ -334,8 +390,10 @@ func _process(dt: float) -> void:
 
 func schritt(dt: float) -> void:
 	_bild += 1
+	_feinheit_pruefen()
 	var n := 0
-	for k in _aktiv.size():
+	var vorher := _aktiv.size()
+	for k in vorher:
 		var i := _aktiv[k]
 		var weiter := false
 		match _z[i]:
@@ -346,10 +404,15 @@ func schritt(dt: float) -> void:
 			_aktiv[n] = i
 			n += 1
 	# Während der Schleife neu dazugekommene Teile behalten
+	for k in range(vorher, _aktiv.size()):
+		_aktiv[n] = _aktiv[k]
+		n += 1
 	_aktiv.resize(n)
 
 func _zeigen(i: int, b: Basis) -> void:
-	_mm[i % FORMEN].set_instance_transform(i / FORMEN, Transform3D(b, _ort[i]))
+	_lage[i] = Transform3D(b, _ort[i])
+	if _in[i] >= 0:
+		_mm[_in[i]].set_instance_transform(_platz[i], _lage[i])
 
 func _rollen(i: int, dt: float) -> bool:
 	var v := _tempo[i]

@@ -1,0 +1,125 @@
+class_name Beifussel
+extends Node3D
+## Kleine Flocken rund um jede liegende Fussel. Sie zählen nicht einzeln, sondern gehören zu ihrer Fussel:
+## Wird die eingesaugt, reißt sie ihre Flocken als dichten Strom mit in die Düse.
+
+const JE_FUSSEL := 6
+const FELD := 9.0
+const NAH := 15.0
+const FLUG_MAX := 500
+
+var gelaende: Gelaende
+var muendungen: Dictionary          # dieselbe Liste wie im Fusselfeld
+var _zufall := RandomNumberGenerator.new()
+var _liegend: Dictionary = {}       # Kennung -> Array[[MultiMesh nah, MultiMesh fern, Platz, Lage, Farbe]]
+var _flug: Array[Array] = []        # [Ort, Größe, Farbe, Spieler, Uhr, Dauer, Bogen, Drehung]
+var _flug_mm := MultiMesh.new()
+var _netz_nah: Mesh
+var _netz_fern: Mesh
+
+func _ready() -> void:
+	_netz_nah = Look.netz("fussel", "FusselFern2")
+	_netz_fern = Fusselfeld._knubbel(_zufall)
+	_flug_mm = _neues_mm(_netz_nah, FLUG_MAX)
+	_flug_mm.visible_instance_count = 0
+	_anzeigen(_flug_mm, AABB(Vector3(-70, -40, -70), Vector3(140, 90, 140)))
+
+func _neues_mm(netz: Mesh, n: int) -> MultiMesh:
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_colors = true
+	m.mesh = netz
+	m.instance_count = n
+	return m
+
+func _anzeigen(m: MultiMesh, kasten: AABB, ab := 0.0, bis := 0.0) -> void:
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = m
+	mi.material_override = Look.material("fussel")
+	mi.custom_aabb = kasten
+	mi.visibility_range_begin = ab
+	mi.visibility_range_end = bis
+	if ab > 0.0:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## liste: je Fussel [Kennung, Ort, Farbe]
+func streuen(liste: Array) -> void:
+	_zufall.seed = 1234
+	var felder: Dictionary = {}
+	for f: Array in liste:
+		var mitte: Vector3 = f[1]
+		_liegend[f[0]] = []
+		for k in JE_FUSSEL:
+			var w := _zufall.randf() * TAU
+			var r := absf(_zufall.randfn(0.35, 0.35)) + 0.12
+			var g := _zufall.randf_range(0.2, 0.42)
+			var p := Vector3(mitte.x + cos(w) * r, 0, mitte.z + sin(w) * r)
+			# dicht an der Mitte stapeln sich die Flocken, außen liegen sie flach
+			p.y = gelaende.hoehe(p.x, p.z) + g * 0.4 + maxf(0.0, 0.34 - r) * _zufall.randf_range(0.5, 1.6)
+			var farbe: Color = f[2] if _zufall.randf() < 0.45 else Look.fussel_farbe(_zufall)
+			var b := Basis.from_euler(Vector3(_zufall.randf(), _zufall.randf(), _zufall.randf()) * TAU).scaled(Vector3.ONE * g)
+			var c := Vector2i(floori(p.x / FELD), floori(p.z / FELD))
+			if not felder.has(c):
+				felder[c] = []
+			felder[c].append([f[0], Transform3D(b, p), farbe])
+	for c: Vector2i in felder:
+		var l: Array = felder[c]
+		var nah := _neues_mm(_netz_nah, l.size())
+		var fern := _neues_mm(_netz_fern, l.size())
+		for i in l.size():
+			for m: MultiMesh in [nah, fern]:
+				m.set_instance_transform(i, l[i][1])
+				m.set_instance_color(i, l[i][2])
+			_liegend[l[i][0]].append([nah, fern, i, l[i][1], l[i][2]])
+		var y := gelaende.hoehe((c.x + 0.5) * FELD, (c.y + 0.5) * FELD)
+		var kasten := AABB(Vector3(c.x * FELD - 1, y - 5, c.y * FELD - 1), Vector3(FELD + 2, 10, FELD + 2))
+		_anzeigen(nah, kasten, 0.0, NAH)
+		_anzeigen(fern, kasten, NAH, 0.0)
+
+## Die Fussel mit dieser Kennung wird eingesaugt: ihre Flocken fliegen kurz nacheinander hinterher.
+func mitreissen(kennung: int, spieler: int) -> void:
+	for f: Array in _liegend.get(kennung, []):
+		var weg := Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -200, 0))
+		(f[0] as MultiMesh).set_instance_transform(f[2], weg)
+		(f[1] as MultiMesh).set_instance_transform(f[2], weg)
+		if _flug.size() < FLUG_MAX:
+			var t: Transform3D = f[3]
+			var bogen := Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(-0.6, 0.6))
+			_flug.append([t.origin, t.basis.get_scale().x, f[4], spieler, -randf() * 0.22, randf_range(0.24, 0.5), bogen, t.basis.orthonormalized()])
+	_liegend.erase(kennung)
+
+func _process(dt: float) -> void:
+	if _flug.is_empty():
+		return
+	var i := 0
+	while i < _flug.size():
+		var f := _flug[i]
+		f[4] += dt
+		var m: Dictionary = muendungen.get(f[3], {})
+		if m.is_empty() or f[4] >= f[5]:
+			_flug[i] = _flug[-1]
+			_flug.pop_back()
+			continue
+		var t := maxf(0.0, f[4]) / float(f[5])
+		var e := t * t * (0.35 + 0.65 * t)
+		var ziel: Vector3 = m["ort"]
+		var vorn: Vector3 = ziel + (m["richtung"] as Vector3) * (0.4 + (f[0] as Vector3).distance_to(ziel) * 0.25)
+		var p := ((f[0] as Vector3) + (f[6] as Vector3) * minf(1.0, e * 2.0)).lerp(vorn, e).lerp(vorn.lerp(ziel, e), e)
+		var zug := (ziel - p).normalized()
+		var g := float(f[1]) * (1.0 if t < 0.7 else lerpf(1.0, 0.25, (t - 0.7) / 0.3))
+		# im Sog lang gezogen, das macht aus vielen Flocken einen Strahl
+		var b := (f[7] as Basis).scaled(Vector3.ONE * g)
+		if t > 0.05 and absf(zug.y) < 0.98:
+			b = Basis.looking_at(zug).scaled_local(Vector3(g * 0.8, g * 0.8, g * (1.0 + 1.6 * t)))
+		_flug_mm.set_instance_transform(i, Transform3D(b, p))
+		_flug_mm.set_instance_color(i, f[2])
+		i += 1
+	_flug_mm.visible_instance_count = _flug.size()
+
+func leeren() -> void:
+	_liegend.clear()
+	_flug.clear()
+	_flug_mm.visible_instance_count = 0
+	for k in get_children().slice(1):
+		k.queue_free()

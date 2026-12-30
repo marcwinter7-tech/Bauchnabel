@@ -1,0 +1,459 @@
+{
+ "plopp_klein": {
+  "dateien": [
+   "plopp_klein_0.wav",
+   "plopp_klein_1.wav",
+   "plopp_klein_2.wav",
+   "plopp_klein_3.wav",
+   "plopp_klein_4.wav",
+   "plopp_klein_5.wav",
+   "plopp_klein_6.wav"
+  ],
+  "db": -8.5,
+  "streuung": 0.012,
+  "bus": "Effekte"
+ },
+ "aufheben": {
+  "dateien": [
+   "aufheben_0.wav",
+   "aufheben_1.wav",
+   "aufheben_2.wav",
+   "aufheben_3.wav"
+  ],
+  "db": -9.9,
+  "streuung": 0.06,
+  "bus": "Effekte"
+ },
+ "werfen": {
+  "dateien": [
+   "werfen_0.wav",
+   "werfen_1.wav",
+   "werfen_2.wav",
+   "werfen_3.wav"
+  ],
+  "db": -12.4,
+  "streuung": 0.07,
+  "bus": "Effekte"
+ },
+ "fussel_faellt": {
+  "dateien": [
+   "fussel_faellt_0.wav",
+   "fussel_faellt_1.wav",
+   "fussel_faellt_2.wav",
+   "fussel_faellt_3.wav"
+  ],
+  "db": -15.4,
+  "streuung": 0.08,
+  "bus": "Effekte"
+ },
+ "schuss": {
+  "dateien": [
+   "schuss_0.wav",
+   "schuss_1.wav",
+   "schuss_2.wav",
+   "schuss_3.wav",
+   "schuss_4.wav",
+   "schuss_5.wav"
+  ],
+  "db": -11.2,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "tank_voll": {
+  "dateien": [
+   "tank_voll.wav"
+  ],
+  "db": -5.2,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "haar_schluerfen": {
+  "dateien": [
+   "haar_schluerfen_0.wav",
+   "haar_schluerfen_1.wav",
+   "haar_schluerfen_2.wav",
+   "haar_schluerfen_3.wav",
+   "haar_schluerfen_4.wav",
+   "haar_schluerfen_5.wav"
+  ],
+  "db": -7.7,
+  "streuung": 0.07,
+  "bus": "Effekte"
+ },
+ "haar_weg": {
+  "dateien": [
+   "haar_weg_0.wav",
+   "haar_weg_1.wav",
+   "haar_weg_2.wav"
+  ],
+  "db": 1.5,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "haar_knickt": {
+  "dateien": [
+   "haar_knickt_0.wav",
+   "haar_knickt_1.wav",
+   "haar_knickt_2.wav",
+   "haar_knickt_3.wav",
+   "haar_knickt_4.wav"
+  ],
+  "db": -7.2,
+  "streuung": 0.07,
+  "bus": "Effekte"
+ },
+ "haar_schlaegt_auf": {
+  "dateien": [
+   "haar_schlaegt_auf_0.wav",
+   "haar_schlaegt_auf_1.wav",
+   "haar_schlaegt_auf_2.wav",
+   "haar_schlaegt_auf_3.wav",
+   "haar_schlaegt_auf_4.wav"
+  ],
+  "db": -3.7,
+  "streuung": 0.07,
+  "bus": "Effekte"
+ },
+ "schere": {
+  "dateien": [
+   "schere_0.wav",
+   "schere_1.wav",
+   "schere_2.wav",
+   "schere_3.wav"
+  ],
+  "db": -0.1,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "nest_zupfen": {
+  "dateien": [
+   "nest_zupfen_0.wav",
+   "nest_zupfen_1.wav",
+   "nest_zupfen_2.wav",
+   "nest_zupfen_3.wav"
+  ],
+  "db": -7.1,
+  "streuung": 0.08,
+  "bus": "Effekte"
+ },
+ "nest_schluck": {
+  "dateien": [
+   "nest_schluck_0.wav",
+   "nest_schluck_1.wav"
+  ],
+  "db": -2.9,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "spieluhr": {
+  "dateien": [
+   "spieluhr_0.wav",
+   "spieluhr_1.wav",
+   "spieluhr_2.wav"
+  ],
+  "db": -8.8,
+  "streuung": 0.0015,
+  "bus": "Effekte"
+ },
+ "muenze": {
+  "dateien": [
+   "muenze_0.wav",
+   "muenze_1.wav",
+   "muenze_2.wav",
+   "muenze_3.wav",
+   "muenze_4.wav"
+  ],
+  "db": -14.9,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "klingel": {
+  "dateien": [
+   "klingel.wav"
+  ],
+  "db": -12.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "kauf": {
+  "dateien": [
+   "kauf.wav"
+  ],
+  "db": -6.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "fund": {
+  "dateien": [
+   "fund.wav"
+  ],
+  "db": -8.1,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "fund_nehmen": {
+  "dateien": [
+   "fund_nehmen.wav"
+  ],
+  "db": -7.6,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "bereit": {
+  "dateien": [
+   "bereit.wav"
+  ],
+  "db": -6.6,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "ui_drueber": {
+  "dateien": [
+   "ui_drueber_0.wav",
+   "ui_drueber_1.wav"
+  ],
+  "db": -15.9,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "ui_klick": {
+  "dateien": [
+   "ui_klick_0.wav",
+   "ui_klick_1.wav"
+  ],
+  "db": -8.9,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "ui_nein": {
+  "dateien": [
+   "ui_nein.wav"
+  ],
+  "db": -9.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "tafel_auf": {
+  "dateien": [
+   "tafel_auf_0.wav",
+   "tafel_auf_1.wav"
+  ],
+  "db": -7.2,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "tafel_zu": {
+  "dateien": [
+   "tafel_zu_0.wav",
+   "tafel_zu_1.wav"
+  ],
+  "db": -10.9,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "schritt": {
+  "dateien": [
+   "schritt_0.wav",
+   "schritt_1.wav",
+   "schritt_2.wav",
+   "schritt_3.wav",
+   "schritt_4.wav",
+   "schritt_5.wav"
+  ],
+  "db": -12.3,
+  "streuung": 0.06,
+  "bus": "Effekte"
+ },
+ "landen": {
+  "dateien": [
+   "landen_0.wav",
+   "landen_1.wav",
+   "landen_2.wav"
+  ],
+  "db": -5.9,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "springen": {
+  "dateien": [
+   "springen_0.wav",
+   "springen_1.wav",
+   "springen_2.wav"
+  ],
+  "db": -15.4,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "werkzeug_ziehen": {
+  "dateien": [
+   "werkzeug_ziehen_0.wav",
+   "werkzeug_ziehen_1.wav",
+   "werkzeug_ziehen_2.wav"
+  ],
+  "db": -11.1,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "spannen": {
+  "dateien": [
+   "spannen.wav"
+  ],
+  "db": -8.2,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "katapult": {
+  "dateien": [
+   "katapult.wav"
+  ],
+  "db": -5.2,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "plopp": {
+  "dateien": [
+   "plopp.wav"
+  ],
+  "db": 2.5,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "magenknurren": {
+  "dateien": [
+   "magenknurren.wav"
+  ],
+  "db": -0.6,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "schnarchen": {
+  "dateien": [
+   "schnarchen.wav"
+  ],
+  "db": -3.3,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "sauger": {
+  "dateien": [
+   "sauger.wav"
+  ],
+  "db": -15.5,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "rasierer": {
+  "dateien": [
+   "rasierer.wav"
+  ],
+  "db": -13.0,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "muehle": {
+  "dateien": [
+   "muehle.wav"
+  ],
+  "db": -14.2,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "feuer": {
+  "dateien": [
+   "feuer.wav"
+  ],
+  "db": -9.1,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "wind": {
+  "dateien": [
+   "wind.wav"
+  ],
+  "db": -21.5,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "atem": {
+  "dateien": [
+   "atem.wav"
+  ],
+  "db": -17.1,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "knurren": {
+  "dateien": [
+   "knurren.wav"
+  ],
+  "db": -12.5,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "ziehen": {
+  "dateien": [
+   "ziehen.wav"
+  ],
+  "db": -7.8,
+  "streuung": 0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "naht_stich": {
+  "dateien": [
+   "naht_stich_0.wav",
+   "naht_stich_1.wav",
+   "naht_stich_2.wav",
+   "naht_stich_3.wav"
+  ],
+  "db": -6.9,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "naht_fest": {
+  "dateien": [
+   "naht_fest_0.wav",
+   "naht_fest_1.wav"
+  ],
+  "db": -2.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "naht_auf": {
+  "dateien": [
+   "naht_auf_0.wav",
+   "naht_auf_1.wav"
+  ],
+  "db": -8.7,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "kreide": {
+  "dateien": [
+   "kreide_0.wav",
+   "kreide_1.wav",
+   "kreide_2.wav",
+   "kreide_3.wav"
+  ],
+  "db": -12.9,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "fussel_weg": {
+  "dateien": [
+   "fussel_weg_0.wav",
+   "fussel_weg_1.wav",
+   "fussel_weg_2.wav"
+  ],
+  "db": -9.1,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ }
+}

@@ -3,6 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
+const DATEI := {"hand": "haende"} # wenn das Modell anders heißt als das Werkzeug
 const EINBLICK := 55.0 # Blickwinkel, mit dem die Werkzeuge gezeichnet werden
 
 var spieler: Spieler
@@ -19,7 +20,7 @@ var _naechstes := ""
 var _uhr := 0.0
 var _griff := 0.0
 var _schere := -1.0
-var _tank_glas: Node3D
+var _sauger: SaugerTeile
 var _halter: Node3D
 
 func _ready() -> void:
@@ -30,10 +31,13 @@ func _ready() -> void:
 func _modell(name: String) -> Node3D:
 	if _modelle.has(name):
 		return _modelle[name]
-	var pfad := "res://assets/modelle/%s.glb" % name
+	var datei: String = DATEI.get(name, name)
 	var m: Node3D
-	if ResourceLoader.exists(pfad):
-		m = (load(pfad) as PackedScene).instantiate()
+	if Modelle.da(datei):
+		m = Look.werkzeug_laden(datei)
+		m.set_meta("eigener_blick", true)
+		if name == "sauger":
+			_sauger = SaugerTeile.new(spieler, m)
 	else:
 		m = Platzhalter.werkzeug(name)
 	_halter.add_child(m)
@@ -42,9 +46,6 @@ func _modell(name: String) -> Node3D:
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap:
 		_animationen[name] = ap
-		for schleife: String in ["benutzen", "ruhe"]:
-			if ap.has_animation(schleife):
-				ap.get_animation(schleife).loop_mode = Animation.LOOP_LINEAR
 	var mp := m.find_child("Muendung*", true, false) as Node3D
 	if mp:
 		_muendung[name] = mp
@@ -75,9 +76,9 @@ func _spiele(anim: String, ueber := 0.08) -> void:
 func greifen() -> void:
 	_griff = 0.45
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	if ap and ap.has_animation("greifen"):
+	if ap and ap.has_animation("aufheben"):
 		ap.stop()
-		ap.play("greifen", 0.05)
+		ap.play("aufheben", 0.05)
 
 func schnippen() -> void:
 	_schere = 0.0
@@ -85,6 +86,17 @@ func schnippen() -> void:
 	if ap and ap.has_animation("benutzen"):
 		ap.stop()
 		ap.play("benutzen", 0.03)
+
+## Ein Schuss: der Sauger ruckt, die Hand wirft.
+func schuss() -> void:
+	var ap: AnimationPlayer = _animationen.get(aktuell)
+	if ap == null:
+		return
+	for a: String in ["stoss", "werfen"]:
+		if ap.has_animation(a):
+			ap.stop()
+			ap.play(a, 0.04)
+			ap.queue("ruhe")
 
 func rueckstoss(v: Vector3, dreh := Vector3.ZERO) -> void:
 	_rueck.stoss(v)
@@ -123,6 +135,8 @@ func _process(dt: float) -> void:
 	_animieren(dt)
 
 func _animieren(dt: float) -> void:
+	if aktuell == "sauger" and _sauger:
+		_sauger.schritt(dt)
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap == null:
 		_platzhalter_bewegen(dt)
@@ -138,8 +152,8 @@ func _animieren(dt: float) -> void:
 			_spiele("stopp")
 			if ap.has_animation("ruhe"):
 				ap.queue("ruhe")
-	if not ap.is_playing() and _naechstes == "":
-		_spiele("ruhe", 0.2)
+	if _naechstes == "" and (not ap.is_playing() or jetzt in ["ruhe", "halten"]):
+		_spiele("halten" if aktuell == "hand" and spieler.tank.menge > 0.0 and ap.has_animation("halten") else "ruhe", 0.2)
 
 func _platzhalter_bewegen(dt: float) -> void:
 	var m: Node3D = _modelle.get(aktuell)

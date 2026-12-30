@@ -1,0 +1,54 @@
+class_name Aufwaermen
+extends RefCounted
+## Übersetzt alle Oberflächen einmal, BEVOR die Welt entsteht.
+## Grund: Wird in Godot 4.8 eine neue Oberfläche übersetzt, während schon Netze in der Warteschlange stehen,
+## sperren sich die Rechenfäden gegenseitig und das Spiel bleibt beim ersten Bild stehen.
+
+static var fertig := false
+static var _halten: Array[Resource] = []
+
+static func alles(baum: SceneTree) -> void:
+	if DisplayServer.get_name() == "headless":
+		fertig = true
+	if fertig:
+		return
+	if not _halten.is_empty(): # läuft schon, nur mitwarten
+		while not fertig:
+			await baum.process_frame
+		return
+	_halten.append(Look.material("haut"))
+	# Eine winzige Probewelt mit eigenem Bild: gleiches Licht, von jeder Oberfläche ein Würfel, einer pro Bild
+	var bild := SubViewport.new()
+	bild.size = Vector2i(64, 64)
+	bild.own_world_3d = true
+	bild.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await baum.process_frame
+	baum.root.add_child(bild)
+	var kamera := Camera3D.new()
+	kamera.position = Vector3(0, 0, 4)
+	bild.add_child(kamera)
+	Look.licht_aufbauen(bild)
+	await baum.process_frame
+	var stoffe: Array[Material] = [Platzhalter.mat(Color.WHITE)]
+	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel"]:
+		stoffe.append(Look.material(name))
+	for d in ResourceLoader.list_directory("res://src/welt/"):
+		if d.ends_with(".gdshader"):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://src/welt/" + d)
+			stoffe.append(m)
+	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe"]:
+		stoffe.append(Look.stoff(name))
+		stoffe.append(Look.stoff(name, true))
+	_halten.append_array(stoffe)
+	for m in stoffe:
+		var w := MeshInstance3D.new()
+		w.mesh = BoxMesh.new()
+		w.material_override = m
+		bild.add_child(w)
+		await baum.process_frame
+	bild.add_child(Effekte.new()) # Staub und Funken bringen eigene Oberflächen mit
+	for i in 3:
+		await baum.process_frame
+	bild.queue_free()
+	fertig = true

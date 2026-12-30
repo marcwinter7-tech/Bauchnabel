@@ -12,6 +12,8 @@ var _raum: Array[AudioStreamPlayer3D] = []
 var _flach: Array[AudioStreamPlayer] = []
 var _schleifen: Dictionary = {}
 var _naechste := 0
+var musik := Musik.new()
+var _zuletzt: Dictionary = {}
 var _naechste_flach := 0
 
 func _ready() -> void:
@@ -20,6 +22,7 @@ func _ready() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(TABELLE))
 		if d is Dictionary:
 			_tabelle = d
+	add_child(musik)
 	for i in STIMMEN:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = &"Effekte"
@@ -43,9 +46,19 @@ func _datei(name: String) -> AudioStream:
 	var liste: Array = _tabelle[name]["dateien"]
 	if liste.is_empty():
 		return null
-	var pfad: String = "res://assets/klaenge/" + str(liste[randi() % liste.size()])
+	# nie zweimal dieselbe Fassung hintereinander
+	var nr := randi() % liste.size()
+	if liste.size() > 1 and nr == int(_zuletzt.get(name, -1)):
+		nr = (nr + 1) % liste.size()
+	_zuletzt[name] = nr
+	var pfad: String = "res://assets/klaenge/" + str(liste[nr])
 	if not _dateien.has(pfad):
 		_dateien[pfad] = load(pfad) if ResourceLoader.exists(pfad) else null
+		var w := _dateien[pfad] as AudioStreamWAV
+		if w and _tabelle[name].get("schleife", false):
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(roundf(w.get_length() * w.mix_rate))
 	return _dateien[pfad]
 
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
@@ -76,7 +89,8 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	p.play()
 
 ## Dauergeräusch: jeden Frame mit gewünschter Stärke und Tonhöhe aufrufen, 0 = weich ausblenden.
-func schleife(name: String, staerke: float, tonhoehe := 1.0) -> void:
+## ab = Stelle in Sekunden, falls der Klang zu einer Bewegung passen muss.
+func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
 	if not _schleifen.has(name):
 		var s := _datei(name)
 		if s == null:
@@ -95,7 +109,7 @@ func schleife(name: String, staerke: float, tonhoehe := 1.0) -> void:
 		return
 	pl.volume_db = float(_tabelle[name].get("db", 0.0)) + linear_to_db(staerke)
 	if not pl.playing:
-		pl.play()
+		pl.play(ab)
 
 func alle_schleifen_aus() -> void:
 	for p: AudioStreamPlayer in _schleifen.values():

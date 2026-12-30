@@ -1,0 +1,34 @@
+shader_type spatial;
+// Riesenhaut: eingerechnetes Umgebungslicht in den Eckpunkten (sqrt(x/4), Alpha = Tiefe im Nabel), Sonne in Echtzeit, Rotschein am Schattenrand
+render_mode ambient_light_disabled;
+#include "gemeinsam.gdshaderinc"
+uniform sampler2D fein : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D daten : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
+uniform vec3 dunkel : source_color; uniform vec3 mitte : source_color; uniform vec3 hell : source_color; uniform vec3 tief : source_color; uniform vec3 fleck : source_color; uniform vec3 ader : source_color;
+uniform float kachel = 7.; uniform float struktur = .75; uniform float glanz = 1.; uniform float licht = 1.;
+varying vec3 w; varying vec4 vc; varying vec3 wn;
+float fbm(vec3 p) { return texture(rausch, p).r * .55 + texture(rausch, p * 2.07 + .3).r * .27 + texture(rausch, p * 4.3 + .7).r * .18; }
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vc = COLOR; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); VERTEX.y += boden_versatz(w.xz); }
+void fragment() {
+	vec3 N = normalize(wn); vec3 bl = pow(abs(N), vec3(5.)); bl /= bl.x + bl.y + bl.z; float d = length(VERTEX);
+	vec3 kn = vec3(0.); vec3 dt = vec3(0.); float gew = 1.;
+	for (int i = 0; i < 2; i++) { // zwei Groessen gegen sichtbare Wiederholung
+		float k = i == 0 ? 1. / kachel : 1. / (kachel * 4.37); float st = i == 0 ? 1. : .55; mat2 r = i == 0 ? mat2(1.) : mat2(vec2(.8, .6), vec2(-.6, .8));
+		vec2 ux = r * w.zy * k, uy = r * w.xz * k, uz = r * w.xy * k; mat2 ri = transpose(r);
+		vec2 nx = ri * (texture(fein, ux).xy * 2. - 1.), ny = ri * (texture(fein, uy).xy * 2. - 1.), nz = ri * (texture(fein, uz).xy * 2. - 1.); nx.y *= -1.; ny.y *= -1.; nz.y *= -1.;
+		kn += (vec3(0., -nx.y, nx.x) * bl.x + vec3(ny.x, 0., -ny.y) * bl.y * vec3(1., 1., -1.) + vec3(nz.x, -nz.y, 0.) * bl.z) * st;
+		vec3 da = texture(daten, ux).rgb * bl.x + texture(daten, uy).rgb * bl.y + texture(daten, uz).rgb * bl.z; dt += da * (i == 0 ? .7 : .3); }
+	float n = fbm(w * .010), n2 = texture(rausch, w * .031 + .4).r, t = vc.a;
+	vec3 a = mix(dunkel, mitte, smoothstep(.34, .50, n)); a = mix(a, hell, smoothstep(.50, .66, n)); a = mix(a, tief, t * .85);
+	a = mix(a, ader, .16 * smoothstep(.055, .0, abs(n2 - .5)) * (1. - t)); // feine Aederchen unter der Haut
+	a = mix(a, fleck, .30 * smoothstep(.70, .75, texture(rausch, w * .17 + .2).r + .05 * dt.r)); // Sommersprossen
+	a *= mix(1.10, .70, dt.g * .75) * (.93 + .14 * dt.r); a.gb *= 1. - .10 * dt.g;
+	N = normalize(N + kn * struktur * mix(1., .55, smoothstep(20., 80., d))); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.)).xyz);
+	vec3 irr = vc.rgb * vc.rgb * 4. * licht; ALBEDO = a; EMISSION = a * irr * (1. + .6 * dot(N - normalize(wn), vec3(-.3, .8, -.5))) * mix(1.06, .72, dt.g);
+	ROUGHNESS = clamp(.30 + .42 * dt.b, .25, .8); SPECULAR = .45; SSS_STRENGTH = .30;
+}
+void light() {
+	float n = dot(NORMAL, LIGHT); vec3 wr = vec3(.34, .13, .07); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);
+	vec3 sch = vec3(pow(ATTENUATION, .6), pow(ATTENUATION, .92), ATTENUATION); DIFFUSE_LIGHT += d * sch * LIGHT_COLOR / PI;
+	vec3 H = normalize(VIEW + LIGHT); float nh = max(dot(NORMAL, H), 0.), r2 = ROUGHNESS * ROUGHNESS, a2 = r2 * r2, q = nh * nh * (a2 - 1.) + 1.; float fr = .035 + .965 * pow(1. - max(dot(VIEW, H), 0.), 5.);
+	SPECULAR_LIGHT += LIGHT_COLOR / PI * ATTENUATION * max(n, 0.) * a2 / (4. * q * q * mix(.25, 1., r2)) * fr * glanz;
+}

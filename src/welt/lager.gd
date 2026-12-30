@@ -35,11 +35,8 @@ func aufbauen() -> void:
 		Klang.spiele("klingel", _tafel.global_position))
 
 func _stellen(name: String, wo: Vector2) -> Node3D:
-	var pfad := "res://assets/modelle/%s.glb" % name
-	var n: Node3D
-	if ResourceLoader.exists(pfad):
-		n = (load(pfad) as PackedScene).instantiate()
-	else:
+	var n := Modelle.laden(name)
+	if n == null:
 		n = _platzhalter(name)
 	var ort := Vector3(wo.x, welt.gelaende.hoehe(wo.x, wo.y), wo.y)
 	n.rotation.y = atan2(Gelaende.START.x - wo.x, Gelaende.START.y - wo.y)

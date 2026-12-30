@@ -36,9 +36,9 @@ Nachrechnen: `python3 tests/simulation_start.py daten/balancing.json`
 | Langsam, zum ersten Mal | 13,9 min | 75 s |
 | Geübt | 7,8 min | 45 s |
 | Nur Sauger / nur Mühle / nur Werkzeuge zuerst | 10,3 / 10,4 / 9,5 min | 57 bis 80 s |
-| Zu viert | 8,4 min | 50 s |
+| Zu viert | 8,2 min | 29 s |
 
-Keine Reihenfolge ist ein Fehler, keine macht die anderen sinnlos. Die Zeiten sind berechnet, nicht gespielt.
+Keine Reihenfolge ist ein Fehler, keine macht die anderen sinnlos. Die Zeiten sind berechnet. Gemessen im echten Spiel mit einem automatischen Spieler (30.12.2026): normal 8:14, geübt 7:39, langsam 9:24 min, längste Kaufpause 42 s.
 
 ## 3. Ort
 - Spielerhöhe 1,7 m (Spielmaß). Nabelrand 40 m Durchmesser, rund und weich wie im gewählten Bild. Spielfläche: Ausschnitt von 100 Grad, 20 bis 45 m von der Mitte, mit dem Lager in der Mitte des Ausschnitts.
@@ -102,7 +102,7 @@ Die Zahl über der Mühle ist **immer genau** die Zahl, die aufs Konto geht. Run
 
 **Düsenwahl.** Entweder oder. Umtausch ist jederzeit an der Werkbank kostenlos möglich, man kann sich also nicht verkaufen.
 
-**Koop.** Geld, Käufe und Fortschritt sind gemeinsam, Tank und Düsenwahl hat jeder selbst. Menge × (1 + 1,0 je Zusatzspieler), Preise × (1 + 0,9 je Zusatzspieler), der Schwung gilt für die Mühle, alle füttern ihn zusammen. Kommt jemand später dazu, gilt der neue Faktor erst ab der nächsten Schicht; Preise zählen ab dem nächsten Kauf. Der Gastgeber speichert.
+**Koop.** Geld, Käufe und Fortschritt sind gemeinsam, Tank und Düsenwahl hat jeder selbst. Menge × (1 + 1,0 je Zusatzspieler), Preise × (1 + 0,85 je Zusatzspieler), der Schwung gilt für die Mühle, alle füttern ihn zusammen. Kommt jemand später dazu, gilt der neue Faktor erst ab der nächsten Schicht; Preise zählen ab dem nächsten Kauf. Der Gastgeber speichert.
 
 ## 7. Die 13 Käufe
 
