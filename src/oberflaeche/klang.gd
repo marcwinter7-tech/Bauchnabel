@@ -2,7 +2,8 @@ extends Node
 ## Alle Geräusche laufen über diese Stelle (Autoload "Klang").
 ## Die Welt ruft nur Namen auf: Klang.spiele("schnitt", ort). Welche Datei dahinter steckt,
 ## steht in assets/klaenge/klaenge.json: {"name": {"dateien": [...], "db": 0, "streuung": 0.05, "bus": "Welt"}}
-## Freiwillig dazu: "leiter": [Halbtöne] steigt bei schneller Wiederholung, "duckt": 0..1 drückt solange die Musik.
+## Freiwillig dazu: "leiter": [Halbtöne] steigt bei schneller Wiederholung, "duckt": 0..1 senkt die Musik solange auf diesen Anteil,
+## "gruppe": Schleifen mit demselben Namen laufen im selben Takt, egal wann sie dazukommen.
 ## Busse: "Welt" bekommt den Hall des Nabels, "Hand" bleibt trocken (eigenes Werkzeug, Menüs), beide laufen in "Effekte".
 
 const TABELLE := "res://assets/klaenge/klaenge.json"
@@ -64,8 +65,8 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if not _offen.is_empty():
 		_vorladen()
-	for name: String in _schleifen:
-		_schleife_schritt(_schleifen[name], dt)
+	for name: String in _schleifen.keys(): # eine Gruppe legt unterwegs neue an
+		_schleife_schritt(name, _schleifen[name], dt)
 	if _hall and _hall_ist != _hall_soll:
 		_hall_ist = move_toward(_hall_ist, _hall_soll, dt * 0.35)
 		_hall.wet = _hall_ist
@@ -182,23 +183,28 @@ func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
 	if l.is_empty():
 		if staerke <= 0.002: # noch nie gehört und auch jetzt nicht gewünscht
 			return
-		var s := _datei(name)
-		if s == null:
+		l = _anlegen(name)
+		if l.is_empty():
 			return
-		var p := AudioStreamPlayer.new()
-		p.stream = s
-		p.bus = StringName(str(_tabelle[name].get("bus", "Welt")))
-		p.volume_db = -80.0
-		add_child(p)
-		l = [p, 0.0, 0.0, float(_tabelle[name].get("db", 0.0)), 0.0]
-		_schleifen[name] = l
 	l[1] = staerke if staerke > 0.002 else 0.0
 	l[4] = ab
 	if l[1] > 0.0:
 		(l[0] as AudioStreamPlayer).pitch_scale = clampf(tonhoehe, 0.05, 8.0)
 
+func _anlegen(name: String) -> Array:
+	var s := _datei(name)
+	if s == null:
+		return []
+	var p := AudioStreamPlayer.new()
+	p.stream = s
+	p.bus = StringName(str(_tabelle[name].get("bus", "Welt")))
+	p.volume_db = -80.0
+	add_child(p)
+	_schleifen[name] = [p, 0.0, 0.0, float(_tabelle[name].get("db", 0.0)), 0.0]
+	return _schleifen[name]
+
 ## Lautstärke gleitet, damit An und Aus nie knacken: schnell da, etwas langsamer weg.
-func _schleife_schritt(l: Array, dt: float) -> void:
+func _schleife_schritt(name: String, l: Array, dt: float) -> void:
 	var soll: float = l[1]
 	var ist: float = l[2]
 	if soll == 0.0 and ist == 0.0:
@@ -208,12 +214,29 @@ func _schleife_schritt(l: Array, dt: float) -> void:
 		ist = 0.0
 	l[2] = ist
 	var p: AudioStreamPlayer = l[0]
+	var t: Dictionary = _tabelle[name]
 	if ist == 0.0:
-		p.stop()
+		p.volume_db = -80.0
+		if not t.has("gruppe"):
+			p.stop()
+		elif not _gruppe(t["gruppe"]).any(func(n: String) -> bool: return _schleifen.has(n) and _schleifen[n][2] > 0.0):
+			for n: String in _gruppe(t["gruppe"]):
+				if _schleifen.has(n):
+					(_schleifen[n][0] as AudioStreamPlayer).stop()
 		return
 	p.volume_db = float(l[3]) + linear_to_db(ist)
 	if not p.playing:
-		p.play(l[4])
+		if t.has("gruppe"): # alle auf einmal, die übrigen stumm: nur so bleiben sie auf die Millisekunde zusammen
+			for n: String in _gruppe(t["gruppe"]):
+				if _schleifen.has(n) or not _anlegen(n).is_empty():
+					(_schleifen[n][0] as AudioStreamPlayer).play()
+		else:
+			p.play(l[4])
+	if t.has("duckt"):
+		musik.leiser(lerpf(1.0, float(t["duckt"]), minf(1.0, soll)), 0.3)
+
+func _gruppe(name: String) -> Array:
+	return _tabelle.keys().filter(func(n: String) -> bool: return _tabelle[n].get("gruppe", "") == name)
 
 func alle_schleifen_aus() -> void:
 	for l: Array in _schleifen.values():

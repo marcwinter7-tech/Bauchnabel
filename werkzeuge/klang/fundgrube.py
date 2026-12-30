@@ -99,7 +99,7 @@ def anmelden(klang):
         return raum2(mische((0, wusch, 1.1), (0.04, koerner(0.8, 90, kling, lambda u: (1 - u) ** 1.4), 0.6), (0, ton(bogen(n, [(0, 220), (1, 70)])) * huelle(n, 0.004, 0.15), 0.8)), 0.8, 0.14, 6500)
 
     # ---------- Greifstrahl und Magnetsturm ----------
-    @klang("greif_kracht", 3, -9, 0.04, duckt=0.35)
+    @klang("greif_kracht", 3, -9, 0.04, duckt=0.7)
     def _(i):
         # Ein Riesending kracht in einen Metallhaufen: der Schlag wie eine Abrissbirne, Eisen singt tief nach, dann spritzt der Haufen auseinander
         f = [98, 87.3, 110][i]; n = int(0.9 * SR)

@@ -120,7 +120,7 @@ def anmelden(klang):
         knarz = quietsch([(0, f), (0.5, f * 1.4), (1, f * 1.25)], s) * (0.6 + 0.4 * ton(bogen(n, [(0, 14), (1, 34)])))
         return raum2(mische((0, knarz, 0.9), (0.0, moden(0.5, [(1318, 0.4, 0.05), (1976, 0.3, 0.04), (2637, 0.2, 0.03)]), 0.5), (0.12, moden(0.4, [(1568, 0.4, 0.04), (2349, 0.2, 0.03)]), 0.35), (0, tief(rausch(s), 100) * 4 * bogen(n, [(0, 0), (0.4, 1), (1, 0)]), 0.5)), 1, 0.17, 3800)
 
-    @klang("stoepsel_plopp", 1, -7, 0.0, duckt=0.6)
+    @klang("stoepsel_plopp", 1, -7, 0.0, duckt=0.35)
     def _(i):
         # Der größte Plopp des Spiels: Lippen, Flaschenhals, Druckwelle. Ohne Hall, weil danach alle die Luft anhalten
         n = int(0.6 * SR); from bausteine import blase as lippe

@@ -891,7 +891,7 @@
   "db": -1.7,
   "streuung": 0.0,
   "bus": "Welt",
-  "duckt": 0.25
+  "duckt": 0.6
  },
  "rueckkauf": {
   "dateien": [
@@ -911,7 +911,7 @@
   "db": 1.7,
   "streuung": 0.0,
   "bus": "Welt",
-  "duckt": 0.4
+  "duckt": 0.5
  },
  "wurzel_waechst": {
   "dateien": [
@@ -1062,7 +1062,7 @@
   "db": 3.0,
   "streuung": 0.0,
   "bus": "Welt",
-  "duckt": 0.6
+  "duckt": 0.35
  },
  "strudel": {
   "dateien": [
@@ -2341,7 +2341,7 @@
   "db": 3.0,
   "streuung": 0.02,
   "bus": "Welt",
-  "duckt": 0.6
+  "duckt": 0.5
  },
  "greif_kracht": {
   "dateien": [
@@ -2352,7 +2352,7 @@
   "db": 1.8,
   "streuung": 0.04,
   "bus": "Welt",
-  "duckt": 0.35
+  "duckt": 0.7
  },
  "sturm_schmirgelt": {
   "dateien": [
@@ -2411,7 +2411,7 @@
   "db": -0.2,
   "streuung": 0.0,
   "bus": "Welt",
-  "duckt": 0.7
+  "duckt": 0.35
  },
  "bruno_seufzt": {
   "dateien": [
@@ -2420,5 +2420,412 @@
   "db": -4.9,
   "streuung": 0.0,
   "bus": "Welt"
+ },
+ "pfiff_kurz": {
+  "dateien": [
+   "pfiff_kurz_0.wav",
+   "pfiff_kurz_1.wav",
+   "pfiff_kurz_2.wav"
+  ],
+  "db": -5.0,
+  "streuung": 0.0,
+  "bus": "Hand"
+ },
+ "pfiff_lang": {
+  "dateien": [
+   "pfiff_lang.wav"
+  ],
+  "db": -8.5,
+  "streuung": 0,
+  "bus": "Hand",
+  "schleife": true
+ },
+ "pfiff_triller": {
+  "dateien": [
+   "pfiff_triller.wav"
+  ],
+  "db": -4.2,
+  "streuung": 0.0,
+  "bus": "Hand"
+ },
+ "chor_antwort": {
+  "dateien": [
+   "chor_antwort_0.wav",
+   "chor_antwort_1.wav",
+   "chor_antwort_2.wav",
+   "chor_antwort_3.wav",
+   "chor_antwort_4.wav"
+  ],
+  "db": 0.6,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "chor_jubel": {
+  "dateien": [
+   "chor_jubel_0.wav",
+   "chor_jubel_1.wav",
+   "chor_jubel_2.wav"
+  ],
+  "db": 0.9,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "milbe_murmelt": {
+  "dateien": [
+   "milbe_murmelt_0.wav",
+   "milbe_murmelt_1.wav",
+   "milbe_murmelt_2.wav",
+   "milbe_murmelt_3.wav",
+   "milbe_murmelt_4.wav",
+   "milbe_murmelt_5.wav",
+   "milbe_murmelt_6.wav",
+   "milbe_murmelt_7.wav",
+   "milbe_murmelt_8.wav",
+   "milbe_murmelt_9.wav",
+   "milbe_murmelt_10.wav",
+   "milbe_murmelt_11.wav"
+  ],
+  "db": -6.0,
+  "streuung": 0.03,
+  "bus": "Welt"
+ },
+ "milbe_nein": {
+  "dateien": [
+   "milbe_nein.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.01,
+  "bus": "Welt"
+ },
+ "milbe_kichert": {
+  "dateien": [
+   "milbe_kichert_0.wav",
+   "milbe_kichert_1.wav",
+   "milbe_kichert_2.wav",
+   "milbe_kichert_3.wav"
+  ],
+  "db": -5.7,
+  "streuung": 0.02,
+  "bus": "Welt"
+ },
+ "feilschen": {
+  "dateien": [
+   "feilschen_0.wav",
+   "feilschen_1.wav",
+   "feilschen_2.wav"
+  ],
+  "db": -3.5,
+  "streuung": 0.01,
+  "bus": "Welt"
+ },
+ "handschlag": {
+  "dateien": [
+   "handschlag.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.02,
+  "bus": "Welt"
+ },
+ "eimerkette": {
+  "dateien": [
+   "eimerkette.wav"
+  ],
+  "db": -7.2,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "trappeln": {
+  "dateien": [
+   "trappeln.wav"
+  ],
+  "db": -12.0,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "trappeln_viele": {
+  "dateien": [
+   "trappeln_viele.wav"
+  ],
+  "db": -14.9,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "kruste_klopf": {
+  "dateien": [
+   "kruste_klopf_0.wav",
+   "kruste_klopf_1.wav",
+   "kruste_klopf_2.wav",
+   "kruste_klopf_3.wav",
+   "kruste_klopf_4.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.03,
+  "bus": "Welt"
+ },
+ "kruste_faellt": {
+  "dateien": [
+   "kruste_faellt_0.wav",
+   "kruste_faellt_1.wav",
+   "kruste_faellt_2.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.03,
+  "bus": "Welt"
+ },
+ "haus_schuettelt": {
+  "dateien": [
+   "haus_schuettelt.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "haus_licht": {
+  "dateien": [
+   "haus_licht.wav"
+  ],
+  "db": 2.8,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "haus_tuer": {
+  "dateien": [
+   "haus_tuer_0.wav",
+   "haus_tuer_1.wav",
+   "haus_tuer_2.wav"
+  ],
+  "db": -0.6,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "duckt": 0.65
+ },
+ "reitmilbe_kommt": {
+  "dateien": [
+   "reitmilbe_kommt.wav"
+  ],
+  "db": 0.9,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "reitmilbe_trab": {
+  "dateien": [
+   "reitmilbe_trab.wav"
+  ],
+  "db": -2.4,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "reitmilbe_frisst": {
+  "dateien": [
+   "reitmilbe_frisst_0.wav",
+   "reitmilbe_frisst_1.wav",
+   "reitmilbe_frisst_2.wav"
+  ],
+  "db": -0.0,
+  "streuung": 0.04,
+  "bus": "Welt"
+ },
+ "reitmilbe_schnurrt": {
+  "dateien": [
+   "reitmilbe_schnurrt.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "bahn_laeuft": {
+  "dateien": [
+   "bahn_laeuft.wav"
+  ],
+  "db": -7.1,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "laufrad": {
+  "dateien": [
+   "laufrad.wav"
+  ],
+  "db": -10.8,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "muehle_klein": {
+  "dateien": [
+   "muehle_klein.wav"
+  ],
+  "db": -9.7,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "mineure_kreischen": {
+  "dateien": [
+   "mineure_kreischen.wav"
+  ],
+  "db": -5.1,
+  "streuung": 0.02,
+  "bus": "Welt"
+ },
+ "mineure_fump": {
+  "dateien": [
+   "mineure_fump_0.wav",
+   "mineure_fump_1.wav"
+  ],
+  "db": 0.2,
+  "streuung": 0.03,
+  "bus": "Welt"
+ },
+ "seufzer": {
+  "dateien": [
+   "seufzer.wav"
+  ],
+  "db": -1.6,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "flattern": {
+  "dateien": [
+   "flattern.wav"
+  ],
+  "db": -9.2,
+  "streuung": 0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "glocke": {
+  "dateien": [
+   "glocke.wav"
+  ],
+  "db": -0.8,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "sirene": {
+  "dateien": [
+   "sirene.wav"
+  ],
+  "db": -3.1,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "band_0": {
+  "dateien": [
+   "band_0.wav"
+  ],
+  "db": -9.7,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "band_1": {
+  "dateien": [
+   "band_1.wav"
+  ],
+  "db": -14.5,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "band_2": {
+  "dateien": [
+   "band_2.wav"
+  ],
+  "db": -6.7,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "band_3": {
+  "dateien": [
+   "band_3.wav"
+  ],
+  "db": -6.1,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "band_4": {
+  "dateien": [
+   "band_4.wav"
+  ],
+  "db": -7.1,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "band_5": {
+  "dateien": [
+   "band_5.wav"
+  ],
+  "db": -8.2,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "band_6": {
+  "dateien": [
+   "band_6.wav"
+  ],
+  "db": -23.0,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "band_7": {
+  "dateien": [
+   "band_7.wav"
+  ],
+  "db": -7.5,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "gruppe": "band",
+  "duckt": 0.0,
+  "schleife": true
+ },
+ "koenigin_spricht": {
+  "dateien": [
+   "koenigin_spricht.wav"
+  ],
+  "db": -2.0,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "duckt": 0.2
+ },
+ "schluessel_dreht": {
+  "dateien": [
+   "schluessel_dreht.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Welt"
+ },
+ "luke_auf": {
+  "dateien": [
+   "luke_auf.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "duckt": 0.35
  }
 }
