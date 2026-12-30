@@ -14,6 +14,7 @@ const LADEN_MS := 1.5           # so lange darf das Laden im Hintergrund je Bild
 const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
 
 var musik := Musik.new()
+var takt := Taktuhr.new()
 var _tabelle: Dictionary = {}
 var _dateien: Dictionary = {}
 var _offen: Array[String] = []  # noch nicht geladene Dateien
@@ -42,6 +43,7 @@ func _ready() -> void:
 			_offen.append(name + "/" + datei)
 	_offen.reverse()
 	add_child(musik)
+	add_child(takt)
 	for i in STIMMEN:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = &"Welt"
