@@ -12,6 +12,7 @@ def klang(name, n=1, pegel=-20.0, streuung=0.04, schleife=False, bus="Welt", **m
     """bus: Welt bekommt den Hall des Nabels, Hand bleibt trocken (eigenes Werkzeug, Menüs).
     mehr: leiter=[Halbtöne] steigt bei schneller Wiederholung, duckt=0..1 senkt die Musik solange auf diesen Anteil,
     gruppe="name" lässt Schleifen im selben Takt laufen, egal wann sie dazukommen."""
+    assert name not in K, name + " gibt es schon"
     def f(fn): K[name] = (fn, n, pegel, streuung, schleife, bus, mehr); return fn
     return f
 
@@ -219,7 +220,7 @@ def _(i):
 
 # ---------- Schichten im Nabel ----------
 
-import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben
+import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt, milben, schlote, salz, urfussel, haarspray, glitzer, piercing
 schichten.anmelden(klang)
 nieser.anmelden(klang)
 schlamm.anmelden(klang)
@@ -230,6 +231,12 @@ saugen.anmelden(klang)
 griffe.anmelden(klang)
 glatt.anmelden(klang)
 milben.anmelden(klang)
+schlote.anmelden(klang)
+salz.anmelden(klang)
+urfussel.anmelden(klang)
+haarspray.anmelden(klang)
+glitzer.anmelden(klang)
+piercing.anmelden(klang)
 
 # Weiche, tiefe Klänge bekommen hier einen helleren Anschlag, sonst verschwinden sie auf kleinen Lautsprechern
 FRISCHE = {"schlamm_eintauchen": 0.5, "insel_sackt": 0.4, "spiegel_sinkt": 0.4, "klumpen_faellt": 0.6, "faden_boing": 0.35, "faden_dehnt": 0.3, "knaeuel_trifft": 0.6,
@@ -258,7 +265,7 @@ if __name__ == "__main__":
     nur = set(sys.argv[1:]); tab = {}
     if "tabelle" in nur: nur = {"-"}
     tp = os.path.join(ZIEL, "klaenge.json")
-    if os.path.exists(tp): tab = json.load(open(tp))
+    if os.path.exists(tp): tab = {k: v for k, v in json.load(open(tp)).items() if k in K}
     print(f"{'Klang':20s} {'Länge':>6s} {'Lautheit':>8s} {'Spitze':>7s} {'Naht':>6s}")
     for name, (fn, n, pegel, streu, schl, bus, mehr) in K.items():
         if nur and name not in nur:

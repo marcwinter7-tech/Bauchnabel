@@ -33,6 +33,10 @@ func leiser(anteil: float, sekunden: float) -> void:
 	_platz_soll = minf(anteil, _platz_soll) if _platz_uhr > 0.0 else anteil
 	_platz_uhr = maxf(_platz_uhr, sekunden)
 
+## Wie viel von der Musik gerade übrig ist, 0 bis 1. Rockos Takt hört auch darauf.
+func platz() -> float:
+	return _platz
+
 func _process(dt: float) -> void:
 	if _soll[0] > 0.0 and not _spieler[0].playing and _spieler[0].stream:
 		for p in _spieler: # immer zusammen starten, damit sie im Takt bleiben

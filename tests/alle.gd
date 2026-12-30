@@ -876,3 +876,40 @@ func test_nichts_sichtbares_weg() -> void:
 				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
 	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
 	gleich(falsch, 0, "nichts Sichtbares aussortiert")
+
+
+## Rockos Takt: Fenster, Kreisweg, und die Uhr folgt wirklich dem Ton
+func test_takt() -> void:
+	gleich(Taktuhr.bewerten(1.25, 96.0, 0.12, 0.05), 2, "genau auf dem Schlag")
+	gleich(Taktuhr.bewerten(1.25 - 0.1, 96.0, 0.12, 0.05), 1, "kurz davor zählt")
+	gleich(Taktuhr.bewerten(1.25 + 0.115, 96.0, 0.12, 0.05), 1, "kurz danach zählt")
+	gleich(Taktuhr.bewerten(1.25 + 0.2, 96.0, 0.12, 0.05), 0, "zu spät ist daneben")
+	gleich(Taktuhr.kreisweg(19.9, 0.1, 20.0), 0.2, "über die Naht der Schleife")
+	gleich(Taktuhr.kreisweg(40.1, 19.9, 20.0), -0.2, "auch rückwärts und nach vielen Runden")
+	var u := Klang.takt
+	var gezaehlt: Array[int] = []
+	var hoert := func(nr: int) -> void: gezaehlt.append(nr)
+	var frueh: Array[int] = []
+	var kommt := func(nr: int) -> void: frueh.append(nr)
+	u.geschlagen.connect(hoert)
+	u.gleich.connect(kommt)
+	for schicht: int in Taktuhr.SPUREN:
+		gezaehlt.clear()
+		frueh.clear()
+		u.starte(schicht)
+		var bpm := float(Spiel.bal.roh["takt"]["bpm"][str(schicht)])
+		gleich(roundf(u._lang * bpm / 60.0 * 1000.0) / 1000.0, u._lang * bpm / 60.0, "Schleife %d geht in ganzen Schlägen auf" % schicht)
+		gleich(posmod(roundi(u._lang * bpm / 60.0), 4), 0, "und in ganzen Takten")
+		await get_tree().create_timer(2.2).timeout
+		gleich(gezaehlt, range(floori(u.schlag()) + 1), "Schicht %d: jeder Schlag kommt einmal" % schicht)
+		wahr(frueh == range(frueh.size()) and frueh.size() - gezaehlt.size() in [0, 1], "Klänge zum Schlag kommen vorher, auch nur einmal")
+		var ton := u._spieler.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+		wahr(absf(Taktuhr.kreisweg(u._zeit, ton, u._lang)) < 0.04, "Schicht %d: Uhr läuft mit dem Ton" % schicht)
+		wahr(u.raster(2) > 0.0 and u.raster(2) <= u.schlag_s() * 0.51, "nächstes Achtel höchstens ein halber Schlag")
+		wahr(u.bis(3) >= 0.0 and u.bis(3) <= 4.0 * u.schlag_s(), "bis zur Vier höchstens ein Takt")
+	u.starte(11, 47.5) # wer später dazukommt, steigt mitten im Lied ein
+	gleich(floori(u.schlag()), 76, "Einstieg beim Gastgeber")
+	u.stopp()
+	gleich(u.treffer(), 0, "ohne Musik kein Zuschlag")
+	u.geschlagen.disconnect(hoert)
+	u.gleich.disconnect(kommt)

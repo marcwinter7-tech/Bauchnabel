@@ -17,10 +17,11 @@ LAUT = {"a": (760, 1300, 2500, 1, .05, 2000, .11), "e": (480, 1700, 2500, 1, .05
         "u": (320, 780, 2300, .95, .05, 1500, .11), "ü": (330, 1650, 2250, .9, .05, 2200, .11), "I": (390, 2000, 2650, 1, .05, 2300, .085), "ə": (450, 1500, 2450, .8, .05, 2000, .085), "Y": (400, 1500, 2250, 1, .05, 2000, .10),
         "m": (270, 1050, 2200, .38, .0, 1000, .07), "n": (270, 1600, 2600, .38, .0, 1000, .06), "l": (350, 1250, 2700, .6, .0, 1500, .055), "w": (300, 700, 2200, .55, .03, 900, .05), "j": (290, 2150, 2900, .7, .05, 2600, .045),
         "h": (600, 1300, 2500, .0, .55, 1500, .06), "f": (400, 1300, 2400, .0, .16, 5200, .085), "s": (400, 1700, 2600, .0, .6, 6200, .08), "T": (400, 1700, 2600, .0, .34, 4300, .028), "P": (300, 800, 2200, .0, .4, 1300, .014),
-        "b": (260, 800, 2200, .16, .0, 1000, .045), "g": (270, 1900, 2300, .16, .0, 1000, .04), "k": (270, 1900, 2300, .0, .9, 2300, .022), "-": (400, 1400, 2400, .0, .0, 1500, .05)}
+        "b": (260, 800, 2200, .16, .0, 1000, .045), "g": (270, 1900, 2300, .16, .0, 1000, .04), "k": (270, 1900, 2300, .0, .9, 2300, .022), "S": (380, 1500, 2300, .0, .42, 2700, .11), "E": (560, 1750, 2500, 1, .05, 2000, .11), "R": (480, 1150, 2300, .6, .10, 1300, .05),
+        "d": (270, 1700, 2600, .18, .0, 1000, .04), "N": (280, 2000, 2600, .38, .0, 1000, .06), "-": (400, 1400, 2400, .0, .0, 1500, .05)}
 
-def mund(laute, melodie, gross=1.55, tempo=1.0, rauh=0.10, zittern=0.012, dehnen=None):
-    """laute: Zeichenkette aus LAUT. melodie: [(0..1, Hz)]. gross: 1 = Erwachsener, größer = kleinere Kehle. dehnen: {Stelle: Faktor}."""
+def mund(laute, melodie, gross=1.55, tempo=1.0, rauh=0.10, zittern=0.012, dehnen=None, zisch=1.0):
+    """laute: Zeichenkette aus LAUT. melodie: [(0..1, Hz)]. gross: 1 = Erwachsener, größer = kleinere Kehle. dehnen: {Stelle: Faktor}. zisch: Lautheit der Zischlaute."""
     d = [LAUT[c][6] / tempo * (dehnen or {}).get(i, 1.0) for i, c in enumerate(laute)]
     n = int((sum(d) + 0.05) * SR); spur = np.zeros((6, n)); a = 0
     for c, l in zip(laute, d):
@@ -34,16 +35,16 @@ def mund(laute, melodie, gross=1.55, tempo=1.0, rauh=0.10, zittern=0.012, dehnen
     puls = np.where(p < 0.6, np.sin(np.pi * (p / 0.6) ** 1.4) ** 2, 0) - 0.3; puls = np.diff(puls, prepend=puls[0]) * SR / 6000 + 0.4 * puls + rauh * rng.standard_normal(n) * (p < 0.4)
     q = puls * st
     y = wandernd(q, F[0], 5) + 0.62 * wandernd(q, F[1], 8) + 0.40 * wandernd(q, F[2], 9) + 0.10 * q
-    r = rng.standard_normal(n) * lu
+    r = rng.standard_normal(n) * lu * zisch
     y = y / (np.std(y) + 1e-9) * 0.2 + wandernd(r, farbe, 1.4) * 0.55 + 0.25 * wandernd(r, F[1], 4)
     return ende(y, 0.03)
 
-def chor(laute, noten, zahl, streu, gross=(1.45, 1.75), tempo=1.0, dehnen=None, rauh=0.1):
+def chor(laute, noten, zahl, streu, gross=(1.45, 1.75), tempo=1.0, dehnen=None, rauh=0.1, zisch=1.0):
     """Viele Kehlchen, jede ein wenig zu früh, zu spät, zu hoch, zu tief. noten: Liste von Melodien, reihum verteilt."""
     teile = []
     for k in range(zahl):
         v = 2 ** (zf(-0.35, 0.35) / 12); m = [(t, f * v) for t, f in noten[k % len(noten)]]
-        teile.append((abs(rng.normal(0, streu)), seite(mund(laute, m, zf(*gross), tempo * zf(0.93, 1.07), rauh, dehnen=dehnen), zf(-0.95, 0.95)), zf(0.6, 1.0)))
+        teile.append((abs(rng.normal(0, streu)), seite(mund(laute, m, zf(*gross), tempo * zf(0.93, 1.07), rauh, dehnen=dehnen, zisch=zisch), zf(-0.95, 0.95)), zf(0.6, 1.0)))
     return mische(*teile)
 
 def erbse(n, tempo, tief_=0.55):
@@ -61,15 +62,15 @@ LIED = [0, 7, 4, 7, 9, 7, 4, 2, 0, 4, 7, 12, 11, 7, 9, 7, 5, 9, 12, 9, 7, 4, 7, 
         9, 12, 9, 7, 5, 9, 7, 5, 4, 7, 12, 7, 4, 7, 4, 2, 2, 5, 9, 5, 7, 9, 11, 7, 12, None, 7, None, 0, None, None, None]
 AKKORD = [[0, 4, 7], [0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12], [0, 4, 7], [2, 5, 9], [7, 11, 14]]; GRUND = [0, 0, 5, 7, 5, 0, 2, 0]
 
-def wann(achtel):
+def wann(achtel, viertel=VIERTEL):
     """Achtel mit einem Hauch Swing."""
-    return (achtel // 2 + (0.56 if achtel % 2 else 0.0)) * VIERTEL
+    return (achtel // 2 + (0.56 if achtel % 2 else 0.0)) * viertel
 
 class Spur:
-    def __init__(self, platz=0.0): self.y = np.zeros((int(round(BAND_S * SR)), 2)); self.p = platz
+    def __init__(self, platz=0.0, lang=BAND_S): self.y = np.zeros((int(round(lang * SR)), 2)); self.p = platz; self.lang = lang
     def dazu(self, wo, x, g=1.0, p=None):
         z = seite(x, self.p if p is None else p) if x.ndim == 1 else x
-        i = (int((wo % BAND_S + zf(0, 0.006)) * SR) + np.arange(len(z))) % len(self.y); np.add.at(self.y, i, z * g)
+        i = (int((wo % self.lang + zf(0, 0.006)) * SR) + np.arange(len(z))) % len(self.y); np.add.at(self.y, i, z * g)
 
 def kamm(f, d):
     """Kamm mit Butterbrotpapier: Summen, das im Papier schnarrt."""
