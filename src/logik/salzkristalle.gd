@@ -49,7 +49,7 @@ class Lauf:
 	var treffer: Dictionary = {}      # Kristall -> Ort, an dem das Licht eintritt
 	var leer: Array[Vector3] = []     # Enden an der Wand, dort warten Leuchtmilben
 	var muehle := false
-	var spiegel: Dictionary = {}      # Nummer des Spiegels -> true, für das Funkeln darauf
+	var spiegel: Dictionary = {}      # Nummer des Spiegels -> Richtung, aus der das Licht kommt
 
 static func zahlen(bal: Balancing) -> Dictionary:
 	return bal.roh["salzkristalle"]
@@ -175,12 +175,12 @@ static func _spiegel(r: Raum, o: Vector3, d: Vector3, weit: float, ausser: int) 
 			k = i
 	return [best, k]
 
-## Verfolgt alle Strahlen eines Pointers. quellen = [[Ort, Richtung, Farbe], ...] (Prisma: sieben), teilungen = so oft teilt ein Kristall weiter.
+## Verfolgt alle Strahlen eines Pointers. quellen = [[Ort, Richtung, Farbe, eigenes Visier in der Spiegelliste], ...] (Prisma: sieben), teilungen = so oft teilt ein Kristall weiter.
 static func strahlen(r: Raum, quellen: Array, weite: float, teilungen: int, hoechstens := JE_POINTER) -> Lauf:
 	var aus := Lauf.new()
 	var offen: Array = []             # [Ort, Richtung, Farbe, Teilungen, Kraft, aus Kristall, aus Spiegel, Weg, Ziel, Spiegelungen, Weite]
 	for q in quellen.size():
-		offen.append([quellen[q][0], quellen[q][1], quellen[q][2], 0, 1.0, -1, -1, q + 1, -1, 0, weite])
+		offen.append([quellen[q][0], quellen[q][1], quellen[q][2], 0, 1.0, -1, int(quellen[q][3]) if (quellen[q] as Array).size() > 3 else -1, q + 1, -1, 0, weite])
 	var i := 0
 	while i < offen.size() and aus.stuecke.size() < hoechstens:
 		var s: Array = offen[i]
@@ -202,7 +202,8 @@ static func strahlen(r: Raum, quellen: Array, weite: float, teilungen: int, hoec
 			var m := r.spiegel[sp[1]]
 			var p := o + d * t
 			aus.stuecke.append([o, p, s[2], s[4], -1, s[7]])
-			aus.spiegel[m.id] = true
+			if not aus.spiegel.has(m.id):
+				aus.spiegel[m.id] = d
 			if m.muehle:
 				aus.muehle = true
 			elif int(s[9]) < SPIEGELN:
@@ -220,7 +221,11 @@ static func strahlen(r: Raum, quellen: Array, weite: float, teilungen: int, hoec
 			for seite in 2:
 				var neu := _teil(r, aus.treffer, k, p, d, seite, int(s[3]))
 				offen.append([neu[0], neu[1], r.farbe[k], int(s[3]) + 1, float(s[4]) * 0.84, k, -1, int(s[7]) * 4 + 1 + seite, neu[2], s[9], neu[3]])
-	if aus.treffer.is_empty() and not aus.muehle and not aus.stuecke.is_empty(): # nichts getroffen: Das Salz in der Wand wirft ihn auf den nächsten Kristall
+	if aus.treffer.is_empty() and aus.muehle: # nur die Mühle: Die Kraft bekommt der Kristall, der ihr am nächsten steht
+		var n := naechster(r, aus.stuecke[0][1])
+		if n >= 0:
+			aus.treffer[n] = _punkt(r, n, 0)
+	elif aus.treffer.is_empty() and not aus.stuecke.is_empty(): # nichts getroffen: Das Salz in der Wand wirft ihn auf den nächsten Kristall
 		var letztes: Array = aus.stuecke[0]
 		var n := naechster(r, letztes[1])
 		if n >= 0:

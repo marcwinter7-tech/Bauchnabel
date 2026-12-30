@@ -11,6 +11,8 @@ const FERN_M := 24.0
 const RINGE := 10
 const ECKEN := [3, 4, 5, 6, 8, 12, 48]  # der Ring jeder Farbe hat eine eigene Form, für alle, die Farben schlecht unterscheiden
 
+signal zersprungen(k: int, ort: Vector3)
+
 class Stueck:                         # ein fallendes Viertel
 	var k := 0
 	var viertel := 3
@@ -33,6 +35,7 @@ var plan: Array = []
 var raum: Salzkristalle.Raum
 var licht := PackedFloat32Array()     # gezeigte Helligkeit
 var licht_soll := PackedFloat32Array()
+var weiss := PackedByteArray()        # hier kreuzen sich zwei Pointer
 var gefallen := 0                     # Stücke, für die Tests
 var _stuecke: Array[Stueck] = []
 var _raum_alt := true
@@ -53,6 +56,7 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 	plan = Look.salzplan(anzahl)
 	licht.resize(plan.size())
 	licht_soll.resize(plan.size())
+	weiss.resize(plan.size())
 	_gezeigt.resize(plan.size())
 	_gezeigt.fill(-1)
 	for k in plan.size():
@@ -148,11 +152,11 @@ func _stellen(b: Berg) -> void:
 	var linie := 0.0
 	if b.arbeit > 0.0:
 		linie = clampf((1.02 - (1.0 - b.arbeit)) , 0.02, 0.98)
-	var st := roundi(linie * 160.0) * 1000 + roundi(licht[k] * 40.0) * 10 + ab
+	var st := roundi(linie * 160.0) * 1000 + roundi(licht[k] * 40.0) * 10 + ab + 5 * weiss[k]
 	if st == _gezeigt[k]:
 		return
 	_gezeigt[k] = st
-	var wert := Look.salz_wert(linie, licht[k], farbe_nr(k), plan[k]["zufall"], 0, ab)
+	var wert := Look.salz_wert(linie, licht[k], 6 if weiss[k] else farbe_nr(k), plan[k]["zufall"], 0, ab)
 	for mi: MultiMeshInstance3D in b.bild.get_children():
 		mi.multimesh.set_instance_custom_data(0, wert)
 
@@ -255,6 +259,7 @@ func _zerspringen(s: Stueck, o: Vector3, boden: float) -> void:
 		welt.fusselfeld.anlegen(p, Vector3(sin(a), 0, cos(a)) * z.randf_range(1.0, 4.2) + Vector3.UP * z.randf_range(1.0, 3.6), menge, menge * wert, farbe_von(farbe_nr(k)), Tank.art_fuer(0, thema.nr), s.basis_nr + q)
 	Klang.spiele("salz_zerspringt", o, randf_range(0.94, 1.06), 0.9)
 	klingen(k, 1.0)
+	zersprungen.emit(k, o)
 	welt.effekte.zeigen("eisstaub", o)
 	welt.effekte.zeigen("eisstaub", o + s.achse)
 	var nah := clampf(1.0 - welt.ich.ort.distance_to(o) / 18.0, 0.0, 1.0)
