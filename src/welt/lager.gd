@@ -16,7 +16,8 @@ var _tafel: Node3D
 var _theke := Vector3.INF
 var ausbau := Ausbau.new()
 var zuwachs := Lagerausbau.new()
-var umschlag: Umschlag             # nur bei Rocko
+var umschlag: Umschlag             # bei Rocko und beim dritten Riesen
+var nachttisch: Nachttisch         # nur beim dritten Riesen: Lampe und Hochzeitsfoto
 
 func aufbauen() -> void:
 	add_child(ausbau)
@@ -40,7 +41,12 @@ func aufbauen() -> void:
 	if t:
 		_theke = huette.transform * (t.transform.origin if t.get_parent() == huette else huette.global_transform.affine_inverse() * t.global_position)
 	ausbau.aufnehmen(welt.muehle)
-	if Riese.bei_rocko():
+	if Riese.bei_groesstem():
+		nachttisch = Nachttisch.new()
+		nachttisch.welt = welt
+		add_child(nachttisch)
+		nachttisch.aufbauen()
+	if Riese.bei_rocko() or Riese.bei_groesstem():
 		umschlag = Umschlag.new()
 		umschlag.welt = welt
 		add_child(umschlag)
@@ -69,6 +75,8 @@ func _stellen(name: String, wo: Vector2) -> Node3D:
 func hindernisse() -> Array[Vector3]:
 	var l: Array[Vector3] = [Vector3(HUETTE.x, 3.0, HUETTE.y), Vector3(TAFEL.x, 0.9, TAFEL.y), Vector3(FEUER.x, 1.0, FEUER.y), Vector3(ZELT.x, 1.9, ZELT.y)]
 	l.append_array(zuwachs.hindernisse())
+	if nachttisch:
+		l.append_array(nachttisch.hindernisse())
 	if umschlag:
 		l.append(Vector3(Umschlag.ORT.x, 0.95, Umschlag.ORT.y))
 	return l

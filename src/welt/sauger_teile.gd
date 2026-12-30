@@ -16,6 +16,8 @@ var _maul_name := ""
 var _schluckt := 0.0
 var _kugel: Node3D                 # Kristalltank
 var _stadt := -1
+var _ofen: Node3D                  # Rostfresser: Anzeige und Glut
+var _ofen_ap: AnimationPlayer
 
 func _init(spieler: Spieler, modell: Node3D) -> void:
 	_s = spieler
@@ -47,6 +49,7 @@ func schritt(dt: float) -> void:
 		var w := _feder.schritt(dt).y * 0.05
 		tank.scale = Vector3(1.0 - w * 0.5, _hoehe * (1.0 + w), 1.0 - w * 0.5)
 		_kugel_zeigen(tank)
+	_ofen_zeigen()
 	var voll := ceili(_s.saugen.fuellung() * _fuellung.size() - 0.01)
 	var sorte := Tank.schicht_von(_s.tank.inhalt[-1]["art"]) if voll > 0 and not _s.tank.inhalt.is_empty() else 1
 	sorte = sorte if sorte >= 3 else 1
@@ -119,7 +122,24 @@ func _stachelschlucker() -> bool:
 		_locken.play(soll, 0.25)
 	return true
 
+## Rostfresser: ein Öfchen an der Seite. Die Nadel zeigt den Tank, unter Sog glühen die Nieten.
+func _ofen_zeigen() -> void:
+	if not Spiel.frei("rostfresser"):
+		return
+	if _ofen == null:
+		_ofen = Modelle.laden("rostfresser", true)
+		(_wurzel.find_child("Koerper", true, false) as Node3D).add_child(_ofen)
+		_ofen_ap = _ofen.find_child("AnimationPlayer", true, false)
+		var a := _ofen_ap.get_animation("schlucken")
+		for i in range(a.get_track_count() - 1, -1, -1): # die Nadel stellen wir selbst
+			if str(a.track_get_path(i)).ends_with("Nadel"):
+				a.remove_track(i)
+	(_ofen.find_child("Nadel", true, false) as Node3D).basis = Basis(Vector3(cos(0.471), 0, -sin(0.471)), 2.18 - 4.36 * _s.saugen.fuellung() + 0.05 * sin(Time.get_ticks_msec() * 0.03) * float(_s.saugen.an))
+	(_ofen.find_child("Nieten_glut", true, false) as Node3D).visible = _s.saugen.an
+
 func schlucken() -> void:
+	if _ofen_ap and not _ofen_ap.is_playing():
+		_ofen_ap.play("schlucken")
 	if _maul:
 		_schluckt = 0.45
 		_maul.stop()

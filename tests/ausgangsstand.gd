@@ -28,13 +28,25 @@ const MIT_8 := {"bohnenkanone": 1, "der_grosse_rums": 1, "druckkessel": 18, "gas
 
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
+	if nr >= 18:
+		wolken(nr)
+		if geld >= 0.0:
+			st.geld = geld
+		return
+	if nr >= 17:
+		groesster()
+		if geld >= 0.0:
+			st.geld = geld
+		return
 	if nr >= 15:
 		festival(geld)
 		return
 	if nr >= 11:
 		rocko()
 		if nr >= 12:
-			moor(geld)
+			moor(geld if nr == 12 else -1.0)
+		if nr >= 13:
+			ring(geld)
 		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
@@ -130,6 +142,103 @@ static func moor(geld := -1.0) -> void:
 	st.spielzeit = 7.03 * 3600.0
 	st.letzter_knopf = st.spielzeit
 	st.umschlag = 0.0
+
+## Schicht 12, der sechste Nieser und der schnelle Weg zurück, wie ihn tests/simulation.py rechnet
+const VOR_RING := {"motor": 18, "tank": 18, "klinge": 43, "mahlwerk": 32, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 75, "druckkessel": 29, "robotertakt": 10, "milbenhaeuser": 13}
+
+static func ring(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) == 12 and Kaeufe.ist_einmalig(u): # auch die beiden Knöpfe nach dem sechsten Nieser
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_RING, true)
+	st.umbauten.append("discolaser")
+	st.nieser = 6
+	st.hatschi_gesamt = 466
+	st.nieswurz.append_array(["kitzelgedaechtnis", "zwillingsbrocken"])
+	st.rocko["buehnenkugel"] = true
+	st.lagen[12]["durchbruch"] = true
+	st.schicht_nr = 13
+	st.geschafft = 12
+	st.tiefste = 13
+	st.lage_beginnen(Spiel.bal, 13)
+	st.geld = geld if geld >= 0.0 else 2.9e22
+	st.milben = 265000.0
+	st.spielzeit = 7.76 * 3600.0
+	st.letzter_knopf = st.spielzeit
+
+## Stufenknöpfe vor dem achten Nieser, wie sie tests/simulation.py nach Schicht 16 rechnet
+const VOR_GROESSTEM := {"motor": 23, "tank": 23, "mahlwerk": 41, "schuhe": 2, "klinge": 57, "schwungmasse": 2, "saugerklasse": 101, "druckkessel": 38, "robotertakt": 15, "milbenhaeuser": 22}
+const NICHT_GEKAUFT_2 := ["duese_lang", "spitzmeissel", "flutschaum", "eislanze", "magnetsturm", "knallfroesche", "brennglas", "riesenruessel", "hoher_ton", "duett", "abschiedstour", "autogramm"]
+const NIESWURZ_2 := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis", "nachwirkung", "zweite_tasche", "goldener_staub", "fruehstart", "kitzelgedaechtnis", "ewiger_schwung", "treue_milben", "doppelte_nachwirkung", "zwillingsbrocken"]
+
+## Schicht 16 ist geschafft, der achte Nieser bringt alle zum dritten Riesen. Der Umschlag liegt noch zu, die Klingel hat schon geläutet.
+static func groesster(mit_nieswurz := true) -> void:
+	var st := Spiel.stand
+	rocko(false)
+	st.stufen.clear()
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) <= 16 and Kaeufe.ist_einmalig(u) and u["id"] not in NICHT_GEKAUFT_2:
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_GROESSTEM, true)
+	st.nieser = 7
+	st.geschafft = 16
+	st.tiefste = 16
+	st.schicht_nr = 16
+	st.lage_beginnen(Spiel.bal, 16)
+	st.hatschi_gesamt = 1938
+	st.milben = 2.7e7
+	st.nieswurz.clear()
+	if mit_nieswurz:
+		st.nieswurz.assign(NIESWURZ_2)
+	st.perlmutt = 14
+	st.daneben = 1234.0
+	st.spielzeit = 10.53 * 3600.0
+	Nieser.neue_runde(Spiel.bal, st)
+	st.groesster["angekommen"] = true
+	st.nachwirkung_wahl.clear()
+
+## Je Schicht: Geld, Milben, Stufenknöpfe. Aus messungen/ausgangsstand-16-bis-21.md im Projektordner (30.12., 22:05)
+const VOR_WOLKEN := {
+	18: [1.6e30, 1.8e8, {"motor": 23, "tank": 23, "mahlwerk": 43, "schuhe": 2, "klinge": 59, "schwungmasse": 2, "saugerklasse": 107, "druckkessel": 39, "robotertakt": 16, "milbenhaeuser": 24}],
+	19: [8.1e31, 3.3e9, {"motor": 25, "tank": 25, "mahlwerk": 46, "schuhe": 2, "klinge": 63, "schwungmasse": 2, "saugerklasse": 115, "druckkessel": 43, "robotertakt": 17, "milbenhaeuser": 26}],
+	20: [2.7e34, 1.1e10, {"motor": 27, "tank": 27, "mahlwerk": 49, "schuhe": 2, "klinge": 67, "schwungmasse": 2, "saugerklasse": 122, "druckkessel": 46, "robotertakt": 19, "milbenhaeuser": 29}]}
+
+static func wolken(nr := 19) -> void:
+	groesster()
+	var st := Spiel.stand
+	var vor: Array = VOR_WOLKEN[clampi(nr, 18, 20)]
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) < nr and Kaeufe.ist_einmalig(u) and u["id"] not in NICHT_GEKAUFT_2 and u["id"] != "kratzen":
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(vor[2], true)
+	st.nieser = 8 if nr < 19 else 9
+	st.hatschi_gesamt = 1938 if nr < 19 else 4505
+	if nr >= 19 and "dritter_slot" not in st.nieswurz:
+		st.nieswurz.append("dritter_slot")
+	st.milben = vor[1]
+	st.geld = vor[0]
+	st.umschlag = 0.0 # das Umzugsgeld ist längst ausgegeben
+	st.spielzeit = 12.01 * 3600.0
+	st.durchbruch = true
+	st.geschafft = nr - 1
+	st.tiefste = nr
+	st.schicht_nr = nr
+	for k in range(17, nr + 1):
+		st.lage_beginnen(Spiel.bal, k)
+		st.lagen[k]["durchbruch"] = k < nr
+
+## Danach: Umschlag genommen, Loch und alle bekannten Stufen gekauft, wie nach den ersten zwei Minuten
+static func eingerichtet() -> void:
+	var b := Spiel.bal
+	var st := Spiel.stand
+	Spiel._umschlag_anfragen()
+	st.tiefste = 17
+	st.stufen["schwarzes_loch_im_beutel"] = 1
+	for r: Array in Nieser.bezahlbar(b, st):
+		st.geld -= float(r[1])
+		st.stufen[r[0]] = Kaeufe.stufe(st, r[0]) + 1
+	Spiel._werte_puffer.clear()
 
 const VOR_FESTIVAL := {"motor": 20, "tank": 20, "klinge": 50, "mahlwerk": 37, "saugerklasse": 89, "druckkessel": 33, "robotertakt": 13, "milbenhaeuser": 18, "schwungmasse": 2, "schuhe": 2}
 const NIESWURZ_7 := ["kitzelgedaechtnis", "zwillingsbrocken", "treue_milben"]

@@ -80,7 +80,7 @@ func schritt(dt: float) -> void:
 	if _still > VERLOREN_S:
 		_unterwegs = 0.0
 	var eigene := _schwarm()
-	an = (st.saugen or not eigene.is_empty()) and sp.werkzeug == "sauger" and not sp.spuelung.an and (st.saugen or _platz())
+	an = (st.saugen or not eigene.is_empty()) and (sp.werkzeug == "sauger" or sp.beutel.aussen and st.saugen) and not sp.spuelung.an and (st.saugen or _platz())
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
 	stopfen.schritt(dt, an and anlauf > 0.35 and _platz())
 	_schiessen(dt)
@@ -91,7 +91,7 @@ func schritt(dt: float) -> void:
 	if schiesst and not Spiel.frei("gegenstrom"):
 		_nest_loslassen()
 		return
-	if sp.werkzeug == "sauger":
+	if sp.werkzeug == "sauger" or sp.beutel.aussen:
 		if anlauf > 0.35 and an:
 			_sog(dt)
 		else:
@@ -160,6 +160,8 @@ func _sog(dt: float) -> void:
 	var hin := sp.blick()
 	var andere := sp.welt.schichtwelt.sogquelle(sp.id) if sp.welt.schichtwelt else {}
 	var taucht := not andere.is_empty()
+	if sp.beutel.aussen: # dort ist jetzt die Düse, auch für das Zappeln
+		m = andere
 	if taucht: # der Sog kommt aus der Tauchpumpe oder dem Rüssel des Saugmobils
 		von = andere["ort"]
 		hin = andere["richtung"]
@@ -352,13 +354,18 @@ func _schiessen(dt: float) -> void:
 	if stopfen.sperrt():
 		schiesst = false
 		return
-	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
+	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and (sp.werkzeug in ["hand", "sauger"] or sp.beutel.in_der_hand())
+	if schiesst and sp.im_nabel() and sp.welt.schichtwelt.zimmer and sp.welt.schichtwelt.zimmer.kissen.haelt():
+		schiesst = false # erst fliegt das Kissen
+		return
 	if sp.werkzeug == "magnet" and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
 		return # die rechte Taste wirft jetzt den Schwarm
 	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
 	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
 		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
+	if sp.werkzeug == "blitzgabel" and sp.im_nabel():
+		return # die rechte Taste fängt jetzt einen Blitz
 	if sp.werkzeug == "pfeife":
 		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
@@ -366,9 +373,12 @@ func _schiessen(dt: float) -> void:
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
 	if not schiesst:
 		return
-	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
+	var rate := Spiel.wert("schussrate") if sp.werkzeug != "hand" else 5.0
 	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
-		var teil := sp.tank.entnehmen(rate / STROM_JE_S)
+		var am_stueck := sp.windhose.am_stueck()
+		var teil := sp.tank.bausch() if am_stueck else sp.tank.entnehmen(rate / STROM_JE_S)
+		if am_stueck:
+			sp.windhose.abgeschossen()
 		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
 		var stufe := Tank.stufe_von(teil["art"])
 		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
@@ -395,8 +405,8 @@ func flugbahn(ort: Vector3) -> Vector3:
 	for tr in feld.trichter:
 		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()
-		var schief := absf(wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI))
-		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
+		var schief := absf(wrapf(atan2(-d.x, -d.z) - atan2(-b.x, -b.z), -PI, PI))
+		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and b.y > sin(-0.75):
 			# Blick zum Trichter genügt: schöner Bogen genau hinein
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)

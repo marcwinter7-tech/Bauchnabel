@@ -1,6 +1,6 @@
 class_name Umschlag
 extends Node3D
-## Brunos Hochzeitskuvert: liegt zu Beginn jeder Runde bei Rocko auf dem Lagertisch. E öffnet es, das Geld bucht Spiel.
+## Brunos Hochzeitskuvert: liegt zu Beginn jeder Runde bei Rocko auf dem Lagertisch, beim dritten Riesen eines von Rockos Mutter. E öffnet es, das Geld bucht Spiel.
 
 const ORT := Vector2(-1.3, 33.4)
 const NAH := 2.6
@@ -36,7 +36,7 @@ func nah(ort: Vector3) -> bool:
 	return liegt() and Vector2(ort.x, ort.z).distance_to(ORT) < NAH and ort.y > -4.0
 
 func aufforderung() -> String:
-	return "E: Umschlag öffnen. „Für euren Neuanfang. Euer Bruno.“"
+	return "E: Umschlag von Rockos Mutter. „Für unterwegs. Und esst was Ordentliches.“" if Riese.bei_groesstem() else "E: Umschlag öffnen. „Für euren Neuanfang. Euer Bruno.“"
 
 func _geoeffnet(betrag: float) -> void:
 	_ap.play("oeffnen")

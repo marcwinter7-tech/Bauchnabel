@@ -10,6 +10,7 @@ const TUECHER := 3
 var welt: Welt
 var _leine: Node3D
 var _tuecher: Array[Node3D] = []
+var _fahnen: Array[Node3D] = []
 var _gezeigt := ""                     # welche Tücher gerade hängen, als Text
 var _gesagt := false
 
@@ -28,6 +29,9 @@ func _aufstellen() -> void:
 func _haengen() -> void:
 	for t in _tuecher:
 		t.queue_free()
+	for f in _fahnen:
+		f.queue_free()
+	_fahnen.clear()
 	_tuecher.clear()
 	var was := _haengt()
 	for k in was.size():
@@ -44,6 +48,16 @@ func _haengen() -> void:
 			s.play("wehen")
 			s.seek(k * 1.1)
 		_tuecher.append(t)
+	if was.size() == 1 and Riese.bei_rocko(): # links und rechts vom Tuch ist Platz für Rockos Fahnen
+		for p: Array in [["Tuch_1", "Fahne_1"], ["Tuch_3", "Fahne_4"]]:
+			var alle := Modelle.laden("rockofahnen")
+			var f := alle.find_child(p[1], true, false) as Node3D
+			f.owner = null
+			f.get_parent().remove_child(f)
+			alle.free()
+			f.position = Vector3.ZERO
+			(_leine.find_child(p[0], true, false) as Node3D).add_child(f)
+			_fahnen.append(f)
 
 func _process(_dt: float) -> void:
 	var was := _haengt()

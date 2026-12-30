@@ -163,6 +163,24 @@ static func stufen_schenken(bal: Balancing, stand: Spielstand, n: int) -> void:
 		if not Kaeufe.ist_einmalig(u) and int(u["schicht"]) <= stand.tiefste and Kaeufe.voraussetzung_ok(stand, u):
 			stand.stufen[id] = maxi(Kaeufe.stufe(stand, id), mini(n, Kaeufe.hoechststufe(bal, stand, id)))
 
+## So viele davon sind gerade bezahlbar. Fehlt noch der Knopf aus "reserve_fuer", bleibt sein Preis liegen:
+## Ohne das Loch im Beutel passt beim dritten Riesen kein einziges Teil in den Tank.
+static func bezahlbar(bal: Balancing, stand: Spielstand) -> Array:
+	var geld := stand.geld - reserve(bal, stand)
+	var aus := []
+	for r: Array in rueckkaeufe(bal, stand):
+		if geld < float(r[1]):
+			break
+		geld -= float(r[1])
+		aus.append(r)
+	return aus
+
+static func reserve(bal: Balancing, stand: Spielstand) -> float:
+	var id: String = bal.roh["schlafzimmer"]["reserve_fuer"]
+	if Riese.nummer(bal, stand) != Riese.GROESSTER or Kaeufe.stufe(stand, id) > 0 or not Kaeufe.voraussetzung_ok(stand, bal.nach_id[id]):
+		return 0.0
+	return Kaeufe.preis(bal, stand, id)
+
 ## Stufen, die man schon einmal hatte und jetzt für wenig Geld wiederbekommt: [Kennung, Preis], günstigste zuerst.
 static func rueckkaeufe(bal: Balancing, stand: Spielstand) -> Array:
 	var probe := Spielstand.new()
