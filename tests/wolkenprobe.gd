@@ -232,6 +232,19 @@ func _lager() -> void:
 		await warte(5.0)
 	print("  ", Himmelslager.regenzeile().replace("\n", " "))
 	wahr(Himmelslager.regenzeile() != "", "Regenzeile da")
+	# Der Anleger steht nach dem Durchbruch da, das Boot bringt einen heil hinunter
+	Spiel.stand.geschafft = 19
+	welt.lager_wachsen()
+	await warte(1.0)
+	var o: Vector3 = welt.himmelslager.boote.position
+	hin(Vector3(o.x + 2.0, welt.gelaende.hoehe(o.x + 2.0, o.z + 1.0), o.z + 1.0))
+	await warte(0.5)
+	wahr(welt.himmelslager.aufforderung().contains("Wolkenboot"), "am Anleger: " + welt.himmelslager.aufforderung())
+	wahr(welt.himmelslager.benutzen(), "Boot legt ab")
+	await warte(3.0)
+	wahr(welt.ich.sitzt, "sitzt im Boot, Höhe %.1f" % welt.ich.ort.y)
+	await warte(Himmelslager.FAHRT_S + 1.0)
+	wahr(not welt.ich.sitzt and welt.ich.im_nabel() and welt.ich.ort.y < Gelaende.DECKE, "unten ausgestiegen, Höhe %.1f über dem Boden" % (welt.ich.ort.y - welt.gelaende.hoehe(welt.ich.ort.x, welt.ich.ort.z)))
 
 func _laden() -> void:
 	var w := welt.schichtwelt.wolken
