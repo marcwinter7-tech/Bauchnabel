@@ -463,6 +463,52 @@ func splittern(o: Vector3, wucht: float) -> void:
 		welt.effekte.zeigen("eisstaub", p)
 	welt.fusselfeld.stossen(o, 6.0, Vector3.UP * 11.0 * wucht)
 
+## Ein Schlag trifft viele auf einmal: Die Arbeit verteilt sich gleichmäßig. nach_s: So lange steht noch alles.
+func auf_alle(ziele: Array, arbeit: float, nach_s: float) -> void:
+	if ziele.is_empty():
+		return
+	if nach_s > 0.0:
+		await get_tree().create_timer(nach_s, false).timeout
+	var kraft := Lichtwerk.kraft_von(Spiel.profil)
+	if hoehle:
+		frieren_melden(PackedInt32Array(ziele), arbeit, kraft)
+		for k: int in ziele:
+			if (brocken as Klumpen).gefroren(k):
+				schlag_melden(k)
+		return
+	for k: int in ziele:
+		if licht:
+			licht.arbeit_melden(k, arbeit / ziele.size())
+		else:
+			arbeit_melden(k, arbeit / ziele.size(), kraft / ziele.size())
+
+## Lichtsense: Ein breiter Streifen Licht fährt über den Boden.
+@rpc("any_peer", "call_local", "reliable")
+func maehen(o: Vector3, hin: Vector3, wucht: float) -> void:
+	if not o.is_finite() or not hin.is_finite() or hin.length_squared() < 0.5:
+		return
+	var s := Sensenlicht.new()
+	s.welt = welt
+	add_child(s)
+	s.los(o, hin.normalized(), clampf(wucht, 0.0, 1.0))
+	if welt._absender() != welt.ich.id:
+		Klang.spiele("sense", o)
+	welt.fusselfeld.stossen(o + hin * 6.0, 6.0, Vector3.UP * 5.0 * wucht)
+
+## Nasenhaar-Peitsche: Es knallt am Ende des Haars.
+@rpc("any_peer", "call_local", "reliable")
+func knallen(von: Vector3, bis: Vector3) -> void:
+	if von.is_finite() and bis.is_finite():
+		var weg := bis - von
+		Klang.spiele("peitsche_knall", von + weg.limit_length(9.0))
+		for k in 4:
+			var p := von + weg * (0.25 + 0.25 * k)
+			p.y = maxf(p.y, welt.gelaende.hoehe(p.x, p.z) + 0.4)
+			welt.effekte.zeigen("staub", p)
+			welt.fusselfeld.stossen(p, 1.6, Vector3.UP * 4.0 + weg.normalized() * 3.0)
+		if kathedrale:
+			kathedrale.laut(von)
+
 @rpc("authority", "call_remote", "reliable")
 func _masse_setzen(t: String) -> void:
 	masse.auspacken(t)

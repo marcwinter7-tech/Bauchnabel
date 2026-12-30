@@ -348,6 +348,10 @@ func _aufforderung_zeigen() -> void:
 			t = "E: Mittanzen"
 		elif sw.brett and sw.brett.aufforderung() != "":
 			t = sw.brett.aufforderung()
+		elif sw.licht and _salz_aufforderung() != "":
+			t = _salz_aufforderung()
+		elif sw.muehlen.nah(welt.ich.ort) and not welt.ich.sitzt and sw.muehlen.aufforderung(welt.ich.ort) != "":
+			t = "E: " + sw.muehlen.aufforderung(welt.ich.ort)
 		elif welt.ich.frost.ziel >= 0 and sw.hoehle:
 			var kl := sw.brocken as Klumpen
 			if kl.gefroren(welt.ich.frost.ziel):
@@ -456,6 +460,46 @@ func _schlot_aufforderung() -> String:
 		return "Aufschäumen …  %d %%" % int(s.blubber.ladung * 100.0)
 	return ""
 
+## Salzkristalle: was die Taste oder die Maus gerade bewirkt
+func _salz_aufforderung() -> String:
+	var s := welt.ich
+	var sw := welt.schichtwelt
+	if not s.im_nabel() or s.sitzt or sw.schnitt.kino():
+		return ""
+	if sw.schnitt.aufforderung() != "":
+		return sw.schnitt.aufforderung()
+	if sw.licht.staender_nah(s.ort):
+		return "E: Laserpointer vom Ständer nehmen"
+	if s.werkzeug == "taschenspiegel" and s.handspiegel.haelt < 0 and sw.licht.spiegel.im_blick(s.auge(), s.blick(), Taschenspiegel.REICHT) >= 0:
+		return "Linke Maustaste halten: drehen.  Rechte Maustaste: zurücknehmen"
+	if s.werkzeug == "lichtsense" and s.sense.laedt():
+		return "Aufladen …  %d %%" % int(s.sense.ladung * 100.0)
+	if s.laser.an and sw.licht.dunkel:
+		return "Batterie leer"
+	return ""
+
+func _lehre_salz(s: Spieler) -> String:
+	var sw := welt.schichtwelt
+	for d: Array in [
+		["laser", s.laser.geleuchtet_s > 4.0, "2 drücken: Laserpointer nehmen" if s.werkzeug != "laserpointer" else "Linke Maustaste halten und auf einen Kristall leuchten"],
+		["spiegel", s.handspiegel.gedreht_s > 1.5, "Noch einmal 2 drücken: Taschenspiegel nehmen" if s.werkzeug == "laserpointer" else "2 drücken: erst der Laserpointer, dann der Spiegel" if s.werkzeug != "taschenspiegel" else "Linke Maustaste setzt einen Spiegel. Gedrückt halten und schauen dreht ihn"],
+		["staender", s.laser.abgestellt > 0, "E mit dem Laserpointer in der Hand: auf den Ständer stellen. Er leuchtet weiter, mit halber Kraft"],
+		["kristallsegel", s.segel.luft_s > 1.5, "In der Luft Leertaste halten: Das Kristallsegel trägt dich"],
+		["glaston", sw.licht.klingt.count(1) > 0, "Drei Kristalle derselben Farbe kurz nacheinander anstoßen oder beschießen"],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
+		var frei := "laser" if d[0] == "staender" else str(d[0])
+		if d[0] == "staender" and not _schon.has("spiegel"):
+			continue
+		if Spiel.frei(frei) and not _schon.has(d[0]) and not s.sitzt:
+			return d[2]
+	if Umbau.hat(Spiel.stand, "lichtsense") and not _schon.has("lichtsense"):
+		if s.sense.gemaeht > 0:
+			_schon["lichtsense"] = true
+		return "Linke Maustaste halten, bis die Sense voll ist: Sie mäht alles vor euch ab" if s.werkzeug == "lichtsense" else "5 drücken: Lichtsense nehmen"
+	return ""
+
 ## Jedes neue Können wird einmal erklärt und verschwindet, sobald man es benutzt hat.
 func _lehre_schlote(s: Spieler) -> String:
 	var sw := welt.schichtwelt
@@ -545,6 +589,8 @@ func _lehre_zeigen() -> void:
 		t = _lehre_stadt(s)
 	elif st.schicht_nr == 8 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_schlote(s)
+	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		t = _lehre_salz(s)
 	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
 		t = "3 drücken: Kitzelfeder nehmen"
 	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:

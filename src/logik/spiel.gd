@@ -132,7 +132,14 @@ func werte(wessen := "") -> Dictionary:
 		_laufrad = Milben.laufrad(bal, _werte_puffer[p], stand.milben, stand.haus_licht.size())
 		for name: String in ["saugkraft", "tank", "schussrate"]:
 			_werte_puffer[p][name] *= _laufrad
+		if float(_werte_puffer[p].get("kristalltank", 0.0)) > 0.0:
+			_werte_puffer[p]["tank"] *= Salzkristalle.tank_mal(Salzkristalle.zahlen(bal), int(stand.salz.get("kristalle", 0)))
 	return _werte_puffer[p]
+
+## Etwas außerhalb der Käufe hat sich geändert: alles neu ausrechnen
+func werte_neu() -> void:
+	_werte_puffer.clear()
+	werte_geaendert.emit()
 
 var _laufrad := 1.0
 

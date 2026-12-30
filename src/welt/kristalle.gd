@@ -406,6 +406,7 @@ func verschlucken(k: int, wer: int, kennung: int) -> void:
 	b.rest = 0.0
 	b.arbeit = 1.0
 	b.frei = false
+	_gezaehlt()
 	_raum_alt = true
 	_karte_alt = true
 	_stellen(b)
@@ -452,6 +453,7 @@ func schub(k: int, flocken: float, letzter: bool, _von: Vector3, basis: int, tei
 	var unten := _viertel(b)
 	if letzter:
 		b.frei = false
+		_gezaehlt()
 	_raum_alt = true
 	_karte_alt = true
 	_stellen(b)
@@ -461,6 +463,14 @@ func schub(k: int, flocken: float, letzter: bool, _von: Vector3, basis: int, tei
 		var ab := teile * i / n
 		_los(k, clampi(oben - 1 - i, 0, 3), flocken / n, letzter and i == n - 1, basis + ab, teile * (i + 1) / n - ab)
 	liste[k].neig.stoss(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.0)
+
+## Kristalltank: Jeder gefallene oder verschluckte Kristall macht ihn größer, und er klingt jedes Mal höher.
+func _gezaehlt() -> void:
+	if Spiel.frei("kristalltank"):
+		var n := int(Spiel.stand.salz.get("kristalle", 0)) + 1
+		Spiel.stand.salz["kristalle"] = n
+		Spiel.werte_neu()
+		Klang.spiele_flach("salz_ton_%d" % (n % 7), 1.0 + minf(1.0, n / 40.0), 0.35)
 
 func an_den_rand(_r: float, _dauer: float) -> void:
 	pass

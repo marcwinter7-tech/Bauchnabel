@@ -232,7 +232,8 @@ func _anpacken(dt: float) -> void:
 		if _sende <= 0.0:
 			_sende = 0.1
 			_dreht.rpc(n, a.hin)
-		if a.hin.angle_to((ziel() - a.mitte).normalized()) < deg_to_rad(FAENGT_GRAD):
+		var soll := ziel() - a.mitte
+		if absf(Vector2(a.hin.x, a.hin.z).angle_to(Vector2(soll.x, soll.z))) < deg_to_rad(FAENGT_GRAD) and absf(a.hin.y) < 0.6: # hoch oder tief ist gleich, die Seite zählt
 			_rastet_an.rpc_id(1, n)
 	else:
 		_halte = -1

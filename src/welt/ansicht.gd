@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel", "peitsche": "nasenhaarpeitsche"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05), "magnet": Vector3(0.09, -0.10, -0.02)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76, "magnet": 0.82} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -309,6 +309,12 @@ func _animieren(dt: float) -> void:
 			(_modelle["zuender"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
 	elif aktuell == "blubberbombe":
 		_blubbern_zeigen()
+	elif aktuell == "lichtsense":
+		_sense_zeigen()
+	elif aktuell == "laserpointer":
+		var wahl := spieler.laser.wahl()
+		for n: String in ["prisma", "brennglas"]:
+			(_modelle["laserpointer"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
 	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
 		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
 	elif aktuell == "hand":
@@ -317,14 +323,14 @@ func _animieren(dt: float) -> void:
 		_hobeln(dt)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel"]:
 		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -431,11 +437,22 @@ func _blubbern_zeigen() -> void:
 	elif ap.current_animation == "aufladen":
 		_spiele("ruhe", 0.2)
 
-func zuschlagen() -> void:
+func _sense_zeigen() -> void:
+	var ap: AnimationPlayer = _animationen["lichtsense"]
+	var klinge := _modelle["lichtsense"].find_child("Klinge", true, false) as Node3D
+	klinge.scale = Vector3.ONE * maxf(0.02, spieler.sense.ladung if spieler.sense.laedt() else float(ap.current_animation == "schwung"))
+	if spieler.sense.laedt():
+		if ap.current_animation != "aufladen":
+			ap.play("aufladen", 0.1)
+		ap.seek(spieler.sense.ladung * ap.get_animation("aufladen").length * 0.99, true)
+	elif ap.current_animation == "aufladen":
+		_spiele("ruhe", 0.2)
+
+func zuschlagen(schlag := "schlag") -> void:
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	if ap and ap.has_animation("schlag"):
+	if ap and ap.has_animation(schlag):
 		ap.stop()
-		ap.play("schlag")
+		ap.play(schlag)
 		ap.queue("ruhe")
 
 func jetzt_benutzt(ap: AnimationPlayer) -> bool:

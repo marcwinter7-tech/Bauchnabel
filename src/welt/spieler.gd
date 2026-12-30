@@ -43,6 +43,11 @@ var lawine: Eislawine
 var splitter: Splitterschlag
 var ballon: Gasballon              # Schicht 8, dazu gehört der Zünder
 var blubber: Blubberbombe
+var laser: Laserpointer            # Schicht 9
+var handspiegel: Taschenspiegel
+var sense: Lichtsense
+var peitsche: Peitsche
+var segel: Kristallsegel
 var mineure: Mineure
 var presse: Presse
 var spuelung: Rueckspuelung
@@ -90,6 +95,10 @@ func _ready() -> void:
 	splitter = Splitterschlag.new(self)
 	ballon = Gasballon.new(self)
 	blubber = Blubberbombe.new(self)
+	laser = Laserpointer.new(self)
+	handspiegel = Taschenspiegel.new(self)
+	sense = Lichtsense.new(self)
+	peitsche = Peitsche.new(self)
 	mineure = Mineure.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
@@ -112,6 +121,9 @@ func _ready() -> void:
 	var bl := Rucksackblase.new()
 	bl.sp = self
 	add_child(bl)
+	segel = Kristallsegel.new()
+	segel.sp = self
+	add_child(segel)
 	_hoehe_weich = ort.y
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -138,7 +150,10 @@ func werkzeug_waehlen(platz: int) -> void:
 		if Spiel.frei("milben"): reihe.append(8)
 		var oben := Spiel.frei("glattrasur") and not im_nabel()
 		if oben: reihe.append_array([9, 10])
-		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "pfeife": 8, "schaum": 9 if oben else 2, "hobel": 10}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
+		var salz := im_nabel() and welt.schichtwelt.thema.salz
+		if salz and Spiel.frei("spiegel"): reihe.append(11)
+		if im_nabel() and Spiel.frei("nasenhaarpeitsche"): reihe.append(12)
+		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6, "pfeife": 8, "schaum": 9 if oben else 2, "hobel": 10, "taschenspiegel": 11, "peitsche": 12}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
 		platz = reihe[posmod(jetzt + (1 if platz == 3 else -1), reihe.size())]
 	var neu := werkzeug
 	if platz == 1:
@@ -155,6 +170,10 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "schaum"
 	elif platz == 10:
 		neu = "hobel"
+	elif platz == 11:
+		neu = "taschenspiegel"
+	elif platz == 12:
+		neu = "peitsche"
 	elif platz == 2:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
@@ -167,10 +186,14 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "frost"
 				elif welt.schichtwelt.thema.schlote and Spiel.frei("gasballon"): # noch einmal 2: nur der Zünder
 					neu = "zuender" if werkzeug == "gasballon" and Spiel.frei("zuender") else "gasballon"
+				elif welt.schichtwelt.thema.salz and Spiel.frei("laser"): # noch einmal 2: der Spiegel
+					neu = "taschenspiegel" if werkzeug == "laserpointer" and Spiel.frei("spiegel") else "laserpointer"
 				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 					neu = "magnet"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
+		if Spiel.frei("nasenhaarpeitsche") and im_nabel() and (neu == werkzeug or werkzeug in ["taschenspiegel", "zuender"]): # als Letztes in der Reihe
+			neu = "peitsche"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
@@ -204,6 +227,10 @@ func _process(dt: float) -> void:
 			splitter.schritt(dt)
 			ballon.schritt(dt)
 			blubber.schritt(dt)
+			laser.schritt(dt)
+			handspiegel.schritt(dt)
+			sense.schritt(dt)
+			peitsche.schritt(dt)
 			mineure.schritt(dt)
 			feder.schritt(dt)
 			pfeife.schritt(dt)
@@ -287,7 +314,7 @@ func _laufen(dt: float) -> void:
 		_kopf.stoss(Vector3(0, -0.7, 0))
 		gesprungen.emit()
 	tempo = Vector3(flach.x, tempo.y, flach.z)
-	if not rakete.schritt(dt):
+	if not rakete.schritt(dt) and not segel.schritt(dt):
 		tempo.y -= FALL * ballon.leichter() * dt
 	var neu := ort + tempo * dt
 	neu = _sanft(neu, g.begrenzen(_in_den_schlund(neu), 0.7), dt)

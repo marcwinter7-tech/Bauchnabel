@@ -61,6 +61,7 @@ func liste() -> Array[Salzkristalle.Spiegel]:
 	for d: Ding in dinge.values():
 		if d.zu <= 0.0:
 			l.append(d.r)
+	l.append_array(werk.milben.spiegel())
 	if werk.welt.schichtwelt.muehlen:
 		l.append_array(werk.welt.schichtwelt.muehlen.spiegel())
 	if werk.welt.schichtwelt.schnitt:

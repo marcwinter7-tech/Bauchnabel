@@ -338,6 +338,8 @@ func _schiessen(dt: float) -> void:
 		return # die rechte Taste wirft jetzt den Schwarm
 	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
+	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
+		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)

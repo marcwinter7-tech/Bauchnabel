@@ -182,7 +182,7 @@ func _raumklang() -> void:
 	Klang.andacht = lerpf(Klang.andacht, hier, 0.05)
 	Klang.schleife("raum_stille", hier * (0.0 if was == E.INNE else 0.9), 1.0)
 	var i := welt.ich
-	Klang.schleife("koerner_rollen", 0.35 * hier * i.laufanteil() * float(welt.schichtwelt.masse.tiefe(i.ort.x, i.ort.z) > 0.03), 1.0)
+	Klang.schleife("koerner_rollen", 0.35 * hier * i.laufanteil() * float(welt.schichtwelt.masse.dicke(i.ort.x, i.ort.z) > 0.03), 1.0)
 
 func _exit_tree() -> void:
 	Klang.andacht = 0.0

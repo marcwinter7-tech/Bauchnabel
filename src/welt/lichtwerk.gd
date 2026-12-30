@@ -23,6 +23,7 @@ class Pointer:
 
 var welt: Welt
 var spiegel: Spiegelwerk
+var milben: Leuchtmilben
 var hand: Dictionary = {}             # Spieler -> Pointer
 var staender: Dictionary = {}         # Profil -> Pointer
 var tonbuch := Salzkristalle.Tonbuch.new()
@@ -56,6 +57,9 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	spiegel.name = "Spiegelwerk"
 	add_child(spiegel)
 	spiegel.aufbauen(self, d.get("spiegel", []))
+	milben = Leuchtmilben.new()
+	add_child(milben)
+	milben.aufbauen(self)
 	for a: Array in d.get("staender", []):
 		_hinstellen(str(a[0]), 1 if a[0] == "gastgeber" else 0, _v(a[1]), _v(a[2]))
 	kristalle().zersprungen.connect(_zersprungen)
@@ -223,6 +227,7 @@ func _process(dt: float) -> void:
 		_rechnen()
 	_zeichnen(dt)
 	_singen()
+	_anstossen()
 	if Spiel.laeuft and Spiel.bin_gastgeber() and not Spiel.stand.unten_offen():
 		_arbeit_uhr += dt
 		if _arbeit_uhr >= ARBEIT_S:
@@ -259,6 +264,7 @@ func _rechnen() -> void:
 	if muehle:
 		Spiel.muehlenwerk.licht_s = 0.5
 	spiegel.beschienen(ps)
+	milben.beschienen(ps)
 	klingt = tonbuch.klingt(_zeit) if Spiel.frei("glaston") else PackedByteArray([0, 0, 0, 0, 0, 0, 0])
 	for q in k.liste.size():
 		var zwei: bool = ziele.has(q) and (ziele[q] as Array).size() > 1
@@ -280,11 +286,15 @@ func _teilungen(p: Pointer) -> int:
 
 func _quellen(p: Pointer, visier: int) -> Array:
 	if Kaeufe.gewaehlt(Spiel.bal, Spiel.stand, p.profil, "laser") != "prisma":
-		return [[p.ort, p.hin, -1, visier]]
-	var l := Salzkristalle.faecher(p.ort, p.hin, int(_z["prisma"]["strahlen"]))
+		return [[_anfang(p), p.hin, -1, visier]]
+	var l := Salzkristalle.faecher(_anfang(p), p.hin, int(_z["prisma"]["strahlen"]))
 	for q: Array in l:
 		q.append(visier)
 	return l
+
+## Auf dem Ständer kommt das Licht vorn aus dem Pointer, nicht aus seiner Mitte.
+func _anfang(p: Pointer) -> Vector3:
+	return p.ort + p.hin * MUENDUNG.z if p.bild else p.ort
 
 ## Kraft je Pointer, gleichmäßig verteilt auf alles, was er trifft. Nur beim Gastgeber.
 func _arbeiten(dt: float) -> void:
@@ -306,6 +316,16 @@ func _verteilen(arbeit: Dictionary, von: Vector3) -> void:
 	var k := kristalle()
 	for q: int in arbeit:
 		k.belichten(q, arbeit[q], von)
+
+## Sense und Peitsche: einmalige Arbeit an einem Kristall
+func arbeit_melden(k: int, arbeit: float) -> void:
+	_arbeit.rpc_id(1, k, arbeit)
+
+@rpc("any_peer", "call_local", "reliable")
+func _arbeit(k: int, arbeit: float) -> void:
+	var s: Spieler = welt.spieler.get(welt._absender())
+	if Spiel.bin_gastgeber() and s and k >= 0 and k < kristalle().liste.size() and arbeit > 0.0 and is_finite(arbeit):
+		kristalle().belichten(k, minf(arbeit, kraft_von(Spiel.profil_von(s.id)) * 8.0), s.ort)
 
 static func kraft_von(profil: String) -> float:
 	return float(Spiel.werte(profil)["loesekraft"]) * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"])
@@ -429,6 +449,21 @@ func _schwingt(f: int) -> void:
 		if ks.farbe_nr(k) == f and ks.raum.hoch[k] > 0.05 and n < 8:
 			n += 1
 			ks.ring(k)
+
+## Wer im Laufen gegen einen Kristall stößt, bringt ihn zum Klingen.
+var _beruehrt := -1
+
+func _anstossen() -> void:
+	var s := welt.ich
+	var k := kristalle()
+	var o := s.ort + s.laufwunsch * 0.35
+	if not s.im_nabel() or not k.im_weg(o, 0.42):
+		_beruehrt = -1
+		return
+	var q := Salzkristalle.naechster(k.raum, o)
+	if q != _beruehrt and s.laufwunsch.length_squared() > 0.2:
+		_beruehrt = q
+		anklingen(q, 0.7)
 
 ## Ein Schuss fliegt los: Was er trifft, klingt.
 func geschossen(ort: Vector3, hin: Vector3) -> void:

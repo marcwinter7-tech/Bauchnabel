@@ -14,7 +14,8 @@ const UNTERWEGS := [
 	"magnet_fern", "milbe", "milbe_mittel", "milbenarche", "milbenbahn", "milbenkind", "milbenmuehle", "milben_mineure_welt", "milbe_fern", "milbenpfeife", "milbenpfeife_fern", "mitspieler", "muenzboden", "muenze", "muenzpraege", "nieswurz", "papierschirm", "reitmilbe",
 	"pegellatte", "pfefferkanone", "rasierhobel", "rasierhobel_fern", "riesenmurmel", "roentgenbrille", "roentgenbrille_fern", "rucksackblase", "sauger_verstopft",
 	"saugmobil_fern", "splitterschlag", "splitterschlag_fern", "stoepsel", "stoppuhr", "taschentuch", "trampolin", "ueberraschungskugel", "umbaubank", "umbaubank_dach",
-	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt"]
+	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt",
+	"alter_spiegel", "funde_9", "kristallsegel", "kristallspieluhr", "kristalltank", "laserpointer", "laserpointer_fern", "laserpointer_welt", "lichtmuehle", "lichtsense", "lichtsense_fern", "milbenspiegel", "nasenhaarpeitsche", "nasenhaarpeitsche_fern", "niesklappe", "schlund", "schlund_fern", "sternwarte", "taschenspiegel", "taschenspiegel_fern", "taschenspiegel_welt", "urfussel_augen"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 
@@ -29,7 +30,7 @@ static func liste() -> Array[Material]:
 			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf",
 			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter",
 			"geruempel", "geruempel_fern", "metallstachel", "kleinkram", "kleinkram_fern", "fundgrube_boden", "roentgen_inhalt", "kette",
-			"schlot", "schlot_fern", "schlot_boden", "schlot_decke", "russ", "russ_fern", "gas_saeule", "milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe"]:
+			"schlot", "schlot_fern", "schlot_boden", "schlot_decke", "russ", "russ_fern", "gas_saeule", "milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe", "salz", "salz_fern"]:
 		stoffe.append(Look.material(name))
 	for name: String in ["kontakt", "schaumdecke"]: # tauchen erst mitten im Spiel auf
 		if ResourceLoader.exists("res://assets/shader/%s.gdshader" % name):
