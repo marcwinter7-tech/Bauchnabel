@@ -1017,3 +1017,91 @@ func test_modelle_bereit() -> void:
 				if Modelle.da(n) and n not in Aufwaermen.WERKZEUGE + Aufwaermen.UNTERWEGS + ["muehle"]:
 					fehlt.append(n)
 	gleich(fehlt, [] as Array[String], "alle Modelle beim Aufwärmen dabei")
+
+# ---------- Schicht 12: Glitzermoor ----------
+
+func _summe(d: Dictionary) -> float:
+	var s := 0.0
+	for k: int in d:
+		s += d[k]
+	return s
+
+func test_moor_kraft_geht_nie_verloren() -> void:
+	for n: int in [1, 5, 20]:
+		var ks := PackedInt32Array(range(n))
+		var t := Glitzermoor.licht_teilen(1000.0, ks, 99)
+		gleich(_summe(t), 1000.0, "%d Klumpen teilen sich genau dieselbe Kraft" % n)
+		gleich(t.size(), n, "jeder bekommt etwas")
+	gleich(Glitzermoor.licht_teilen(1000.0, PackedInt32Array(), 7), {7: 1000.0}, "kein Klumpen im Licht: der nächste bekommt alles")
+	gleich(Glitzermoor.licht_teilen(1000.0, PackedInt32Array(), -1), {}, "gar kein Klumpen mehr da")
+	gleich(Glitzermoor.kugel_kraft(Spiel.bal, 0.0, true), 1.0, "angestrahlt volle Kraft")
+	gleich(Glitzermoor.kugel_kraft(Spiel.bal, 12.0, false), 0.5, "allein halbe Kraft")
+	gleich(Glitzermoor.kugel_kraft(Spiel.bal, 0.0, false), 0.0, "steht sie, leuchtet sie nicht")
+	gleich(Glitzermoor.reichweite(Spiel.bal, true), 32.0, "in der Wolke doppelt so weit")
+	for k in 24:
+		gleich(Glitzermoor.strahl(k, 24, 1.3).length(), 1.0, "Strahl %d hat eine Richtung" % k)
+
+func test_moor_stampfer() -> void:
+	gleich(Glitzermoor.stampfer_arbeit(Spiel.bal, 100.0), 40.0, "0,4 s der eigenen Kraft")
+	gleich(Glitzermoor.stampfer_arbeit(Spiel.bal, 100.0, true), 80.0, "im Bassdrop doppelt")
+	var schlag := 60.0 / float(Spiel.bal.roh["takt"]["bpm"]["12"])
+	wahr(not Glitzermoor.stampfer_erlaubt(Spiel.bal, 10.0, 10.0 + schlag, schlag), "nicht auf jeden Schlag")
+	wahr(Glitzermoor.stampfer_erlaubt(Spiel.bal, 10.0, 10.0 + schlag * 1.9, schlag), "auf jeden zweiten, auch leicht zu früh")
+	wahr(Glitzermoor.bogen(Vector3.ZERO, 8, Vector3(3, 0, 0), 8), "zwei Tänzer nebeneinander")
+	wahr(not Glitzermoor.bogen(Vector3.ZERO, 8, Vector3(3, 0, 0), 9), "nur im selben Schlag")
+	wahr(not Glitzermoor.bogen(Vector3.ZERO, 8, Vector3(9, 0, 0), 8), "nicht quer durch die Schicht")
+	gleich(Glitzermoor.stampfer_radius(Spiel.bal, true), 6.0, "mit Lichtbogen reicht er weiter")
+
+func test_moor_klumpen_in_vier_schueben() -> void:
+	gleich(Glitzermoor.geloest(0.24), 0.0, "noch hält alles")
+	var vorher := 0.0
+	var dicke := 0.0
+	for s in range(1, 5):
+		var g := Glitzermoor.geloest(s / 4.0)
+		wahr(g - vorher > dicke, "Schale %d ist dicker als die vorige" % s)
+		dicke = g - vorher
+		vorher = g
+	gleich(vorher, 1.0, "nach vier Schüben ist er weg")
+	gleich(Glitzermoor.trocken(0.375), 0.5, "halb trocken")
+	gleich(Glitzermoor.trocken(0.5), 0.0, "darunter wieder nass")
+
+func test_moor_tanz_und_finger() -> void:
+	for saat in 30:
+		var f := Glitzermoor.tanzfolge(Spiel.bal, saat)
+		gleich(f.size(), 8, "acht Schritte")
+		for k in range(1, 8):
+			wahr(f[k] != f[k - 1], "nie zweimal dieselbe Platte")
+	gleich(Glitzermoor.tanzfolge(Spiel.bal, 5), Glitzermoor.tanzfolge(Spiel.bal, 5), "bei allen dieselbe Folge")
+	var n := 0
+	for s in range(-2, 40):
+		n += int(Glitzermoor.schnipser(Spiel.bal, s) >= 0)
+	gleich(n, 8, "achtmal geschnipst")
+	gleich(Glitzermoor.schnipser(Spiel.bal, 1), 0, "auf der Zwei")
+	gleich(Glitzermoor.schnipser(Spiel.bal, 2), -1, "auf der Drei nicht")
+	wahr(not Glitzermoor.nebel_da(Spiel.bal, 100.0), "meistens kein Nebel")
+	wahr(Glitzermoor.nebel_da(Spiel.bal, 225.0), "alle vier Minuten 30 s")
+
+func test_moor_buehnenkugel() -> void:
+	wahr(Glitzermoor.zug_gelingt(Spiel.bal, 8, 1, 0.0), "auf der Eins ein Zug")
+	wahr(not Glitzermoor.zug_gelingt(Spiel.bal, 9, 4, 0.0), "auf der Zwei nicht")
+	wahr(not Glitzermoor.zug_gelingt(Spiel.bal, 8, 0, 60.0), "ohne Zieher geht nichts")
+	wahr(Glitzermoor.zug_gelingt(Spiel.bal, 8, 0, 121.0), "nach zwei Minuten ziehen die Roadies allein")
+
+func test_trockenkarte() -> void:
+	var t := Trockenkarte.new()
+	gleich(t.anteil(), 0.0, "am Anfang alles nass")
+	wahr(not t.traegt(3.0, -4.0), "nass trägt nicht")
+	t.trocknen(3.0, -4.0, 2.0, 1.0)
+	wahr(t.traegt(3.0, -4.0) and not t.traegt(6.0, -4.0), "nur der Fleck")
+	var u := Trockenkarte.new()
+	u.auspacken(t.packen())
+	gleich(u.punkte, t.punkte, "gespeichert und wieder da")
+	wahr(t.packen().length() < 2000, "passt klein in den Spielstand")
+	u.auspacken("Unsinn")
+	gleich(u.punkte.size(), 128 * 128, "ein kaputter Stand zerstört nichts")
+	t.spur(-8.0, 0.0, 1.2, 12.0)
+	wahr(t.traegt(-8.0, 0.0), "die Spur der Stiefel trägt")
+	t.vergehen(12.1)
+	wahr(not t.traegt(-8.0, 0.0), "und vergeht")
+	t.alles()
+	gleich(t.anteil(), 1.0, "alles Tanzfläche")
