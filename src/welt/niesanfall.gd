@@ -35,6 +35,7 @@ func aufbauen() -> void:
 	else:
 		gesicht = BrunosGesicht.new()
 		add_child(gesicht)
+		gesicht.visible = not Riese.bei_groesstem() # von ihm sieht man keines
 	add_child(wetter)
 	Spiel.nieser_beginnt.connect(_los)
 

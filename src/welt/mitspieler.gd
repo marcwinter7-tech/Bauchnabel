@@ -145,11 +145,7 @@ func _frisur_zeigen() -> void:
 		_haare.queue_free()
 		_haare = null
 	if nr >= 0:
-		var helm := _modell.find_child("Helm", true, false) as MeshInstance3D
-		var kasten := helm.get_aabb()
-		var h := RockoPlatzhalter.frisur(nr)
-		var gross := kasten.size.x * 0.5 / 0.31
-		_haare = _am_knochen("Kopf", h, Transform3D(Basis().scaled(Vector3.ONE * gross), kasten.get_center()))
+		_haare = _am_knochen("Kopf", Friseursalon.frisur(nr), Transform3D(Basis(), Friseursalon.HELMMITTE))
 
 ## Hängt etwas an einen Knochen der Figur. lage gilt im Modell, wenn sie gerade steht.
 func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> BoneAttachment3D:

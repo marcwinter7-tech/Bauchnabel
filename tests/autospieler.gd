@@ -313,7 +313,7 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		var b := welt.schichtwelt.brocken
 		var h: Array[Vector3] = [Vector3(0, 4.6 if welt.schichtwelt.knoten else 0.0, 0)]
 		for k in b.liste.size():
-			if not welt.schichtwelt.schlote and not welt.schichtwelt.licht and b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
+			if not welt.schichtwelt.schlote and not welt.schichtwelt.licht and not welt.schichtwelt.zimmer and b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
 		if welt.schichtwelt.licht: # unter einem Bogen geht man hindurch
 			var ro := (b as Kristalle).raum
@@ -345,6 +345,9 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 				var zu := p.length() > _rand() + 0.3 or eben and absf(Look.stadt_hoehe(x, y) - hier) > 1.5
 				for q in h:
 					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
+				if welt.schichtwelt.zimmer and not zu: # Möbel und Wände sind Kästen, Türen bleiben offen
+					var q3 := Vector3(x, welt.ich.ort.y, y)
+					zu = b.im_weg(q3, 0.45) or welt.schichtwelt.zimmer.hindernis_weg(q3, 0.45) != q3
 				_tal.set_point_solid(Vector2i(x, y), zu and p.distance_to(o) > 0.8)
 		_tal_weg = _tal.get_point_path(Vector2i(clampi(roundi(o.x), -20, 20), clampi(roundi(o.y), -20, 20)), Vector2i(clampi(roundi(z.x), -20, 20), clampi(roundi(z.y), -20, 20)), true)
 	if _tal_weg.is_empty() or _tal_weg[-1].distance_to(z) > 3.0: # zugestellt: drüberklettern
@@ -381,6 +384,11 @@ func _denken_im_nabel() -> void:
 	_gedacht += 1
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
 	if Spiel.frei("laser" if _loeser() == "laserpointer" else _loeser()) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160) or welt.schichtwelt.thema.rost):
+		_brocken = _naechster_brocken()
+		if _brocken >= 0:
+			_wechsel(M.HARKEN)
+			return
+	if welt.schichtwelt.zimmer and Spiel.frei("schwarzes_loch") and _runde % 4 != 3:
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -427,6 +435,8 @@ func _loeser() -> String:
 		return "discokugel"
 	if welt.schichtwelt.thema.rost and Spiel.frei("stimmgabel"):
 		return "stimmgabel"
+	if welt.schichtwelt.thema.zimmer and Spiel.frei("schwarzes_loch"):
+		return "beutel"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
 
 ## Laserpointer: Kristall aussuchen, hinleuchten, das nächste angeschnittene Stück zuerst. Danach auf den Ständer damit,
@@ -893,7 +903,30 @@ func _tolle(dt: float) -> void:
 		return
 	sp.steuerung.saugen = sp.kamm.schlagpause <= 0.0
 
+## Beutel hinaus und hängen lassen: Er faltet und saugt zugleich.
+func _beuteln(dt: float) -> void:
+	var sp := welt.ich
+	var b := welt.schichtwelt.brocken
+	if sp.beutel.aussen and sp.beutel.ziel >= 0:
+		_brocken = sp.beutel.ziel
+	if _voll() >= 0.97 or _brocken < 0 or not b.liste[_brocken].frei or _uhr > 60.0:
+		_runde += 1
+		_wechsel(M.LEEREN if _voll() > 0.75 else M.DENKEN)
+		return
+	if sp.werkzeug != "beutel":
+		sp.steuerung.werkzeug = 2
+		return
+	var o := b.ort(_brocken)
+	if o.distance_to(sp.auge()) > 11.0:
+		_geradeaus(o, dt)
+	else:
+		_schau(o, dt)
+	sp.steuerung.saugen = o.distance_to(sp.auge()) < 14.0
+
 func _harken(dt: float) -> void:
+	if _loeser() == "beutel":
+		_beuteln(dt)
+		return
 	if welt.schichtwelt.thema.lack:
 		_kaemmen(dt)
 		return
@@ -968,6 +1001,11 @@ func _faden(dt: float) -> void:
 		return
 	if welt.schichtwelt.blase:
 		if _geradeaus(Vector3(0, 0, 0), dt, 2.6):
+			welt.ich.steuerung.benutzen = true
+		return
+	if welt.schichtwelt.zimmer:
+		var a := welt.schichtwelt.zimmer.auszug
+		if a.phase == Auszug.P.SCHALTER and _geradeaus(a.schalter_ort() + Vector3.RIGHT * 1.2, dt, 1.4):
 			welt.ich.steuerung.benutzen = true
 		return
 	if welt.schichtwelt.moor:
@@ -1193,7 +1231,7 @@ func _sammeln(dt: float) -> void:
 	var sp := welt.ich
 	if sp.im_nabel() and _spiegeln(dt):
 		return
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "stimmgabel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "stimmgabel", "klangprisma", "beutel", "zuckerwattenmaschine"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -1235,7 +1273,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "stimmgabel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "stimmgabel", "klangprisma", "beutel", "zuckerwattenmaschine"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

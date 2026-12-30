@@ -122,6 +122,8 @@ func _abdruck() -> Dictionary:
 	if sw and sw.piercing:
 		z["ring"] = JSON.stringify(sw.piercing.packen(), "", true)
 		z["rocko"] = JSON.stringify(Spiel.stand.rocko, "", true)
+	if sw and sw.zimmer:
+		z.merge({"zimmer": JSON.stringify(sw.zimmer.packen()), "groesster": JSON.stringify(Spiel.stand.groesster, "", true)})
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
@@ -171,7 +173,7 @@ func _process(dt: float) -> void:
 	var z := Spiel.stand.spielzeit
 	if z >= _naechste_zeile:
 		_naechste_zeile += 60.0
-		print("%s  -- geräumt %d von %d nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), (Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), (Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
+		print("%s  -- geräumt %s von %s nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), Zahlen.kurz((Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"])), Zahlen.kurz((Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"])), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
 	if z - _haenger_zeit > (float(_arg.get("geduld", "45")) if Spiel.stand.schicht_nr == 1 else 100.0) and Spiel.stand.fussel_gesamt == _haenger_menge:
 		var i := welt.ich
 		print("HÄNGER bei %s: Modus %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
@@ -240,6 +242,11 @@ func _zeiten() -> String:
 		t.append("ein Kristall allein %.0f s, am weitesten %d %%" % [ks.noetig() / maxf(1.0, Lichtwerk.kraft_von(Spiel.profil)), 100 * am])
 		for w: String in m:
 			m[w] = 0.0
+	if welt.schichtwelt and welt.schichtwelt.zimmer:
+		var mb := welt.schichtwelt.brocken as Moebel
+		var flocke := Spiel.bal.flocke(17)
+		t.append("Möbel weg %d von %d, eines allein %.0f s, Beutel draußen %.0f s, Tank %.0f Teile, lose %.0f" % [mb.liste.filter(func(b: Brocken.Berg) -> bool: return not b.frei).size(), mb.liste.size(), mb.voll * flocke * mb.haerte / Schlafzimmer.beutel_kraft(Spiel.bal, Spiel.wert("loesekraft")), welt.ich.beutel.draussen_s, welt.ich.saugen.tankgroesse() / flocke, welt.schichtwelt.masse.flocken()])
+		welt.ich.beutel.draussen_s = 0.0
 	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
 	if mo:
 		var kn := mo.kugeln

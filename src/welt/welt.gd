@@ -51,6 +51,7 @@ var glocke := Glocke.new()          # Glockenschlag, ab Schicht 13 überall
 var foen := Foenwind.new()
 var kreisel := Wicklerkreisel.new()
 var box := Verstaerkerbox.new()
+var traeume := Traeume.new()       # nur beim dritten Riesen, statt Takt und Finger
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -85,7 +86,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, traeume]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -96,8 +97,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; glocke.name = "Glocke" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; glocke.name = "Glocke"; traeume.name = "Traeume" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, glocke, foen, kreisel, box, traeume]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -118,6 +119,8 @@ func _ready() -> void:
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
 	box.aufbauen()
+	traeume.aufbauen()
+	fusselfeld.daneben.connect(func(menge: float, _wer: int) -> void: Spiel.daneben_zaehlen(menge))
 	if kanone.visible:
 		_hindernisse.append(kanone.hindernis())
 	if nieswurz.visible:
@@ -320,7 +323,7 @@ func _bepflanzen() -> void:
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
 	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
-	if Riese.bei_rocko():
+	if Riese.glatt():
 		kahl.append(Vector3(0, 500, 0)) # glatter Bauch
 	var kanonenplatz := Vector3(Pfefferkanone.ORT.x, Pfefferkanone.PLATZ_R, Pfefferkanone.ORT.y)
 	var ohne_kanone := kahl.duplicate()
@@ -463,7 +466,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "salz_schritt" if s.im_nabel() and schichtwelt.thema.salz else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schritt_hall" if schichtwelt and schichtwelt.zimmer and schichtwelt.zimmer.hallt() else "moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "salz_schritt" if s.im_nabel() and schichtwelt.thema.salz else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -512,6 +515,23 @@ func _alle_weg(p: Vector3, r: float, haufen: bool) -> Vector3:
 	if schichtwelt and p.x * p.x + p.z * p.z < 420.0:
 		p = schichtwelt.hindernis_weg(p, r, haufen)
 	return p
+
+## Aus einem Kasten hinaus, an der nächsten Seite. halb = halbe Breite und Tiefe samt Abstand
+func aus_kasten(p: Vector3, mitte: Vector3, halb: Vector2, gier: float) -> Vector3:
+	var q := (p - mitte).rotated(Vector3.UP, -gier)
+	var tief := minf(halb.x - absf(q.x), halb.y - absf(q.z))
+	if tief <= 0.0:
+		return p
+	if _raus_von != Vector3.INF: # wer schon drinsteckt, wird nur sanft geschoben
+		var v := (_raus_von - mitte).rotated(Vector3.UP, -gier)
+		tief -= maxf(0.0, minf(halb.x - absf(v.x), halb.y - absf(v.z)) - _raus_schub)
+		if tief <= 0.0:
+			return p
+	if halb.x - absf(q.x) < halb.y - absf(q.z):
+		q.x += tief * (1.0 if q.x >= 0.0 else -1.0)
+	else:
+		q.z += tief * (1.0 if q.z >= 0.0 else -1.0)
+	return mitte + q.rotated(Vector3.UP, gier)
 
 ## Worauf ein Spieler steht: Boden, Masse oder die Oberseite eines großen Brockens.
 func standhoehe(x: float, z: float) -> float:
@@ -566,7 +586,7 @@ func _process(dt: float) -> void:
 	fusselfeld.koerper.clear()
 	for id: int in spieler:
 		var m := (spieler[id] as Spieler).muendung()
-		if schichtwelt and (spieler[id] as Spieler).werkzeug == "sauger":
+		if schichtwelt and (spieler[id] as Spieler).werkzeug in ["sauger", "beutel", "zuckerwattenmaschine"]:
 			var q := schichtwelt.sogquelle(id)
 			if not q.is_empty():
 				m = q
@@ -605,7 +625,7 @@ func in_der_stadt() -> bool:
 	return schichtwelt != null and schichtwelt.stadt != null and ich.im_nabel() and ich.ort.y < -60.0
 
 func _umgebung(dt: float) -> void:
-	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / 5.0, TAU)
+	gelaende.atem_phase = fmod(gelaende.atem_phase + dt * TAU / (18.0 if Riese.bei_groesstem() else 5.0), TAU)
 	gelaende.atem_hub = move_toward(gelaende.atem_hub, (0.05 if in_der_stadt() else 0.3) if Einstellungen.hole("atmen") else 0.0, dt * 0.2)
 	if schichtwelt and schichtwelt.thema.fundgrube and (_knurr > 0.0 or _knurr_soll > 0.0):
 		Look.huepfen_setzen(clampf(_knurr * 2.2, 0.0, 1.0)) # die Münzen hüpfen, wenn der Magen knurrt
@@ -637,10 +657,13 @@ func _dauerklang() -> void:
 	if not lianen.haengt():
 		Klang.schleife("rutschen", clampf(ich.tempo.length() / 12.0, 0.0, 1.0) if ich.rutscht else 0.0, 0.8 + ich.tempo.length() * 0.03)
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
-	Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
+	if Riese.bei_groesstem():
+		Klang.schleife("riese3_atmet", 0.6 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 18.0)
+	else:
+		Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
 	Klang.schleife("knurren", _knurr * 2.2, 1.0)
 	# Beim Knurren und Schnarchen macht die Musik Platz
-	Klang.musik.stimmung(0.0 if takt.an else 1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
+	Klang.musik.stimmung(0.0 if Klang.takt.laeuft() or takt.an else 1.0 - 0.75 * clampf(_knurr * 2.4 + _schnarch, 0.0, 1.0), smoothstep(0.15, 0.7, Spiel.muehlenwerk.schwung))
 
 ## Nach einer Schicht, einem Großfund oder dem Kauf der Versteigerung: Oben kommt etwas dazu.
 func lager_wachsen() -> void:
@@ -667,6 +690,8 @@ func _benutzen(dt: float) -> void:
 		lager.zuwachs.laternen.zupfen.rpc(lager.zuwachs.laternen.nah(ich.ort))
 	elif ich.steuerung.benutzen_neu and lager.zuwachs.sternwarte and (lager.zuwachs.sternwarte.schaut or not ich.gebunden and lager.zuwachs.sternwarte.nah(ich.ort)):
 		lager.zuwachs.sternwarte.benutzen()
+	elif ich.steuerung.benutzen_neu and not ich.gebunden and lager.nachttisch and lager.nachttisch.nah(ich.ort):
+		lager.nachttisch.ziehen()
 	elif ich.steuerung.benutzen_neu and seilbahn.benutzen():
 		pass
 	elif schichtwelt:
@@ -713,6 +738,8 @@ func _benutzen_im_nabel() -> void:
 		ich.gebunden = true
 	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ereignisse.hand_nah(ich.ort):
 		schichtwelt.moor.ereignisse.hand_ziehen.rpc()
+	elif schichtwelt.zimmer and st.benutzen and schichtwelt.zimmer.benutzen(st.benutzen_neu):
+		pass
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
@@ -836,6 +863,8 @@ func _schuss(nr: int, ort: Vector3, tempo: Vector3, menge: float, wert: float, f
 func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> void:
 	if trichter_nr > 0 and schichtwelt:
 		schichtwelt.trichter.getroffen(trichter_nr - 1, teil["menge"] / Spiel.bal.flocke(Tank.schicht_von(teil["art"])))
+	if schichtwelt and schichtwelt.zimmer:
+		schichtwelt.zimmer.getroffen(_ort)
 	if Tank.stufe_von(teil["art"]) > 0:
 		Klang.spiele("knaeuel_trifft", _ort)
 	if Spiel.frei("schlammkugeln") and Tank.schicht_von(teil["art"]) >= 4:
@@ -1157,6 +1186,26 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Die Bohnenkanone steht am Trichter. E schießt, dann heißt es warten.")
 	elif id == "glutpresse":
 		hinweis.emit("F halten: 100 Superfusseln werden ein Megafussel. Er raucht ein wenig.")
+	elif id == "schwarzes_loch_im_beutel":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Teebeutel mit Loch: linke Taste halten, dann fliegt er an der Schnur hinaus. Das Mausrad gibt Schnur nach.")
+	elif id == "moebelschlucker":
+		hinweis.emit("Stühle und Kommoden gehen nach dem ersten Knick ganz hindurch, Schränke etwas später.")
+	elif id == "staubfaenger":
+		hinweis.emit("Unter Brunos Bett steht jetzt ein Schild. Schaut mal nach.")
+	elif id == "kissenschlacht":
+		hinweis.emit("Springt auf ein Kissen! Oder E: aufheben, rechte Maustaste: werfen.")
+	elif id == "wecker":
+		hinweis.emit("Brunos Wecker steht neben der Tür. Er klingelt alle drei Minuten, mit E auch früher.")
+	elif id == "milbenumzug":
+		hinweis.emit("Das ganze Volk packt mit an. Die Beschriftung stimmt nicht.")
+	elif id == "erinnerungsstuecke":
+		hinweis.emit("Im Haus schimmert etwas. Haltet es ans Ohr (E).")
+	elif id == "schlafwandler":
+		hinweis.emit("C lange halten: „Umdrehen!“ Alles rutscht dorthin, wohin ihr schaut. Danach schläft er vier Minuten fest.")
+	elif id == "moebelpresse":
+		hinweis.emit("Am Trichter klappen die Pakete jetzt auf, eins stößt das nächste an.")
 	elif id == "roentgenbrille":
 		hinweis.emit("X: Brille auf und ab. Blau geht schnell, Gold ist ein Fund, bei Rosa lieber Abstand halten.")
 	elif id == "angelhaken":
@@ -1350,6 +1399,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.moor.ball.von_selbst()
 	elif nr == 13 and schichtwelt.piercing:
 		schichtwelt.piercing.laeuten.von_selbst()
+	elif nr == 17 and schichtwelt.zimmer:
+		schichtwelt.zimmer.auszug.von_selbst()
 
 # ---------- Mitspieler ----------
 

@@ -41,9 +41,9 @@ var glatt_abfragen: Callable        # glatte Haut, Schaum und liegende Röllchen
 var _werte_puffer: Dictionary = {}
 var _wuensche: Array = []          # [Werte und Faktoren, Restzeit]
 var _seit_speichern := 0.0
-var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
-var _sekunden: Array[Vector2] = []  # dasselbe je Sekunde zusammengezählt, für die letzten Minuten
-var _ruhige: Array[Vector2] = []    # dasselbe ohne Kitzelrausch und Geldwunsch, misst die besten Einnahmen für die Glattrasur
+var _einnahmen: Array = []         # [Zeit, Betrag] der letzten 60 s. Nie als Vector2: Der rechnet nur bis 10 hoch 38
+var _sekunden: Array = []  # dasselbe je Sekunde zusammengezählt, für die letzten Minuten
+var _ruhige: Array = []    # dasselbe ohne Kitzelrausch und Geldwunsch, misst die besten Einnahmen für die Glattrasur
 var _gemessen_ab := 0.0
 var _war_kaufbar: Dictionary = {}
 var _bereit_gemeldet := false
@@ -198,7 +198,7 @@ func frei(name: String) -> bool:
 func euro_pro_minute() -> float:
 	var summe := 0.0
 	for e in _einnahmen:
-		summe += e.y
+		summe += e[1]
 	return summe * 60.0 / clampf(stand.spielzeit, 10.0, 60.0)
 
 ## Euro je Sekunde, nach denen sich ein Fund richtet: das Mittel der letzten Minute, aber eine kurze Spitze
@@ -208,30 +208,30 @@ func fund_einnahmen() -> float:
 	var fenster := clampf(minf(stand.schichtzeit(), stand.spielzeit - _gemessen_ab), 60.0, float(f["spitze_fenster_s"]))
 	var summe := 0.0
 	for e in _sekunden:
-		if e.x >= stand.spielzeit - fenster:
-			summe += e.y
+		if e[0] >= stand.spielzeit - fenster:
+			summe += e[1]
 	return minf(euro_pro_minute() / 60.0, summe / fenster * float(f["spitze_mal"]))
 
 func _einnahme_merken(betrag: float) -> void:
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
-	if not _sekunden.is_empty() and stand.spielzeit - _sekunden[-1].x < 1.0:
-		_sekunden[-1].y += betrag
+	_einnahmen.append([stand.spielzeit, betrag])
+	if not _sekunden.is_empty() and stand.spielzeit - _sekunden[-1][0] < 1.0:
+		_sekunden[-1][1] += betrag
 	else:
-		_sekunden.append(Vector2(stand.spielzeit, betrag))
-		while _sekunden[0].x < stand.spielzeit - float(bal.roh["funde"]["spitze_fenster_s"]):
+		_sekunden.append([stand.spielzeit, betrag])
+		while _sekunden[0][0] < stand.spielzeit - float(bal.roh["funde"]["spitze_fenster_s"]):
 			_sekunden.pop_front()
 	if not _wuensche.any(func(w: Array) -> bool: return w[0].has("preis")):
 		_ruhige.append(_einnahmen[-1])
 
 ## Das beste Mittel über 60 s, das es je gab, auch in früheren Runden. Der Gastgeber misst.
 func _beste_messen() -> void:
-	while not _ruhige.is_empty() and _ruhige[0].x < stand.spielzeit - 60.0:
+	while not _ruhige.is_empty() and _ruhige[0][0] < stand.spielzeit - 60.0:
 		_ruhige.pop_front()
 	if _ruhige.is_empty() or stand.spielzeit - _gemessen_ab < 60.0:
 		return
 	var summe := 0.0
 	for e in _ruhige:
-		summe += e.y
+		summe += e[1]
 	if summe / 60.0 > float(stand.glattrasur.get("beste", 0.0)):
 		stand.glattrasur["beste"] = summe / 60.0
 
@@ -260,7 +260,7 @@ func _process(dt: float) -> void:
 		stand.lage()["zeit"] += dt
 	else:
 		stand.zeit_oben += dt
-	while not _einnahmen.is_empty() and _einnahmen[0].x < stand.spielzeit - 60.0:
+	while not _einnahmen.is_empty() and _einnahmen[0][0] < stand.spielzeit - 60.0:
 		_einnahmen.pop_front()
 	_treffer_senden(dt)
 	if not bin_gastgeber():
@@ -340,7 +340,7 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 	if stand.schicht_nr >= 2:
 		stand.lage()["verdient"] += betrag
 	stand.geraeumt_buchen(schicht, zaehlt)
-	stand.fussel_gesamt += int(roundf(menge))
+	stand.fussel_gesamt += roundf(menge)
 	muehlenwerk.schwung = schwung
 	muehlenwerk.seit_treffer = 0.0
 	_einnahme_merken(betrag)
@@ -371,13 +371,14 @@ func _glattgeld(betrag: float) -> void:
 var _selbst: Array = []               # [Zeit, Fusseln, Wert] der eigenen Treffer der letzten Minute, alle Spieler zusammen
 
 ## Was die Spieler selbst schaffen: Fusseln und roher Wert je Sekunde, Mittel der letzten Minute. Nur beim Gastgeber.
-func eigene_leistung() -> Vector2:
+func eigene_leistung() -> Array[float]:
 	while not _selbst.is_empty() and _selbst[0][0] < stand.spielzeit - 60.0:
 		_selbst.pop_front()
-	var s := Vector2.ZERO
+	var s: Array[float] = [0.0, 0.0]
 	for e: Array in _selbst:
-		s += Vector2(e[1], e[2])
-	return s / 60.0
+		s[0] += e[1] / 60.0
+		s[1] += e[2] / 60.0
+	return s
 
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
@@ -572,6 +573,19 @@ func _rocko_merken(was: String, wert: Variant) -> void:
 	if was == "gravur": # jeder freie Buchstabe bringt Geld
 		_werte_puffer.clear()
 		werte_geaendert.emit()
+
+## Dasselbe beim dritten Riesen (Spielstand.groesster)
+func groesster_merken(was: String, wert: Variant) -> void:
+	_groesster_merken.rpc(was, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _groesster_merken(was: String, wert: Variant) -> void:
+	stand.groesster[was] = wert
+
+## In den ersten drei Schichten ist ein Schuss neben der Mühle gelandet. Viel später liegt das alles unter Brunos Bett.
+func daneben_zaehlen(menge: float) -> void:
+	if bin_gastgeber() and laeuft and stand.schicht_nr <= 3 and stand.daneben >= 0.0:
+		stand.daneben += roundf(menge)
 
 ## Friseursalon: Frisur auf dem eigenen Helm, -1 = keine
 func frisur_setzen(nr: int) -> void:
@@ -932,9 +946,7 @@ func _rueckkauf_anfragen() -> void:
 	if not bin_gastgeber():
 		return
 	var n := 0
-	for r: Array in Nieser.rueckkaeufe(bal, stand):
-		if stand.geld < float(r[1]):
-			break
+	for r: Array in Nieser.bezahlbar(bal, stand):
 		stand.geld -= float(r[1])
 		stand.stufen[r[0]] = Kaeufe.stufe(stand, r[0]) + 1
 		n += 1
