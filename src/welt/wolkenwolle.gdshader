@@ -21,10 +21,12 @@ void vertex() {
 	if (karte > .5) { float w = UV2.y * 6.283 + sin(TIME * .35 + UV2.y * 50.) * .06; vec2 e = (UV - .5) * (UV2.x - 1.) * pow(length(MODEL_MATRIX[0].xyz) * length(MODEL_MATRIX[1].xyz) * length(MODEL_MATRIX[2].xyz), .3333) * 1.35; e = mat2(vec2(cos(w), sin(w)), vec2(-sin(w), cos(w))) * e;
 		eck = mat2(vec2(cos(w), sin(w)), vec2(-sin(w), cos(w))) * (UV * 2. - 1.); wp += (INV_VIEW_MATRIX * vec4(e, 0., 0.)).xyz; float vier = floor(fract(UV2.y * 7.3) * 4.); bu = (UV * .98 + .01 + vec2(mod(vier, 2.), floor(vier * .5))) * .5; }
 	zenit = weiter_himmel(vec3(0., 1., 0.), 0.) * .55 + .34 * (1. - dunkel * .8);
-	if (karte > .5) { // was sich über einen Bausch kaum ändert, rechnen die Ecken: spart zwei Drittel der Rechenzeit
-		vec3 q = wp * .13 + cu.a * 3.; vk = vec3(textureLod(rausch, q, 0.).r, textureLod(rausch, q + .37, 0.).r, textureLod(rausch, q + .71, 0.).r) - .5; vk2 = vec3(textureLod(rausch, q * 4., 0.).r, textureLod(rausch, q * 4. + .3, 0.).r, textureLod(rausch, q * 4. + .6, 0.).r) - .5;
-		vec3 w = wp - CAMERA_POSITION_WORLD; float l = length(w); fern = vec4(weiter_himmel(vec3(w.x, w.y * .5, w.z) / max(l, .01), 0.), 1. - exp(-max(l - 22., 0.) / 330.));
-		if (dot(wn, w) > .45 * l) wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; } // Rückseite der Wolke: alle Ecken auf einen Punkt, das zeichnet nichts
+	if (karte > .5) {
+		vec3 w = wp - CAMERA_POSITION_WORLD; float l = length(w);
+		if (dot(wn, w) > .25 * l) wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; // Rückseite der Wolke: alle Ecken auf einen Punkt, das zeichnet nichts
+		else { // was sich über einen Bausch kaum ändert, rechnen die Ecken
+			vec3 q = wp * .13 + cu.a * 3.; vk = vec3(textureLod(rausch, q, 0.).r, textureLod(rausch, q + .37, 0.).r, textureLod(rausch, q + .71, 0.).r) - .5; vk2 = vec3(textureLod(rausch, q * 4., 0.).r, textureLod(rausch, q * 4. + .3, 0.).r, textureLod(rausch, q * 4. + .6, 0.).r) - .5;
+			fern = vec4(weiter_himmel(vec3(w.x, w.y * .5, w.z) / max(l, .01), 0.), 1. - exp(-max(l - 22., 0.) / 330.)); } }
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.); }
 void fragment() {
 	vec4 b = vec4(0.); if (karte > .5) { b = texture(bausch, bu); if (b.a < .05) discard; } // leere Ecken gar nicht erst rechnen
@@ -33,7 +35,7 @@ void fragment() {
 	vec3 g = normalize(n + k * .9 + k2 * .45 * nah);
 	if (karte > .5) { vec3 ku = vec3(eck * 1.05, 0.); ku.z = sqrt(max(0., 1. - dot(ku, ku))); g = normalize(g * .75 + (INV_VIEW_MATRIX * vec4(ku, 0.)).xyz * .8); } // jeder Bausch ist eine kleine Kugel
 	g = normalize(g + vec3(0., auf, 0.));
-	vec3 bl = abs(n); bl /= bl.x + bl.y + bl.z; float fa = texture(faser, wp.zy * kachel).r * bl.x + texture(faser, wp.xz * kachel).r * bl.y + texture(faser, wp.xy * kachel).r * bl.z; // Fasern
+	vec3 bl = abs(n); bl /= bl.x + bl.y + bl.z; float fa = .457, faserig = karte > .5 ? smoothstep(55., 40., d) : 1.; if (faserig > 0.) fa = mix(fa, texture(faser, wp.zy * kachel).r * bl.x + texture(faser, wp.xz * kachel).r * bl.y + texture(faser, wp.xy * kachel).r * bl.z, faserig); // Fasern, in der Ferne ihr Mittel
 	float la = clamp(cu.r, 0., 1.); vec3 grau = mix(vec3(.115, .135, .20), vec3(.36, .39, .47), smoothstep(-.2, 1., g.y * .5 + fa * .5)); vec3 weiss = mix(vec3(.90, .915, .95), vec3(1., .985, .955), fa);
 	vec3 a = mix(grau, weiss, smoothstep(0., 1., la)); a *= ton; a *= mix(.62, 1., min(falte, 1.)) * mix(1., .84 + .3 * fa, .35 + .65 * nah);
 	a = mix(a, vec3(.70, .88, .98), cu.b * .7);

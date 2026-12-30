@@ -39,8 +39,11 @@ func aufbauen(w: Welt) -> void:
 		var y := z.randf_range(-112.0, -56.0) - r * 0.08
 		var t := Transform3D(Basis(Vector3.UP, z.randf() * TAU).scaled(Vector3(g * z.randf_range(1.0, 1.7), g * z.randf_range(0.7, 1.1), g)), Vector3(sin(a) * r, y, cos(a) * r))
 		(nah if k % 3 else fern).append([t, 0.94, 0.0])
-	add_child(WolkenPlatzhalter.feld("BankNah2", nah))
-	add_child(WolkenPlatzhalter.feld("GewitterFern1", fern))
+	for q in 6: # in Tortenstücken, damit wegfällt, was hinter einem liegt
+		for f: Array in [["BankFern2", nah], ["GewitterFern1", fern]]:
+			var stueck: Array = f[1].filter(func(e: Array) -> bool: return int(fposmod(atan2(e[0].origin.x, e[0].origin.z), TAU) / TAU * 6.0) == q)
+			if not stueck.is_empty():
+				add_child(WolkenPlatzhalter.feld(f[0], stueck))
 	var feste := []
 	for b in BAENKE:
 		feste.append([Transform3D(Basis(Vector3.UP, b.x).scaled(Vector3(b.w * 2.1, b.w * 1.5, b.w * 2.8)), Vector3(b.x, b.y - b.w * 0.22, b.z)), 1.0, 0.0])

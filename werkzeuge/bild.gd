@@ -112,6 +112,22 @@ func knips(name := "") -> void:
 		var m := Time.get_ticks_msec()
 		for i in 4: await RenderingServer.frame_post_draw
 		print("Bild %s rechnet %d ms" % [name, (Time.get_ticks_msec() - m) / 4])
+		if _arg["messen"] == "teile": # Teil für Teil weglassen: Was spart es?
+			var grund := (Time.get_ticks_msec() - m) / 4
+			var dran: Array = []
+			for q in ["Gewitterberge", "MasseBild", "Himmelsblick", "Fusselfeld", "Schrubbi", "Milbenvolk", "Himmelsereignisse", "Spieler"]:
+				dran += welt.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Node3D and n.get_script() and n.get_script().get_global_name() == q).slice(0, 1)
+			for n: Node in dran:
+				if not (n is Node3D) or not n.visible or n is Camera3D:
+					continue
+				(n as Node3D).hide()
+				await RenderingServer.frame_post_draw
+				m = Time.get_ticks_msec()
+				for i in 3: await RenderingServer.frame_post_draw
+				var z := (Time.get_ticks_msec() - m) / 3
+				(n as Node3D).show()
+				if absf(grund - z) > grund * 0.04:
+					print("Bild %s ohne %s: %d statt %d ms" % [name, n.get_script().get_global_name() if n.get_script() else n.name, z, grund])
 	var b := get_viewport().get_texture().get_image()
 	var pfad := "%s/%s.png" % [_arg["aus"], _arg["szene"] if name == "" else name]
 	get_viewport().disable_3d = true
