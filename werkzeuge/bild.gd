@@ -1760,3 +1760,18 @@ func szene_schlote() -> void:
 			await warte(2.0)
 	print("Schlote %s: ort %s, Wolken %d, Ballons %d, Werkzeug %s, Orgel %d bei %.1f" % [was, ich.ort.snappedf(0.1), s.wolken.size(), sw.gas.ballons.size(), ich.werkzeug, sw.orgel.phase, sw.orgel.uhr])
 	await knips(str(_arg.get("name", "schlote_" + was)))
+## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
+func szene_bauch() -> void:
+	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
+	var von: PackedFloat64Array = zahlen.call("von", "-2,37")
+	var hin: PackedFloat64Array = zahlen.call("hin", "-9,28")
+	welt.haare_gesaugt = 1
+	if _arg.has("gemaeht"):
+		var m: PackedFloat64Array = zahlen.call("gemaeht", "")
+		welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
+		for k in 500:
+			var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
+			welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
+	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
+	await warte(0.8)
+	await knips("bauch_" + str(_arg.get("name", "1")))
