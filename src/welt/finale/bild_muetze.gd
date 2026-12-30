@@ -68,6 +68,8 @@ func beginnen() -> void:
 	f.orchester = 1
 
 func schritt(dt: float) -> void:
+	if alle(0.5) and welt.ich.ort.distance_to(klein.position) < 16.0:
+		welt.volk.gasse(welt.ich.ort, klein.position)
 	var t := f.t
 	if t < AUFSETZEN_S:
 		var u := smoothstep(0.0, 1.0, t / AUFSETZEN_S)

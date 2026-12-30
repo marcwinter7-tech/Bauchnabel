@@ -333,11 +333,12 @@ func _ziel_zeigen() -> void:
 	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.text = ""
 		return
-	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
-		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
-		return
+	# Vor dem Sprung: Wer den Nieser übersieht, kommt in der neuen Schicht kaum voran
 	if Spiel.kann_niesen():
 		_ziel.text = Riese.beim_namen("Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand")
+		return
+	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
+		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
 		return
 	if Spiel.wunsch_rest() > 0.0:
 		_ziel.text = "%s %d Sekunden" % [Riese.beim_namen(Spiel.wunsch_text()), ceili(Spiel.wunsch_rest())]

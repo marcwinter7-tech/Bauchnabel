@@ -122,6 +122,8 @@ func _knipsen(f: Vector2) -> void:
 	Engine.time_scale = 1.0
 	get_viewport().disable_3d = true
 	_knipst = false
+	if _fotos.is_empty() and OS.get_cmdline_user_args().has("nurfotos=1"):
+		get_tree().quit()
 
 func _process(dt: float) -> void:
 	if _knipst:
@@ -235,6 +237,7 @@ func _b3(b: BildFahrt) -> void:
 	var st := welt.ich.steuerung
 	st.saugen = fmod(_seit, 9.0) > 5.0
 	st.laufen = Vector2(0, 1) if fmod(_seit, 7.0) < 2.0 else Vector2.ZERO
+	welt.ich.ansicht.visible = _fotos.is_empty() or not OS.get_cmdline_user_args().has("ohne=1") # für Fotos ohne Werkzeug
 	st.springen = fmod(_seit, 5.0) < 0.04
 	if welt.ich.ort.distance_to(b.ring.position) > 7.5 and _einmal("weg"):
 		_wahr(false, "ich falle vom Ring: %s, Ring %s" % [welt.ich.ort, b.ring.position])

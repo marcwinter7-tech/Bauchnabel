@@ -1318,6 +1318,8 @@ func _faden(dt: float) -> void:
 			welt.ich.steuerung.benutzen = true
 		return
 	var kn := welt.schichtwelt.knoten
+	if kn == null:
+		return
 	for k in 3:
 		if not kn.geloest[k]:
 			if _geradeaus(kn.ende_ort(k), dt, 3.4):

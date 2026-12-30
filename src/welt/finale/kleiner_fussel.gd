@@ -91,5 +91,6 @@ func _process(dt: float) -> void:
 	var b := _bommel.schritt(dt)
 	var t := _halt.global_transform
 	var gross := global_basis.get_scale().x
-	var lage := Basis.from_euler(Vector3(0.34 * _rutscht + b.z * 0.25, 0, 0.10 - b.x * 0.25))
-	muetze.global_transform = Transform3D(t.basis.orthonormalized() * lage * Basis.from_scale(Vector3.ONE * gross), t.origin + t.basis.orthonormalized() * Vector3(0, -0.10 * _rutscht, 0.03 * _rutscht) * gross)
+	var hoch := 1.0 - _rutscht         # sitzt sie, rutscht sie ein Stück in den Nacken, sonst schneidet der Rand die Augen an und er schaut böse
+	var lage := Basis.from_euler(Vector3(0.34 * _rutscht - 0.26 * hoch + b.z * 0.25, 0, 0.10 - b.x * 0.25))
+	muetze.global_transform = Transform3D(t.basis.orthonormalized() * lage * Basis.from_scale(Vector3.ONE * gross), t.origin + t.basis.orthonormalized() * Vector3(0, -0.10 * _rutscht + 0.035 * hoch, 0.03 * _rutscht - 0.02 * hoch) * gross)

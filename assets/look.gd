@@ -627,7 +627,7 @@ static func rueckblick(eltern: Node, n: int) -> Node3D:
 		8:
 			_geschoss(k, h, "schlot_boden"); var li: Array[Node3D] = []
 			for i in 5:
-				var w := TAU * i / 5.0 + 0.3; var o := Vector3(cos(w) * 11.6, 0, sin(w) * 11.6); o.y = float(h.call(o.x, o.z)) + 1.07 * SCHLOT_GROESSE - 0.25; var s := Node3D.new(); s.name = "Schlot_%d" % i; s.position = o; k.add_child(s); li.append(s)
+				var w := TAU * i / 5.0 + 0.93; var o := Vector3(cos(w) * 11.6, 0, sin(w) * 11.6); o.y = float(h.call(o.x, o.z)) + 1.07 * SCHLOT_GROESSE - 0.25; var s := Node3D.new(); s.name = "Schlot_%d" % i; s.position = o; k.add_child(s); li.append(s)
 				for q: String in ["Nah", "Mittel", "Fern"]: var x := feld_bauen(s, "gestein_schlot", "SchlotMittel%d" % i, "schlot_fern", [Transform3D(Basis().scaled(Vector3.ONE * SCHLOT_GROESSE), Vector3.ZERO)]); x.name = q; x.visible = q == "Mittel"
 				var oe := Marker3D.new(); oe.name = "Oeffnung"; oe.position.y = 1.02 * SCHLOT_GROESSE; s.add_child(oe)
 			saeulen_bauen(k, li, k.position.y + 14.0, 14.0); feld_bauen(k, "gestein_russ", "RussMittel0", "russ", _streu(z, 60, 7.6, 18.0, 0.3, 0.8, h))
@@ -683,7 +683,7 @@ static func _weiss() -> Texture2D: var i := Image.create(4, 4, false, Image.FORM
 # t = 0..1 Fahrt durch dieses Geschoss, zeit = laufende Sekunden
 static func rueckblick_bewegen(k: Node3D, t: float, zeit: float) -> void:
 	match int(k.get_meta("schicht")):
-		8: saeulen_setzen(k.get_node("Saeulen"), smoothstep(0.0, 0.25, t), range(5).map(func(i): return clampf(sin(zeit * 1.9 - i * 0.5) * 0.5 + 0.75, 0.0, 1.0)))
+		8: saeulen_setzen(k.get_node("Saeulen"), smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.45, 0.85, t)), range(5).map(func(i): return clampf(sin(zeit * 1.9 - i * 0.5) * 0.5 + 0.75, 0.0, 1.0)))
 		6: (k.get_node("Murmel") as Node3D).basis = Basis(Vector3(0.3, 1.0, 0.1).normalized(), zeit * 0.5)
 		4: for n in ["Ente", "Boot"]: var x: Node3D = k.get_node(n); x.rotation.x = 0.05 * sin(zeit * 1.1 + x.position.x); x.rotation.z = 0.06 * sin(zeit * 0.9 + 1.0)
 		3: var o := smoothstep(0.10, 0.62, t); (k.get_node("Tor") as Node3D).rotation.x = -1.75 * o + 0.10 * sin(o * PI * 5.0) * (1.0 - o) # schwingt nach oben auf, noch bevor der Ring da ist

@@ -18,6 +18,8 @@ func _nest() -> Urfusselnest:
 
 func schritt(dt: float) -> void:
 	var fig := _nest().figur
+	if alle(0.5) and welt.ich.ort.distance_to(fig.ort) < 16.0:
+		welt.volk.gasse(welt.ich.ort, fig.ort)
 	if jetzt(3.0):
 		fig.tut("schauen", 0.4)
 		Klang.spiele("ur_quiek", fig.ort + Vector3.UP * 0.7, 1.25, 0.8)

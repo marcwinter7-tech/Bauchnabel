@@ -322,7 +322,7 @@ func lachen() -> void:
 	var k := welt().kitzel
 	if not Spiel.frei("kitzelrausch"):
 		sagen("Dafür braucht es die Kitzelfeder. Schalte erst den Skilltree frei.")
-	elif k.lacht() or k._verhindert():
+	elif k.lacht() or k.verhindert():
 		sagen("Gerade kann Bruno nicht lachen. Versuch es gleich noch einmal.")
 	else:
 		k.regel.rausch = 0.0
