@@ -26,9 +26,9 @@ const ARTEN := {
 	"gaswoelkchen": {"n": 5, "zeit": 1.8, "tempo": 0.9, "streu": 70.0, "schwere": -0.5, "gross": 0.7, "farbe": Color(0.55, 0.86, 0.42, 0.28), "vorrat": 10, "form": "wolke"},
 	"glutregen": {"n": 34, "zeit": 1.7, "tempo": 9.0, "streu": 70.0, "schwere": 9.0, "gross": 0.09, "farbe": Color("ffa23e"), "vorrat": 12, "form": "funke"},
 	"qualm": {"n": 4, "zeit": 1.4, "tempo": 0.8, "streu": 25.0, "schwere": -1.2, "gross": 0.26, "farbe": Color(0.42, 0.40, 0.42, 0.3), "vorrat": 8, "form": "wolke"},
-	"feuerball": {"n": 14, "zeit": 0.42, "tempo": 7.5, "streu": 90.0, "schwere": -4.0, "gross": 1.9, "farbe": Color(1.0, 0.86, 0.36, 0.85), "vorrat": 10, "form": "glut"},
-	"feuerball_gross": {"n": 26, "zeit": 0.7, "tempo": 13.0, "streu": 90.0, "schwere": -5.0, "gross": 3.0, "farbe": Color(1.0, 0.80, 0.32, 0.85), "vorrat": 2, "form": "glut"},
-	"knallring": {"n": 30, "zeit": 0.8, "tempo": 13.0, "streu": 6.0, "schwere": -0.4, "gross": 1.1, "farbe": Color(0.62, 0.55, 0.50, 0.5), "vorrat": 8, "form": "wolke", "flach": true},
+	"feuerball": {"n": 24, "zeit": 0.5, "tempo": 8.5, "streu": 90.0, "schwere": -4.0, "gross": 1.7, "farbe": Color(1.0, 0.46, 0.08, 0.9), "vorrat": 10, "form": "glut"},
+	"feuerball_gross": {"n": 40, "zeit": 0.75, "tempo": 14.0, "streu": 90.0, "schwere": -5.0, "gross": 2.7, "farbe": Color(1.0, 0.42, 0.07, 0.9), "vorrat": 2, "form": "glut"},
+	"knallring": {"n": 30, "zeit": 0.8, "tempo": 13.0, "streu": 6.0, "schwere": -0.4, "gross": 1.5, "farbe": Color(0.80, 0.70, 0.60, 0.6), "vorrat": 8, "form": "wolke", "flach": true},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
@@ -93,17 +93,20 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			mat.albedo_texture = _weich()
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			mat.vertex_color_use_as_albedo = true
-			mat.albedo_color = Color.WHITE
+			mat.albedo_color = Color(3.2, 3.2, 3.2) # heller als Weiß, sonst wirkt das Feuer neben dem leuchtenden Gas wie Sand
 			mat.proximity_fade_enabled = true
 			mat.proximity_fade_distance = 0.6
+			mat.render_priority = 6 # vor dem grünen Nebel, sonst sieht man das Feuer nicht
 			var f: Color = a["farbe"]
 			var verlauf := Gradient.new()
 			verlauf.offsets = PackedFloat32Array([0.0, 0.18, 0.5, 1.0])
-			verlauf.colors = PackedColorArray([Color(1.0, 0.97, 0.78, f.a), f, Color(0.78, 0.72, 0.18, f.a * 0.6), Color(0.30, 0.34, 0.10, 0.0)])
+			verlauf.colors = PackedColorArray([Color(1.0, 0.80, 0.36, f.a), f, Color(0.42, 0.24, 0.03, f.a * 0.7), Color(0.07, 0.08, 0.02, 0.0)])
 			var vt := GradientTexture1D.new()
 			vt.gradient = verlauf
 			m.color_ramp = vt
 		"wolke":
+			if a.has("flach"):
+				mat.render_priority = 5
 			netz = QuadMesh.new()
 			(netz as QuadMesh).size = Vector2(g, g)
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

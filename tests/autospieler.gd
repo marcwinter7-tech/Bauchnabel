@@ -410,7 +410,7 @@ func _gas_dran() -> bool:
 	var asche := welt.schichtwelt.masse.flocken()
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var anteil := clampf(r[4] / maxf(0.1, r[3] + r[4] + r[5] + r[6]), 0.2, 0.6)
-	if asche < 700.0:
+	if asche < 8.0 * Spiel.wert("tank") / Spiel.bal.flocke(8): # keine acht Tankfüllungen mehr da
 		anteil = 0.75
 	var z := 0.0
 	for m: Variant in zeiten:
@@ -601,6 +601,8 @@ func _faden(dt: float) -> void:
 
 ## Orgelakkord: Korken holen, zwischen zwei Puffs hineinschlagen, mit der Schnur außen herum, zünden
 var _orgel_uhr := 0.0
+var _orgel_phase := -1
+var _orgel_melden := 0.0
 var _winkel := 0.0
 
 func _orgeln(dt: float) -> void:
@@ -608,6 +610,11 @@ func _orgeln(dt: float) -> void:
 	var s := welt.schichtwelt.schlote
 	var sp := welt.ich
 	_orgel_uhr -= dt
+	_orgel_melden -= dt
+	if o.phase != _orgel_phase or _orgel_melden <= 0.0:
+		_orgel_phase = o.phase
+		_orgel_melden = 15.0
+		print("Orgel %s, %.0f s, trägt %d, verkorkt %d, steht %s, Aufforderung '%s'" % [Orgel.P.keys()[o.phase], o.uhr, o.traegt(sp.id), s.korken, sp.ort.snappedf(0.1), o.aufforderung()])
 	var e := false
 	match o.phase:
 		Orgel.P.KORKEN:
@@ -634,7 +641,7 @@ func _orgeln(dt: float) -> void:
 				e = _geradeaus(o.trichter(), dt, 3.4)
 			elif o.haelt_ende(sp.id) < 0:
 				var p: Vector3 = o.straenge[0].punkte[-1]
-				e = _geradeaus(p, dt, 1.8)
+				e = _geradeaus(p, dt, 1.8) or o.aufforderung().begins_with("E: Zündschnur")
 				_winkel = atan2(p.z, p.x)
 			else:
 				var hier := atan2(sp.ort.z, sp.ort.x)

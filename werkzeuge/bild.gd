@@ -1711,7 +1711,7 @@ func szene_schlote() -> void:
 			for id: String in ["der_grosse_rums", "knallfroesche"]:
 				Spiel.stand.stufen[id] = int(was != "knall")
 			Spiel._werte_puffer.clear()
-			Spiel.waehlen("gas", "der_grosse_rums" if was == "rums" else "knallfroesche")
+			Spiel.waehlen("gas", {"rums": "der_grosse_rums", "froesche": "knallfroesche"}.get(was, ""))
 			sw.gas._los(7002, mitte + Vector3.UP, Spiel.wert("loesekraft") * 12.0, 1.0)
 			sw.gas._ab(7002, mitte)
 			await warte(1.5)

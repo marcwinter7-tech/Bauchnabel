@@ -17,7 +17,6 @@ const FUNKE_TRIFFT := 1.2
 const HILFT_GRAD := 14.0
 const PULSE_S := 1.35                 # der große Rums kündigt sich an
 const HELL_JE_S := 3
-const DIAMANT_CHANCE := 0.3
 
 class Ballon:
 	var id := 0
@@ -46,6 +45,8 @@ class Funke:
 	var uhr := 0.0
 	var bild: Node3D
 
+const EIGENE_EBENE := 1 << 18         # Dinge, die das Licht des Knalls nicht trifft
+
 var welt: Welt
 var ballons: Array[Ballon] = []
 var ketten := PackedInt32Array()      # Längen, für die Messung
@@ -55,7 +56,7 @@ var _spaeter: Array = []              # [Restzeit, Aufruf]
 var _hell := 0.0
 var _licht: Array[OmniLight3D] = []
 var _abgleich := 0.0
-var _frosch: MultiMesh
+var _frosch: Array[MultiMesh] = []
 var _froesche: Array = []             # [Ort, Tempo, Drehung, Alter, Lebenszeit]
 var _frosch_uhr := 0.0
 var _diamant: Node3D
@@ -77,6 +78,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 		var l := OmniLight3D.new()
 		l.light_color = Color("b9e07a")
 		l.omni_range = 16.0
+		l.light_cull_mask = 0xFFFFF & ~EIGENE_EBENE # die Knallfrösche stehen mitten darin und würden schneeweiß
 		l.light_energy = 0.0
 		l.visible = false
 		add_child(l)
@@ -605,7 +607,7 @@ func _hochgehen(art: String, id: int, nr: int, von: int, arbeit: float, gross: S
 				spaeter(0.2 + k * float(z["froesche_dauer_s"]) / 17.0, anwenden.bind(arbeit / 16.0, p, 3.0))
 		else:
 			anwenden(arbeit, o, weit)
-	if nr == von - 1 and von >= int(zahlen()["russdiamant"]["ab_kette"]) and Spiel.bin_gastgeber() and Spiel.frei("russdiamant") and _diamant == null and _diamant_pause <= 0.0 and randf() < DIAMANT_CHANCE:
+	if nr == von - 1 and von >= int(zahlen()["russdiamant"]["ab_kette"]) and Spiel.bin_gastgeber() and Spiel.frei("russdiamant") and _diamant == null and _diamant_pause <= 0.0 and randf() < float(zahlen()["russdiamant"]["chance"]):
 		_diamant_pause = float(Spiel.bal.roh["funde"]["alle_s"])
 		_diamant_faellt.rpc(_letzter)
 
@@ -700,52 +702,38 @@ func _qualmen(dt: float) -> void:
 # ---------- Knallfrösche ----------
 
 func _froesche_bauen() -> void:
-	var st := SurfaceTool.new() # gefalteter Papierfrosch
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nase := Vector3(0, 0.05, -0.2)
-	var ruecken := Vector3(0, 0.15, 0.02)
-	var hl := Vector3(-0.13, 0.0, 0.14)
-	var hr := Vector3(0.13, 0.0, 0.14)
-	var vl := Vector3(-0.11, 0.0, -0.08)
-	var vr := Vector3(0.11, 0.0, -0.08)
-	var po := Vector3(0, 0.08, 0.16)
-	for f: Array in [[nase, vl, ruecken], [nase, ruecken, vr], [vl, hl, ruecken], [vr, ruecken, hr], [hl, po, ruecken], [hr, ruecken, po], [vl, Vector3(-0.2, 0, 0.02), hl], [vr, hr, Vector3(0.2, 0, 0.02)]]:
-		for p: Vector3 in f:
-			st.add_vertex(p)
-	st.generate_normals()
-	_frosch = MultiMesh.new()
-	_frosch.transform_format = MultiMesh.TRANSFORM_3D
-	_frosch.use_colors = true
-	_frosch.mesh = st.commit()
-	_frosch.instance_count = 100
-	_frosch.visible_instance_count = 0
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = _frosch
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 0.9
-	mi.material_override = m
-	mi.custom_aabb = AABB(Vector3(-22, -116, -22), Vector3(44, 30, 44))
-	add_child(mi)
+	for k in 4: # gefaltete Papierfrösche in vier Farben
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Milbenvolk.bunt(Look.netz("knallfrosch", "Frosch_%d" % k))
+		mm.instance_count = 100
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.layers = EIGENE_EBENE
+		mi.custom_aabb = AABB(Vector3(-22, -116, -22), Vector3(44, 30, 44))
+		add_child(mi)
+		_frosch.append(mm)
 
 func _froesche_los(o: Vector3, n: int, dauer: float) -> void:
 	Klang.spiele("froesche", o)
-	var farben := [Color("d8492c"), Color("f2c14e"), Color("4fa3a5"), Color("e9d9b8")]
 	for k in mini(n, 100):
 		if _froesche.size() >= 100:
 			_froesche.pop_front()
 		var a := randf() * TAU
 		var ab := sqrt(randf()) * 2.4
-		_froesche.append([o + Vector3(sin(a) * ab, randf_range(-0.4, 0.8), cos(a) * ab), Vector3(sin(a) * (1.5 + ab * 2.4), randf_range(3.0, 7.0), cos(a) * (1.5 + ab * 2.4)), a, 0.0, randf_range(0.4, dauer), farben[k % 4]])
+		_froesche.append([o + Vector3(sin(a) * ab, randf_range(-0.4, 0.8), cos(a) * ab), Vector3(sin(a) * (1.5 + ab * 2.4), randf_range(3.0, 7.0), cos(a) * (1.5 + ab * 2.4)), a, -1.1 * float(k) / n, randf_range(0.4, dauer), k % 4]) # einer nach dem anderen springt heraus
 
 func _froesche_huepfen(dt: float) -> void:
 	_frosch_uhr -= dt
 	var i := 0
+	var je := [0, 0, 0, 0]
 	while i < _froesche.size():
 		var f: Array = _froesche[i]
 		f[3] += dt
+		if f[3] < 0.0:
+			i += 1
+			continue
 		f[1].y -= 16.0 * dt
 		f[0] += f[1] * dt
 		var h := welt.gelaende.hoehe(f[0].x, f[0].z)
@@ -762,10 +750,11 @@ func _froesche_huepfen(dt: float) -> void:
 					welt.ich.schleudern(Vector3(randf_range(-2, 2), 4.0, randf_range(-2, 2)))
 			_froesche.remove_at(i)
 			continue
-		_frosch.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[2]) * Basis(Vector3.RIGHT, f[1].y * 0.08) * Basis().scaled(Vector3.ONE * 1.15), f[0] + Vector3.UP * welt.gelaende.versatz(f[0].x, f[0].z)))
-		_frosch.set_instance_color(i, f[5])
+		_frosch[f[5]].set_instance_transform(je[f[5]], Transform3D(Basis(Vector3.UP, f[2]) * Basis(Vector3.RIGHT, f[1].y * 0.08) * Basis().scaled(Vector3.ONE * 0.55), f[0] + Vector3.UP * welt.gelaende.versatz(f[0].x, f[0].z)))
+		je[f[5]] += 1
 		i += 1
-	_frosch.visible_instance_count = _froesche.size()
+	for k in 4:
+		_frosch[k].visible_instance_count = je[k]
 
 # ---------- Rußdiamant ----------
 
