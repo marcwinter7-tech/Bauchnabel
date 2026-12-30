@@ -1669,6 +1669,7 @@ func szene_rocko() -> void:
 	kaufen(["scheitelschlag", "haarspray_fackel"])
 	if _arg.has("kasse"): # alles zurückgekauft, wie im echten Spiel nach dem Umschlag
 		Spiel.alles_zurueckkaufen()
+		await warte(6.0) # bis die Einblendungen weg sind
 	await warte(1.0)
 	for f: Node3D in [welt.schichtwelt.boot, welt.schichtwelt.mobil, welt.schichtwelt.schlitten]:
 		f.set_process(false) # stehen sonst vor der Kamera

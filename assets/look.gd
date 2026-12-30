@@ -801,7 +801,7 @@ static func _wandnaht(w: Node3D, y: float) -> void:
 			var q: Array[Vector3] = []
 			for k in 2: var w0 := TAU * (i + k) / 240.0; var e := Vector3(cos(w0), 0, sin(w0)); q.append(e * ra[k]); q.append(e * 19.5)
 			for s in 2:
-				for k: int in ([0, 1, 2, 2, 1, 3] if s else [0, 2, 1, 2, 3, 1]): st.set_normal(-q[k].normalized()); st.add_vertex(q[k])
+				for k: int in ([0, 1, 2, 2, 1, 3] if s else [0, 2, 1, 2, 3, 1]): st.set_normal(Vector3.UP if s else Vector3.DOWN); st.add_vertex(q[k]) # liegt flach: mit Normalen zur Mitte zog sich die Haut zu Streifen
 		_nahtnetz = st.commit()
 	var x := MeshInstance3D.new(); x.name = "Wandnaht"; x.mesh = _nahtnetz; x.material_override = material("wand"); x.position.y = y; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.add_child(x)
 static var _nahtnetz: ArrayMesh
