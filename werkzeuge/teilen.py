@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Teilt die Paketdaten: Modelle, Bilder und Klänge wandern in Nabelschau-Inhalt-1.pck, -2.pck ..., Code und Shader bleiben beim Programm.
+Ein fertiger Inhalt wird nie mehr geändert, Marc lädt ihn also nur einmal. Neues und Geändertes liegt beim Programm und gilt vor dem Inhalt.
+Wird das Programm dadurch zu groß (NEU_AB), entsteht der nächste Inhalt. Im Spiel hängt src/speichern/inhalt.gd die Dateien ein.
+python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.pck <Ordner mit den Inhalten>"""
+import hashlib, json, os, re, struct, sys
+from pathlib import Path
+
+NEU_AB, HOECHSTENS = 200e6, 480e6 # der Projektordner nimmt höchstens 524 MB je Datei
+ENDEN = (".scn", ".ctex", ".sample", ".oggvorbisstr")
+
+def lesen(pfad: Path) -> tuple[tuple, dict]:
+    with open(pfad, "rb") as f:
+        kopf = struct.unpack("<6I2Q", f.read(40))
+        assert kopf[0] == 0x43504447 and kopf[5] == 2, "unbekannte Paketart"
+        f.seek(kopf[7])
+        inhalt = {}
+        for _ in range(struct.unpack("<I", f.read(4))[0]):
+            name = f.read(struct.unpack("<I", f.read(4))[0]).rstrip(b"\0").decode()
+            ort, gross = struct.unpack("<QQ", f.read(16))
+            inhalt[name] = (pfad, kopf[6] + ort, gross, f.read(16), struct.unpack("<I", f.read(4))[0])
+    return kopf, inhalt
+
+def schreiben(pfad: Path, kopf: tuple, inhalt: dict) -> None:
+    tmp = pfad.with_suffix(".tmp")
+    with open(tmp, "wb") as z:
+        z.write(bytes(112))
+        liste = []
+        for name, (quelle, ort, gross, md5, art) in sorted(inhalt.items()):
+            z.write(bytes(-z.tell() % 16))
+            liste.append((name, z.tell() - 112, gross, md5, art))
+            if isinstance(quelle, bytes): z.write(quelle); continue
+            with open(quelle, "rb") as q:
+                q.seek(ort); b = q.read(gross)
+            assert hashlib.md5(b).digest() == md5, name
+            z.write(b)
+        z.write(bytes(-z.tell() % 16)); verzeichnis = z.tell()
+        z.write(struct.pack("<I", len(liste)))
+        for name, ort, gross, md5, art in liste:
+            n = name.encode() + b"\0"; n += bytes(-len(n) % 4)
+            z.write(struct.pack("<I", len(n)) + n + struct.pack("<QQ", ort, gross) + md5 + struct.pack("<I", art))
+        z.seek(0); z.write(struct.pack("<6I2Q", *kopf[:6], 112, verzeichnis))
+    os.replace(tmp, pfad)
+
+def eintrag(daten: dict) -> tuple:
+    b = json.dumps(daten).encode()
+    return (b, 0, len(b), hashlib.md5(b).digest(), 0)
+
+def herkunft() -> dict:
+    """Eingelesene Datei -> Fingerabdruck von Quelle und Einlese-Einstellungen. Godot würfelt in Modellen bei jedem Einlesen neue Kennungen,
+    der Inhalt selbst taugt also nicht zum Vergleichen."""
+    wurzel = Path(__file__).resolve().parent.parent
+    ergebnis = {}
+    for p in (wurzel / "assets").rglob("*.import"):
+        quelle = p.with_suffix("")
+        text = p.read_text()
+        if not quelle.exists() or "dest_files" not in text: continue
+        abdruck = hashlib.md5(quelle.read_bytes() + text[text.index("[params]"):].encode()).hexdigest()
+        for n in re.findall(r'"res://([^"]+)"', re.search(r"dest_files=.*", text)[0]): ergebnis[n] = abdruck
+    return ergebnis
+
+def inhaltsliste(teil: Path) -> dict:
+    ort, gross = lesen(teil)[1]["liste-%s.json" % teil.stem.split("-")[-1]][1:3]
+    with open(teil, "rb") as f:
+        f.seek(ort); return json.loads(f.read(gross))
+
+def main(programm: Path, ordner: Path) -> None:
+    kopf, alles = lesen(programm)
+    teile = sorted(ordner.glob("Nabelschau-Inhalt-*.pck"), key=lambda p: int(p.stem.split("-")[-1]))
+    da, jetzt = {}, herkunft()
+    for t in teile: da.update(inhaltsliste(t)) # der neuere Teil gilt
+    raus = {n for n in alles if n in da and da[n] == jetzt.get(n)}
+    neu = {n: e for n, e in alles.items() if n.startswith(".godot/imported/") and n.endswith(ENDEN) and n in jetzt and n not in raus}
+    if sum(e[2] for e in neu.values()) > NEU_AB:
+        stapel, gross = [{}], 0
+        for n, e in sorted(neu.items()):
+            if gross + e[2] > HOECHSTENS: stapel.append({}); gross = 0
+            stapel[-1][n] = e; gross += e[2]
+        for s in stapel:
+            nr = len(teile) + 1
+            t = ordner / ("Nabelschau-Inhalt-%d.pck" % nr)
+            schreiben(t, kopf, {**s, "liste-%d.json" % nr: eintrag({n: jetzt[n] for n in s})}); teile.append(t); raus |= set(s)
+            print("NEU:", t.name, round(t.stat().st_size / 1e6), "MB")
+    rest = {n: e for n, e in alles.items() if n not in raus}
+    rest["inhalt.json"] = eintrag({"teile": [{"datei": t.name, "bytes": t.stat().st_size} for t in teile]})
+    schreiben(programm, kopf, rest)
+    print("Programmdaten %d MB, dazu %d Inhalte mit zusammen %d MB" % (programm.stat().st_size / 1e6, len(teile), sum(t.stat().st_size for t in teile) / 1e6))
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]))
