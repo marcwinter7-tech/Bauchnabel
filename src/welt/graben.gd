@@ -146,6 +146,18 @@ func _abgebuerstet(k: int, arbeit: float) -> void:
 		b.rest = 0.0
 		turm_frei.rpc(k, tuerme._platz_fuer(k))
 
+## Basssprung: Die Box unter den Füßen schlägt durch, das sehen und hören alle.
+func abheben_melden(o: Vector3) -> void:
+	_abgehoben.rpc(o)
+
+@rpc("any_peer", "call_local", "unreliable")
+func _abgehoben(o: Vector3) -> void:
+	var k := tuerme.box_unter(o) if o.is_finite() else -1
+	if k >= 0:
+		tuerme.tuerme[k].wackelt = 1.0
+		Klang.spiele("box_sprung", o)
+		welt.effekte.zeigen("staubrolle", o)
+
 # ---------- Jeder Schlag ----------
 
 func trichter_orte() -> Array[Vector2]:

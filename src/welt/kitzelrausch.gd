@@ -39,6 +39,10 @@ func zahlen() -> Dictionary:
 func dauer() -> float:
 	return maxf(float(zahlen()["dauer_s"]), Spiel.wert("rausch_dauer_s"))
 
+## So nennen ihn die Einblendungen
+func _wer() -> String:
+	return "Rocko" if Riese.bei_rocko() else "Bruno"
+
 func lacht() -> bool:
 	return _t >= 0.0
 
@@ -77,11 +81,14 @@ func _process(dt: float) -> void:
 			_gestrichen.rpc_id(1, _puffer.x, _puffer.y)
 			_puffer = Vector2.ZERO
 	_punkte_zeigen(dt)
-	if welt.ich.steuerung.kitzeln_neu:
+	zugabe_uhr = maxf(0.0, zugabe_uhr - dt)
+	if zugabe_uhr > 0.0 and welt.ich.steuerung.kitzeln_neu:
+		_zugabe_rufen.rpc()
+	elif welt.ich.steuerung.kitzeln_neu:
 		if regel.voll(zahlen()):
 			_ausloesen.rpc_id(1)
 		elif regel.pause > 0.0 and not lacht():
-			welt.hinweis.emit("Bruno ist noch außer Atem: %d Sekunden" % ceili(regel.pause))
+			welt.hinweis.emit(_wer() + " ist noch außer Atem: %d Sekunden" % ceili(regel.pause))
 	if _t >= 0.0:
 		_lachen(dt)
 	elif schweben > 0.0:
@@ -120,13 +127,15 @@ func _los(pause: float, saat: int) -> void:
 	regel.pause = pause
 	regel.saat = saat
 	_nochmal = false
+	_ist_zugabe = false
+	zugabe_uhr = 0.0
 	_t = 0.0
 	var z := zahlen()
-	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, dauer(), "Bruno lacht! Alles zählt dreifach, noch")
+	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, dauer(), _wer() + " lacht! Alles zählt dreifach, noch")
 	if not Riese.bei_rocko(): # Rocko lacht als Schleife, siehe _lachen
 		Klang.spiele_flach("bruno_lacht")
 	welt.gelacht.emit()
-	welt.einblendung.emit("Bruno lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
+	welt.einblendung.emit(_wer() + " lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
 	welt._knurr_soll = 0.5
 	welt.ich.wackeln(1.0)
 	for p in _punkte:
@@ -141,16 +150,59 @@ func nochmal() -> void:
 		return
 	_nochmal = true
 	_t = 0.0
-	Spiel.wunsch_verlaengern("Bruno lacht!", dauer())
+	Spiel.wunsch_verlaengern(_wer() + " lacht!", dauer())
 	Klang.lachgas = true
 	Klang.spiele_flach("bruno_lacht")
 	welt.einblendung.emit("Lachgas!", "Der Kitzelrausch beginnt von vorn")
 	welt.ich.wackeln(1.2)
 
+# ---------- Zugabe: Am Ende rufen alle, und manchmal lacht er noch einmal los ----------
+
+var zugabe_uhr := 0.0                 # so lange leuchtet die Taste noch
+var zugabe_erbeten := false
+var _ist_zugabe := false              # eine Zugabe löst keine zweite aus
+
+func _lang() -> float:
+	return dauer() * (float(Boxengraben.zahlen(Spiel.bal)["zugabe"]["dauer_mal"]) if _ist_zugabe else 1.0)
+
+@rpc("any_peer", "call_local", "reliable")
+func _zugabe_rufen() -> void:
+	if zugabe_erbeten or not Spiel.frei("zugabe"):
+		return
+	zugabe_erbeten = true
+	zugabe_uhr = 0.0
+	Klang.spiele_flach("zugabe")
+	Klang.spiele_flach("milben_zugabe")
+	welt.einblendung.emit("ZUGABE!", "Alle Milben rufen mit")
+	if Spiel.bin_gastgeber():
+		var ja := randf() < float(Boxengraben.zahlen(Spiel.bal)["zugabe"]["chance"])
+		await get_tree().create_timer(1.7, false).timeout
+		if not lacht() and not _verhindert():
+			_zugabe_antwort.rpc(ja)
+
+@rpc("authority", "call_local", "reliable")
+func _zugabe_antwort(ja: bool) -> void:
+	if lacht(): # ein neuer Rausch geht vor
+		return
+	if not ja:
+		Klang.spiele_flach("rocko_nee" if Riese.bei_rocko() else "bruno_erschoepft")
+		welt.hinweis.emit("„... nee ...“")
+		return
+	_ist_zugabe = true
+	_nochmal = true
+	_t = 0.0
+	_schnauft = 0.0
+	Klang.spiele_flach("rocko_nochmal" if Riese.bei_rocko() else "bruno_lacht")
+	var z := zahlen()
+	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, _lang(), _wer() + " lacht! Alles zählt dreifach, noch")
+	welt.gelacht.emit()
+	welt.einblendung.emit("Zugabe!", "%s lacht noch einmal los" % _wer())
+	welt.ich.wackeln(1.0)
+
 func _lachen(dt: float) -> void:
 	var vorher := _t
 	_t += dt
-	var lang := dauer()
+	var lang := _lang()
 	_schunkeln(dt)
 	schweben = minf(1.0, schweben + dt * 1.2) if _t < lang - 0.8 else maxf(0.0, schweben - dt * 1.3)
 	welt._knurr_soll = 0.5 if _t < lang - 1.0 else 0.0
@@ -185,6 +237,9 @@ func _lachen(dt: float) -> void:
 	if _t >= lang:
 		_t = -1.0
 		Klang.lachgas = false
+		if Spiel.frei("zugabe") and not _ist_zugabe:
+			zugabe_uhr = float(Boxengraben.zahlen(Spiel.bal)["zugabe"]["knopf_s"])
+			zugabe_erbeten = false
 		welt._knurr_soll = 0.0
 		_schnauft = SCHWER_S
 		if welt.schichtwelt and welt.schichtwelt.kathedrale:
@@ -206,7 +261,7 @@ func _schunkeln(dt: float) -> void:
 	if sw == null or not Spiel.frei("schunkeln") or Spiel.stand.unten_offen():
 		return
 	var schlag := Klang.takt.schlag() if Klang.takt.laeuft() else _t * 1.6
-	var an := smoothstep(0.0, 1.5, _t) * (1.0 - smoothstep(dauer() - 1.5, dauer(), _t))
+	var an := smoothstep(0.0, 1.5, _t) * (1.0 - smoothstep(_lang() - 1.5, _lang(), _t))
 	welt.ich.schunkeln = deg_to_rad(Glitzermoor.neigung(Spiel.bal, schlag, not Einstellungen.hole("wackeln"))) * an if welt.ich.im_nabel() else 0.0
 	Klang.schleife("schunkeln", 0.6 * an if welt.ich.im_nabel() else 0.0)
 	if int(floorf(schlag)) != _schunkel_seite:

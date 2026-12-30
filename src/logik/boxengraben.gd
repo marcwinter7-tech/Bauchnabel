@@ -209,11 +209,12 @@ static func neben_trichter(p: Vector2, trichter: Array[Vector2], trichter_r: flo
 static func stufe(anteil: float) -> int:
 	return clampi(1 + floori(anteil * 9.0 + 0.001), 1, 10)
 
-# ---------- Taktmühle ----------
+# ---------- Bassgetriebe ----------
 
-## So viel mal zählt eine Salve. Genau auf dem Schlag doppelt, dazwischen einfach.
-static func salve_mal(bal: Balancing, auf_dem_schlag: bool) -> float:
-	return float(zahlen(bal)["taktmuehle"]["mal"]) if auf_dem_schlag else 1.0
+## Das Bassgetriebe pumpt: kräftig auf dem Schlag, dann holt es Luft. Über einen ganzen Schlag gemittelt genau 1.
+static func pumpe(phase: float) -> float:
+	const K := 3.2
+	return 0.3 + 0.7 * exp(-K * phase) * K / (1.0 - exp(-K))
 
 # ---------- Auf elf ----------
 

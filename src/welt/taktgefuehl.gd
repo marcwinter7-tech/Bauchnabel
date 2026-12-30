@@ -140,6 +140,11 @@ func _einmal_erklaeren() -> void:
 func sprung_mal() -> float:
 	if not an or Klang.takt.treffer() == 0:
 		return 1.0
+	var g := welt.schichtwelt.graben if welt.schichtwelt else null
+	if g and Spiel.frei("basssprung") and g.tuerme.box_unter(welt.ich.ort) >= 0: # die Box wirft einen hoch
+		_bewegt(false)
+		g.abheben_melden(welt.ich.ort)
+		return sqrt(float(Boxengraben.zahlen(Spiel.bal)["basssprung"]["hoehe_mal"]))
 	_bewegt(false)
 	_tempo_bis = Klang.takt.schlag() + float(Spiel.bal.roh["takt"]["schritt_dauer_schlaege"])
 	return sqrt(float(Spiel.bal.roh["takt"]["sprung_hoehe_mal"]))

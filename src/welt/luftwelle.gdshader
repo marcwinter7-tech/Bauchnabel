@@ -18,13 +18,13 @@ void vertex() {
 	float w = VERTEX.x * halb;
 	float bauch = sin(VERTEX.y * 2.6) * 0.28 * hoch;     // vorn gewölbt wie ein Segel
 	float r = radius + bauch;
-	VERTEX = vec3(sin(w) * r, VERTEX.y * hoch, -cos(w) * r);
+	VERTEX = vec3(sin(w) * r, VERTEX.y * hoch * sqrt(1.0 - 0.8 * lage.x * lage.x), -cos(w) * r); // oben rund wie eine Kuppel
 	NORMAL = normalize(vec3(sin(w), 0.5 - lage.y, -cos(w)));
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	float rand = smoothstep(1.0, 0.72, abs(lage.x)) * smoothstep(1.0, 0.55, lage.y);
+	float rand = smoothstep(1.0, 0.80, abs(lage.x)) * smoothstep(1.0, 0.82, lage.y);
 	float n = texture(rausch, wp * 0.22 - vec3(0.0, TIME * 0.35, 0.0)).r;
 	float n2 = texture(rausch, wp * 0.75 + vec3(TIME * 0.4, 0.0, 0.0)).r;
 	// die Luft davor staut sich: Das Bild dahinter wird zur Seite gedrückt
@@ -33,13 +33,13 @@ void fragment() {
 	vec3 bild = textureLod(schirm, uv, 0.6).rgb;
 	float ring = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 2.0);
 	bild *= 1.0 - 0.24 * rand * kraft;                    // dichte Luft ist etwas dunkler
-	bild += (bild + vec3(0.05, 0.035, 0.04)) * (ring * 0.7 + 0.55 * smoothstep(0.10, 0.0, abs(lage.y - 0.80 - 0.10 * n))) * rand * kraft; // Saum aus verdichteter Luft
+	bild += (bild + vec3(0.05, 0.035, 0.04)) * (ring * 0.7 + 1.5 * smoothstep(0.09, 0.0, abs(lage.y - 0.86 - 0.05 * n))) * rand * kraft; // Saum aus verdichteter Luft
 	// Staubkante: unten dick, nach oben in Fetzen
 	float fetzen = smoothstep(0.30, 0.62, n * 0.6 + n2 * 0.6 + 0.42 - lage.y * 1.15);
 	float s = fetzen * smoothstep(1.0, 0.8, abs(lage.x)) * smoothstep(0.95, 0.4, lage.y) * min(1.0, kraft * 1.6);
 	float hinten = -(INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(tiefe, SCREEN_UV).r, 1.0)).z / (INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(tiefe, SCREEN_UV).r, 1.0)).w;
 	float weich = clamp((hinten + VERTEX.z) / 0.6, 0.0, 1.0);
 	vec3 licht = textureLod(schirm, SCREEN_UV, 5.0).rgb;  // der Staub hat das Licht seiner Umgebung
-	ALBEDO = mix(bild, staub * (licht * 1.5 + 0.05) * (0.75 + 0.5 * n2), s * 0.88 * weich);
+	ALBEDO = mix(bild, staub * (licht * 1.9 + 0.13) * (0.75 + 0.5 * n2), s * 0.88 * weich);
 	ALPHA = clamp(max(rand * kraft * 1.6, s) , 0.0, 1.0) * mix(1.0, weich, step(0.01, s));
 }
