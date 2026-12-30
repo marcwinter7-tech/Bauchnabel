@@ -1559,7 +1559,7 @@ func szene_rasur() -> void:
 ## Feste Standorte zum Vergleichen vor und nach einem Umbau, dazu die Zahl der Dreiecke in Bild und Schatten. orte=0,2 wählt aus.
 const VERGLEICH := {1: [["start", -1.0, 37.5, Vector3(0, 0.5, 25)], ["wald", 14.0, 35.0, Vector3(24, 1.5, 33)], ["rand", 1.0, 23.0, Vector3(-14, 2, -20)]], 2: [["vom_rand", 1.0, 21.5, Vector3(0, -8, 2)], ["unten", 5.0, 12.5, Vector3(-6, -8, -6)], ["hoch", 5.0, 10.0, Vector3(-9, 6, -22)]],
 	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]],
-	7: [["stadt", 1.0, 6.4, Vector3(-1, -95, -8)]]}
+	7: [["stadt", 1.0, 6.4, Vector3(-1, -95, -8)]], 11: [["haarspray", -7.0, 11.0, Vector3(0, -24, 0)]], 13: [["ring", -7.0, 11.0, Vector3(0, -46, 0)]]}
 
 func szene_vergleich() -> void:
 	var vp := get_viewport().get_viewport_rid()
@@ -1696,7 +1696,7 @@ func _gaskosten(was: String) -> void:
 	for n: Node in s.find_children("*", "", true, false) + welt.schichtwelt.orgel.find_children("*", "", true, false):
 		if n is GeometryInstance3D and (n as GeometryInstance3D).material_override is ShaderMaterial and n.visible:
 			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
-			if name != "boden": # das sind die Schlote selbst
+			if name == str(_arg.get("teil", name)) and name != "boden": # boden sind die Schlote selbst
 				teile[name] = teile.get(name, []) + [n]
 	get_tree().paused = true
 	get_viewport().disable_3d = false

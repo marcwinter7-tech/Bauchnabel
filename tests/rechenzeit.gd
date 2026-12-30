@@ -20,6 +20,8 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	if int(_arg["schicht"]) > 1:
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg["geld"]))
+	for z: String in ["vorlauf", "sekunden"]: # Rockos Uhr läuft beim Start schon, gezählt wird relativ dazu
+		_arg[z] = str(float(_arg[z]) + Spiel.stand.spielzeit)
 	auto.pause_je_kauf = 0.5
 	Aufwaermen.modelle_holen()
 	var t0 := Time.get_ticks_msec()
