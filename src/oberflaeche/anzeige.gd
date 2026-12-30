@@ -28,6 +28,7 @@ var _lehre: Label
 var _wunsch: Wunschkarte
 var _blatt: Kartenblatt
 var _fundkarte: Fundkarte
+var _wuensche: Wunschzettel
 var _lehre_kasten: PanelContainer
 var _uhr := 0.0
 var _zieh_ring: Control
@@ -137,6 +138,10 @@ func _mitte() -> void:
 	_setzen(_fundkarte, Control.PRESET_CENTER_RIGHT, Vector2(-36, 0))
 	_fundkarte.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_fundkarte.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_wuensche = Wunschzettel.new()
+	_wuensche.welt = welt
+	_wuensche.position = Vector2(34, 222)
+	_wurzel.add_child(_wuensche)
 	_blatt = Kartenblatt.new()
 	_blatt.welt = welt
 	_setzen(_blatt, Control.PRESET_BOTTOM_LEFT, Vector2(36, -36))
@@ -230,6 +235,7 @@ func _process(dt: float) -> void:
 		_wunsch.position.y = _wurzel.size.y * 0.5 - 40.0
 	_blatt.zeigen(welt.schichtwelt.karte if welt.schichtwelt else null, dt)
 	_fundkarte.zeigen(dt)
+	_wuensche.zeigen()
 	_aufforderung_zeigen()
 	_lehre_zeigen()
 	var kaufbar := false
@@ -313,6 +319,8 @@ func _aufforderung_zeigen() -> void:
 			t = sw.fest.aufforderung()
 		elif sw.ereignisse and sw.ereignisse.tanz_nah(welt.ich.ort):
 			t = "E: Mittanzen"
+		elif sw.brett and sw.brett.aufforderung() != "":
+			t = sw.brett.aufforderung()
 		elif welt.ich.frost.ziel >= 0 and sw.hoehle:
 			var kl := sw.brocken as Klumpen
 			if kl.gefroren(welt.ich.frost.ziel):

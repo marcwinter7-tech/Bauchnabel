@@ -191,6 +191,13 @@ func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
 	if l[1] > 0.0:
 		(l[0] as AudioStreamPlayer).pitch_scale = clampf(tonhoehe, 0.05, 8.0)
 
+## An welcher Stelle ein Dauergeräusch gerade ist, in Sekunden. -1 = läuft nicht
+func stelle(name: String) -> float:
+	var l: Array = _schleifen.get(name, [])
+	if l.is_empty() or l[1] <= 0.0 or not (l[0] as AudioStreamPlayer).playing:
+		return -1.0
+	return (l[0] as AudioStreamPlayer).get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+
 func _anlegen(name: String) -> Array:
 	var s := _datei(name)
 	if s == null:

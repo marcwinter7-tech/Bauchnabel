@@ -41,6 +41,7 @@ var rutschen := Schleimrutsche.new()
 var stadt: Stadt                  # Schicht 7
 var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
+var brett: Brett                  # Wünsche der Milben
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
 var karte: Schatzkarte
@@ -191,6 +192,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		add_child(ereignisse)
 		ereignisse.aufbauen(w, stadt, d.get("ereignisse", {}))
 		fest.aufbauen(w, d.get("fest", {}))
+		brett = Brett.new()
+		brett.name = "Brett"
+		add_child(brett)
+		brett.aufbauen(w, d.get("brett", {}))
 	trommel.wartet = float(d.get("trommel", trommel.wartet))
 	kugel.auspacken(d.get("kugel", {}))
 	rutschen.aufbauen(w, d.get("rutschen", []))
@@ -232,6 +237,7 @@ func packen() -> Dictionary:
 	if stadt:
 		d["ereignisse"] = ereignisse.packen()
 		d["fest"] = fest.packen()
+		d["brett"] = brett.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -359,6 +365,7 @@ func _lose_abgleichen(l: PackedInt64Array) -> void:
 
 func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
 	if Spiel.bin_gastgeber():
+		_haus_wunsch(k, geleistet, welt.ich)
 		brocken.arbeiten(k, geleistet, kraft, welt.ich.ort)
 	else:
 		_arbeit.rpc_id(1, k, geleistet, kraft)
@@ -369,7 +376,14 @@ func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
 func _arbeit(k: int, geleistet: float, kraft: float) -> void:
 	var s: Spieler = welt.spieler.get(multiplayer.get_remote_sender_id())
 	if Spiel.bin_gastgeber() and s and k >= 0 and k < brocken.liste.size() and geleistet > 0.0 and is_finite(geleistet) and is_finite(kraft):
-		brocken.arbeiten(k, minf(geleistet, Spiel.wert("loesekraft") * 6.0), kraft, s.ort)
+		geleistet = minf(geleistet, Spiel.wert("loesekraft") * 6.0)
+		_haus_wunsch(k, geleistet, s)
+		brocken.arbeiten(k, geleistet, kraft, s.ort)
+
+## Manche Milben wünschen sich ein bestimmtes Werkzeug
+func _haus_wunsch(k: int, geleistet: float, s: Spieler) -> void:
+	if brett:
+		brett.haus_arbeit(k, geleistet, s.werkzeug)
 
 @rpc("any_peer", "call_remote", "unreliable")
 func _zieht_an(k: int) -> void:

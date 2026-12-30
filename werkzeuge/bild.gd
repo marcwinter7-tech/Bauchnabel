@@ -1057,6 +1057,20 @@ func szene_stadt() -> void:
 				var f: Transform3D = sw.stadt.plan[sw.ereignisse._haus][0]
 				var o := f * Vector3(1.0, 0, 7.5)
 				stelle(o.x, o.z, f * Vector3(0, 3.0, 0))
+		"wunsch": # arten=foto-umzug-oma, geht zum ersten hin
+			kaufen(["milbenpfeife", "auftraege", "rueckspuelung", "schleimrutsche"])
+			sw.brett.fertig = 100
+			sw.brett.neu_in = 9999.0
+			for z: Dictionary in sw.brett.zettel.duplicate():
+				sw.brett._weg(int(z["nr"]), false)
+			for a in str(_arg.get("arten", "foto")).split("-"):
+				sw.brett.aufhaengen(a)
+			var o: Vector3 = sw.brett.zettel[0]["ort"] if not _arg.has("brett") else Brett.ORT
+			var ab := (Vector3(-o.x, 0, -o.z).normalized() if not _arg.has("brett") else Vector3(-0.63, 0, 0.78)) * float(_arg.get("weit", "3.4"))
+			stelle(o.x + ab.x, o.z + ab.z, o + Vector3.UP * float(_arg.get("hoch", "1")))
+			if _arg.has("fertig"):
+				await warte(1.0)
+				sw.brett._weg(int(sw.brett.zettel[0]["nr"]), true)
 		"fest":
 			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
 		"balkon", "tragen", "drehen", "auf": # gleich in diesen Abschnitt springen
@@ -1267,6 +1281,7 @@ func szene_rasur() -> void:
 	var st := ich.steuerung
 	var haut := welt.glatthaut
 	var teil := str(_arg.get("teil", "hobel"))
+	welt.haare_gesaugt = 1 # sonst steht der Anfängerhinweis im Bild
 	var von: PackedStringArray = str(_arg.get("von", "-22,28")).split(",")
 	stelle(float(von[0]), float(von[1]), Vector3.ZERO)
 	ich.gier = float(_arg.get("gier", "-2.4"))
@@ -1291,6 +1306,11 @@ func szene_rasur() -> void:
 	if teil == "welle":
 		haut._ganz_glatt(1e8)
 	await warte(float(_arg.get("vorher", "1.0")))
+	if teil == "schaum": # Teilchen laufen nur auf gezeichneten Bildern, also den Strahl vorspulen
+		await get_tree().process_frame
+		for strahl: Schaumstrahl in haut._strahlen.values():
+			strahl.preprocess = 0.7
+			strahl.restart()
 	if teil == "suche": # woher kommt ein Fehler im Bild? Ein Teil nach dem anderen weglassen
 		await knips("rasur_suche_alles")
 		Look.glatt_maske_setzen(null); await knips("rasur_suche_ohne_maske")

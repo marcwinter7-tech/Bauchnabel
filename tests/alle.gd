@@ -415,6 +415,27 @@ func test_hauruck() -> void:
 	gleich(Hauruck.faellig(Spiel.bal, ["uhr", "ritter", "kreisel"], 0.9), "", "alle geborgen")
 
 ## Rollt eine Fussel weg, bleiben ihre Flöckchen liegen. Auch die müssen in den Sauger, ohne die anderen.
+func test_milbe_ohne_hut() -> void:
+	var ohne := Milbenvolk._ohne_hut()
+	var mit := Look.netz("milbe_fern", "Fern_zylinder")
+	wahr(ohne.surface_get_array_index_len(0) > mit.surface_get_array_index_len(0) * 0.6, "Körper ist noch ganz")
+	wahr(ohne.get_aabb().size.y < mit.get_aabb().size.y - 0.05 and ohne.get_aabb().size.y > 0.4, "Zylinder ist ab")
+
+## Zwischen zwei Hindernissen, die sich überlappen, darf niemand festklemmen
+func test_nicht_eingeklemmt() -> void:
+	var w := Welt.new()
+	w._hindernisse = [Vector3(0, 2.0, 0), Vector3(3.0, 2.0, 0)]
+	w.haarfeld = Haarfeld.new()
+	for start: Vector3 in [Vector3(1.5, 0, 0.2), Vector3(1.2, 0, 0.0), Vector3(1.9, 0, -0.4)]:
+		for hin: Vector3 in [Vector3.BACK, Vector3.FORWARD]:
+			var p := start
+			for k in 400:
+				p = w.hindernisse_weg(p + hin * 1.0 / 60.0, 0.4, false, p, Spieler.SCHUB_GEHT / 60.0)
+			wahr(absf(p.z) > 4.0, "läuft aus der Klemme: %s" % p)
+	gleich(w.hindernisse_weg(Vector3(-2.2, 0, 0), 0.4, false, Vector3(-2.5, 0, 0), 0.02).x, -2.4, "von außen bleibt es fest")
+	w.haarfeld.free()
+	w.free()
+
 func test_flocken_einsaugbar() -> void:
 	var b := Beifussel.new()
 	b.gelaende = Gelaende.new()

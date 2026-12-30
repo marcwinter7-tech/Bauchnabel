@@ -98,6 +98,16 @@ func _stellen(b: Berg) -> void:
 		var c := mi.multimesh.get_instance_custom_data(0)
 		mi.multimesh.set_instance_custom_data(0, Color(b.arbeit * 0.7 * b.frost, b.frost, c.b, c.a))
 
+## Das Eis wächst von der Seite her, von der gesprüht wird
+func _treffer_merken(k: int) -> void:
+	var wer: Spieler = null
+	for s: Spieler in welt.spieler.values():
+		if wer == null or s.auge().distance_squared_to(ort(k)) * (0.1 if s.werkzeug == "frost" else 1.0) < wer.auge().distance_squared_to(ort(k)) * (0.1 if wer.werkzeug == "frost" else 1.0):
+			wer = s
+	if wer:
+		for mi: MultiMeshInstance3D in liste[k].bild.get_children():
+			mi.set_instance_shader_parameter("treffer", (wer.auge() - ort(k)).normalized())
+
 func _process(dt: float) -> void:
 	_uhr += dt
 	for k in liste.size():
@@ -110,6 +120,8 @@ func _process(dt: float) -> void:
 		if war > 0.0 and b.hart <= 0.0:
 			Klang.spiele("frost_taut", ort(k), 1.0, 0.7)
 		var soll_frost := HART_ZEIGT if b.hart > 0.0 else minf(b.arbeit, 1.0) * TAU_ZEIGT
+		if soll_frost > 0.0 and b.frost <= 0.0:
+			_treffer_merken(k)
 		b.frost = move_toward(b.frost, soll_frost, dt * (1.4 if soll_frost > b.frost else 0.35))
 		b.zug_uhr -= dt
 		var ziel := b.zug * 0.3 if b.zug_uhr > 0.0 else Vector3.ZERO

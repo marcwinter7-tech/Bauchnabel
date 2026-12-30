@@ -324,41 +324,7 @@ func _hinausblasen() -> void:
 		Klang.spiele("milbe_kichert", ich.auge())
 
 func _boe_an() -> void:
-	_boe = GPUParticles3D.new()
-	_boe.amount = 90
-	_boe.lifetime = 2.2
-	_boe.position = Vector3(0, GRUND + 0.4, 0)
-	_boe.visibility_aabb = AABB(Vector3(-8, -2, -8), Vector3(16, 30, 16))
-	var m := ParticleProcessMaterial.new()
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	m.emission_sphere_radius = 1.5
-	m.direction = Vector3.UP
-	m.spread = 12.0
-	m.initial_velocity_min = 9.0
-	m.initial_velocity_max = 15.0
-	m.gravity = Vector3(0, -2.0, 0)
-	m.damping_min = 2.0
-	m.damping_max = 4.0
-	m.scale_min = 1.2
-	m.scale_max = 2.8
-	var g := Gradient.new()
-	g.set_color(0, Color(0.55, 0.78, 0.25, 0.0))
-	g.add_point(0.1, Color(0.62, 0.82, 0.30, 0.42))
-	g.set_color(g.get_point_count() - 1, Color(0.75, 0.80, 0.45, 0.0))
-	var gt := GradientTexture1D.new()
-	gt.gradient = g
-	m.color_ramp = gt
-	_boe.process_material = m
-	var q := QuadMesh.new()
-	q.size = Vector2(1.5, 1.5)
-	var s := StandardMaterial3D.new()
-	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	s.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	s.vertex_color_use_as_albedo = true
-	s.albedo_texture = Effekte._weich()
-	q.material = s
-	_boe.draw_pass_1 = q
+	_boe = Effekte.saeule(Vector3(0, GRUND + 0.4, 0), Color(0.62, 0.82, 0.30, 0.42), Color(0.75, 0.80, 0.45, 0.0), 1.5, 15.0)
 	add_child(_boe)
 
 ## Dreihundert Hüte steigen in die Luft und segeln langsam herunter.
