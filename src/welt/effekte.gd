@@ -26,8 +26,8 @@ const ARTEN := {
 	"gaswoelkchen": {"n": 5, "zeit": 1.8, "tempo": 0.9, "streu": 70.0, "schwere": -0.5, "gross": 0.7, "farbe": Color(0.55, 0.86, 0.42, 0.28), "vorrat": 10, "form": "wolke"},
 	"glutregen": {"n": 34, "zeit": 1.7, "tempo": 9.0, "streu": 70.0, "schwere": 9.0, "gross": 0.09, "farbe": Color("ffa23e"), "vorrat": 12, "form": "funke"},
 	"qualm": {"n": 4, "zeit": 1.4, "tempo": 0.8, "streu": 25.0, "schwere": -1.2, "gross": 0.26, "farbe": Color(0.42, 0.40, 0.42, 0.3), "vorrat": 8, "form": "wolke"},
-	"feuerball": {"n": 24, "zeit": 0.5, "tempo": 8.5, "streu": 90.0, "schwere": -4.0, "gross": 1.7, "farbe": Color(1.0, 0.46, 0.08, 0.9), "vorrat": 10, "form": "glut"},
-	"feuerball_gross": {"n": 40, "zeit": 0.75, "tempo": 14.0, "streu": 90.0, "schwere": -5.0, "gross": 2.7, "farbe": Color(1.0, 0.42, 0.07, 0.9), "vorrat": 2, "form": "glut"},
+	"feuerball": {"n": 24, "zeit": 0.5, "tempo": 8.5, "streu": 90.0, "schwere": -4.0, "gross": 1.7, "farbe": Color(1.0, 0.86, 0.80, 0.95), "vorrat": 10, "form": "glut"},
+	"feuerball_gross": {"n": 40, "zeit": 0.75, "tempo": 14.0, "streu": 90.0, "schwere": -5.0, "gross": 2.7, "farbe": Color(1.0, 0.86, 0.80, 0.95), "vorrat": 2, "form": "glut"},
 	"knallring": {"n": 30, "zeit": 0.8, "tempo": 13.0, "streu": 6.0, "schwere": -0.4, "gross": 1.5, "farbe": Color(0.80, 0.70, 0.60, 0.6), "vorrat": 8, "form": "wolke", "flach": true},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
@@ -90,17 +90,17 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			(netz as QuadMesh).size = Vector2(g, g)
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-			mat.albedo_texture = _weich()
+			mat.albedo_texture = _feuer()
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			mat.vertex_color_use_as_albedo = true
-			mat.albedo_color = Color(3.2, 3.2, 3.2) # heller als Weiß, sonst wirkt das Feuer neben dem leuchtenden Gas wie Sand
+			mat.albedo_color = Color(1.9, 1.9, 1.9) # heller als Weiß, sonst wirkt das Feuer neben dem leuchtenden Gas wie Sand
 			mat.proximity_fade_enabled = true
 			mat.proximity_fade_distance = 0.6
 			mat.render_priority = 6 # vor dem grünen Nebel, sonst sieht man das Feuer nicht
 			var f: Color = a["farbe"]
 			var verlauf := Gradient.new()
 			verlauf.offsets = PackedFloat32Array([0.0, 0.18, 0.5, 1.0])
-			verlauf.colors = PackedColorArray([Color(1.0, 0.80, 0.36, f.a), f, Color(0.42, 0.24, 0.03, f.a * 0.7), Color(0.07, 0.08, 0.02, 0.0)])
+			verlauf.colors = PackedColorArray([Color(1.0, 1.0, 1.0, f.a), f, Color(0.42, 0.26, 0.20, f.a * 0.7), Color(0.07, 0.06, 0.05, 0.0)])
 			var vt := GradientTexture1D.new()
 			vt.gradient = verlauf
 			m.color_ramp = vt
@@ -168,6 +168,22 @@ static func _bunt() -> Texture2D:
 	var t := GradientTexture1D.new()
 	t.gradient = g
 	return t
+
+## Feuerklecks: gelber Kern, orange, roter Rand. Viele davon übereinander ergeben Ballen statt Nebel
+var _feuerbild: GradientTexture2D
+func _feuer() -> Texture2D:
+	if _feuerbild == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.42, 0.72, 1.0])
+		g.colors = PackedColorArray([Color(1.0, 0.76, 0.32), Color(1.0, 0.42, 0.06), Color(0.85, 0.15, 0.02, 0.85), Color(0.55, 0.05, 0.0, 0.0)])
+		_feuerbild = GradientTexture2D.new()
+		_feuerbild.gradient = g
+		_feuerbild.fill = GradientTexture2D.FILL_RADIAL
+		_feuerbild.fill_from = Vector2(0.5, 0.5)
+		_feuerbild.fill_to = Vector2(1.0, 0.5)
+		_feuerbild.width = 128
+		_feuerbild.height = 128
+	return _feuerbild
 
 static func _weich() -> Texture2D:
 	var g := Gradient.new()

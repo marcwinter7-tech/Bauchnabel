@@ -30,6 +30,8 @@ func _ready() -> void:
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
+	for id: String in String(_arg.get("kauf", "")).split(",", false): # zum Beispiel kauf=bohnenkanone,laufsauger
+		Spiel.stand.stufen[id] = 1
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
 		assert(Spiel.spiel_laden(int(_arg["stand"])))
 		Spiel.speichern_erlaubt = false

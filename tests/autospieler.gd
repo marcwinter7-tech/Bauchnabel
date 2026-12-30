@@ -288,7 +288,9 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 					h.append(Vector3(s[0].x, s[1] + 0.35, s[0].z))
 		if welt.schichtwelt.schlote:
 			for m in welt.schichtwelt.schlote.muendung:
-				h.append(Vector3(m.x, 3.3, m.z))
+				h.append(Vector3(m.x, 2.85, m.z))
+		if welt.schichtwelt.bohnen and welt.schichtwelt.bohnen.da() and modus != M.BOHNE:
+			h.append(Vector3(welt.schichtwelt.bohnen._platz.x, 1.9, welt.schichtwelt.bohnen._platz.z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
 		if welt.schichtwelt.trommel._bild:
@@ -623,7 +625,7 @@ func _orgeln(dt: float) -> void:
 				for c in o.korken:
 					if c.art == Orgel.K.LIEGT and c.ort.distance_to(sp.ort) < best.distance_to(sp.ort):
 						best = c.ort
-				e = best.is_finite() and _geradeaus(best, dt, 2.4)
+				e = best.is_finite() and _geradeaus(best, dt, 2.4) or o.aufforderung().begins_with("E: Korken")
 			else:
 				var ziel := Vector3.INF
 				for k in 5:
@@ -645,7 +647,7 @@ func _orgeln(dt: float) -> void:
 				_winkel = atan2(p.z, p.x)
 			else:
 				var hier := atan2(sp.ort.z, sp.ort.x)
-				_geradeaus(Vector3(cos(hier + 0.35), 0, sin(hier + 0.35)) * (Pupsschlote.AUSSEN_M + 0.4), dt, 0.2)
+				_geradeaus(Vector3(cos(hier + 0.35), 0, sin(hier + 0.35)) * (Pupsschlote.AUSSEN_M + 0.9), dt, 0.2)
 	if e and _orgel_uhr <= 0.0:
 		_orgel_uhr = 0.8
 		sp.steuerung.benutzen_neu = true
