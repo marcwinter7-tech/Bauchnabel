@@ -68,7 +68,8 @@ func _ready() -> void:
 	lager.aufbauen()
 	katapulte.aufbauen()
 	pfropf.aufbauen()
-	_hindernisse = [Vector3(muehle.ruhe.x, 1.9, muehle.ruhe.z)]
+	# Mühle samt Rädern und der Münzschale davor
+	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
 	_bepflanzen()
 	fusselfeld.getroffen.connect(_getroffen)

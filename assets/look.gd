@@ -24,11 +24,12 @@ const STOFFE := {
 	"Messing": ["#c8913f", 0.26, 1.0, 0.0, "#f3cf86", 0.7, {}], "Stahl": ["#8f979c", 0.30, 1.0, 0.0, "#dfe5e8", 0.7, {}], "Gold": ["#f7b84a", 0.16, 1.0, 0.0, "#ffe3a0", 0.4, {}],
 	"Gummi": ["#23262b", 0.62, 0.0, 0.0, "#5a5d62", 0.4, {}], "Leder": ["#a9592a", 0.58, 0.0, 0.0, "#dba067", 0.75, {"narbung": 0.45}], "LederDunkel": ["#5c3420", 0.6, 0.0, 0.0, "#a06a3e", 0.75, {"narbung": 0.45}],
 	"Overall": ["#d9502f", 0.86, 0.0, 0.0, "#f08a62", 0.35, {"weben": 1.0}], "OverallPetrol": ["#17616a", 0.86, 0.0, 0.0, "#5aa0a2", 0.35, {"weben": 1.0}],
-	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
+	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "HolzHell": ["#dcbd8a", 0.66, 0.0, 0.0, "#f6e3bd", 0.5, {"maser": 0.55}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
+	"Kork": ["#b98a58", 0.95, 0.0, 0.0, "#d9b285", 0.5, {"poren": 1.0}], "Pappe": ["#c9a273", 0.92, 0.0, 0.0, "#ead1ac", 0.6, {"weben": 0.3}], "Kohle": ["#2a2220", 0.95, 0.0, 0.0, "#5b4a42", 0.4, {"poren": 0.6}], "Kupfer": ["#b8633a", 0.26, 1.0, 0.0, "#f0ab80", 0.7, {}],
 	"Visier": ["#0b1c26", 0.08, 0.0, 1.0, "#26414d", 0.2, {}], "Seil": ["#e9d3a2", 0.8, 0.0, 0.0, "#fff0cc", 0.4, {"weben": 1.0}], "Diamant": ["#f4fbff", 0.02, 0.6, 1.0, "#ffffff", 0.0, {}],
 }
 const WERKZEUG_SICHTFELD := 55.0
-const SCHLEIFEN := ["ruhe", "benutzen", "laufen", "drehen", "winken", "haengen"]
+const SCHLEIFEN := ["ruhe", "benutzen", "halten", "laufen", "drehen", "winken", "haengen"]
 const M := "res://assets/modelle/"
 const T := "res://assets/texturen/"
 const S := "res://assets/shader/"
@@ -203,3 +204,12 @@ static func werkzeug_laden(name: String) -> Node3D:
 	if ap:
 		for a in ap.get_animation_list(): ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in SCHLEIFEN else Animation.LOOP_NONE
 	return w
+
+# Fussel, den die leeren Hände tragen: unter Halt gehängt, sticht wie das Werkzeug nirgends hinein. sorte 0 bis 4.
+static func fussel_in_hand(haende: Node3D, sorte: int, farbe: Color, groesse := 0.34) -> Node3D:
+	if not _mat.has("fussel_hand"):
+		var m := material("fussel").duplicate() as ShaderMaterial; m.set_shader_parameter("boden_folgen", false); m.set_shader_parameter("werkzeug", true); m.set_shader_parameter("sichtfeld", WERKZEUG_SICHTFELD); _mat["fussel_hand"] = m
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = netz("fussel", "FusselNah%d" % sorte); mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * groesse))); mm.set_instance_color(0, farbe)
+	var x := MultiMeshInstance3D.new(); x.name = "Getragen"; x.multimesh = mm; x.material_override = _mat["fussel_hand"]; x.layers = 3; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	haende.find_child("Halt", true, false).add_child(x); return x

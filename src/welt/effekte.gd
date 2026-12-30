@@ -57,7 +57,8 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 	m.scale_curve = kt
 	p.process_material = m
 	var g := float(a["gross"])
-	var netz: PrimitiveMesh
+	var netz: Mesh
+	var fertig: Material = null # schon fertige Oberfläche aus look.gd
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = a["farbe"]
 	match a["form"]:
@@ -71,11 +72,8 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			mat.proximity_fade_enabled = true
 			mat.proximity_fade_distance = 0.4
 		"muenze":
-			var z := CylinderMesh.new()
-			z.top_radius = g * 0.5; z.bottom_radius = g * 0.5; z.height = g * 0.14; z.radial_segments = 14
-			netz = z
-			mat.metallic = 1.0
-			mat.roughness = 0.22
+			netz = Look.netz("muenze", "Muenze")
+			fertig = Look.stoff("Gold")
 			m.particle_flag_align_y = true
 		"funke":
 			var k := SphereMesh.new()
@@ -89,7 +87,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			s.size = Vector3(g * 0.14, g, g * 0.14)
 			netz = s
 			m.particle_flag_align_y = true
-	netz.material = mat
+	p.material_override = fertig if fertig else mat
 	p.draw_pass_1 = netz
 	add_child(p)
 	return p

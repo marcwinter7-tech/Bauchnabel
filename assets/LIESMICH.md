@@ -34,3 +34,16 @@ Krümmung: dünn 0,6 bis 1,5, dick 0,3 bis 0,9. Eigene Shader: `haar_biegen.gdsh
 - Ein- und ausblenden: `Duese_normal`, `Duese_breit` (Trichterdüse), `Duese_lang` (Rüsseldüse), `Grosses_maul` (zusätzlich zur normalen Düse), `Motor_1` bis `Motor_4`.
 - `Tank`: Drehpunkt unten, für Tankstufen in der Höhe skalieren (y 1,0 bis 1,5). `Fuellung_00` bis `Fuellung_23`: von unten nach oben sortiert, so viele zeigen wie der Tank voll ist.
 - `Zeiger`: Drehung um y, -2,0 = leer, +2,0 = voll (die Animationen bewegen ihn mit). `Muendung` und `Auswurf` sind Marker, -Z der Kamera ist vorn.
+
+## Leere Hände (haende.glb)
+`Look.werkzeug_laden("haende")`, wie der Sauger an die Kamera. Animationen: `ziehen` 0,5 s, `ruhe` (Schleife), `aufheben` 0,62 s (Zugriff bei 0,24 s, dann den Fussel aus der Welt nehmen), `halten` (Schleife), `werfen` 0,62 s (Fussel verlässt die Hand bei 0,20 s), `wegstecken` 0,3 s.
+Fussel in der Hand: `var f := Look.fussel_in_hand(haende, sorte, farbe)`, beim Wurf `f.queue_free()` und den echten Fussel ab `Halt` losfliegen lassen.
+
+## Fusselmühle (muehle.glb)
+`load(...).instantiate()` und `Look.einkleiden(m)`. Ursprung am Boden, 0,12 m einsinken lassen, Front zeigt nach +Z. Trichterrand 5,1 m hoch, Öffnung 2,4 m Radius.
+- Drehen per Code um die eigene z-Achse: `Rad_1` (22 Zähne), `Rad_2` (12, Gegenrichtung, 1,83-fach), `Rad_3` (9), `kauf_mahlwerk_1` (17, Gegenrichtung, 1,29-fach), `Kurbel`, `kauf_schwung` (Schwungrad, die Gewichte hängen daran). Um die x-Achse: `Walze_1` und `Walze_2` gegenläufig, `Spieluhr`.
+- `Zeiger`: Drehung um z, +2,2 = kein Schwung, -2,1 = voller Schwung.
+- Käufe: `kauf_schwung` (dann `Kurbel` ausblenden), `kauf_schwungmasse_1/_2`, `kauf_mahlwerk_1` (Zusatzrad), `_2` (Kupferrohr), `_3` (Auspuffpfeifen), `_4` (goldene Krone am Trichter).
+- Marker: `Einwurf` (Mitte der Trichteröffnung), `Muenzauswurf`, `Anzeige` (Mitte der Emailletafel 2,3 x 0,7 m, dort die Zahl hinschreiben, Blickrichtung +Z, leicht geneigt).
+- Animation `treffer` 0,7 s: Trichter staucht sich und federt nach, Münzen hüpfen, Wimpel wackelt.
+- Einzelne Münze zum Fliegen: muenze.glb, Radius 0,17 m.

@@ -22,6 +22,7 @@ var _griff := 0.0
 var _schere := -1.0
 var _sauger: SaugerTeile
 var _halter: Node3D
+var _getragen: Node3D              # Fussel in der leeren Hand
 
 func _ready() -> void:
 	_halter = Node3D.new()
@@ -137,6 +138,8 @@ func _process(dt: float) -> void:
 func _animieren(dt: float) -> void:
 	if aktuell == "sauger" and _sauger:
 		_sauger.schritt(dt)
+	elif aktuell == "hand":
+		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap == null:
 		_platzhalter_bewegen(dt)
@@ -154,6 +157,17 @@ func _animieren(dt: float) -> void:
 				ap.queue("ruhe")
 	if _naechstes == "" and (not ap.is_playing() or jetzt in ["ruhe", "halten"]):
 		_spiele("halten" if aktuell == "hand" and spieler.tank.menge > 0.0 and ap.has_animation("halten") else "ruhe", 0.2)
+
+## Wer etwas trägt, hält auch sichtbar eine Fussel in den Händen.
+func _hand_fuellen(ap: AnimationPlayer) -> void:
+	if ap == null:
+		return
+	var voll := not spieler.tank.inhalt.is_empty()
+	if voll and _getragen == null and not (ap.current_animation == "aufheben" and ap.current_animation_position < 0.24):
+		_getragen = Look.fussel_in_hand(_modelle["hand"], randi() % 5, spieler.tank.inhalt[-1]["farbe"])
+	elif not voll and _getragen:
+		_getragen.queue_free()
+		_getragen = null
 
 func _platzhalter_bewegen(dt: float) -> void:
 	var m: Node3D = _modelle.get(aktuell)
