@@ -63,12 +63,16 @@ static func pfuetzenstoff() -> ShaderMaterial:
 	return _stoffe["sternenpfuetze"]
 
 ## tag 0 Mittag bis 1 Abend, dunkel 0 bis 1 vor dem großen Regen. himmel = der Himmel des Riesen, damit er unten dazu passt.
+static var _eigene: Array = []         # WeakRef auf die Stoffe einzelner Wolken (laune_setzen)
+
 static func wetter(tag: float, dunkel: float, himmel: ShaderMaterial = null) -> void:
 	_wetter = [tag, dunkel]
 	var l: Array = STOFFE.keys().map(func(n: String) -> ShaderMaterial: return stoff(n))
 	l.append_array([deckenstoff(), pfuetzenstoff(), dunststoff()])
 	if himmel:
 		l.append(himmel)
+	_eigene = _eigene.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
+	l.append_array(_eigene.map(func(w: WeakRef) -> ShaderMaterial: return w.get_ref())) # Amboss und Schafe werden mit dunkel
 	for m: ShaderMaterial in l:
 		m.set_shader_parameter("tag", tag)
 		m.set_shader_parameter("dunkel", dunkel)
@@ -363,7 +367,7 @@ static func schaf(schwarz := false) -> Node3D:
 
 ## Laune eines Schafs oder einer kleinen Wolke: Jedes bekommt seinen eigenen Stoff.
 static func laune_setzen(n: Node3D, laune: float, leuchten := 0.0) -> void:
-	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
 		var s := m.material_override as ShaderMaterial
 		if s == null or not s.shader == stoff("wolkenwolle").shader:
 			continue
@@ -372,6 +376,9 @@ static func laune_setzen(n: Node3D, laune: float, leuchten := 0.0) -> void:
 			m.set_meta("eigen", true)
 			s = m.material_override
 			s.set_shader_parameter("instanz", false)
+			_eigene.append(weakref(s))
+			s.set_shader_parameter("tag", _wetter[0])
+			s.set_shader_parameter("dunkel", _wetter[1])
 		s.set_shader_parameter("laune", laune)
 		s.set_shader_parameter("leuchten", leuchten)
 

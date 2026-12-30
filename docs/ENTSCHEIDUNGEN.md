@@ -54,3 +54,8 @@
 - 30.12.2026 Der Teebeutel leistet genau so viel wie die Hand. Er spart Wege, keine Zeit am Möbel, sonst wäre alles andere überflüssig. Zwei Beutel an einem Möbel zählen zusammen.
 - 30.12.2026 Der Fangtrichter von Schicht 17 steht vor dem Haus, damit das Schlafzimmer ein Zimmer bleibt.
 - 30.12.2026 Umdrehen in Schicht 17 liegt auf C gedrückt halten, kurzes C bleibt Kitzeln. Solange der Beutel draußen hängt, stellt das Mausrad die Schnur.
+- 30.12.2026 Schicht 19: Unter dem Bauch ist wirklich Himmel. Der Schacht endet in 32 m Tiefe, darunter gilt ein weiter Kreis von 58 m. Wer danebenfliegt, fällt durch Dunst und kommt auf der höchsten Wolke wieder heraus, verlieren kann man dabei nichts.
+- 30.12.2026 Schicht 19: Losgelassene Blitze arbeiten allein weiter, auch mit dem Sauger in der Hand. Ihre Ketten merkt sich der Rechner des Werfers, die Arbeit am Gewitterberg rechnet der Gastgeber. Zuwerfen geht nur zu jemandem mit Blitzgabel, sonst fährt der Blitz in die nächste Wolke.
+- 30.12.2026 Regenmühle: Ob es regnet, folgt aus der gespielten Zeit, nichts davon wird gespeichert oder verschickt. Die eigene Leistung wird ohne Regen gemerkt, sonst zählte er bei den Helfern doppelt.
+- 30.12.2026 Fliegen gilt überall, die Leertaste zweimal. In engen Schichten ist es unten langsamer. Beim allerersten Flug schweigt die Zielanzeige, danach beginnt die Musik von Schicht 19.
+- 30.12.2026 Sternschnuppen erfüllen Wünsche, die man nur sieht. Jeder Spieler hat eigene, sie hängen am Spieler und bleiben für immer.

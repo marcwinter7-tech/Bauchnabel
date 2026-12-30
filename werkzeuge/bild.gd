@@ -2295,8 +2295,12 @@ func szene_wolken() -> void:
 			"ankunft":
 				hoch.call(Vector3(0, -38, 6), Vector3(4, -80, -14))
 			"insel":
-				ich.ort = Vector3(2, welt.standhoehe(2, 13), 13)
-				ich.blicke_zu(Vector3(-4, ich.ort.y + 3.0, -20))
+				for v in 400: # ein freier Fleck am Rand, nicht mitten in einer Wolke
+					var a := v * 2.4
+					ich.ort = Vector3(sin(a) * 14.0, 0, cos(a) * 14.0)
+					ich.ort.y = welt.gelaende.hoehe(ich.ort.x, ich.ort.z)
+					if not w.berge.im_weg(ich.ort + Vector3.UP, 2.0): break
+				ich.blicke_zu(Vector3(-ich.ort.x, ich.ort.y + 4.0, -ich.ort.z))
 			"turm", "blitz":
 				var weg := Vector3(-t.x, 0, -t.z).normalized()
 				hoch.call(t + weg * 9.0 + Vector3.DOWN * 1.0, t)
@@ -2332,8 +2336,8 @@ func szene_wolken() -> void:
 			"schafe":
 				var schaf := w.ereignisse._schafe[0][0] as Node3D
 				var o := schaf.position
-				hoch.call(o + Vector3(4, 1.5, 4), o)
-				await warte(0.6)
+				hoch.call(o * Vector3(1.12, 1, 1.12) + Vector3(0, 1.2, 0), o)
+				await warte(0.2)
 				ich.blicke_zu(schaf.position)
 			"muehle":
 				ich.ort = Vector3(6, welt.gelaende.hoehe(6, 34), 34)
@@ -2345,8 +2349,11 @@ func szene_wolken() -> void:
 				ich.ort = Vector3(-3.0, welt.gelaende.hoehe(-3.0, 31.4), 31.4)
 				ich.blicke_zu(Vector3(-3.4, welt.gelaende.hoehe(-3.4, 28.6) + 1.4, 28.6))
 			"anleger":
-				ich.ort = Vector3(-8, welt.gelaende.hoehe(-8, 30), 30)
-				ich.blicke_zu(Vector3(-12.0, welt.gelaende.hoehe(-12, 23.4) + 0.8, 23.4))
+				Spiel.stand.geschafft = 19
+				welt.lager_wachsen()
+				await warte(2.5)
+				ich.ort = Vector3(-13.0, welt.gelaende.hoehe(-13.0, 26.0), 26.0)
+				ich.blicke_zu(Vector3(-20.0, welt.gelaende.hoehe(-20, 21.5) + 0.8, 21.5))
 			"schnuppe":
 				hoch.call(Vector3(0, -72, 10), Vector3(0, -68, -10))
 				welt.schnuppen.schicken(true)
@@ -2363,6 +2370,8 @@ func szene_wolken() -> void:
 						w.amboss.blitz_bringen(ich.ort)
 					if w.amboss.phase >= soll: break
 				await warte(8.0 if was != "spiegel" else 3.0)
+			"geflogen", "bogen", "schwarz":
+				await warte(0.1)
 		for z: String in str(_arg.get("zeiten", "0.6")).split(","):
 			await warte(float(z))
 			await knips("wolken_%s%s" % [was, "" if not _arg.has("zeiten") else "_" + z])

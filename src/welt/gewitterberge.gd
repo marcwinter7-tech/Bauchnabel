@@ -136,6 +136,10 @@ func _process(dt: float) -> void:
 			continue
 		if laeuft_zum != Vector3.INF:
 			_zusammenziehen(b, k, dt)
+			if Vector3(b.x, b.y, b.z).distance_to(laeuft_zum) < 13.0: # im Amboss aufgegangen
+				b.bild.visible = false
+				b.frei = false
+				continue
 		else:
 			b.y = lerpf(b.y, _soll(b), minf(1.0, dt * 3.0))
 		b.geladen = maxf(0.0, b.geladen - dt)
