@@ -20,9 +20,9 @@ const EINWOHNER := 24                 # so viele leben schon hier, bevor ihr pfe
 const HUETE := ["", "nuss", "erbse", "zylinder", "party"]
 const FELLE: Array[Color] = [Color(0.88, 0.72, 0.48), Color(0.80, 0.42, 0.22), Color(0.42, 0.24, 0.15), Color(0.86, 0.80, 0.70), Color(0.62, 0.30, 0.32), Color(0.30, 0.42, 0.44), Color(0.82, 0.56, 0.20), Color(0.50, 0.40, 0.48)]
 
-enum T {BUMMELT, SCHAUT, HIN, ARBEITET, BRINGT, FOLGT, JUBELT, WINKT, TANZT, HAELT, KETTE, KUGELT, TRAEGT, INNEN, HANDELT}
+enum T {BUMMELT, SCHAUT, HIN, ARBEITET, BRINGT, FOLGT, JUBELT, WINKT, TANZT, HAELT, KETTE, KUGELT, TRAEGT, INNEN, HANDELT, SOG}
 
-const ANIM := {T.BUMMELT: "ruhe", T.SCHAUT: "kopfdrehen", T.ARBEITET: "klopfen", T.JUBELT: "jubeln", T.WINKT: "winken", T.TANZT: "tanzen", T.HAELT: "festhalten", T.KETTE: "tragen", T.KUGELT: "jubeln", T.TRAEGT: "tragen", T.HANDELT: "winken"}
+const ANIM := {T.BUMMELT: "ruhe", T.SCHAUT: "kopfdrehen", T.ARBEITET: "klopfen", T.JUBELT: "jubeln", T.WINKT: "winken", T.TANZT: "tanzen", T.HAELT: "festhalten", T.KETTE: "tragen", T.KUGELT: "jubeln", T.TRAEGT: "tragen", T.HANDELT: "winken", T.SOG: "festhalten"}
 
 class Milbe:
 	var nr := 0
@@ -85,6 +85,7 @@ var ankunft := Stadtankunft.new()
 var arche := Milbenarche.new()
 var post := Flugpost.new()
 var zuenfte := Zuenfte.new()
+var sogmilbe := Sogmilbe.new()
 var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
@@ -109,6 +110,8 @@ var _traeger: Array[Milbe] = []
 
 func _ready() -> void:
 	zuenfte.volk = self
+	sogmilbe.volk = self
+	add_child(sogmilbe)
 	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft, arche, post, zuenfte]:
 		n.set("welt", welt)
 		add_child(n)
@@ -179,6 +182,7 @@ func _boden() -> float:
 	return welt.gelaende.hoehe(0, 0)
 
 func _neue_welt() -> void:
+	sogmilbe.haengt = null
 	_welt_von = welt.schichtwelt
 	for f in _figuren:
 		f.von = null
@@ -593,6 +597,8 @@ func _leben(m: Milbe, dt: float) -> void:
 				m.ziel = welt.ich.ort
 		T.KETTE:
 			zuenfte.schritt(m, dt)
+		T.SOG:
+			sogmilbe.schritt(m)
 		T.HANDELT:
 			zuenfte.handel_schritt(m, dt)
 
@@ -755,7 +761,7 @@ func aus_dem_weg(p: Vector3) -> Vector3:
 
 ## Wer ihnen auf die Füße tritt: Sie rollen sich zur Kugel und hüpfen weg. Es kommt nie eine zu Schaden.
 func _ausweichen(m: Milbe) -> void:
-	if m.tat in [T.KUGELT, T.TRAEGT, T.INNEN] or fest and m.tat == T.FOLGT:
+	if m.tat in [T.KUGELT, T.TRAEGT, T.INNEN, T.SOG] or fest and m.tat == T.FOLGT:
 		return
 	for fuss in _fuesse:
 		var ab := Vector3(m.ort.x - fuss.x, 0, m.ort.z - fuss.z)
@@ -785,6 +791,8 @@ func _hut(nr: int) -> int:
 	return 0
 
 func _lage(m: Milbe) -> Transform3D:
+	if m.tat == T.SOG:
+		return sogmilbe.lage(m)
 	var b := Basis(Vector3.UP, m.gier)
 	if m.wand != 0.0:
 		b = b * Basis(Vector3.RIGHT, -1.35 * m.wand)

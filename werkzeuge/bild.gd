@@ -1132,6 +1132,22 @@ func szene_stadt() -> void:
 				await warte(0.3)
 				var f: Array = Spiel.stand.post[0]
 				stelle(f[1] + 2.4, f[2] + 2.4, Vector3(f[1], welt.gelaende.hoehe(f[1], f[2]) + 0.5, f[2]))
+			elif sicht == "sog": # eine Milbe hängt an der Düse
+				ich.werkzeug_waehlen(1)
+				var m: Milbenvolk.Milbe = welt.volk.liste[5]
+				m.ort = welt.volk._auf(ich.ort + ich.blick() * Vector3(1, 0, 1) * 2.0)
+				ich.blicke_zu(m.ort + Vector3.UP * 0.2)
+				ich.steuerung.saugen = true
+			elif sicht in ["kette", "markt"]:
+				kaufen(["zunft_der_traeger", "zunft_der_graeber"])
+				await warte(14.0)
+				var z := welt.volk.zuenfte
+				var o := z._stand(1).origin if sicht == "markt" or z.punkte.is_empty() else z.punkte[z.punkte.size() / 2]
+				var ab := (o * Vector3(1, 0, 1)).normalized() * -float(_arg.get("weit", "4"))
+				if sicht == "kette" and z.punkte.size() > 1:
+					var l := z.punkte[1] - z.punkte[0]
+					ab = Vector3(-l.z, 0, l.x).normalized() * float(_arg.get("weit", "4"))
+				stelle(o.x + ab.x, o.z + ab.z, Vector3(o.x, welt.gelaende.hoehe(o.x, o.z) + 0.6, o.z))
 			elif sicht == "milbenkarte":
 				(welt.get_parent().get("milbenkarte") as Milbenkarte).oeffnen(welt.reitmilbe.daten(ich.id))
 			elif sicht == "muehle":

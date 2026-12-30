@@ -175,6 +175,23 @@ func _process(dt: float) -> void:
 				var kr := welt.schichtwelt.brocken as Kruste
 				var h := welt.volk.trupps[1].haus
 				_wahr(h >= 0 and kr.ort(h).distance_to(ich.ort) < 16.0, "die Gräber klopfen %.1f m vor einem" % (kr.ort(h).distance_to(ich.ort) if h >= 0 else -1.0))
+		14: # eine Milbe gerät in den Sog, hängt an der Düse und schnalzt zurück
+			var v := welt.volk
+			if _seit < 0.1:
+				ich.ort = Vector3(-6.0, welt.gelaende.hoehe(-6.0, -0.5), -0.5)
+				ich.werkzeug_waehlen(1)
+				_merk = 0.0
+			if v.sogmilbe.haengt == null and _merk == 0.0 and v.liste.size() > 5:
+				var m := v.liste[5]
+				if _seit > 1.0:
+					m.ort = v._auf(ich.ort + Vector3(1.6, 0, 0))
+					m.hoch = 0.0
+					ich.blicke_zu(m.ort + Vector3.UP * 0.2)
+			st.saugen = _seit > 1.2
+			if v.sogmilbe.haengt:
+				_merk = maxf(_merk, v.sogmilbe.haengt.uhr)
+			if _seit > 6.0 or (_merk > 0.5 and v.sogmilbe.haengt == null):
+				_wahr(_merk > 1.0 and v.liste[5].tat != Milbenvolk.T.SOG and v.liste.size() > 20, "eine Milbe hing %.1f s an der Düse und ist wieder frei" % _merk)
 		_:
 			print("STADTLEBEN fertig, %d Fehler" % _fehler)
 			get_tree().quit()
