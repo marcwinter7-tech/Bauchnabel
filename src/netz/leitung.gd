@@ -18,8 +18,8 @@ func _poll() -> Error:
 func _rpc(an: int, objekt: Object, methode: StringName, werte: Array) -> Error:
 	if Netz.laedt.is_empty() or not _in_der_welt(objekt):
 		return _netz.rpc(an, objekt, methode, werte)
-	if an > 1:
-		return OK if Netz.laedt.has(an) else _netz.rpc(an, objekt, methode, werte)
+	if an > 1: # wer gerade selbst gefragt hat, kann die Antwort auch zustellen (Rockos Takt fragt schon beim Aufbauen)
+		return OK if Netz.laedt.has(an) and an != _netz.get_remote_sender_id() else _netz.rpc(an, objekt, methode, werte)
 	if an == 0 and Netz.laedt.size() == 1: # negativ heißt: alle außer dem
 		return _netz.rpc(-Netz.laedt[0], objekt, methode, werte)
 	if an == 0:
