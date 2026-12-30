@@ -936,7 +936,17 @@ func szene_lagerneu() -> void:
 		var hin := (Vector2(Gelaende.START.x, Gelaende.START.y) - o).normalized() * (float(Lagerausbau.TEILE[w][1]) + 2.5)
 		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
 		await warte(0.4)
+		if _arg.has("wer"): # Fehlersuche: alles Sichtbare in der Bildmitte
+			_wer_ist_da(float(_arg["wer"]))
 		await knips("lager_" + w)
+
+func _wer_ist_da(weit: float) -> void:
+	var auge := welt.ich.auge()
+	for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var o := n.global_transform * n.get_aabb().get_center()
+		var d := o - auge
+		if n.is_visible_in_tree() and d.length() < weit and d.normalized().dot(welt.ich.blick()) > 0.9:
+			print("DA %.1f m  dreh %.2f  groß %.2f  %s" % [d.length(), d.normalized().dot(welt.ich.kamera.global_basis.x), n.get_aabb().size.length() * n.global_basis.get_scale().x, n.get_path()])
 
 ## Kaugummihöhle. was=blick|frost|splitter|puste|kugel|lawine|rutsche|nacht|blase|spieler  von=x,z zu=x,z hoch=  zeiten=
 func szene_hoehle() -> void:
