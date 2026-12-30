@@ -25,12 +25,12 @@ func los(o: Vector3, hin: Vector3, wucht: float) -> void:
 	material_override = m
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var k := QuadMesh.new()
-	k.size = Vector2(q.size.x, 1.1)
+	k.size = Vector2(q.size.x, 1.5)
 	_klinge.mesh = k
 	_klinge.material_override = m.duplicate()
 	(_klinge.material_override as ShaderMaterial).set_shader_parameter("steht", true)
 	_klinge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_klinge.position = Vector3(0, 0.55, -0.5)
+	_klinge.position = Vector3(0, 0.75, -0.5)
 	add_child(_klinge)
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = Color("ffd2c4")
