@@ -268,7 +268,7 @@ static func _groesse_fuer(menge: float, art: int) -> float:
 		return 0.95 + 0.2 * stufe
 	var schicht := Tank.schicht_von(art)
 	var g := randf_range(0.42, 0.68) * pow(maxf(menge / float(Tank.flocke.get(schicht, 1.0)), 0.2), 0.33)
-	return g if schicht == 1 else minf(g * 1.5, 1.25) # größer würde es die Sicht versperren
+	return g if schicht == 1 else minf(g * 1.5, 1.05) # größer würde es die Sicht versperren
 
 ## Ein Teil der Schichtdecke: liegt, kostet nichts, bewegt sich nur, wenn decke.gd es sagt.
 func decke_anlegen(ort: Vector3, groesse: float, menge: float, wert: float, farbe: Color, art: int, kennung_nr: int) -> int:

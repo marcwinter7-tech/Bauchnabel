@@ -1,6 +1,6 @@
 extends Node
 ## Spielt Schicht 1 mit dem automatischen Spieler durch und schreibt, wann was passiert.
-## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=98]
+## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80]
 
 var auto := Autospieler.new()
 var welt: Welt

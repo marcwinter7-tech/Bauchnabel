@@ -18,7 +18,10 @@ STEUERUNG
 WASD laufen, Maus umsehen, Leertaste springen
 Linke Maustaste: aufheben, saugen, schneiden
 Rechte Maustaste: in die Mühle werfen oder schießen
-1 Sauger, 2 Schere oder Rasierer, Tab Werkstatt, E benutzen, Esc Pause
+1 Sauger, 2 Schere, Rasierer, Harke oder Hammer (je nach Schicht), E benutzen
+Tab Werkstatt (oder zur Tafel im Lager laufen), Esc Pause
+F Fusseln pressen, T Fangtrichter versetzen, G Sprengbrause werfen, Umschalt auf Wollsocken rutschen
+Alles nach und nach: Das Spiel sagt dir, wenn etwas Neues dazukommt.
 F3 zeigt die Bilder je Sekunde
 
 ZU ZWEIT BIS VIERT

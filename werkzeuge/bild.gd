@@ -31,8 +31,11 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	if _arg.has("schicht"):
 		Ausgangsstand.setzen(int(_arg["schicht"]), 0.0)
-	if _arg.has("stand"): # ein echter Stand aus tests/durchspielen.tscn ... ablegen=98
-		assert(Spiel.spiel_laden(int(_arg["stand"])))
+	if _arg.has("stand"): # ein echter Stand aus tests/durchspielen.tscn ... ablegen=80
+		if not Spiel.spiel_laden(int(_arg["stand"])):
+			print("Bild: Stand %s fehlt" % _arg["stand"])
+			get_tree().quit(1)
+			return
 	await Aufwaermen.alles(get_tree())
 	print("Aufgewärmt: %d ms" % (Time.get_ticks_msec() - t0))
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
@@ -484,23 +487,42 @@ func szene_felsen() -> void:
 	await warte(0.6)
 	await knips("felsen")
 
-## Ein gespielter Stand (stand=98), der automatische Spieler macht kurz weiter: Bilder vom Saugen und Schießen
+## Ein gespielter Stand (stand=80), der automatische Spieler macht kurz weiter: Bilder vom Saugen und Schießen
 func szene_spiel() -> void:
 	var auto := Autospieler.new()
 	auto.welt = welt
 	var gemacht := {}
+	var bilder := 0
 	while gemacht.size() < 2:
 		await get_tree().process_frame
 		auto.schritt(get_process_delta_time())
+		bilder += 1
+		if bilder % 300 == 0:
+			print("Bildlauf %d: %s, Tank %.2f, unten %s" % [bilder, Autospieler.M.keys()[auto.modus], welt.ich.tank.anteil(Spiel.wert("tank")), welt.ich.im_nabel()])
 		var ich := welt.ich
 		var was := "schiessen" if ich.steuerung.schiessen else ("saugen" if ich.steuerung.saugen else "")
 		if was == "" or gemacht.has(was) or ich.tank.anteil(Spiel.wert("tank")) < 0.35 or ich.im_nabel() != (Spiel.stand.schicht_nr > 1):
 			continue
-		var mitte := Vector3(0, welt.gelaende.hoehe(0, 0) + 0.5, 0)
-		if was == "saugen" and welt.schichtwelt and welt.schichtwelt.brocken.im_blick(ich.auge(), (mitte - ich.auge()).normalized(), 5.0) >= 0:
-			continue
 		gemacht[was] = true
 		if was == "saugen": # der Blick eines Menschen: nach vorn über den Bruch statt auf die Füße
-			ich.blicke_zu(mitte)
+			ich.blicke_zu(_freie_sicht())
 		await warte(0.7)
 		await knips("spiel_" + was)
+
+## Die Richtung, in der am wenigsten vor der Nase liegt, leicht nach unten geschaut
+func _freie_sicht() -> Vector3:
+	var auge := welt.ich.auge()
+	var beste := Vector3.ZERO
+	var note := INF
+	for k in 16:
+		var w := TAU * k / 16.0
+		var r := Vector3(sin(w), -0.28, cos(w)).normalized()
+		var n := float(welt.fusselfeld.im_kegel(auge, r, 3.5, 0.75, 0.0).size()) + (20.0 if welt.schichtwelt.brocken.im_blick(auge, r, 4.5) >= 0 else 0.0)
+		for m in range(1, 9): # nicht gegen Wand oder Hang schauen
+			var p := auge + r * m
+			if p.y < welt.gelaende.hoehe(p.x, p.z) or Vector2(p.x, p.z).length() > 15.5:
+				n += 9.0 - m
+		if n < note:
+			note = n
+			beste = auge + r * 10.0
+	return beste
