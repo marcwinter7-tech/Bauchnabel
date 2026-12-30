@@ -15,6 +15,7 @@ const CREME := Color(0.84, 0.76, 0.62, 0.75)
 const GLAS := Color(0.20, 0.26, 0.34, 0.25)
 const STEIN := Color(0.50, 0.47, 0.44, 0.6)
 const GRUEN := Color(0.24, 0.42, 0.20, 0.5)
+const LAUB := Color(1, 1, 1, 0.45)
 const KORALLE := Color(0.80, 0.24, 0.14, 0.75)
 const PETROL := Color(0.05, 0.30, 0.33, 0.75)
 const SENF := Color(0.85, 0.55, 0.14, 0.75)
@@ -210,10 +211,10 @@ static func _kram(b: Stadtbau, name: String) -> void:
 			b.kasten(Vector3(0, -0.12, 0), Vector3(0.46, 0.36, 0.46), Color(0.95, 0.62, 0.45, 0.6), 0.12)
 			b.kasten(Vector3(0, 0.08, 0), Vector3(0.56, 0.1, 0.56), Color(1.0, 0.68, 0.5, 0.6), 0.05)
 			for k in 5:
-				b.kissen(Vector3(sin(k * 1.26) * 0.15, 0.26 + 0.06 * (k % 2), cos(k * 1.26) * 0.15), Vector3(0.2, 0.2, 0.2), Color(0.62, 0.95, 0.55, 0.5) if k % 2 else Color(1.2, 0.9, 0.7, 0.5))
+				b.kissen(Vector3(sin(k * 1.26) * 0.15, 0.26 + 0.06 * (k % 2), cos(k * 1.26) * 0.15), Vector3(0.2, 0.2, 0.2), LAUB if k % 2 else Color(1.2, 0.9, 0.7, 0.5))
 		"Auto":
-			b.kasten(Vector3(0, -0.02, 0), Vector3(0.48, 0.22, 1.0), Color(1, 1, 1, 0.3), 0.09)
-			b.kasten(Vector3(0, 0.16, -0.05), Vector3(0.42, 0.22, 0.52), Color(1, 1, 1, 0.3), 0.09)
+			b.kasten(Vector3(0, -0.02, 0), Vector3(0.48, 0.22, 1.0), Color(0.88, 0.88, 0.88, 0.3), 0.09)
+			b.kasten(Vector3(0, 0.16, -0.05), Vector3(0.42, 0.22, 0.52), Color(0.88, 0.88, 0.88, 0.3), 0.09)
 			b.kasten(Vector3(0, 0.17, -0.05), Vector3(0.44, 0.13, 0.42), GLAS, 0.03)
 			for k in 4:
 				b.kissen(Vector3(-0.23 + 0.46 * (k % 2), -0.13, -0.30 + 0.60 * (k / 2)), Vector3(0.1, 0.2, 0.2), Color(0.08, 0.08, 0.09, 0.6))
@@ -222,7 +223,7 @@ static func _kram(b: Stadtbau, name: String) -> void:
 		"Baum":
 			b.kasten(Vector3(0, -0.28, 0), Vector3(0.12, 0.4, 0.12), HOLZ, 0.04)
 			for k in 4:
-				b.kissen(Vector3(sin(k * 1.9) * 0.16 * minf(k, 1), 0.02 + 0.12 * k, cos(k * 1.9) * 0.16 * minf(k, 1)), Vector3.ONE * (0.6 - 0.09 * k), GRUEN * (0.85 + 0.12 * k))
+				b.kissen(Vector3(sin(k * 1.9) * 0.16 * minf(k, 1), 0.02 + 0.12 * k, cos(k * 1.9) * 0.16 * minf(k, 1)), Vector3.ONE * (0.6 - 0.09 * k), LAUB)
 		"Beet": # bleibt auf dem leeren Platz
 			b.kasten(Vector3(0, 0.03, 0), Vector3(1.0, 0.1, 1.0), Color(0.22, 0.13, 0.08, 0.5), 0.05)
 			for k in 4:

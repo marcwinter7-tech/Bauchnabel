@@ -1,5 +1,5 @@
 shader_type spatial;
-// Häuser, Kleinkram, Laternen und Ballons der Kleinstadt. Eckpunktfarbe mit Alpha als Stoff: 0 Putz (bekommt je Haus einen Ton), 0.25 blank, 0.5 Stoff, 0.6 Stein, 0.75 Lack, 1 Holz.
+// Häuser, Kleinkram, Laternen und Ballons der Kleinstadt. Eckpunktfarbe mit Alpha als Stoff: 0 Putz (bekommt je Haus einen Ton), 0.25 blank, 0.45 Laub (nimmt nie den Ton des Stücks an), 0.5 Stoff, 0.6 Stein, 0.75 Lack, 1 Holz.
 // UV2.x = Schub, mit dem das Teil geht, UV2.y = Glas. INSTANCE_CUSTOM: r = gelöst 0..1, g = Wackeln, b = Licht an, a = Zufall
 render_mode ambient_light_disabled, cull_disabled;
 #include "res://assets/shader/gemeinsam.gdshaderinc"
@@ -23,6 +23,7 @@ void fragment() {
 		vec3 on = normalize((vec4(n, 0.) * MODEL_MATRIX).xyz); if (abs(on.y) < .5 && dot(on, normalize(innen)) > .55 && length(op.xz) < .6) { vec3 ta[4] = vec3[](vec3(.80, .62, .36), vec3(.42, .60, .58), vec3(.82, .56, .52), vec3(.62, .66, .42)); vec2 t = vec2(op.x + op.z, op.y); a = pow(ta[int(mod(cu.a * 23., 4.))], vec3(2.2)) * mix(.86, 1.12, smoothstep(.4, .6, abs(fract(t.x * 11.) - .5) * 2.)); float bl = smoothstep(.3, .2, length(fract(t * vec2(11., 11.)) - .5)); a = mix(a, vec3(.80, .66, .44), bl * .5); }
 		else { float m = texture(rausch, q * .22).r, f = texture(rausch, q * 1.6).r; a *= mix(.80, 1.14, m) * mix(1., mix(.86, 1.08, f), nah); a = mix(a, a * .62, smoothstep(-.42, -.62, op.y) * .6); } }
 	else if (art > .9) { float ring = texture(rausch, q * vec3(.3, 1.8, 1.8)).r; a *= mix(.78, 1.16, ring); rau = .7; }
+	else if (art > .42 && art < .48) a = vec3(.10, .24, .055) * mix(.62, 1.5, smoothstep(-.3, .5, op.y)) * mix(.75, 1.2, texture(rausch, q * .9).r);
 	else if (art < .3) rau = .22;
 	else if (art > .7) rau = .42;
 	else a *= mix(.82, 1.12, texture(rausch, q * .9).r);

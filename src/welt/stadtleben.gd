@@ -189,6 +189,7 @@ func _uhr_schritt(dt: float) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _schlaegt(n: int, selbst: bool) -> void:
+	selbst_frei = not selbst # der Mitspieler erfährt es nur hier
 	schlaege += 1
 	if welt.ich.im_nabel():
 		welt.hinweis.emit("Zwölf! Jeder Schlag kitzelt." if selbst else "Es schlägt. Der Riese zuckt im Schlaf.")

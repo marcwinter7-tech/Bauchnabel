@@ -9,6 +9,7 @@ const HOECHSTENS := 8
 const WEIT_M := 12.0                  # streuen zwei zugleich so weit auseinander, zögert sie
 const UEBERLEGT_S := 1.5
 const WARTET_S := 6.0                 # danach legt sie sich wieder schlafen
+const VERGISST_S := 12.0              # so alte Stellen jucken längst nicht mehr
 const FLIEGT_M_S := 22.0
 
 var phase := P.FORT
@@ -71,6 +72,8 @@ func schritt(dt: float) -> void:
 			ort = a.lerp(liste[0][2], 0.5 - 0.5 * cos(uhr / kratzt_s * TAU * 1.5))
 			if uhr >= kratzt_s:
 				liste.pop_front()
+				while not liste.is_empty() and _zeit - float(liste[0][3]) > VERGISST_S:
+					liste.pop_front()
 				if liste.is_empty():
 					_wechsel(P.WARTET)
 				else:
