@@ -26,6 +26,8 @@ var _wer_raum: Array[String] = []
 var _wer_flach: Array[String] = []
 var _seit_raum: PackedInt64Array = []
 var _seit_flach: PackedInt64Array = []
+var _regler_raum := PackedFloat32Array() # was der Regler der Klanggruppe beim Start dazugab, in dB
+var _regler_flach := PackedFloat32Array()
 var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg]
 var _zuletzt: Dictionary = {}
 var _leitern: Dictionary = {}   # Name -> [Stufe, Zeitpunkt]
@@ -61,8 +63,11 @@ func _ready() -> void:
 		_flach.append(q)
 	_wer_raum.resize(STIMMEN)
 	_seit_raum.resize(STIMMEN)
+	_regler_raum.resize(STIMMEN)
 	_wer_flach.resize(STIMMEN_FLACH)
 	_seit_flach.resize(STIMMEN_FLACH)
+	_regler_flach.resize(STIMMEN_FLACH)
+	Einstellungen.geaendert.connect(_nachregeln)
 	_hall_bus = AudioServer.get_bus_index(&"Welt")
 	if _hall_bus >= 0:
 		_hall = AudioServer.get_bus_effect(_hall_bus, 0) as AudioEffectReverb
@@ -72,8 +77,9 @@ func _process(dt: float) -> void:
 		_vorladen()
 	for name: String in _schleifen.keys(): # eine Gruppe legt unterwegs neue an
 		_schleife_schritt(name, _schleifen[name], dt)
-	if _hall and _hall_ist != _hall_soll:
-		_hall_ist = move_toward(_hall_ist, _hall_soll, dt * 0.35)
+	var hall_soll := _hall_soll if Einstellungen.hole("ton_hall") else 0.0
+	if _hall and _hall_ist != hall_soll:
+		_hall_ist = move_toward(_hall_ist, hall_soll, dt * 0.35)
 		_hall.wet = _hall_ist
 		AudioServer.set_bus_effect_enabled(_hall_bus, 0, _hall_ist > 0.004)
 
@@ -148,6 +154,24 @@ func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 		h *= pow(2.0, float(t["leiter"][stufe]) / 12.0)
 	return clampf(h, 0.05, 8.0)
 
+## Einstellung des Spielers für die Gruppe, zu der dieser Klang gehört
+func _regler(name: String) -> float:
+	return Einstellungen.gruppe_db(name, str(_tabelle[name].get("bus", "Welt")))
+
+## Ein Regler wurde bewegt: Auch was gerade klingt, wird sofort lauter oder leiser.
+func _nachregeln() -> void:
+	for teil: Array in [[_raum, _wer_raum, _regler_raum], [_flach, _wer_flach, _regler_flach]]:
+		var regler: PackedFloat32Array = teil[2]
+		for i in regler.size():
+			if teil[0][i].playing:
+				var neu := _regler(teil[1][i])
+				teil[0][i].volume_db += neu - regler[i]
+				regler[i] = neu
+		if teil[0] == _raum:
+			_regler_raum = regler
+		else:
+			_regler_flach = regler
+
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
 func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var s := _datei(name)
@@ -161,7 +185,8 @@ func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void
 	p.stream = s
 	p.bus = StringName(str(t.get("bus", "Welt")))
 	p.global_position = ort
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
+	_regler_raum[i] = _regler(name)
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_raum[i]
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 
@@ -177,7 +202,8 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var t: Dictionary = _tabelle[name]
 	p.stream = s
 	p.bus = StringName(str(t.get("bus", "Welt")))
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
+	_regler_flach[i] = _regler(name)
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _regler_flach[i]
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 	if t.has("duckt"):
@@ -238,7 +264,7 @@ func _schleife_schritt(name: String, l: Array, dt: float) -> void:
 				if _schleifen.has(n):
 					(_schleifen[n][0] as AudioStreamPlayer).stop()
 		return
-	p.volume_db = float(l[3]) + linear_to_db(ist)
+	p.volume_db = float(l[3]) + linear_to_db(ist) + _regler(name)
 	if not p.playing:
 		if t.has("gruppe"): # alle auf einmal, die übrigen stumm: nur so bleiben sie auf die Millisekunde zusammen
 			for n: String in _gruppe(t["gruppe"]):

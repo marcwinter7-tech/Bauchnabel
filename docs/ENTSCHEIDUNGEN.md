@@ -32,3 +32,5 @@
 - 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
 - 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.
 - 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.
+- 30.12.2026 Grafikeinstellungen: Eine Stufe gibt für jeden Regler einen Platz vor, eigene Änderungen liegen getrennt darüber (`grafik_eigen`). So bleiben Einstellungen gültig, wenn sich eine Stufe später ändert. Vorgabe ist Hoch, Punkt für Punkt dasselbe Bild wie vorher.
+- 30.12.2026 Tonregler je Sorte wirken auf die einzelne Stimme statt über eigene Busse: Hall, Verdichter und Busplan bleiben, wie Marc sie abgenommen hat.

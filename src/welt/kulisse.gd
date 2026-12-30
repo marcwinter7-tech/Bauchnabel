@@ -22,6 +22,8 @@ var _wald: Array[MultiMeshInstance3D] = []
 var _urform: Dictionary = {}      # MultiMesh -> Puffer in der Reihenfolge der Datei
 var _steil: Dictionary = {}       # MultiMesh -> wie steil man hinaufsehen muss, um Halm oder Schatten zu sehen (steilste zuerst)
 var _wirft: Dictionary = {}       # Stück Haarwald -> Kasten und Weg seines Schattens
+var _haarschatten := true
+var _wald_stand: Array = []       # Einstellungen, nach denen der Wald zuletzt gebaut wurde
 var alles_zeigen := false         # für den Bildvergleich in werkzeuge/bild.gd
 var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurde
 
@@ -50,18 +52,24 @@ func _haarwald_sparen() -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wuerfe_merken()
 	_grafik()
-	Einstellungen.geaendert.connect(_grafik)
+	Einstellungen.grafik_geaendert.connect(_grafik)
 
 func _grafik() -> void:
 	Grafik.umgebung_anpassen(_licht["umgebung"])
-	var nah: float = Grafik.wert("haar_nah")
+	Grafik.sonne_anpassen(sonne())
+	_haarschatten = int(Grafik.wert("haarschatten")) >= 2
+	var jetzt := [Grafik.wert("haar_nah"), Grafik.wert("haarwald")]
+	if jetzt == _wald_stand:       # das Sortieren dauert, darum nur, wenn sich am Wald etwas ändert
+		return
+	_wald_stand = jetzt
+	var nah: float = jetzt[0]
 	_steil.clear()
 	var fertig: Dictionary = {}    # Ort -> [Puffer, Steilheit]: nahe und ferne Halme eines Stücks sind dieselben
 	for m in _wald:
 		if not _steil.has(m.multimesh):
 			if not _urform.has(m.multimesh):
 				_urform[m.multimesh] = m.multimesh.buffer
-			var zahl := int(m.multimesh.instance_count * float(Grafik.wert("haarwald")))
+			var zahl := int(m.multimesh.instance_count * float(jetzt[1]))
 			if not fertig.has(m.position):
 				fertig[m.position] = _nach_steilheit(_urform[m.multimesh], zahl, m.position, m.material_override == Look.material("haar"))
 			if not fertig[m.position][0].is_empty():
@@ -145,7 +153,7 @@ func aussortieren() -> void:
 	for m in _wald:
 		var da := m.multimesh.visible_instance_count > 0
 		if _wirft.has(m):
-			var faellt := _schatten_im_bild(_wirft[m], sicht)
+			var faellt := _haarschatten and _schatten_im_bild(_wirft[m], sicht)
 			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				da = da and faellt
 			else:

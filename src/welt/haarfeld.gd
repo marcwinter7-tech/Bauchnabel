@@ -56,6 +56,7 @@ var _bild: Image
 var _textur: ImageTexture
 var _geaendert := false
 var _mm: Array[MultiMesh] = []
+var _bloecke: Array[MultiMeshInstance3D] = []
 var _mm_stoppel: MultiMesh
 static var _stoppelstoff: ShaderMaterial
 var _stehend: Dictionary = {}    # Zelle -> Array[Haar] der dünnen
@@ -66,6 +67,11 @@ func _init() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://src/welt/haar.gdshader")
 	_licht(_mat)
+	Einstellungen.grafik_geaendert.connect(_grafik)
+
+func _grafik() -> void:
+	for b in _bloecke:
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if int(Grafik.wert("haarschatten")) >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func _licht(m: ShaderMaterial) -> void:
 	for k: String in ["licht_oben", "licht_unten"]:
@@ -215,6 +221,8 @@ func fertigstellen() -> void:
 			mi.material_override = _mat
 			mi.custom_aabb = kasten.grow(15.0)
 			add_child(mi)
+			_bloecke.append(mi)
+	_grafik()
 	_mm_stoppel = MultiMesh.new()
 	_mm_stoppel.transform_format = MultiMesh.TRANSFORM_3D
 	_mm_stoppel.use_custom_data = true
@@ -243,7 +251,7 @@ func fertigstellen() -> void:
 func leeren() -> void:
 	for k in get_children():
 		k.queue_free()
-	haare.clear(); dicke.clear(); _bewegt.clear(); _mm.clear()
+	haare.clear(); dicke.clear(); _bewegt.clear(); _mm.clear(); _bloecke.clear()
 	_stehend.clear(); _liegend.clear(); _matte.clear()
 
 func _schreiben(h: Haar) -> void:
