@@ -204,7 +204,7 @@ func schichten_zeigen(liste: Array[int]) -> void:
 func _name_von(nr: int) -> String:
 	if Admin.braucht_ja(nr):
 		return "Eine Überraschung. Ein Klick fragt erst noch einmal nach."
-	return "Schicht %d: %s, frisch von oben" % [nr, Spiel.bal.schicht(nr)["name"]]
+	return "Schicht %d: %s, %s" % [nr, Spiel.bal.schicht(nr)["name"], "noch im Bau" if Riese.baustelle(Spiel.bal, nr) else "frisch von oben"]
 
 func _schichtname_normal() -> void:
 	_schichtname.text = "Du bist in Schicht %d: %s. Klick auf eine Zahl:" % [Spiel.stand.schicht_nr, Spiel.bal.schicht(Spiel.stand.schicht_nr)["name"]]
