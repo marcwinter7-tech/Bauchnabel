@@ -25,4 +25,5 @@ Stolperfallen
 - Zu zweit prüfen: `werkzeuge/koop.sh schicht=4 kram=1 dauer=75`. Speichern mittendrin: `durchspielen.tscn -- stand=<Platz> laden=<Sekunde>`.
 - Schicht 7 prüfen: `reiten.tscn` (Reitmilbe), `bahnfahrt.tscn` (Seilbahn), `stadtleben.tscn` (Ankunft, Laufrad, Chor, Mühle, Kinder, Mineure, Basar), `nieser3.tscn` (Milbenarche, Flugpost), jeweils mit `--headless --fixed-fps 30`; Bilder: `bild.sh szene=stadt was=leben sicht=chor|kinder|basar|karte|feilschen|mineure|muehle|nacht`.
 - Das Paket muss unter 500 MB bleiben, sonst nimmt der Projektordner es nicht an: Modelle späterer Schichten in `export_presets.cfg` ausnehmen.
+- Jedes sichtbare Haar muss abzuschneiden sein: `haarsuche.tscn -- mit=schere|rasierer`, `halb=1`, `platz=NN`, `nieser=1`. Nichts Unsichtbares darf im Weg stehen: `hindernissuche.tscn` (`--headless --fixed-fps 60`). Hindernisse erst mit `hindernis_dazu()` anmelden, wenn das Ding zu sehen ist.
 - Glattrasur prüfen: `rasur.tscn -- schnell=1 runden=2` (Geld, Nieser), `rasur.tscn -- tempo=1` (Rechenzeit, Laden), `koop.sh rasur schnell=1 bis=78`, Schicht 1 danach `durchspielen.tscn -- sekunden=2400 glatt=1 geduld=150`.

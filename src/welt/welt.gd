@@ -107,8 +107,10 @@ func _ready() -> void:
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
-	_hindernisse.append(kanone.hindernis())
-	_hindernisse.append(nieswurz.hindernis())
+	if kanone.visible:
+		_hindernisse.append(kanone.hindernis())
+	if nieswurz.visible:
+		_hindernisse.append(nieswurz.hindernis())
 	_bepflanzen()
 	if Spiel.stand.schicht_nr >= 2:
 		schicht_oeffnen(Spiel.stand.schicht_nr)
@@ -197,6 +199,7 @@ func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> boo
 			return false
 	return true
 
+## Was jetzt neu dasteht. Nur rufen, wenn man es auch sieht. Wer gerade dort steht, wird von hindernisse_weg() sanft hinausgeschoben.
 func hindernis_dazu(h: Vector3) -> void:
 	_hindernisse.append(h)
 
@@ -230,7 +233,11 @@ func _plan_lesen() -> void:
 	var plan := Spiel.stand.pflanzplan
 	if plan.is_empty():
 		var als_liste := func(l: Array[Vector3]) -> Array: return l.map(func(v: Vector3) -> Array: return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)])
-		plan["hart"] = als_liste.call(_hindernisse)
+		var hart := _hindernisse.duplicate()
+		for h: Vector3 in [kanone.hindernis(), nieswurz.hindernis()]: # ihr Platz bleibt frei, auch wenn sie noch nicht stehen
+			if not hart.has(h):
+				hart.append(h)
+		plan["hart"] = als_liste.call(hart)
 		plan["frei"] = als_liste.call(Lagerausbau.freie_stellen(Spiel.stand.geschafft))
 	var lesen := func(aus: Array[Vector3], l: Array) -> void:
 		aus.clear()
@@ -280,9 +287,12 @@ func _bepflanzen() -> void:
 	for f in Lagerausbau.freie_stellen(st.geschafft):
 		haarfeld.raeumen(Vector3(f.x, 0, f.z), f.y)
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
-	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23), Vector3(Pfefferkanone.ORT.x, 3.0, Pfefferkanone.ORT.y)]
+	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
-	flaum.aufbauen(kahl)
+	var kanonenplatz := Vector3(Pfefferkanone.ORT.x, Pfefferkanone.PLATZ_R, Pfefferkanone.ORT.y)
+	var ohne_kanone := kahl.duplicate()
+	kahl.append(kanonenplatz)
+	flaum.aufbauen(kahl if kanone.visible else ohne_kanone) # vor ihr wächst dort Fell wie überall
 	glatthaut.aufbauen(kahl)
 	flaum.aus_text(glatthaut.flaum_text(st.flaum))
 	_fusseln_verteilen(z)
