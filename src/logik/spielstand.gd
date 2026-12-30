@@ -55,6 +55,7 @@ var haare_dick: PackedFloat32Array = []
 var nester: PackedFloat32Array = []        # Rest-Fusseln, 0 = weg
 var knopf_rot := false
 var ereignisse: Dictionary = {}     # id -> true
+var gelernt: Dictionary = {}        # welche Lehrzeilen schon erledigt sind, damit sie nach dem Laden nicht wiederkommen
 var zeit_seit_sauger := -1.0
 var durchbruch := false
 var seit_nachrieseln := 0.0
@@ -173,7 +174,7 @@ func als_daten() -> Dictionary:
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
 		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "umschlag": umschlag, "rocko": rocko.duplicate(true), "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
 		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
-		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "salz": salz.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "post": post.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "lagen": _lagen_text(),
+		"gelernt": gelernt.duplicate(), "nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "salz": salz.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "post": post.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "lagen": _lagen_text(),
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
 			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
@@ -258,4 +259,5 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.seit_nachrieseln = float(a.get("seit_nachrieseln", 0.0))
 	s.flaum = str(a.get("flaum", ""))
 	s.pflanzplan = (a.get("pflanzplan", {}) as Dictionary).duplicate(true)
+	s.gelernt = (d.get("gelernt", {}) as Dictionary).duplicate()
 	return s
