@@ -1,10 +1,14 @@
 extends Node
 ## Eine laufende Partie: Welt, Anzeige, Tafel und Pausenmenü.
 
+const ENDE_AB := 600 # so viele Fusseln der Kostprobe, dann kommt der Rückblick
+
 @onready var welt: Welt = $Welt
 var anzeige: Anzeige
 var tafel: Tafel
 var pause: Pausenmenue
+var ende: Endtafel
+var _ende_gezeigt := false
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
@@ -15,13 +19,11 @@ func _ready() -> void:
 	add_child(tafel)
 	pause = Pausenmenue.new()
 	add_child(pause)
-	pause.zum_menue.connect(func() -> void:
-		Spiel.sichern()
-		Spiel.laeuft = false
-		Netz.trennen()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		get_tree().paused = false
-		get_tree().change_scene_to_file.call_deferred("res://src/oberflaeche/start.tscn"))
+	ende = Endtafel.new()
+	add_child(ende)
+	pause.zum_menue.connect(_zum_menue)
+	ende.zum_menue.connect(_zum_menue)
+	_ende_gezeigt = Spiel.stand.tal_geraeumt >= ENDE_AB
 	if welt.autospieler == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Netz.getrennt.connect(func(grund: String) -> void:
@@ -32,7 +34,22 @@ func _ready() -> void:
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			anzeige.einblenden("Der Haardschungel", "Ganz unten im Nabel steckt Brunos Ehering. Heute ist Hochzeit."))
 
+func _zum_menue() -> void:
+	Spiel.sichern()
+	Spiel.laeuft = false
+	Netz.trennen()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred("res://src/oberflaeche/start.tscn")
+
+func _process(_dt: float) -> void:
+	if not _ende_gezeigt and Spiel.stand.tal_geraeumt >= ENDE_AB:
+		_ende_gezeigt = true
+		ende.oeffnen()
+
 func _unhandled_input(e: InputEvent) -> void:
+	if ende.visible:
+		return
 	if e.is_action_pressed("tafel") and not pause.visible:
 		tafel.umschalten()
 		get_viewport().set_input_as_handled()
@@ -49,5 +66,5 @@ func _unhandled_input(e: InputEvent) -> void:
 			tafel.oeffnen()
 
 func _notification(was: int) -> void:
-	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible:
+	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not ende.visible:
 		pause.oeffnen()

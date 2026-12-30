@@ -13,8 +13,10 @@ var _flammen: GPUParticles3D
 var _uhr := 0.0
 var _klingel := Feder.new(200.0, 6.0)
 var _tafel: Node3D
+var ausbau := Ausbau.new()
 
 func aufbauen() -> void:
+	add_child(ausbau)
 	_stellen("huette", HUETTE)
 	_tafel = _stellen("tafel", TAFEL)
 	var feuer := _stellen("lagerfeuer", FEUER)
@@ -27,6 +29,7 @@ func aufbauen() -> void:
 	feuer.add_child(_licht)
 	_flammen = _feuer_bauen()
 	feuer.add_child(_flammen)
+	ausbau.aufnehmen(welt.muehle)
 	Spiel.kaufbar_geworden.connect(func(_id: String) -> void:
 		_klingel.stoss(Vector3(0, 0, 1.6))
 		Klang.spiele("klingel", _tafel.global_position))
@@ -41,6 +44,7 @@ func _stellen(name: String, wo: Vector2) -> Node3D:
 	var ort := Vector3(wo.x, welt.gelaende.hoehe(wo.x, wo.y), wo.y)
 	n.rotation.y = atan2(Gelaende.START.x - wo.x, Gelaende.START.y - wo.y)
 	add_child(n)
+	ausbau.aufnehmen(n)
 	_dinge.append([n, ort])
 	n.position = ort
 	return n

@@ -136,3 +136,32 @@ func szene_plopp() -> void:
 	await warte(0.5)
 	welt.durchbruch()
 	await reihe("plopp")
+
+func szene_ende() -> void:
+	Spiel.stand.spielzeit = 634.0
+	Spiel.stand.fussel_gesamt = 3412
+	Spiel.stand.verdient = 11840.0
+	get_child(0).get("ende").oeffnen()
+	await warte(2.2)
+	await knips()
+
+func szene_mahd() -> void:
+	# Blick zurück auf eine gemähte Bahn
+	kaufen(["handsauger", "rasierer", "klinge"])
+	stelle(9.0, 37.0, Vector3(14, 1.2, 40))
+	welt.ich.werkzeug_waehlen(2)
+	await warte(0.4)
+	welt.ich.steuerung.saugen = true
+	welt.ich.steuerung.laufen = Vector2(0, 1)
+	await warte(1.8)
+	welt.ich.steuerung.saugen = false
+	welt.ich.steuerung.laufen = Vector2.ZERO
+	welt.ich.blicke_zu(Vector3(9, 0.5, 37))
+	await warte(0.8)
+	await knips()
+
+func szene_menue() -> void:
+	get_child(0).free()
+	add_child(load("res://src/oberflaeche/start.tscn").instantiate())
+	await warte(0.3)
+	await knips()
