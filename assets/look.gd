@@ -606,6 +606,7 @@ static func wind_setzen(richtung: Vector3, staerke: float) -> void:
 const SCHLOT_GROESSE := 2.8
 static func schlote_bauen(eltern: Node, boden: Callable, kollision := true) -> Array[Node3D]:
 	var l: Array[Node3D] = []
+	schlote_fern_bauen(eltern, boden)
 	for i in 5:
 		var k := Node3D.new(); k.name = "Schlot_%d" % i; k.position = Vector3(SCHLOTE[i][0], float(boden.call(SCHLOTE[i][0], SCHLOTE[i][1])) + 1.07 * SCHLOT_GROESSE - 0.25, SCHLOTE[i][1]); k.basis = Basis(Vector3.UP, i * 2.1); eltern.add_child(k); l.append(k)
 		for s: Array in [["Nah", 0.0, 16.0], ["Mittel", 16.0, 40.0], ["Fern", 40.0, 0.0]]:
@@ -620,6 +621,22 @@ static func schlote_bauen(eltern: Node, boden: Callable, kollision := true) -> A
 			for j in f.size(): f[j] *= SCHLOT_GROESSE
 			var fo := ConcavePolygonShape3D.new(); fo.set_faces(f); var c := CollisionShape3D.new(); c.shape = fo; var b := StaticBody3D.new(); b.name = "Kollision"; b.add_child(c); k.add_child(b)
 	return l
+# Kleine Schlote am Rand geben Tiefe: reine Kulisse in Gruppen vor der Wand, ohne Kollision. Zusatzwert r = leises Glimmen
+const SCHLOTE_FERN := [[0.35, 0.62], [0.52, 0.42], [0.62, 0.78], [1.18, 0.50], [1.75, 0.70], [1.90, 0.45], [2.05, 0.34], [2.62, 0.82], [2.80, 0.52], [3.38, 0.46], [3.55, 0.66], [4.28, 0.74], [4.44, 0.48], [4.58, 0.36], [5.02, 0.55], [5.62, 0.80], [5.80, 0.44]] # Winkel, Groesse gegen die fuenf grossen
+static func schlote_fern_bauen(eltern: Node, boden: Callable) -> void:
+	for f in 5:
+		var tr: Array[Transform3D] = []
+		for i in SCHLOTE_FERN.size():
+			if i % 5 != f: continue
+			var w: float = SCHLOTE_FERN[i][0]; var g: float = SCHLOTE_FERN[i][1] * SCHLOT_GROESSE; var r := wandradius(Vector3(cos(w) * 18.0, TIEFEN[8].boden + 2.0, sin(w) * 18.0)) - 0.55 * g - (0.9 if i % 3 == 1 else 0.0); var o := Vector3(cos(w) * r, 0, sin(w) * r)
+			var eng := false
+			for s in SCHLOTE: if Vector2(o.x - s[0], o.z - s[1]).length() < 3.6 + g * 0.5: eng = true
+			if eng: continue
+			o.y = float(boden.call(o.x, o.z)) + 1.07 * g - 0.4 * g; tr.append(Transform3D(Basis.from_euler(Vector3(sin(i * 2.3) * 0.10, i * 1.7, cos(i * 3.1) * 0.10)).scaled(Vector3.ONE * g), o))
+		if tr.is_empty(): continue
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("gestein_schlot", "SchlotMittel%d" % f); mm.instance_count = tr.size()
+		for i in tr.size(): mm.set_instance_transform(i, tr[i]); mm.set_instance_color(i, Color(0.94, 0.92, 0.95)); mm.set_instance_custom_data(i, Color(0.30 + 0.25 * fmod(i * 0.37 + f * 0.21, 1.0), 0, 0, i * 0.23 + f * 0.11))
+		var m := MultiMeshInstance3D.new(); m.name = "SchlotRand%d" % f; m.multimesh = mm; m.material_override = material("schlot_fern"); eltern.add_child(m)
 # Druck 0 bis 1: der Schlot blaeht sich und glimmt staerker. Weich gefuehrte Werte uebergeben
 static func schlot_druck(schlot: Node3D, druck: float) -> void:
 	for n in ["Nah", "Mittel", "Fern"]: var mm: MultiMesh = (schlot.get_node(n) as MultiMeshInstance3D).multimesh; mm.set_instance_custom_data(0, Color(clampf(druck, 0.0, 1.0), 0, 0, mm.get_instance_custom_data(0).a))
@@ -630,6 +647,7 @@ static func saeulen_bauen(eltern: Node, schlote: Array[Node3D], decke := -98.0, 
 		var o: Vector3 = (schlote[i].get_node("Oeffnung") as Node3D).global_position; var x := MeshInstance3D.new(); x.name = "Saeule_%d" % i; x.mesh = q; x.material_override = material("gas_saeule"); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 3, 6))
 		k.add_child(x); x.global_position = o - Vector3(0, 0.7, 0); x.scale = Vector3(1.9, hoehe, 1.9); x.set_instance_shader_parameter("zufall", i * 0.37)
 		for j in 4: var r := z.randf_range(1.6, 2.3); var v := Vector3(cos(j * 1.57 + i), 0, sin(j * 1.57 + i)) * z.randf_range(0.9, 1.7); w.multimesh.set_instance_transform(i * 4 + j, Transform3D(Basis().scaled(Vector3.ONE * r), Vector3(o.x + v.x, decke - r * z.randf_range(0.35, 0.6), o.z + v.z))); w.multimesh.set_instance_custom_data(i * 4 + j, Color(z.randf(), 0, 0, 0))
+		var li := OmniLight3D.new(); li.name = "Schein_%d" % i; li.light_color = GASLICHT; li.omni_range = 16.0; li.omni_attenuation = 1.0; li.light_specular = 0.35; k.add_child(li); li.global_position = o + Vector3(-0.12 * o.x, 1.2, -0.12 * o.z)
 	saeulen_setzen(k, 0.0); return k
 # kraft 0 bis 1. einzeln = Liste mit 5 Werten, wenn die Schlote nacheinander losgehen
 static func saeulen_setzen(knoten: Node3D, kraft: float, einzeln: Array = []) -> void:
@@ -637,6 +655,7 @@ static func saeulen_setzen(knoten: Node3D, kraft: float, einzeln: Array = []) ->
 	material("gas_saeule").set_shader_parameter("kraft", kraft); var mm: MultiMesh = (knoten.get_node("Ballen") as MultiMeshInstance3D).multimesh
 	for i in mm.instance_count / 4:
 		var e: float = einzeln[i] if einzeln.size() > i else 1.0; (knoten.get_node("Saeule_%d" % i) as MeshInstance3D).set_instance_shader_parameter("einzeln", e)
+		(knoten.get_node("Schein_%d" % i) as OmniLight3D).light_energy = 3.3 * kraft * e
 		for j in 4: var c := mm.get_instance_custom_data(i * 4 + j); mm.set_instance_custom_data(i * 4 + j, Color(c.r, smoothstep(0.25, 0.8, kraft * e), 0, 0.25))
 # Decke ueber den Schloten: Unterseite der Milbenstadt mit Luke (Radius 3,2 m), aus der es warm leuchtet. Haengende Beulen, Rand der Luke nach oben gebogen
 static func schlot_decke(eltern: Node, y := -98.0) -> MeshInstance3D:
@@ -668,6 +687,17 @@ static func windbaender(eltern: Node, ort: Vector3, aus: Vector3, menge := 3, sa
 	# steckt an einer Stecknadel im Fels
 	var na := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.035; cy.bottom_radius = 0.035; cy.height = 1.7; cy.radial_segments = 10; cy.rings = 0; na.mesh = cy; na.material_override = stoff("Stahl"); na.rotation.x = PI / 2; na.position.z = 0.32; k.add_child(na)
 	var kn := MeshInstance3D.new(); var c := SphereMesh.new(); c.radius = 0.19; c.height = 0.38; c.radial_segments = 24; c.rings = 12; kn.mesh = c; kn.material_override = stoff(["Koralle", "Gelb", "Petrol", "Creme"][saat % 4]); kn.position.z = 1.22; k.add_child(kn); return k
+const GASLICHT := Color("#7fe67a") # so faerbt Gas seine Umgebung
+# Schein der Wolken auf Boden, Kruste und Wand: hoechstens anzahl Lichter ohne Schatten. gasschein_setzen(lichter, [[ort, radius, dichte], ...]) alle paar Bilder, die groessten Wolken gewinnen
+static func gasschein_bauen(eltern: Node, anzahl := 6) -> Array[OmniLight3D]:
+	var l: Array[OmniLight3D] = []
+	for i in anzahl: var o := OmniLight3D.new(); o.name = "Gasschein_%d" % i; o.light_color = GASLICHT; o.light_energy = 0.0; o.omni_attenuation = 1.0; o.light_specular = 0.2; o.visible = false; eltern.add_child(o); l.append(o)
+	return l
+static func gasschein_setzen(lichter: Array[OmniLight3D], wolken: Array) -> void:
+	var w := wolken.duplicate(); w.sort_custom(func(a, b): return a[1] * a[2] > b[1] * b[2])
+	for i in lichter.size():
+		var o := lichter[i]; o.visible = i < w.size() and w[i][2] > 0.02
+		if o.visible: o.position = w[i][0] + Vector3(0, 0.3 * w[i][1], 0); o.omni_range = w[i][1] * 2.6 + 1.5; o.light_energy = 3.4 * w[i][2]
 # Gaswolken: ein MultiMesh fuer alle. Lage = Mitte, Groesse = Radius in m, Zusatzwert r Zufall, g Dichte, b rosa, a Glimmen
 static func gaswolken(eltern: Node, anzahl: int) -> MultiMeshInstance3D:
 	var q := QuadMesh.new(); q.size = Vector2(2, 2); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = anzahl

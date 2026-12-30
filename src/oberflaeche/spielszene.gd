@@ -109,7 +109,7 @@ func _process(dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if ende.visible:
 		return
-	if welt.anfall.kino():
+	if welt.anfall.kino() or welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.kino():
 		return
 	if milbenkarte.visible:
 		return

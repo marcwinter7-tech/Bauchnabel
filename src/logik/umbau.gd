@@ -3,7 +3,7 @@ extends RefCounted
 ## Umbauten: Aus zwei Werkzeugen wird ein drittes. Bezahlt mit Perlmuttknöpfen, die beiden alten behält man.
 
 ## Diese gibt es im Spiel schon. Die anderen zeigt die Bank als Schattenriss.
-const GEBAUT := ["eislawine", "splitterschlag"]
+const GEBAUT := ["eislawine", "splitterschlag", "blubberbombe"]
 
 static func liste(bal: Balancing) -> Array:
 	return bal.roh["umbauten"]

@@ -41,6 +41,8 @@ var roentgen: Roentgen
 var rakete: Deorakete
 var lawine: Eislawine
 var splitter: Splitterschlag
+var ballon: Gasballon              # Schicht 8, dazu gehört der Zünder
+var blubber: Blubberbombe
 var presse: Presse
 var spuelung: Rueckspuelung
 var tritt := Tritt.new()
@@ -85,6 +87,8 @@ func _ready() -> void:
 	rakete = Deorakete.new(self)
 	lawine = Eislawine.new(self)
 	splitter = Splitterschlag.new(self)
+	ballon = Gasballon.new(self)
+	blubber = Blubberbombe.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
 	if lokal:
@@ -159,6 +163,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "schaum"
 				elif welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
 					neu = "frost"
+				elif welt.schichtwelt.thema.schlote and Spiel.frei("gasballon"): # noch einmal 2: nur der Zünder
+					neu = "zuender" if werkzeug == "gasballon" and Spiel.frei("zuender") else "gasballon"
 				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 					neu = "magnet"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
@@ -194,6 +200,8 @@ func _process(dt: float) -> void:
 			magnet.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
+			ballon.schritt(dt)
+			blubber.schritt(dt)
 			feder.schritt(dt)
 			pfeife.schritt(dt)
 			angel.schritt(dt)
@@ -223,6 +231,9 @@ func _laufen(dt: float) -> void:
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
 	if kleben.schritt(dt) or welt.haken.schritt(self, dt):
+		return
+	var schlote := welt.schichtwelt.schlote if welt.schichtwelt else null
+	if schlote and schlote.surfen(self, dt):
 		return
 	var g := welt.gelaende
 	var vorn := Vector3(-sin(gier), 0, -cos(gier))
@@ -274,7 +285,7 @@ func _laufen(dt: float) -> void:
 		gesprungen.emit()
 	tempo = Vector3(flach.x, tempo.y, flach.z)
 	if not rakete.schritt(dt):
-		tempo.y -= FALL * dt
+		tempo.y -= FALL * ballon.leichter() * dt
 	var neu := ort + tempo * dt
 	neu = _sanft(neu, g.begrenzen(_in_den_schlund(neu), 0.7), dt)
 	if kleben.hoehle():
@@ -282,10 +293,15 @@ func _laufen(dt: float) -> void:
 		neu = kleben.hoehle().schranke(neu, ort)
 		if neu.y < oben:
 			tempo.y = minf(tempo.y, 0.0)
+	elif schlote and im_nabel():
+		var oben := neu.y
+		neu = schlote.schranke(neu, ort)
+		if neu.y < oben:
+			tempo.y = minf(tempo.y, 0.0)
 	var frei := welt.hindernisse_weg(neu, 0.4, false, ort, (SCHUB_GEHT if wunsch.length_squared() > 0.1 else SCHUB) * dt)
 	frei = _sanft(neu, frei, dt)
 	# Wer gegen einen hängenden Klumpen läuft, klettert daran hoch. Auf liegende Haufen steigt man einfach (Tritt).
-	if kleben.hoehle() and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
+	if (kleben.hoehle() or schlote) and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
 		tempo.y = maxf(tempo.y, KLETTERN)
 		frei.y = maxf(neu.y, ort.y + KLETTERN * dt)
 		am_boden = false
@@ -493,6 +509,9 @@ func muendung() -> Dictionary:
 	var mobil := welt.schichtwelt.mobil if welt.schichtwelt else null
 	if mobil and mobil.da and mobil.sitze[0] == id and werkzeug == "sauger": # geschossen wird aus dem Auswurf des Wagens
 		return {"ort": mobil.auswurf(), "richtung": blick()}
+	var laeufer := welt.schichtwelt.laeufer if welt.schichtwelt else null
+	if laeufer and laeufer.da and laeufer.sitze.has(id) and werkzeug == "sauger":
+		return {"ort": laeufer.auswurf(), "richtung": blick()}
 	var m := auge() + blick() * 1.1
 	if lokal and ansicht and kamera:
 		m = ansicht.muendung_welt() - Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)
