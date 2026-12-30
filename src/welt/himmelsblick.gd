@@ -47,7 +47,7 @@ func aufbauen(w: Welt) -> void:
 	for k in 9: # der Bauch der Insel
 		var a := k * 2.4
 		var r := 11.0 * sqrt(k / 9.0)
-		feste.append([Transform3D(Basis(Vector3.UP, a).scaled(Vector3(22, 13 - r * 0.4, 22)), Vector3(sin(a) * r, -98.4 + r * 0.10, cos(a) * r)), 0.93, 0.0])
+		feste.append([Transform3D(Basis(Vector3.UP, a).scaled(Vector3(17, 32 - r, 17)), Vector3(sin(a) * r, -95.4 + r * 0.20, cos(a) * r)), 0.93, 0.0])
 	add_child(WolkenPlatzhalter.feld("BankNah1", feste))
 	var rand := []
 	for k in SAUM:

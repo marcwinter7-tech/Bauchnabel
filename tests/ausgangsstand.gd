@@ -189,6 +189,7 @@ static func wolken(nr := 19) -> void:
 		st.nieswurz.append("dritter_slot")
 	st.milben = vor[1]
 	st.geld = vor[0]
+	st.umschlag = 0.0 # das Umzugsgeld ist längst ausgegeben
 	st.spielzeit = 12.01 * 3600.0
 	st.durchbruch = true
 	st.geschafft = nr - 1

@@ -33,5 +33,6 @@ void fragment() {
 	e += vec3(.26, .46, 1.) * cu.g * (.25 + .9 * ader) * (1. - rand) * .62;
 	NORMAL = normalize((VIEW_MATRIX * vec4(g, 0.)).xyz); ALBEDO = a; ROUGHNESS = 1.; SPECULAR = 0.; float du = dunst * (1. - exp(-max(d - 22., 0.) / 330.)); ALBEDO *= 1. - du; EMISSION = mix(e, wolkendunst(e, wp, CAMERA_POSITION_WORLD, 0.), dunst);
 	float al = hoehenfeld ? 1. : smoothstep(0., weich, dot(n, v) + (fa - .45) * .3 * nah + (k.x) * .25); if (!hoehenfeld) al *= smoothstep(.45, 1.5, d); // wer hineingerät, sieht hindurch
+	if (hoehenfeld) al = 1. - smoothstep(-.15, .15, length(wp.xz) - 17.6 - 2.4 * (texture(rausch, vec3(wp.xz * .05, .4)).r - .5)); // der Rand der Insel ist kein Raster
 	ALPHA = al; }
 void light() { float w = clamp((dot(NORMAL, LIGHT) + .42) / 1.42, 0., 1.); float s = LIGHT_IS_DIRECTIONAL ? 1. - dunkel : 1.; DIFFUSE_LIGHT += s * w * w * ATTENUATION * LIGHT_COLOR / PI * (LIGHT_IS_DIRECTIONAL ? mix(vec3(1.), vec3(1., .62, .42), tag) : vec3(1.)); }
