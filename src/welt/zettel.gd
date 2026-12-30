@@ -4,6 +4,9 @@ extends Sprite3D
 
 const BREIT := 420
 const BLEIBT_S := 4.2
+const NAH_AB := 4.5                   # ab hier wird er beim Näherkommen kleiner
+const OBEN_FREI := 0.13               # so viel vom Bild gehört oben der Anzeige
+const SPITZE := 0.77                  # Höhe des Papiers über seinem Ort
 
 var _bild := SubViewport.new()
 var _schrift: Label
@@ -53,9 +56,22 @@ func folgen(ort: Vector3, dt: float) -> void:
 	var auf := clampf(_uhr / 0.28, 0.0, 1.0)
 	var zu := clampf((_uhr - _dauer) / 0.18, 0.0, 1.0)
 	var g := (1.0 - pow(1.0 - auf, 3.0)) * (1.0 + 0.16 * sin(auf * PI)) * (1.0 - zu)
-	scale = Vector3(1, 1, 1) * maxf(g, 0.001)
+	scale = Vector3(1, 1, 1) * maxf(g * _ausweichen(ort), 0.001)
 	if zu >= 1.0:
 		visible = false
+
+## Aus der Nähe kleiner und tiefer, damit der Zettel nicht über dem Fortschrittsbalken klebt. Liefert die Größe.
+func _ausweichen(ort: Vector3) -> float:
+	var k := get_viewport().get_camera_3d()
+	if k == null or k.is_position_behind(ort):
+		return 1.0
+	var g := clampf(ort.distance_to(k.global_position) / NAH_AB, 0.4, 1.0)
+	var hoch := k.global_basis.y
+	var frei := get_viewport().get_visible_rect().size.y * OBEN_FREI
+	var spitze := k.unproject_position(position + hoch * SPITZE * g).y
+	var je_meter := maxf(spitze - k.unproject_position(position + hoch * (SPITZE * g + 1.0)).y, 1.0)
+	position -= hoch * clampf((frei - spitze) / je_meter, 0.0, 0.7)
+	return g
 
 ## Das Papier: schief geschnitten, Stecknadelschatten, unten der Zipfel zum Sprecher.
 class Blatt extends Control:

@@ -12,6 +12,7 @@ var welt: Welt
 var _nr := 2
 var _unten := 0.0
 var _licht: Dictionary
+const UFER_KRAFT := 2.1               # Schicht 4: sonst versinken Ufer und Wand im Schwarz
 var _strahl_ruhe: Basis
 var _laternen_ruhe: Array[float] = []
 
@@ -28,6 +29,7 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	_licht["strahl"].light_energy *= STRAHL_KRAFT if t.nr == 2 else 1.0
 	_strahl_ruhe = _licht["strahl"].basis
 	for l: OmniLight3D in _licht["laternen"]:
+		l.light_energy *= UFER_KRAFT if t.nr == 4 else 1.0
 		_laternen_ruhe.append(l.position.y)
 
 func _process(_dt: float) -> void:
