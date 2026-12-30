@@ -321,7 +321,7 @@ func _eingestiegen(platz: int) -> void:
 			welt.ich.werkzeug_waehlen(1)
 
 func nah(p: Vector3) -> bool:
-	return da and mein_platz() < 0 and haltung != H.KOMMT and Vector2(p.x - ort.x, p.z - ort.z).length() < NAH + 1.2 and p.y < ort.y + 9.0 and sitze.has(0) and not welt.seilbahn.naeher(p, ort) and _strudel <= 0.0
+	return da and mein_platz() < 0 and haltung != H.KOMMT and Vector2(p.x - ort.x, p.z - ort.z).length() < NAH + 1.2 and p.y < ort.y + 9.0 and sitze.has(0) and _strudel <= 0.0
 
 # ---------- Beine ----------
 
