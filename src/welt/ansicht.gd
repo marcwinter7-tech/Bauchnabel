@@ -39,7 +39,7 @@ func _modell(name: String) -> Node3D:
 		return _modelle[name]
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	m = RockoPlatzhalter.werkzeug(datei) if name in ["kamm", "sprayfackel"] else Look.werkzeug_laden(datei)
+	m = Look.werkzeug_laden(datei)
 	_halter.add_child(m)
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein
@@ -303,8 +303,6 @@ func _animieren(dt: float) -> void:
 		_laden_zeigen()
 	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
 		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
-	elif aktuell == "kamm":
-		_kaemmen(dt)
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	elif aktuell == "hobel":
@@ -402,31 +400,23 @@ func _laden_zeigen() -> void:
 	elif ap.current_animation == "aufladen":
 		_spiele("ruhe", 0.2)
 
-func zuschlagen() -> void:
+func zuschlagen(weiter := false) -> void: # weiter: gleich wieder ausholen
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation("schlag"):
 		ap.stop()
 		ap.play("schlag")
-		ap.queue("ruhe")
+		ap.seek(0.05, true) # der Treffer sitzt bei 0,10 und soll mit dem Klang zusammenfallen
+		if weiter:
+			ap.queue("ausholen")
+		ap.queue("halten" if weiter else "ruhe")
 
-## Stielkamm: Ausholen, Halten und Schlag liegen als Schwung über der Ruhe, weich angefahren und hart getroffen.
-var _schwung := Feder.new(170.0, 17.0)
-
-func ausholen(_dauer := 0.5) -> void:
-	anim("ausholen")
-
-func _kaemmen(dt: float) -> void:
-	var m: Node3D = _modelle["kamm"]
-	var k := spieler.kamm
-	var h := 0.25 + 0.75 * k.geholt() if k.an else 0.0
-	_schwung.ziel = Vector3(0.36 * h, -0.30 * h, 0.30 * h)
-	if k.schlagpause > 0.0:
-		_schwung.ziel = Vector3(-0.42, 0.26, -0.18)
-	var s := _schwung.schritt(dt * (2.4 if k.schlagpause > 0.0 else 1.0))
-	if not m.has_meta("ruhe"):
-		m.set_meta("ruhe", m.transform)
-	var wippt := 0.02 * sin(Klang.takt.phase() * TAU) if Klang.takt.laeuft() and not k.an else 0.0
-	m.transform = Transform3D(Basis.from_euler(Vector3(s.x + wippt, s.y, s.z)), Vector3(s.y * -0.12, s.x * 0.10, s.x * 0.10)) * (m.get_meta("ruhe") as Transform3D)
+## Stielkamm: zurück über die Schulter und dort halten, bis die Taste losgelassen wird
+func ausholen() -> void:
+	var ap: AnimationPlayer = _animationen.get(aktuell)
+	if ap and ap.has_animation("ausholen"):
+		ap.stop()
+		ap.play("ausholen", 0.05)
+		ap.queue("halten")
 
 func jetzt_benutzt(ap: AnimationPlayer) -> bool:
 	return ap.current_animation == "benutzen"

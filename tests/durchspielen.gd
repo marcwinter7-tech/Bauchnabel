@@ -107,6 +107,9 @@ func _abdruck() -> Dictionary:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
 		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen(), "brett": sw.brett.packen()})
+	if sw and sw.haarspray:
+		var w := sw.brocken as Stachelwald
+		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 

@@ -174,44 +174,6 @@ static func eigen(eltern: Node3D, netz: Mesh, stoff: Material, ort := Vector3.ZE
 
 # ---------- Werkzeuge in der Hand ----------
 
-## Solange das Modell fehlt, halten die Hände eines ähnlichen Werkzeugs einen einfachen Nachbau.
-static func werkzeug(datei: String) -> Node3D:
-	if gibt_es(datei):
-		return Look.werkzeug_laden(datei)
-	var w := Look.werkzeug_laden({"stielkamm": "fusselharke", "haarsprayfackel": "schaumkanone", "haarhurrikan": "wirbelglas"}[datei])
-	var weg: Node3D
-	match datei:
-		"stielkamm":
-			weg = w.find_child("Stiel", true, false)
-			for n: String in ["Kamm", "Baumel"]:
-				(w.find_child(n, true, false) as Node3D).visible = false
-			(weg as MeshInstance3D).mesh = rolle(0.030, 0.034, 0.9)
-			var kopf := Node3D.new()
-			weg.add_child(kopf)
-			# aus der Rolle wird ein liegender Stiel
-			(weg as MeshInstance3D).mesh = _liegend(0.032, 1.05, 0.12)
-			(weg as MeshInstance3D).material_override = Look.stoff("LederDunkel", true)
-			_hand(kopf, kasten(0.05, 0.16, 0.74), "Stahl", Vector3(0, 0.03, -0.80))
-			for k in 17:
-				_hand(kopf, kasten(0.022, 0.24, 0.016), "Stahl", Vector3(0, -0.16, -0.47 - k * 0.041))
-			_hand(kopf, kugel(0.05), "Koralle", Vector3(0, 0, 0.52))
-		"haarsprayfackel":
-			weg = w.find_child("Koerper", true, false)
-			for n: Node3D in weg.get_children():
-				if not n.name.begins_with("Pumpe") and n.name != "Muendung":
-					n.visible = false
-			(weg as MeshInstance3D).mesh = _liegend(0.085, 0.50, 0.02)
-			(weg as MeshInstance3D).material_override = Look.stoff("KapselRosa", true)
-			_hand(weg, _liegend(0.07, 0.08, -0.27), "Stahl", Vector3.ZERO)
-			_hand(weg, _liegend(0.087, 0.08, 0.10), "Petrol", Vector3.ZERO)
-			_hand(weg, _liegend(0.022, 0.05, -0.33), "Creme", Vector3.ZERO)
-			var rad := _hand(weg, reif(0.07, 0.009), "Messing", Vector3(0, 0.015, -0.42), Vector3(PI * 0.5, 0, 0), "Rad")
-			for k in 8:
-				var a := k * TAU / 8.0
-				_hand(rad, kasten(0.010, 0.010, 0.055), "HolzHell", Vector3(cos(a), 0, sin(a)) * 0.07, Vector3(0, -a + PI * 0.5, 0))
-				_hand(rad, kugel(0.014), "Koralle", Vector3(cos(a), 0, sin(a)) * 0.10)
-	return w
-
 ## Macht aus einem fertigen Modell ein Teil des Werkzeugs vor der Kamera: eigener Blickwinkel, kein Schatten.
 static func in_die_hand(n: Node3D) -> void:
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
@@ -219,19 +181,6 @@ static func in_die_hand(n: Node3D) -> void:
 			m.material_override = Look.stoff(str(m.get_meta("stoff")), true)
 		m.layers = 3
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-static func _hand(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO, dreh := Vector3.ZERO, name := "") -> MeshInstance3D:
-	var m := teil(eltern, netz, "Creme", ort, dreh, Vector3.ONE, name)
-	m.material_override = Look.stoff(stoff, true)
-	m.layers = 3
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return m
-
-## Rolle, die entlang der Blickrichtung liegt. mitte = Verschiebung nach hinten
-static func _liegend(r: float, lang: float, mitte: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.append_from(rolle(r, r, lang, 24), 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, mitte)))
-	return st.commit()
 
 # ---------- Große Teile ----------
 
@@ -271,71 +220,6 @@ static func _lockenstoff() -> ShaderMaterial:
 		Look._mat["stachellocke"] = m
 		_stoffe["locke"] = m
 	return _stoffe["locke"]
-
-func _lackscherbe() -> Node3D:
-	var n := Node3D.new()
-	eigen(n, scherbe(2), lack(0), Vector3(0, -0.08, 0), Vector3(0, PI * 0.5, 0), Vector3(2.2, 1.4, 2.6))
-	return n
-
-## Hand mit Spraydose, so groß wie ein Silo
-func _rocko_hand() -> Node3D:
-	var n := Node3D.new()
-	teil(n, rolle(3.4, 3.4, 15.0, 40), "KapselRosa", Vector3(0, 4, 0))
-	teil(n, rolle(3.5, 3.5, 1.6, 40), "Stahl", Vector3(0, -2.6, 0))
-	teil(n, rolle(1.5, 2.6, 1.8, 30), "Creme", Vector3(0, -4.2, 0))
-	for k in 4:
-		var f := CapsuleMesh.new()
-		f.radius = 1.35
-		f.height = 10.5
-		eigen(n, f, Look.material("finger"), Vector3(0.6, -0.4 + k * 2.9, 3.6), Vector3(0, 0, PI * 0.5 + 0.06))
-	var daumen := CapsuleMesh.new()
-	daumen.radius = 1.6
-	daumen.height = 9.0
-	eigen(n, daumen, Look.material("finger"), Vector3(-1.5, 3.0, -3.8), Vector3(0, 0, PI * 0.5))
-	var arm := CapsuleMesh.new()
-	arm.radius = 5.2
-	arm.height = 40.0
-	eigen(n, arm, Look.material("finger"), Vector3(18.0, 16.0, 0), Vector3(0, 0, -0.9))
-	n.rotation.x = 0.0
-	return n
-
-func _umschlag() -> Node3D:
-	var n := Node3D.new()
-	teil(n, kasten(0.8, 0.05, 0.54), "Papier")
-	var lasche := Node3D.new()
-	lasche.name = "Lasche"
-	lasche.position = Vector3(0, 0.03, -0.26)
-	n.add_child(lasche)
-	var p := PrismMesh.new()
-	p.size = Vector3(0.78, 0.36, 0.012)
-	teil(lasche, p, "Weiss", Vector3(0, 0.004, 0.18), Vector3(PI * 0.5, 0, 0))
-	for s: float in [-1.0, 1.0]:
-		teil(n, kugel(0.062), "Koralle", Vector3(0.042 * s, 0.045, 0.02), Vector3.ZERO, Vector3(1, 0.5, 1))
-	teil(n, kasten(0.088, 0.05, 0.088), "Koralle", Vector3(0, 0.045, 0.06), Vector3(0, PI * 0.25, 0), Vector3(1, 0.6, 1))
-	return n
-
-func _verstaerkerbox() -> Node3D:
-	var n := Node3D.new()
-	teil(n, kasten(1.5, 1.6, 0.9), "LederDunkel", Vector3(0, 0.8, 0))
-	teil(n, kasten(1.36, 1.0, 0.04), "Filz", Vector3(0, 0.62, 0.45))
-	teil(n, kasten(1.36, 0.28, 0.04), "Messing", Vector3(0, 1.34, 0.45))
-	var m := Node3D.new()
-	m.name = "Membran"
-	m.position = Vector3(0, 0.62, 0.48)
-	n.add_child(m)
-	teil(m, reif(0.40, 0.04), "Gummi", Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
-	teil(m, rolle(0.36, 0.12, 0.10), "Kohle", Vector3(0, 0, -0.03), Vector3(-PI * 0.5, 0, 0))
-	teil(m, kugel(0.12), "Stahl", Vector3(0, 0, 0.0), Vector3.ZERO, Vector3(1, 1, 0.5))
-	teil(n, kasten(0.62, 0.22, 0.02), "Papier", Vector3(0, 1.34, 0.475))
-	var z := Node3D.new()
-	z.name = "Zeiger"
-	z.position = Vector3(0, 1.25, 0.49)
-	n.add_child(z)
-	teil(z, kasten(0.014, 0.18, 0.008), "Koralle", Vector3(0, 0.09, 0))
-	for k in 3:
-		teil(n, rolle(0.045, 0.045, 0.05), "Stahl", Vector3(0.42 + 0.11 * k, 1.34, 0.48), Vector3(PI * 0.5, 0, 0))
-	teil(n, reif(0.16, 0.03), "Leder", Vector3(0, 1.62, 0), Vector3(PI * 0.5, 0, 0), Vector3(2.0, 1, 1))
-	return n
 
 func _lockenwickler() -> Node3D:
 	var n := Node3D.new()

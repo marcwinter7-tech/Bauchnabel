@@ -1722,11 +1722,16 @@ func szene_rocko() -> void:
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
 				stelle(13.6, 27.4, Vector3(17.2, 2.0, 25.6))
 				await warte(1.2)
+			"hand":
+				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
+				welt.schichtwelt.haarspray._nachspruehen()
+				await warte(4.2)
 			"box":
 				kaufen(["verstaerker", "lockenwickler"])
 				Spiel.muehlenwerk.schwung = 1.0
 				welt.kreisel._getroffen(1, {"art": Tank.art_fuer(1, 11, 1), "menge": 1.0, "wert": 1.0}, Vector3.ZERO, 0)
-				stelle(-4.6, 33.6, Vector3(-1.8, 3.2, 27.6))
+				welt.box._hinstellen()
+				stelle(-3.0, 31.6, Vector3(-3.4, welt.gelaende.hoehe(-3.7, 28.3) + 1.0, 28.3))
 				await warte(1.0)
 			"foen":
 				kaufen(["foenwind", "stachelschlucker"])
@@ -1755,7 +1760,7 @@ func szene_rocko() -> void:
 				stelle(-3.0, 23.0, Vector3(-3.0, 11.0, -60.0))
 				await warte(1.0)
 			"brief":
-				stelle(-2.6, 36.0, Vector3(-1.2, 1.6, 32.0))
+				stelle(-2.1, 35.3, Vector3(-1.2, welt.gelaende.hoehe(-1.3, 33.4) + 0.9, 33.3))
 				await warte(1.0)
 			"dunkel", "reisst", "danach":
 				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))

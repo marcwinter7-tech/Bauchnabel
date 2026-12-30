@@ -1,5 +1,5 @@
 extends Node
-## Alle Regel-Tests. Aufruf: godot --headless --path . res://tests/alle.tscn
+## Alle Regel-Tests. Aufruf: godot --headless --path . res://tests/alle.tscn [-- nur=umzug,takt]
 
 var _fehler := 0
 var _geprueft := 0
@@ -15,8 +15,12 @@ func wahr(x: bool, was: String) -> void:
 	gleich(x, true, was)
 
 func _ready() -> void:
+	var nur := PackedStringArray()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("nur="):
+			nur = a.trim_prefix("nur=").split(",")
 	for m in get_method_list():
-		if (m["name"] as String).begins_with("test_"):
+		if (m["name"] as String).begins_with("test_") and (nur.is_empty() or (m["name"] as String).trim_prefix("test_") in nur):
 			await call(m["name"])
 	print("%d Prüfungen, %d Fehler" % [_geprueft, _fehler])
 	get_tree().quit(1 if _fehler else 0)
@@ -1079,3 +1083,85 @@ func test_umzug() -> void:
 		print("Umzug %s Nieswurz: %d Stufen, danach übrig %s, %.1f Teile im Tank" % ["mit" if mit else "ohne", n, Zahlen.geld(rest), teile])
 		wahr(teile >= 5.0, "mindestens 5 Teile im Tank")
 	Spiel.stand = vorher
+
+## Haarspraywald: gleiche Kraft für ein, fünf und acht Haare, der Takt schenkt etwas und nimmt nie etwas weg
+func test_haarspraywald() -> void:
+	var b := Spiel.bal
+	for n: int in [1, 5, 8]:
+		var offen := PackedFloat32Array()
+		offen.resize(n)
+		offen.fill(1.0)
+		var summe := 0.0
+		for x in Haarspray.verteilen(offen, 0.8):
+			summe += x
+		wahr(absf(summe - 0.8) < 0.0001, "Kraft bleibt gleich bei %d Haaren" % n)
+	var halb := Haarspray.verteilen(PackedFloat32Array([0.1, 1.0, 1.0]), 0.9)
+	wahr(absf(halb[0] - 0.1) < 0.0001 and absf(halb[1] - 0.4) < 0.0001, "was ein fast fertiges Haar nicht braucht, bekommen die Nachbarn")
+	var viel := Haarspray.verteilen(PackedFloat32Array([0.2, 0.3]), 9.0)
+	wahr(absf(viel[0] + viel[1] - 0.5) < 0.0001, "nie mehr, als noch fehlt")
+	gleich(Haarspray.plaetze().size(), Haarspray.HAARE, "Zahl der Haare")
+	gleich(Haarspray.treffer_mal(b, 11, 0), 1.0, "daneben kostet nichts")
+	# Umkämmen: Wer noch steht, kommt in eine Achterreihe, keiner doppelt
+	var reihen := PackedInt32Array()
+	for k in 40:
+		reihen.append(k / 5)
+	var neu := Haarspray.gruppieren(reihen, func(k: int) -> bool: return k % 4 != 0, 8)
+	var je := {}
+	for k in neu.size():
+		wahr((neu[k] >= 0) == (k % 4 != 0), "nur stehende Haare bekommen eine Reihe")
+		if neu[k] >= 0:
+			je[neu[k]] = int(je.get(neu[k], 0)) + 1
+	gleich(je, {0: 8, 1: 8, 2: 8, 3: 6}, "Achter, der Rest am Ende")
+	# Nie treffen, immer treffen: Die ganze Schicht dauert höchstens 6 % anders
+	var vorher := Spiel.stand
+	Spiel.stand = _frisch()
+	Ausgangsstand.rocko()
+	Spiel.stand.tiefste = 11
+	for id: String in ["scheitelschlag", "haarspray_fackel"]:
+		Spiel.stand.stufen[id] = 1
+	Spiel.stand.stufen.merge({"motor": 15, "tank": 15, "klinge": 37, "saugerklasse": 65, "druckkessel": 24}, true)
+	var r := Kaufmodell.raten(b, Spiel.stand)
+	var runde := 0.0 # ab Stelle 3: saugen, lösen, schießen, laufen, pressen
+	for q in range(3, r.size()):
+		runde += r[q]
+	var mal := Haarspray.treffer_mal(b, 11, 2)
+	var immer := runde - r[4] * (1.0 - 1.0 / mal)
+	print("Takt: nie %.1f s je Füllung, immer %.1f s, Unterschied %.1f %%" % [runde, immer, 100.0 * (runde - immer) / runde])
+	wahr(mal > 1.0 and (runde - immer) / runde < 0.06, "im Takt höchstens 6 % schneller")
+	Spiel.stand = vorher
+	Spiel._werte_puffer.clear()
+
+## Autogrammjäger, Friseur, Lockenwickler und das Mittippen
+func test_rockos_kram() -> void:
+	var vorher := Spiel.stand
+	Spiel.stand = _frisch()
+	var s := Spiel.stand
+	for k in Haarspray.AUTOGRAMME.size():
+		wahr(Fundstuecke.signiert("autogramm_%d" % k) and Fundstuecke.name_von("autogramm_%d" % k).ends_with("signiert"), "Name für Autogramm %d" % k)
+	wahr(not Fundstuecke.signiert("buehnenpass"), "gewöhnlicher Fund ist nicht signiert")
+	Spiel._frisur("Mila", 2)
+	Spiel._frisur("Ole", Haarspray.GRAU)
+	Spiel._frisur("Ole", 99)
+	gleich(s.rocko["frisuren"], {"Mila": 2}, "graue Frisur erst ohne das graue Haar, Unsinn nie")
+	s.rocko["grau_weg"] = true
+	Spiel._frisur("Ole", Haarspray.GRAU)
+	var kopie := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich([int(kopie.rocko["frisuren"]["Ole"]), int(kopie.rocko["frisuren"]["Mila"])], [Haarspray.GRAU, 2], "Frisuren überleben das Speichern")
+	Spiel.stand = vorher
+	# Der Lockenwickler hält den Schwung zehn Sekunden fest
+	var m := Spiel.muehlenwerk
+	var alt := [m.schwung, m.kreisel, m.seit_treffer]
+	m.schwung = 0.8; m.seit_treffer = 50.0; m.kreisel = 10.0
+	for k in 99:
+		m.vergehen(Spiel.bal, {"schwung_haltezeit_s": 5.0, "schwung_verfall_je_s": 0.2}, 0.1)
+	gleich(m.schwung, 0.8, "mit Kreisel verfällt kein Schwung")
+	for k in 40:
+		m.vergehen(Spiel.bal, {"schwung_haltezeit_s": 5.0, "schwung_verfall_je_s": 0.2}, 0.1)
+	wahr(m.schwung < 0.8, "danach schon")
+	m.schwung = alt[0]; m.kreisel = alt[1]; m.seit_treffer = alt[2]
+	# Kabellose Kopfhörer: Wer 150 ms zu spät hört, klickt 150 ms zu spät
+	var seite := load("res://src/oberflaeche/einstellungsseite.gd")
+	wahr(absf(seite.neben_ms(8.24, 0.625) - 150.0) < 0.01, "150 ms hinter dem Schlag")
+	wahr(absf(seite.neben_ms(7.92, 0.625) + 50.0) < 0.01, "50 ms davor")
+	var werte: Array[float] = [150.0, 148.0, 152.0, -300.0, 149.0, 151.0, 150.0, 290.0]
+	wahr(absf(seite.mitte(werte) - 150.0) < 1.0, "zwei Fehlklicks stören nicht")

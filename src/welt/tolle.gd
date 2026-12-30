@@ -237,7 +237,9 @@ func _boden_auf() -> void:
 	welt.takt.leer = 0.0
 	var ich := welt.ich
 	if ich.im_nabel() and ich.ort.y < _boden + 26.0:
-		_scherbe = RockoPlatzhalter.modell("lackscherbe")
+		_scherbe = Modelle.laden("lackscherbe")
+		for k in 4: # jeder hat seine eigene Farbe
+			(_scherbe.find_child("Scherbe_%d" % k, true, false) as Node3D).visible = k == maxi(0, Netz.mitspieler.find(ich.id)) % 4
 		add_child(_scherbe)
 		ich.gebunden = true
 		ich.sitzt = false
@@ -253,6 +255,8 @@ static func bahn(t: float, versatz: float) -> Vector3:
 	return Vector3(sin(a) * r, -TIEF * s, cos(a) * r)
 
 func _fahren(dt: float) -> void:
+	# Was noch steht, bricht mit dem Boden weg und stürzt voraus
+	welt.schichtwelt.brocken.position.y = -(TIEF + 14.0) * minf(1.0, uhr * uhr / 5.0)
 	_dunkel(dt, 0.35)
 	var t := clampf(uhr / FAHRT_S, 0.0, 1.0)
 	if _scherbe:
@@ -271,6 +275,7 @@ func _fahren(dt: float) -> void:
 		_scherbe.transform = Transform3D(Basis.looking_at(hin, (Vector3.UP + schraeg).normalized()), p)
 		if uhr < 0.8:
 			ich.gier = lerp_angle(ich.gier, atan2(-hin.x, -hin.z), dt * 5.0)
+			ich.nick = lerpf(ich.nick, -0.38, dt * 5.0) # man sieht seine Scherbe
 		else: # der Blick fährt mit, umschauen geht trotzdem
 			ich.gier += wrapf(atan2(-hin.x, -hin.z) - _gier_alt, -PI, PI)
 		_gier_alt = atan2(-hin.x, -hin.z)
@@ -285,6 +290,7 @@ var _gier_alt := 0.0
 
 func _platsch() -> void:
 	phase = P.UNTEN
+	welt.schichtwelt.brocken.position.y = 0.0
 	Klang.schleife("scherbe_faehrt", 0.0)
 	Klang.spiele_flach("platsch")
 	welt.effekte.zeigen("fontaene", Vector3(welt.ich.ort.x, welt.ich.ort.y, welt.ich.ort.z), Color("b07cff"))

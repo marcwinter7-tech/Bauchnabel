@@ -44,13 +44,12 @@ func schritt(dt: float) -> void:
 		ladung = minf(voll_s(), ladung + dt)
 		if ladung >= voll_s() * 0.96 and nr != _alter_schlag and ziel >= 0:
 			_schlagen(false)
-			sp.ansicht.ausholen(0.25)
 	elif hielt:
 		_schlagen(true)
 	_alter_schlag = nr
 
 func _schlagen(selbst: bool) -> void:
-	sp.ansicht.zuschlagen()
+	sp.ansicht.zuschlagen(not selbst)
 	schlagpause = SCHLAG_S
 	if ziel < 0:
 		Klang.spiele_flach("kamm_hol", 1.25, 0.6)

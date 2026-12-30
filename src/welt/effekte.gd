@@ -111,7 +111,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			netz = k
 			mat.emission_enabled = true
 			mat.emission = a["farbe"]
-			mat.emission_energy_multiplier = 3.0
+			mat.emission_energy_multiplier = 1.4 if Riese.bei_rocko() else 3.0 # vor dunklem Lack würden sie sonst reinweiß
 		_:
 			var s := BoxMesh.new()
 			s.size = Vector3(g * 0.14, g, g * 0.14)
