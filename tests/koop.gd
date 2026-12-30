@@ -67,7 +67,7 @@ func _process(dt: float) -> void:
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
 	if _kram and _t < dauer:
-		if _schicht == 7: _kram7_schritt(dt)
+		if KRAM.has(_schicht): _kramspiel_schritt(dt)
 		elif _schicht == 6: _kram6_schritt(dt)
 		elif _schicht == 5: _kram5(dt)
 		elif _schicht == 4: _kram4(dt)
@@ -172,7 +172,7 @@ func _kram_schritt(dt: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _kram_kaufen() -> void:
-	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KoopKram7.KNOEPFE if _schicht == 7 else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
+	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KRAM[_schicht].KNOEPFE if KRAM.has(_schicht) else KoopKram6.KNOEPFE if _schicht == 6 else KRAM_5 if _schicht == 5 else KRAM_4):
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
@@ -386,16 +386,17 @@ const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterk
 var _k5: Array[int] = []
 
 var _kram6: KoopKram6
-var _kram7: KoopKram7
+var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9}
+var _kramspiel: RefCounted
 
-func _kram7_schritt(dt: float) -> void:
+func _kramspiel_schritt(dt: float) -> void:
 	if welt.spieler.size() < 2 or welt.schichtwelt == null:
 		return
-	if _kram7 == null:
-		_kram7 = KoopKram7.new()
-		_kram7.welt = welt
-		_kram7.chef = rolle == "gastgeber"
-	if _kram7.schritt(dt):
+	if _kramspiel == null:
+		_kramspiel = KRAM[_schicht].new()
+		_kramspiel.welt = welt
+		_kramspiel.chef = rolle == "gastgeber"
+	if _kramspiel.schritt(dt):
 		_kram_kaufen()
 
 func _kram6_schritt(dt: float) -> void:

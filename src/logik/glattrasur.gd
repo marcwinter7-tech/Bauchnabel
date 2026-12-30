@@ -20,6 +20,7 @@ var glatt := 0                        # davon glatt
 var runde := 0                        # davon in dieser Runde geglättet
 var schaum := 0                       # Felder, auf denen gerade Schaum liegt
 var offen := 0                        # geglättet, aber noch nicht zu einem Röllchen geworden
+var offen_wert := 0.0                 # dasselbe nach Geld: Eine trockene Bahn zahlt weniger als eine durch den Schaum
 
 func _init() -> void:
 	felder.resize(BREIT * TIEF)
@@ -74,7 +75,8 @@ func schaeumen(liste: PackedInt32Array) -> void:
 			schaum += 1
 
 ## Macht Felder glatt und sagt, wie viele davon neu sind und zählen. Zweimal über dieselbe Stelle bringt nichts.
-func glaetten(liste: PackedInt32Array) -> int:
+## trocken = so viel zahlt ein Feld ohne Schaum
+func glaetten(liste: PackedInt32Array, trocken: float) -> int:
 	var neu := 0
 	for i in liste:
 		var f := felder[i]
@@ -85,6 +87,7 @@ func glaetten(liste: PackedInt32Array) -> int:
 		felder[i] = (f | GLATT) & ~SCHAUM
 		if f & ZAEHLT:
 			neu += 1
+			offen_wert += 1.0 if f & SCHAUM else trocken
 	glatt += neu
 	runde += neu
 	offen += neu
@@ -104,26 +107,30 @@ func flaeche_m2() -> float:
 static func roellchen_felder(z: Dictionary) -> int:
 	return int(roundf(float(z["roellchen_m2"]) / M2))
 
-## Was ein Röllchen wert ist. Steht fest, sobald es entsteht.
-func wert_roellchen(z: Dictionary, beste: float) -> float:
-	return _wert_felder(z, beste, roellchen_felder(z))
-
-func _wert_felder(z: Dictionary, beste: float, n: int) -> float:
+func _wert_felder(z: Dictionary, beste: float, n: float) -> float:
 	return beste * float(z["sekunden_wert"]) * n / maxf(1.0, gesamt)
 
-## So viele Röllchen sind jetzt fertig gerollt.
-func abrollen(z: Dictionary) -> int:
+## Welche Röllchen jetzt fertig gerollt sind: Anzahl und was jedes wert ist. Der Wert steht fest, sobald es entsteht.
+func abrollen(z: Dictionary, beste: float) -> Array:
 	var je := roellchen_felder(z)
 	var n := offen / je
+	if n == 0:
+		return [0, 0.0]
+	var teil := offen_wert * n * je / offen
 	offen -= n * je
-	return n
+	offen_wert -= teil
+	return [n, _wert_felder(z, beste, teil / n)]
 
 ## Ganz glatt: der Rest löst sich von selbst und wird mitbezahlt, dazu der Abschluss für alles, was diese Runde dran war.
 func abschliessen(z: Dictionary, beste: float) -> float:
 	var rest := gesamt - glatt
 	runde += rest
-	var lohn := _wert_felder(z, beste, rest + offen) + beste * float(z["sekunden_abschluss"]) * runde / maxf(1.0, gesamt)
+	for f in felder:
+		if f & (ZAEHLT | GLATT) == ZAEHLT:
+			offen_wert += 1.0 if f & SCHAUM else float(z["trocken_wert_mal"])
+	var lohn := _wert_felder(z, beste, offen_wert) + beste * float(z["sekunden_abschluss"]) * runde / maxf(1.0, gesamt)
 	offen = 0
+	offen_wert = 0.0
 	glatt = gesamt
 	return lohn
 
@@ -151,7 +158,7 @@ static func auspacken(auf: PackedByteArray, text: String, was: int) -> void:
 			auf[i] |= was
 
 func als_daten() -> Dictionary:
-	return {"glatt": packen(felder, GLATT), "schaum": packen(felder, SCHAUM), "zaehlt": packen(felder, ZAEHLT), "runde": runde, "offen": offen}
+	return {"glatt": packen(felder, GLATT), "schaum": packen(felder, SCHAUM), "zaehlt": packen(felder, ZAEHLT), "runde": runde, "offen": offen, "offen_wert": snappedf(offen_wert, 0.01)}
 
 ## Was glatt ist, aus dem Stand. Was zählt, sagt vorher die Welt.
 func aus_daten(d: Dictionary) -> void:
@@ -159,6 +166,7 @@ func aus_daten(d: Dictionary) -> void:
 	auspacken(felder, str(d.get("schaum", "")), SCHAUM)
 	runde = int(d.get("runde", 0))
 	offen = int(d.get("offen", 0))
+	offen_wert = float(d.get("offen_wert", offen))
 	zaehlen()
 
 # ---------- Der Große Nieser ----------
@@ -180,7 +188,7 @@ static func gutschreiben(stand: Spielstand) -> float:
 ## Glatt bleibt glatt, nur auf einem Teil wachsen neue Haare in Inseln. "kahl" merkt sich für die ganze Runde, wo nichts steht.
 static func neue_runde(bal: Balancing, stand: Spielstand) -> void:
 	var g := stand.glattrasur
-	for weg: String in ["schaum", "runde", "offen", "abschluss", "geld", "fein", "liegt", "kahl"]:
+	for weg: String in ["schaum", "runde", "offen", "offen_wert", "abschluss", "geld", "fein", "liegt", "kahl"]:
 		g.erase(weg)
 	if str(g.get("glatt", "")) == "":
 		return

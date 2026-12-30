@@ -23,7 +23,7 @@ void fragment() {
 		vec3 n = normalize(on) * .8 + (vec3(nx.z * sg.x, nx.y, nx.x) * bl.x + vec3(ny.x, ny.z * sg.y, ny.y) * bl.y + vec3(nz.x, nz.y, nz.z * sg.z) * bl.z) * .75; wn = normalize(tb * n);
 		tief = mix(smoothstep(.12, .85, h.x), 1., s * .4); a = COLOR.rgb * mix(.55, 1.6, h.y); a = mix(a * a * 1.1, a, .82) * satt;
 	} else { a = COLOR.rgb * satt * 1.1; wn = normalize(tb * on); }
-	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); ALBEDO = a; ROUGHNESS = .9; SPECULAR = .12; AO = tief; tie = tief; AO_LIGHT_AFFECT = .7;
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); if (!(dot(NORMAL, NORMAL) > .25)) NORMAL = normalize(VIEW + 1e-5); ALBEDO = clamp(a, vec3(0.), vec3(4.)); ROUGHNESS = .9; SPECULAR = .12; AO = tief; tie = tief; AO_LIGHT_AFFECT = .7;
 	vec3 irr = tal ? vec3(1.04, 1., .95) * vl * vl * 4. * mix(.65, 1.2, wn.y * .5 + .5) : umgebungslicht(wp, wn); float rand = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 2.5);
 	irr *= tal ? 1. : mix(.42, 1.05, smoothstep(-.8, .7, normalize(tb * op).y)); // unten dunkler: Fugen zwischen den Fusseln
 	EMISSION = (a + vec3(.04) * rand + a * rand * .5) * irr * licht * mix(.28, 1.08, tief);

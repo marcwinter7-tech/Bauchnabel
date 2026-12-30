@@ -127,6 +127,7 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	stand.feder = 0.0
 	stand.feder_zeit = 0.0
 	stand.angebote.clear()
+	stand.salz.erase("kristalle") # der Kristalltank beginnt von vorn, das Lied der Spieluhr bleibt
 	stand.post.clear()
 	stand.auktionen.clear()
 	stand.schicht_beginnen(bal, stand.spielerzahl_preis)

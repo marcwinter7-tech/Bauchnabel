@@ -32,6 +32,8 @@ var _nest_uhr := 0.0
 var _flocken := 0.0                    # so viele herumliegende Flöckchen darf der Sog gerade holen
 var _voll_gemeldet := false
 var stopfen: Verstopfung
+var brenner := 1.0              # Nachbrenner: 1 = voll Gas, 0 = leer, dann saugt er wieder wie vorher
+var _brenner_leer := false
 
 func _init(s: Spieler) -> void:
 	sp = s
@@ -43,7 +45,30 @@ func tankgroesse() -> float:
 func fuellung() -> float:
 	return sp.tank.anteil(tankgroesse())
 
+## Saugkraft, wie sie gerade wirkt: Ist das Gas im Nachbrenner alle, fehlt sein Anteil, bis er wieder voll ist.
+func kraft_jetzt() -> float:
+	var k := Spiel.wert("saugkraft")
+	return k / Pupsschlote.nachbrenner_mal(Spiel.bal) if _brenner_leer else k
+
+func _brennen(dt: float) -> void:
+	if not Spiel.frei("nachbrenner"):
+		return
+	var z: Dictionary = Pupsschlote.zahlen(Spiel.bal)["nachbrenner"]
+	if an and not _brenner_leer:
+		brenner = maxf(0.0, brenner - dt / float(z["brennt_s"]))
+		_brenner_leer = brenner <= 0.0
+	else:
+		brenner = minf(1.0, brenner + dt / float(z["fuellt_nach_s"]))
+		if brenner >= 1.0 and _brenner_leer:
+			_brenner_leer = false
+			if an:
+				Klang.spiele_flach("gas_faengt", 1.2, 0.5)
+
+func brennt() -> bool:
+	return an and Spiel.frei("nachbrenner") and not _brenner_leer
+
 func schritt(dt: float) -> void:
+	_brennen(dt)
 	var st := sp.steuerung
 	for k: int in _angefragt.keys():
 		_angefragt[k] -= dt
@@ -85,7 +110,7 @@ func _schweif(dt: float) -> void:
 func einholen(ort: Vector3, weit: float, anteil: float, dt: float, wohin := -1.0) -> int:
 	if not _platz():
 		return 0
-	var kraft := Spiel.wert("saugkraft") * anteil
+	var kraft := kraft_jetzt() * anteil
 	_schweif_vorrat = minf(_schweif_vorrat + kraft * dt, maxf(1.0, kraft * 0.15))
 	var feld := sp.welt.fusselfeld
 	var n := 0
@@ -128,7 +153,7 @@ func _sog(dt: float) -> void:
 	var m := sp.muendung()
 	var weite := Spiel.wert("saug_reichweite")
 	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad"), 85.0)))
-	var kraft := Spiel.wert("saugkraft")
+	var kraft := kraft_jetzt()
 	var feld := sp.welt.fusselfeld
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
 	var von: Vector3 = sp.auge() + sp.blick() * 0.3
@@ -312,6 +337,10 @@ func _schiessen(dt: float) -> void:
 	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
 	if sp.werkzeug == "magnet" and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
 		return # die rechte Taste wirft jetzt den Schwarm
+	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
+		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
+	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
+		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
 	if sp.werkzeug == "pfeife":
 		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
@@ -330,7 +359,7 @@ func _schiessen(dt: float) -> void:
 			sp.welt.glatthaut.schiessen(ort, flugbahn(ort), teil["wert"])
 		else:
 			sp.welt.teil_schiessen(ort, flugbahn(ort), teil)
-		if sp.sitzt and sp.welt.schichtwelt.mobil.sitze[0] == sp.id:
+		if sp.sitzt and sp.welt.schichtwelt.mobil.da and sp.welt.schichtwelt.mobil.sitze[0] == sp.id:
 			sp.welt.schichtwelt.mobil.schuss()
 		geschossen.emit()
 

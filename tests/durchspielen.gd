@@ -22,6 +22,11 @@ func _ready() -> void:
 		var t := a.split("=")
 		if t.size() == 2: _arg[t[0]] = t[1]
 	Steuerung.tasten_anlegen()
+	Spiel.gutgeschrieben.connect(func(betrag: float, menge: float, _s: float) -> void:
+		var helfer := menge * float(Spiel.wert("preis")) * float(Spiel.bal.schicht(Spiel.stand.schicht_nr)["wert"]) * Helfer.wertfaktor(Spiel.bal, Spiel.werte())
+		_geld["Helfer" if absf(betrag - helfer) < helfer * 1e-6 else "selbst"] += betrag)
+	Spiel.fund_gemacht.connect(func(_id: String, betrag: float) -> void: _geld["Funde"] += betrag)
+	Spiel.feder_los.connect(func(betrag: float) -> void: _geld["Feder"] += betrag)
 	Spiel.speichern_erlaubt = _arg.has("laden")
 	Spiel.neues_spiel(97)
 	auto.drehtempo = float(_arg["dreh"])
@@ -176,6 +181,7 @@ func _ablegen(platz: int) -> void:
 	Spiel.speichern_erlaubt = false
 
 var _getragen_alt := 0.0
+var _geld := {"selbst": 0.0, "Helfer": 0.0, "Funde": 0.0, "Feder": 0.0} # der letzten Minute, nach Herkunft
 var _alles_alt := 0.0
 
 func _zeiten() -> String:
@@ -188,5 +194,28 @@ func _zeiten() -> String:
 	_getragen_alt = auto.getragen
 	_alles_alt = float(Spiel.stand.fussel_gesamt)
 	t.append("je Sekunde selbst %d (Modell %d), Rest %d (Modell %d), Tank %s, Modell je Füllung saugen %.1f lösen %.1f schießen %.1f Runde %.1f pressen %.1f" % [selbst / 60.0, r[0], (alles - selbst) / 60.0, r[1], Zahlen.kurz(r[2]), r[3], r[4], r[5], r[6], r[7]])
+	t.append("Geld " + ", ".join(_geld.keys().map(func(k: String) -> String: return k + " " + Zahlen.geld(_geld[k]))))
+	for k: String in _geld:
+		_geld[k] = 0.0
 	t.append("Runden %d, je %s" % [auto.runden, Zahlen.kurz(auto.getragen / maxi(1, auto.runden))])
+	if welt.schichtwelt and welt.schichtwelt.gas:
+		var g := welt.schichtwelt.gas
+		var weg := 0
+		var rest := 0.0
+		for b in welt.schichtwelt.brocken.liste:
+			weg += int(b.rest <= 0.0)
+			rest += b.rest
+		t.append("Ballons %d, Knalle %d, Ketten im Schnitt %.1f, Platten weg %d von %d, Rest %d, lose Asche %d, Bohnen %d" % [auto.baelle, g.ketten.size(), Array(g.ketten).reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, g.ketten.size()), weg, welt.schichtwelt.brocken.liste.size(), rest, welt.schichtwelt.masse.flocken(), welt.schichtwelt.bohnen.schuesse])
+	if welt.schichtwelt and welt.schichtwelt.licht:
+		var l := welt.schichtwelt.licht
+		var ks := welt.schichtwelt.brocken as Kristalle
+		var m: Dictionary = l.messung
+		var an := maxf(0.1, m["an"])
+		t.append("Licht an %d %%, Ständer %d %%, dabei im Schnitt %.1f Kristalle, gefallen %d Stücke, stehen %d von %d, lose %d, Leuchtmilben %d" % [100 * m["an"] / maxf(0.1, m["zeit"]), 100 * m["staender"] / maxf(0.1, m["zeit"]), m["treffer"] / an, ks.gefallen, ks.offene(), ks.liste.size(), welt.schichtwelt.masse.flocken(), l.milben.gefangen])
+		var am := 0.0
+		for b in ks.liste:
+			am = maxf(am, b.arbeit)
+		t.append("ein Kristall allein %.0f s, am weitesten %d %%" % [ks.noetig() / maxf(1.0, Lichtwerk.kraft_von(Spiel.profil)), 100 * am])
+		for w: String in m:
+			m[w] = 0.0
 	return ", ".join(t)

@@ -107,7 +107,7 @@ func _stand(anzeige: float, pause: float, saat: int) -> void:
 ## Nicht mitten in Nieser, Finger oder Durchbruch: dann bleibt die Anzeige voll.
 func _verhindert() -> bool:
 	var sw := welt.schichtwelt
-	return welt.anfall.laeuft or welt.nacht.laeuft() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt())))
+	return welt.anfall.laeuft or welt.nacht.laeuft() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt()) or (sw.orgel and sw.orgel.laeuft()) or (sw.schnitt and sw.schnitt.laeuft())))
 
 @rpc("any_peer", "call_local", "reliable")
 func _ausloesen() -> void:
@@ -119,6 +119,7 @@ func _los(pause: float, saat: int) -> void:
 	regel.anzeige = 0.0
 	regel.pause = pause
 	regel.saat = saat
+	_nochmal = false
 	_t = 0.0
 	var z := zahlen()
 	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, dauer(), "Bruno lacht! Alles zählt dreifach, noch")
@@ -129,6 +130,21 @@ func _los(pause: float, saat: int) -> void:
 	welt.ich.wackeln(1.0)
 	for p in _punkte:
 		(p.get_meta("ap") as AnimationPlayer).play("kichern")
+
+var _nochmal := false                 # Lachgas wirkt einmal je Rausch
+
+## Lachgas: Wer im Rausch Gas zündet, lässt ihn von vorn beginnen.
+@rpc("authority", "call_local", "reliable")
+func nochmal() -> void:
+	if _nochmal or not lacht():
+		return
+	_nochmal = true
+	_t = 0.0
+	Spiel.wunsch_verlaengern("Bruno lacht!", dauer())
+	Klang.lachgas = true
+	Klang.spiele_flach("bruno_lacht")
+	welt.einblendung.emit("Lachgas!", "Der Kitzelrausch beginnt von vorn")
+	welt.ich.wackeln(1.2)
 
 func _lachen(dt: float) -> void:
 	var vorher := _t
@@ -164,8 +180,11 @@ func _lachen(dt: float) -> void:
 	_schweben_zeigen(dt)
 	if _t >= lang:
 		_t = -1.0
+		Klang.lachgas = false
 		welt._knurr_soll = 0.0
 		_schnauft = SCHWER_S
+		if welt.schichtwelt and welt.schichtwelt.kathedrale:
+			welt.schichtwelt.kathedrale.weinen()
 		Klang.spiele_flach("bruno_erschoepft")
 		welt.hinweis.emit("Bruno schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % roundi(regel.pause / 60.0))
 		if see:
@@ -263,3 +282,6 @@ func _verteilen() -> void:
 			_orte[k] = p
 			_punkte[k].basis = Basis(Quaternion(Vector3.UP, welt.gelaende.normale(p.x, p.z)))
 		_punkte[k].visible = true
+
+func _exit_tree() -> void:
+	Klang.lachgas = false

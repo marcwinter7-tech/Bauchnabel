@@ -12,7 +12,10 @@ var _sorte := 1                    # aus welcher Schicht der Inhalt im Glas stam
 var _fussel: Array[Array] = []     # ursprüngliches Netz und Material je Füllstück
 var _hoehe := 1.0
 var _maul: AnimationPlayer         # Walfischmaul mit Barten aus Kammzinken
+var _maul_name := ""
 var _schluckt := 0.0
+var _kugel: Node3D                 # Kristalltank
+var _stadt := -1
 
 func _init(spieler: Spieler, modell: Node3D) -> void:
 	_s = spieler
@@ -43,6 +46,7 @@ func schritt(dt: float) -> void:
 		_hoehe = lerpf(_hoehe, 1.0 + 0.125 * mini(4, int(st.get("tank", 0))), 1.0 - exp(-dt * 6.0))
 		var w := _feder.schritt(dt).y * 0.05
 		tank.scale = Vector3(1.0 - w * 0.5, _hoehe * (1.0 + w), 1.0 - w * 0.5)
+		_kugel_zeigen(tank)
 	var voll := ceili(_s.saugen.fuellung() * _fuellung.size() - 0.01)
 	var sorte := Tank.schicht_von(_s.tank.inhalt[-1]["art"]) if voll > 0 and not _s.tank.inhalt.is_empty() else 1
 	sorte = sorte if sorte >= 3 else 1
@@ -54,12 +58,19 @@ func schritt(dt: float) -> void:
 		for i in _fuellung.size():
 			_fuellung[i].visible = i < voll
 
-## Das Walfischmaul ersetzt jede andere Düse. Es klappt auf, solange der Sog läuft.
+## Walfischmaul und später der Schlund ersetzen jede andere Düse. Sie klappen auf, solange der Sog läuft.
 func _walfisch(dt: float) -> bool:
-	if int(Spiel.stand.stufen.get("walfischmaul", 0)) == 0:
+	var st := Spiel.stand.stufen
+	var name := "schlund" if int(st.get("schlund", 0)) > 0 else "walfischmaul" if int(st.get("walfischmaul", 0)) > 0 else ""
+	if name != _maul_name:
+		_maul_name = name
+		if _maul:
+			_maul.get_parent().queue_free()
+			_maul = null
+	if name == "":
 		return false
 	if _maul == null:
-		var n := Modelle.laden("walfischmaul", true)
+		var n := Modelle.laden(name, true)
 		(_wurzel.find_child("Duese", true, false) as Node3D).add_child(n)
 		_maul = n.find_child("AnimationPlayer", true, false)
 		_maul.play("ruhe")
@@ -72,6 +83,24 @@ func _walfisch(dt: float) -> bool:
 	elif not auf and _maul.assigned_animation != "ruhe":
 		_maul.play("ruhe", 0.25)
 	return true
+
+## Kristalltank: eine Glaskugel oben auf dem Tank. Darin wächst mit jedem Kristall eine kleine Stadt.
+func _kugel_zeigen(tank: Node3D) -> void:
+	if not Spiel.frei("kristalltank"):
+		return
+	if _kugel == null:
+		_kugel = Modelle.laden("kristalltank", true)
+		tank.get_parent().add_child(_kugel)
+		for t: String in ["Glas", "Deckel", "Streben"]:
+			var alt := tank.find_child(t, true, false) as Node3D
+			if alt:
+				alt.visible = false
+	_kugel.transform = Transform3D(tank.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * lerpf(1.0, _hoehe, 0.5)), tank.position)
+	var n := mini(12, ceili(float(Spiel.stand.salz.get("kristalle", 0)) * 0.3))
+	if n != _stadt:
+		_stadt = n
+		for i in 12:
+			(_kugel.find_child("Kristalle_%02d" % i, true, false) as Node3D).visible = i < n
 
 func schlucken() -> void:
 	if _maul:
