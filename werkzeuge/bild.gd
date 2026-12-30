@@ -1623,24 +1623,43 @@ func _netzliste(wo: Array) -> Array:
 	return l
 
 ## Schicht 11 bei Rocko: was=wald|kamm|fackel|tolle|lager|... (mehrere mit Komma)
+## Sucht ab Haar k eines, vor dem man im Abstand weit frei steht und es unverdeckt sieht.
+func _vor_haar(k: int, weit: float, hoch: float) -> void:
+	var w := welt.schichtwelt.brocken as Stachelwald
+	for versuch in w.liste.size():
+		var q := (k + versuch) % w.liste.size()
+		for r in 12:
+			var a := TAU * r / 12.0
+			var p := Vector3(w.liste[q].x + cos(a) * weit, -21.0, w.liste[q].z + sin(a) * weit)
+			if Vector2(p.x, p.z).length() > 14.5 or welt.hindernisse_weg(p, 1.6) != p or p.distance_to(Vector3(1.6, -21, 11.4)) < 5.0 or Geometry2D.get_closest_point_to_segment(Vector2.ZERO, Vector2(p.x, p.z), Vector2(w.liste[q].x, w.liste[q].z)).length() < 5.0:
+				continue
+			if w.steht(q) and w.im_blick(p + Vector3.UP * 1.6, w.ort(q) - p - Vector3.UP * 1.6, weit + 1.0) == q:
+				stelle(p.x, p.z, w.ort(q) + Vector3.UP * (hoch - 1.7))
+				return
+
 func szene_rocko() -> void:
 	if Spiel.stand.umschlag > 0.0 and not str(_arg.get("was", "")).contains("brief"):
 		Spiel.umschlag_oeffnen()
 	kaufen(["scheitelschlag", "haarspray_fackel"])
+	for f: Node3D in [welt.schichtwelt.boot, welt.schichtwelt.mobil]:
+		if f: f.scale = Vector3.ONE * 0.001 # stehen sonst vor der Kamera
 	var unten := -21.0
 	for was: String in str(_arg.get("was", "wald,kamm,fackel")).split(","):
 		var ich := welt.ich
 		var w := welt.schichtwelt.brocken as Stachelwald
 		match was:
 			"wald":
-				stelle(0.6, 13.0, Vector3(-1.5, unten + 5.0, 0))
-				await warte(1.6)
+				_vor_haar(0, 7.5, 5.0)
+				await warte(float(_arg.get("takt", "1.6")))
 			"kamm":
-				stelle(4.4, 12.4, Vector3(7.5, unten + 1.6, 11.0))
+				_vor_haar(12, 3.4, 1.7)
 				ich.werkzeug_waehlen(2)
 				await warte(1.0)
 				ich.steuerung.saugen = true
 				await warte(1.9)
+			"schlag":
+				ich.steuerung.saugen = false
+				await warte(0.13)
 			"reihe":
 				ich.steuerung.saugen = false
 				var k := w.im_blick(ich.auge(), ich.blick(), 9.0)
@@ -1648,7 +1667,7 @@ func szene_rocko() -> void:
 					w.anbrechen(PackedInt32Array([q]), 0.5)
 				await warte(0.75)
 			"fackel":
-				stelle(-1.0, 12.0, Vector3(-6.5, unten + 2.4, 9.5))
+				_vor_haar(40, 7.0, 3.4)
 				ich.werkzeug_waehlen(1)
 				await warte(0.4)
 				ich.werkzeug_waehlen(2)
@@ -1659,7 +1678,11 @@ func szene_rocko() -> void:
 				await warte(1.2)
 			"tolle":
 				ich.steuerung.saugen = false
-				stelle(0.0, 7.0, Vector3(0, unten + 6.0, 0))
+				for r in 24: # freier Platz mit Blick auf die Tolle
+					var p := Vector3(cos(r * TAU / 24.0) * 9.0, unten, sin(r * TAU / 24.0) * 9.0)
+					if welt.hindernisse_weg(p, 1.6) == p:
+						stelle(p.x, p.z, Vector3(0, unten + 6.5, 0))
+						break
 				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
 				welt.schichtwelt.haarspray.tolle.beginnen()
 				await warte(2.5)

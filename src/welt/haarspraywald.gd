@@ -325,7 +325,7 @@ func _finger(reihen: PackedInt32Array) -> void:
 func _schwarz_lackieren() -> void:
 	for m: MeshInstance3D in _finger_bild.find_children("*agel*", "MeshInstance3D", true, false):
 		m.material_override = Look.stoff("Kohle")
-	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.reif(3.1, 0.45), "Metall", Vector3(0, 11.0, 0))
+	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.reif(3.1, 0.45), "Stahl", Vector3(0, 11.0, 0))
 	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.kugel(1.1), "Creme", Vector3(0, 11.2, -3.4))
 
 func _finger_haare() -> PackedInt32Array:
