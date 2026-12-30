@@ -30,22 +30,22 @@ def anmelden(klang):
         l = [[131, 131, 147, 131], [147, 131, 131, 110, 131], [110, 131, 147], [131, 165, 147, 131, 131, 110]][i]
         return raum2(mische(*[(k * 0.17, ha(f, 0.16, nase, 0.35), 1.0 - 0.08 * k) for k, f in enumerate(l)], (len(l) * 0.17 + 0.05, tief(hoch(rausch(0.4), 500), 2200) * bogen(int(0.4 * SR), [(0, 0), (0.3, 1), (1, 0)]), 0.35)), 1.2, 0.21, 3800)
 
-    @klang("bruno_lacht", 1, -9, 0.0)
+    @klang("bruno_lacht", 1, -11, 0.0, bus="Hand") # trocken: der Hall des Nabels machte aus dem Lachen einen Klangbrei
     def _(i):
-        t = []
+        t = []; laut = [1.0, 0.72, 0.62, 0.55, 0.62, 0.5, 0.42] # die erste Salve ist die lauteste, danach muss man die eigenen Plopps wieder hören
         for z in range(7):
             grund = [98, 110, 131, 123, 147, 131, 110][z]
             for k in range(5):
-                t.append((z * 2.7 + k * 0.36, ha(grund * [1.0, 1.12, 1.06, 0.94, 0.84][k], 0.33, A_LAUT if z % 3 else E_LAUT if z == 0 else A_LAUT), 1.0 - 0.06 * k))
+                t.append((z * 2.7 + k * 0.36, ha(grund * [1.0, 1.12, 1.06, 0.94, 0.84][k], 0.33, A_LAUT if z % 3 else E_LAUT if z == 0 else A_LAUT), (1.0 - 0.06 * k) * laut[z]))
             if z < 6:
                 x = luftholen(0.72, bogen(int(0.72 * SR), [(0, 150), (1, 262)]), [(0, 0), (0.3, 0.7), (0.9, 1), (1, 0)], 0.5)
-                t.append((z * 2.7 + 1.9, x / np.max(np.abs(x)), 0.42))
+                t.append((z * 2.7 + 1.9, x / np.max(np.abs(x)), 0.42 * laut[z]))
         bauch = np.zeros(int(19.6 * SR))
         for z in range(7):
             for k in range(5):
                 m = int(0.3 * SR); a = int((z * 2.7 + k * 0.36) * SR)
-                bauch[a:a + m] += ton(bogen(m, [(0, 74), (0.3, 46), (1, 38)])) * huelle(m, 0.004, 0.09)
-        return raum2(mische(*t, (0, bauch, 0.8)), 2.4, 0.24, 3800)
+                bauch[a:a + m] += ton(bogen(m, [(0, 74), (0.3, 46), (1, 38)])) * huelle(m, 0.004, 0.09) * laut[z]
+        return raum2(mische(*t, (0, bauch, 0.6)), 1.6, 0.12, 3800)
 
     @klang("bruno_erschoepft", 1, -15, 0.0)
     def _(i):

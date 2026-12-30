@@ -417,9 +417,9 @@
   "dateien": [
    "knurren.wav"
   ],
-  "db": -12.5,
+  "db": -18.6,
   "streuung": 0,
-  "bus": "Welt",
+  "bus": "Hand",
   "schleife": true
  },
  "ziehen": {
@@ -1247,7 +1247,7 @@
   ],
   "db": 3.0,
   "streuung": 0.0,
-  "bus": "Welt"
+  "bus": "Hand"
  },
  "bruno_erschoepft": {
   "dateien": [

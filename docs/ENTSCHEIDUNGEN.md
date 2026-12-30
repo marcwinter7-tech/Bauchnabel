@@ -15,3 +15,4 @@
 - 30.12.2026 Haarkatapult entfernt (Wunsch von Marc). An den fünf Stellen stehen normale dicke Haare, Spielstand-Version 4 nimmt den Knopf aus alten Ständen.
 - 30.12.2026 Ein Knopf wird erst käuflich, wenn jemand seine Schicht betreten hat, nicht schon beim Durchbruch.
 - 30.12.2026 Saugen klingt wie ein Instrument: Die Plopps steigen mit dem Füllstand des Tanks und fallen beim Schießen, höchstens 9 je Sekunde einzeln, der Rest ist leises Gerassel. So hört man den Fortschritt, ohne dass es auf Dauer nervt.
+- 30.12.2026 Klang der großen Momente: Der Verdichter auf dem Effekte-Weg lässt die ersten 22 ms durch, damit Schläge Wucht behalten. Lachen und Knurren laufen ohne den Hall des Nabels, sonst wird der Kitzelrausch zum Klangbrei.

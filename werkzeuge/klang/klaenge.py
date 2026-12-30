@@ -169,10 +169,10 @@ def _(i):
     tiefe = kreis_rausch(s, lambda f: glocke(f, 70, 0.5))
     return a * ein * 0.6 + b * aus + tiefe * 0.5 * (ein + aus)
 
-@klang("knurren", 1, -20, 0, True)
+@klang("knurren", 1, -25, 0, True, bus="Hand")
 def _(i):
     s = 4.0
-    y = kreis_rausch(s, lambda f: glocke(f, 52, 0.5) + 0.35 * glocke(f, 130, 0.6)) * (0.7 + 0.3 * kreis_welle(s, 34) * kreis_welle(s, 3))
+    y = kreis_rausch(s, lambda f: 0.7 * glocke(f, 65, 0.4) + 0.5 * glocke(f, 150, 0.6) + 0.12 * glocke(f, 420, 0.6)) * (0.7 + 0.3 * kreis_welle(s, 34) * kreis_welle(s, 3))
     return np.tanh(y * 1.4)
 
 @klang("ziehen", 1, -22, 0, True)
