@@ -9,6 +9,7 @@ signal geschossen
 signal salve(auf_dem_schlag: bool)
 signal nest_zittert(nr: int, anteil: float)
 
+const SALVE_JE_BILD := 6
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
 const STROM_JE_S := 5.0         # so viele Stücke fliegen mindestens je Sekunde, große werden dafür geteilt
@@ -369,7 +370,9 @@ func _schiessen(dt: float) -> void:
 	if not schiesst:
 		return
 	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
-	while (takt.hat_noch() if in_salven else _schuss_uhr <= 0.0) and sp.tank.menge > 0.0:
+	var platz := SALVE_JE_BILD if in_salven else 999 # eine Salve verteilt sich auf drei Bilder, das sieht man nicht und nichts hakt
+	while (takt.hat_noch() if in_salven else _schuss_uhr <= 0.0) and sp.tank.menge > 0.0 and platz > 0:
+		platz -= 1
 		var teil := sp.tank.entnehmen(rate / STROM_JE_S)
 		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
 		var stufe := Tank.stufe_von(teil["art"])

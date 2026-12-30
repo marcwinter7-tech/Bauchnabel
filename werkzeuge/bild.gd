@@ -2366,6 +2366,29 @@ func szene_graben() -> void:
 	ich.ort.y = welt.standhoehe(ich.ort.x, ich.ort.z) if von.size() == 2 else float(von[1])
 	ich.werkzeug_waehlen(int(_arg.get("hand", "2")))
 	var a: PackedStringArray = str(_arg.get("zu3", "0,-71,4")).split(",")
+	var e := g.ereignisse
+	e.angekommen = was != "ankunft"
+	if was in ["mosh", "licht", "limo", "tuch", "regler", "wumm", "finger"]: # etwas muss herumliegen, das mitmacht
+		for q in 7:
+			sw.druck.wegblasen(Vector3(sin(q * 2.1) * 3.0, ich.ort.y + 1.0, q * 3.0 - 9.0), Vector3(1 if q % 2 else -1, 0, 0), 1.0, true, 120)
+		await warte(1.0)
+	var ereignis: int = {"limo": Grabenereignisse.E.LIMO, "tuch": Grabenereignisse.E.HANDTUCH, "mikro": Grabenereignisse.E.MIKROFON, "strom": Grabenereignisse.E.STROM, "finger": Grabenereignisse.E.FINGER}.get(was, 0)
+	if ereignis:
+		e._starten(ereignis, floori(Klang.takt.schlag()) + 4 if was == "finger" else 1, e._solo_suchen())
+	match was:
+		"mosh": welt.mosh._beginnt(Vector2(0, 2), 4.0, false)
+		"licht": welt.lichtshow.ankuendigen("trommelstock", float(_arg.get("bei", "2")), 5.0)
+		"koffer": welt.koffer._abstellen(0, Vector2(1.6, 6.0))
+		"lager":
+			Spiel.stand.geschafft = 14
+			welt.lager_wachsen()
+		"regler", "wumm":
+			e.mikro = 2; e.strom_war = true; e.finger_war = true
+			g.aufelf._beginnt()
+			g.aufelf.schlaege = float(_arg.get("raste", "0")) * 2.0
+			if was == "wumm":
+				g.aufelf._weiter(AufElf.P.KLEMMT)
+				g.aufelf.uhr = AufElf.KLEMMT_S - 0.05
 	var vorher := 0.0
 	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
 		while vorher < float(t):

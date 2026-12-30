@@ -1648,7 +1648,7 @@ func _reihe(a: PackedFloat32Array) -> float:
 func test_graben_plaetze() -> void:
 	var bal := Spiel.bal
 	var zahl := 109
-	var da := Boxengraben.plaetze().filter(func(p: Variant) -> bool: return not Grabenereignisse.reserviert(Vector2(p.x, p.z) if p is Vector3 else Vector2(p[0], p[1]) if p is Array else p))
+	var da := Boxengraben.plaetze().filter(func(p: Variant) -> bool: return not Grabenereignisse.reserviert(p[0]))
 	wahr(da.size() >= 90, "Platz an der Wand für die meisten Türme: %d" % da.size())
 	gleich(Boxengraben.tuerme(zahl, Vector2(2, 2)).size(), zahl, "so viele Türme stehen in der Schlucht")
 	gleich(bal.roh["boxengraben"]["elf"]["schlaege_je_stufe"], 2.0, "zwei Schläge je Raste")

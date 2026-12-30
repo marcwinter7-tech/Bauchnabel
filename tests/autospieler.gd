@@ -387,7 +387,7 @@ func _denken_im_nabel() -> void:
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	_gedacht += 1
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
-	if Spiel.frei("laser" if _loeser() == "laserpointer" else _loeser()) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160) or welt.schichtwelt.thema.rost):
+	if Spiel.frei("laser" if _loeser() == "laserpointer" else _loeser()) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160) or welt.schichtwelt.thema.rost or welt.schichtwelt.graben):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -864,7 +864,7 @@ func _ballern(dt: float) -> void:
 		return
 	if _brocken < 0 or not tu.liste[_brocken].frei:
 		_brocken = _naechster_brocken()
-	if _brocken < 0 or _uhr > 30.0 or welt.fusselfeld.lose > 260 and _uhr > 6.0:
+	if _brocken < 0 or _uhr > 26.0:
 		_runde += 1
 		_wechsel(M.DENKEN)
 		return
@@ -1377,7 +1377,7 @@ func _kitzeln(dt: float) -> void:
 		rauschs += 1
 		_wechsel(M.SAMMELN)
 		return
-	if _uhr > (30.0 if welt.schichtwelt.licht else 70.0) or k.regel.pause > 0.0 or not sp.im_nabel(): # zwischen den Kristallen kommt er nicht an jede Stelle
+	if _uhr > (30.0 if welt.schichtwelt.licht or welt.schichtwelt.graben else 70.0) or k.regel.pause > 0.0 or not sp.im_nabel(): # zwischen den Kristallen kommt er nicht an jede Stelle
 		_wechsel(M.SAMMELN)
 		return
 	if sp.werkzeug != "feder":

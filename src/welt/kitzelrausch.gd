@@ -373,6 +373,8 @@ func _verteilen() -> void:
 	for k in PUNKTE:
 		if welt.schichtwelt:
 			var a := ab + (k + z.randf_range(-0.25, 0.25)) * TAU / PUNKTE
+			if welt.schichtwelt.thema.boxen: # hinter Bühne und Boxen kommt man schlecht heran, vorn und oben an der Rampe schon
+				a = deg_to_rad([-37.0, -11.0, 15.0][k] + z.randf_range(-4.0, 4.0))
 			if welt.gelaende.stadt: # an der untersten Stufe, neben Treppen und Trichter
 				for versuch in 12:
 					var frei := welt.schichtwelt.stadt.wand_frei(a)
