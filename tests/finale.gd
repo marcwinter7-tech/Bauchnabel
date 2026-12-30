@@ -1,11 +1,13 @@
 extends Node
 ## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
 ## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
+## Zu zweit: werkzeuge/koop.sh finale ab=1 (rolle=gastgeber und rolle=gast)
 ## Mit Bildern (ohne --headless, unter xvfb-run): fotos=4:2.0,4:12.5,5:6 aus=/tmp/bilder  (Bild:Sekunde)
 
 var welt: Welt
 var _szene: Node
 var _ab := 1
+var _rolle := ""
 var _bis := 8
 var _laden := false
 var _seit := 0.0
@@ -28,6 +30,7 @@ func _ready() -> void:
 		if a.begins_with("ab="): _ab = int(a.substr(3))
 		if a.begins_with("bis="): _bis = int(a.substr(4))
 		if a == "laden=1": _laden = true
+		if a.begins_with("rolle="): _rolle = a.substr(6)
 		if a.begins_with("aus="): _aus = a.substr(4)
 		if a.begins_with("fotos="):
 			for f in a.substr(6).split(","):
@@ -39,28 +42,45 @@ func _ready() -> void:
 		Grafik.anwenden(get_tree().root)
 		get_viewport().disable_3d = true
 	Spiel.speichern_erlaubt = false
+	Spiel.runde_neu.connect(func(_h: int) -> void: _runde = true)
+	if _rolle == "gast":
+		await get_tree().create_timer(3.0).timeout
+		Netz.beigetreten.connect(func() -> void:
+			Spiel.profil = "gast%d" % Netz.eigene_id()
+			Spiel.stand_erbitten())
+		Spiel.stand_ersetzt.connect(_bauen, CONNECT_ONE_SHOT)
+		Netz.getrennt.connect(func(g: String) -> void: print("GAST getrennt: ", g))
+		assert(Netz.beitreten("127.0.0.1") == OK)
+		return
 	Spiel.neues_spiel(97)
 	Ausgangsstand.setzen(10)
 	Spiel._werte_puffer.clear()
-	Spiel.runde_neu.connect(func(_h: int) -> void: _runde = true)
+	assert(_rolle == "" or Netz.gastgeber_werden() == OK)
 	_bauen()
+	if _rolle != "":
+		await get_tree().process_frame
 	var l := Spiel.stand.lage()
 	l["geraeumt"] = float(l["noetig"])
 	l["verdient"] = 1e9
-	welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+	if _rolle == "":
+		welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
 
 func _bauen() -> void:
 	_szene = (load("res://src/oberflaeche/spielszene.tscn") as PackedScene).instantiate()
 	welt = _szene.get_node("Welt")
 	welt.autospieler = self
-	add_child(_szene)
+	if _rolle == "":
+		add_child(_szene)
+	else: # in beiden Programmen derselbe Pfad, wie im echten Spiel
+		get_tree().root.add_child.call_deferred(_szene)
 
 func _wahr(b: bool, was: String) -> void:
-	print("%s  %s (Bild %d, %.1f s)" % ["ok    " if b else "FEHLER", was, _bild, _seit])
+	print("%s %s %s (Bild %d, %.1f s)" % ["ok    " if b else "FEHLER", _rolle, was, _bild, _seit])
 	if not b: _fehler += 1
 
 func _fertig() -> void:
 	print("Dauer je Bild: ", _dauer, "  zusammen %.0f s" % _dauer.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0))
+	print("ENDE %s Nieser %d, Schicht %d, Andenken %s, Geld %.0f, Meister %s" % [_rolle, Spiel.stand.nieser, Spiel.stand.schicht_nr, Spiel.stand.andenken, Spiel.stand.geld, Spiel.stand.get("meister")])
 	print("FINALE fertig, %d Fehler" % _fehler)
 	get_tree().quit(mini(_fehler, 1))
 	set_process(false)
@@ -96,8 +116,14 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(welt) or not welt.is_inside_tree():
 		return
 	var f := welt.finale
-	if _ab > 1 and f.bild == 0 and _gesamt > 0.5 and _bild <= 0 and not _laden_lief:
-		f._zeigen(_ab)
+	if _rolle != "" and welt.spieler.size() < 2 and _bild <= 0: # erst wenn beide da sind
+		_gesamt = 0.0
+		return
+	if _rolle != "" and Spiel.bin_gastgeber() and _einmal_je("los"):
+		welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+	if _ab > 1 and _rolle != "gast" and f.bild == 0 and _gesamt > 0.5 and _bild <= 0 and not _laden_lief:
+		if _rolle == "": f._zeigen(_ab)
+		else: f._zeigen.rpc(_ab)
 	if f.bild != _bild:
 		if _bild > 0:
 			_dauer[_bild] = snappedf(_seit, 0.1)
@@ -117,6 +143,13 @@ func _process(dt: float) -> void:
 	st.benutzen = false; st.benutzen_neu = false; st.saugen = false; st.werkzeug = 0
 	if f.akt:
 		call("_b%d" % _bild, f.akt)
+
+var _je: Dictionary = {}
+func _einmal_je(name: String) -> bool:
+	if _je.has(name):
+		return false
+	_je[name] = true
+	return true
 
 func _einmal(name: String) -> bool:
 	if _merk.has(name):
@@ -249,7 +282,7 @@ func _neue_runde() -> void:
 		_wahr(_ab > 7 or not Spiel.stand.andenken.is_empty(), "Andenken übersteht den Umzug")
 	_runde_seit += get_process_delta_time()
 	if _runde_seit > 6.0:
-		welt = get_children().back().get_node_or_null("Welt") # die Spielszene hat sich neu aufgebaut
+		welt = (get_children() if _rolle == "" else get_tree().root.get_children()).back().get_node_or_null("Welt") # die Spielszene hat sich neu aufgebaut
 		_wahr(welt != null and not welt.finale.laeuft(), "danach läuft das Finale nicht mehr")
 		_fertig()
 

@@ -86,7 +86,7 @@ func schritt(dt: float) -> void:
 		Klang.spiele_flach("chor_jubel", 0.9)
 	if jetzt(REIS):
 		welt.ich.sitzt = false
-		welt.ich.schleudern(Vector3(0, 2.0, -1.5))
+		welt.ich.schleudern(Vector3(0, 2.0, 1.5))
 		welt.einblendung.emit("Reis!", "Alles, was hereinfällt, gehört euch.")
 	welt.gelaende.luft = _hub.schritt(dt).y
 	if t < REIS:
@@ -160,7 +160,7 @@ func _neues_korn(k: int) -> void:
 	i.n.scale = Vector3.ONE * z.randf_range(0.55, 0.95)
 	add_child(i.n)
 	var von := _spalt() + Vector3(z.randf_range(-3, 3), z.randf_range(-1, 4), 0)
-	var ziel := Vector3(z.randf_range(-8, 8), 0, z.randf_range(23, 33))
+	var ziel := Vector3(z.randf_range(-8, 8), 0, z.randf_range(25, 34))
 	var flug := z.randf_range(1.5, 2.1)
 	i.n.position = von
 	i.v = Vector3((ziel.x - von.x) / flug, (welt.gelaende.hoehe(ziel.x, ziel.z) - von.y) / flug + 7.0 * flug, (ziel.z - von.z) / flug)

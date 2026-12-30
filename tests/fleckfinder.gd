@@ -12,7 +12,7 @@ static func punkte(b: Image) -> Array[Vector2i]:
 			var hell := 0
 			for w in 8:
 				var q := Vector2i(x, y) + Vector2i(Vector2.from_angle(w * TAU / 8.0) * 10.0)
-				if b.get_pixelv(q).get_luminance() > 0.88: hell += 1
+				if b.get_pixelv(q).get_luminance() > 0.7: hell += 1
 			if hell >= 7 and not l.any(func(p: Vector2i) -> bool: return p.distance_squared_to(Vector2i(x, y)) < 400):
 				l.append(Vector2i(x, y))
 	return l
