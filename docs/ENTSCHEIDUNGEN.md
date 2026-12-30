@@ -56,3 +56,7 @@
 - 30.12.2026 Schicht 13: Helfer nehmen einen Teil ihrer Menge sichtbar von den Platten am Ring, sonst bliebe er rostig, bis die Menge der Schicht schon voll ist.
 - 30.12.2026 Der Glockenturm im Lager läutet dreimal bei einem Durchbruch, siebenmal bei neuer Bestzeit und einmal bei jedem neuen einmaligen Knopf.
 - 30.12.2026 Die Sonne steht so schräg, dass sie höchstens 28 m tief in den Nabel scheint. Teile, die ganz unter -40 m liegen, kommen in die Lage `Kulisse.TIEF` und fehlen beim Sonnenschatten. Das Bild bleibt gleich (`bild.sh szene=verdeckt schicht=9`), Lampen werfen ihren Schatten weiter.
+- 30.12.2026 Schicht 13: In späteren Runden liegt nur dünner Flugrost auf dem Ring. Ein Glockenschlag nimmt ihn mit der Welle ab, was danach auftaucht, fällt von selbst.
+- 30.12.2026 Schicht 13: Beim großen Schlag fallen höchstens 6 Stücke je Platte. Mit allen 2500 gab es Hänger, zu sehen war kein Unterschied.
+- 30.12.2026 Schicht 13: Nach dem großen Schlag dreht sich der Ring in seine Ausgangslage zurück, sonst stünde die Gravur schräg.
+- 30.12.2026 Taste E am Chips-Schlitten erscheint nur, wenn man ihn wirklich ansieht. Er steht oft im Weg, und der Hinweis stand mitten im Bild.
