@@ -5,6 +5,7 @@ extends Node3D
 
 const SPALT := Vector3(-1.0, 8.0, 11.0)  # Mitte des Spalts, draußen ist -Z
 const AUSBLICK_M := 62.0
+const AUSBLICK_HOCH := {"hochzeit": 15.0}  # so hoch, dass Braut und Pfarrer über den Nabelrand schauen
 const FALLHOEHE := 95.0
 const ZELT := Vector3(51.0, 56.0, 46.0)  # so weit wölbt sich der Stoff über Bauch und Lager
 
@@ -79,11 +80,13 @@ func dahinter(was: String) -> void:
 	for n in _ausblick.get_children():
 		n.queue_free()
 	var da := was if ResourceLoader.exists("res://assets/texturen/%s_hinten.webp" % was) else "hochzeit"
-	Look.rundbild_bauen(_ausblick, da, AUSBLICK_M, 110.0)
-	_ausblick.add_child(_deckel(da))
+	_ausblick.position = SPALT + Vector3.UP * float(AUSBLICK_HOCH.get(da, 0.0))
+	var breit := 88.0 if da == "hochzeit" else 110.0
+	Look.rundbild_bauen(_ausblick, da, AUSBLICK_M, breit)
+	_ausblick.add_child(_deckel(da, breit))
 
 ## Über dem Rundbild geht die Decke des Festsaals weiter, in der Farbe seiner obersten Zeile
-func _deckel(name_: String) -> MeshInstance3D:
+func _deckel(name_: String, breit: float) -> MeshInstance3D:
 	var b := (load("res://assets/texturen/%s_hinten.webp" % name_) as Texture2D).get_image()
 	b.decompress()
 	var c := Color.BLACK
@@ -94,7 +97,7 @@ func _deckel(name_: String) -> MeshInstance3D:
 	q.size = Vector2.ONE * AUSBLICK_M * 2.6
 	q.flip_faces = true
 	m.mesh = q
-	m.position.y = AUSBLICK_M * deg_to_rad(110.0) * 9.0 / 16.0 * 1.15
+	m.position.y = AUSBLICK_M * deg_to_rad(breit) * 9.0 / 16.0 * 1.15
 	var s := ShaderMaterial.new()
 	s.shader = preload("res://src/welt/finale/saaldecke.gdshader")
 	s.set_shader_parameter("farbe", Vector3(c.r, c.g, c.b))

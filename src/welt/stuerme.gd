@@ -7,6 +7,7 @@ const HOECHSTENS := 4                 # so viele Würfe zugleich, bei Zwillingen
 const TRAEGT := 150                   # so viele Teile hebt ein Sturm
 const HOCH := 8.5
 const RUESSEL_HOCH := 34.0
+const ANTEILE := [[1.0], [0.75, 0.25], [0.65, 0.2, 0.15]] # so teilt ein Sturm seine Kraft auf, das Nächste bekommt das meiste
 const TAKT_S := 0.2
 const BEUGT_S := 1.5
 const RUNDEN_S := 3.2                 # so lange trägt er einen Spieler herum
@@ -362,7 +363,7 @@ func _loesen(s: Sturm) -> void:
 		for q in n:
 			var k: int = l[q]
 			sw.brocken.zieht_an(k, s.ort)
-			var teil := jetzt / n * sw.brocken.werkzeug_mal(k, "schatztornado" if s.sortiert else "wirbelglas")
+			var teil: float = jetzt * ANTEILE[n - 1][q] * sw.brocken.werkzeug_mal(k, "schatztornado" if s.sortiert else "wirbelglas")
 			sw.brocken.arbeiten(k, teil, maxf(s.kraft, teil / TAKT_S), s.ort)
 	if s.teile.size() < TRAEGT / 2 and feld.lose < 700:
 		var kennungen := PackedInt64Array()

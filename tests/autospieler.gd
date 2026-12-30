@@ -132,6 +132,7 @@ func _wechsel(m: M) -> void:
 		getragen += welt.ich.tank.menge
 	modus = m
 	_gelegt = 0
+	_glas = 0
 	_gas_weiter(G.FUELLEN)
 	_uhr = 0.0
 	_hat_ziel = false
@@ -374,6 +375,11 @@ func _denken_im_nabel() -> void:
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	_gedacht += 1
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
+	if welt.schichtwelt.thema.urnest and Spiel.frei("wirbelsturm") and _runde % 2 == 1: # der Sturm trägt das Lose gleich mit, der lohnt immer
+		_brocken = _naechster_brocken()
+		if _brocken >= 0:
+			_wechsel(M.HARKEN)
+			return
 	if Spiel.frei("laser" if _loeser() == "laserpointer" else _loeser()) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
@@ -396,13 +402,15 @@ func _naechster_brocken() -> int:
 	for i in b.liste.size():
 		if b.liste[i].frei:
 			var d := b.ort(i).distance_to(welt.ich.ort)
-			if welt.schichtwelt.licht: # angeschnittene zuerst
+			if welt.schichtwelt.licht or welt.schichtwelt.thema.urnest: # angeschnittene zuerst
 				d = maxf(0.5, d - 8.0 * b.liste[i].arbeit)
 			if d < best:
 				best = d; k = i
 	return k
 
 func _loeser() -> String:
+	if welt.schichtwelt.thema.urnest: # vor dem Glas zupft er nichts, ein Büschel dauert mit der Harke Minuten
+		return "wirbelsturm"
 	if welt.schichtwelt.thema.lack:
 		return "scheitelschlag"
 	if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
@@ -772,6 +780,60 @@ func _kaemmen(dt: float) -> void:
 		return
 	sp.steuerung.saugen = sp.kamm.schlagpause <= 0.0
 
+## Wirbelsturm im Glas: laden, werfen, und während das nächste Glas lädt, schaut er weiter hin und hält den Sturm dort fest.
+## Vor einer Kruste greift er zu dem Werkzeug, das Taste 2 ihm gibt.
+var glaeser := 0
+var krusten_gut := 0
+var _glas := 0
+
+func _stuermen(dt: float) -> void:
+	var sp := welt.ich
+	var b := welt.schichtwelt.brocken as Fell
+	if _glas == 0 and sp.glas.ladung == 0.0:
+		if b.zeigt_krusten: # frisch aufgerollte Krusten fallen jedem zuerst auf
+			for k in range(Urnest.FELL, mini(Urnest.AM_LEIB, b.liste.size())):
+				if b.liste[k].frei and Urnest.griff(Urnest.kruste(k)) not in ["", "gasballon"]:
+					_brocken = k
+	if _brocken < 0 or not b.liste[_brocken].frei or _uhr > 75.0 or (_glas >= 1 and sp.glas._wurf < 0.0):
+		if OS.get_cmdline_user_args().has("sturm=1"): print("STURM b %d arbeit %.2f uhr %.1f glas %d ort %s, Akt %d, %d %%" % [_brocken, b.liste[_brocken].arbeit if _brocken >= 0 else -1.0, _uhr, _glas, sp.ort.snappedf(0.1), welt.schichtwelt.nest.akt, roundi(welt.schichtwelt.nest.anteil() * 100)])
+		krusten_gut += 1 if _brocken >= 0 and Urnest.kruste(_brocken) >= 0 and not b.liste[_brocken].frei else 0
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	var o := b.ort(_brocken)
+	var kruste := Urnest.kruste(_brocken) if b.zeigt_krusten else -1
+	var ding := Urnest.griff(kruste) if kruste >= 0 else "wirbelglas"
+	var weit := o.distance_to(sp.auge()) - b.groesse(b.liste[_brocken])
+	if weit > (12.0 if ding == "wirbelglas" else 7.0 if ding in ["schaum", "magnet", "laserpointer"] else 3.2):
+		_geradeaus(o, dt)
+		return
+	var ab := _schau(o, dt)
+	if sp.werkzeug != ding:
+		if ab < 0.15 and Engine.get_process_frames() % 12 == 0:
+			sp.steuerung.werkzeug = 2
+		return
+	if ding != "wirbelglas":
+		sp.steuerung.saugen = true
+		return
+	if sp.glas._wurf >= 0.0:
+		return
+	if sp.glas.ladung >= sp.glas.voll_s() - 0.02 and ab < 0.15:
+		glaeser += 1
+		_glas += 1
+		return # losgelassen
+	sp.steuerung.saugen = true
+
+## Überdruck: wo viel liegt, drei Sekunden die Luft anhalten
+func _luft_anhalten() -> bool:
+	var sp := welt.ich
+	sp.steuerung.luft = false
+	if not sp.im_nabel() or not Spiel.frei("ueberdruck"):
+		return false
+	if sp.druck.zustand == Ueberdruck.Z.BEREIT and (_voll() > 0.5 or welt.fusselfeld.im_kegel(sp.ort, Vector3.UP, 9.0, -1.0).size() < 60):
+		return false
+	sp.steuerung.luft = sp.druck.zustand in [Ueberdruck.Z.BEREIT, Ueberdruck.Z.HAELT]
+	return sp.druck.zustand in [Ueberdruck.Z.HAELT, Ueberdruck.Z.ZIEHT]
+
 ## Vor der Tolle stehen und viermal im Takt zuschlagen
 func _tolle(dt: float) -> void:
 	var sp := welt.ich
@@ -797,6 +859,9 @@ func _harken(dt: float) -> void:
 		return
 	if _loeser() == "gasballon":
 		_gasen(dt)
+		return
+	if _loeser() == "wirbelsturm":
+		_stuermen(dt)
 		return
 	if _loeser() == "laserpointer":
 		_leuchten(dt)
@@ -1074,10 +1139,12 @@ func _sammeln(dt: float) -> void:
 	var sp := welt.ich
 	if sp.im_nabel() and _spiegeln(dt):
 		return
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "wirbelglas"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
+	if _luft_anhalten():
+		return
 	if _pumpen(dt):
 		return
 	if sp.im_nabel():

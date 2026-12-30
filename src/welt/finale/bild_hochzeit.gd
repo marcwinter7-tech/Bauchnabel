@@ -46,6 +46,7 @@ func beginnen() -> void:
 	var o := Vector2(-1.6 + 1.2 * mein_platz(), REIHE)
 	_sitz = Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.5, o.y)
 	welt.ich.sitzt = true
+	welt.haarfeld.raeumen(Vector3(0, 0, REIHE - 3.0), 7.5) # sonst stechen Halme durch das Hemd
 	hinsetzen(_sitz, _spalt())
 	klein.position = Vector3(3.0, welt.gelaende.hoehe(3.0, REIHE) + 1.42, REIHE)
 	klein.look_at(_spalt() * Vector3(1, 0, 1) + Vector3.UP * klein.position.y, Vector3.UP, true)
