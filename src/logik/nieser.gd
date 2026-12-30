@@ -104,6 +104,8 @@ static func startstufen(bal: Balancing, stand: Spielstand) -> int:
 
 ## Macht aus dem Stand den Anfang der nächsten Runde. Können, Funde, Knöpfe und Lager bleiben.
 static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
+	Glattrasur.gutschreiben(stand)
+	Glattrasur.neue_runde(bal, stand)
 	var plus := ertrag(bal, stand)
 	stand.hatschi_gesamt += plus
 	stand.hatschi_frei += plus

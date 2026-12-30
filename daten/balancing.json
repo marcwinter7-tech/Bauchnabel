@@ -11094,5 +11094,20 @@
    "7": 12
   },
   "danach": 12
+ },
+ "glattrasur": {
+  "hinweis": "Bauvorlage docs/GLATTE-HAUT.md. Knopf rasierhobel (Schicht 4). Gilt nur fuer Brunos Bauch.",
+  "sekunden_wert": 300,
+  "sekunden_abschluss": 120,
+  "fertig_ab": 0.95,
+  "nachwuchs": 0.3,
+  "schaum_breite_m": 7,
+  "hobel_breite_m": 3,
+  "hobel_tempo_m_s": 7,
+  "trocken_tempo_mal": 0.5,
+  "roellchen_m2": 4,
+  "roellchen_je_tank": 80,
+  "arbeit_s": 180,
+  "weg_s": 20
  }
 }
