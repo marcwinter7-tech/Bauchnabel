@@ -23,7 +23,7 @@ func beginnen() -> void:
 	f.blende.farbe(Color.BLACK, 0.0, 0.1)
 	var o := PLATZ
 	var p := o + Vector2(1.3, 0.3) * (mein_platz() - 1.5)
-	hinsetzen(Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y), Vector3.INF)
+	hinsetzen(Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y), Vector3(p.x, 4.0, -60.0))
 	welt.ich.sitzt = false
 	add_child(klein)
 	klein.muetze_auf(true)
@@ -53,11 +53,11 @@ func schritt(dt: float) -> void:
 		g.blick = Vector2(-0.9, -1.0) # auf die Hand, da steckt der Ring
 	if jetzt(7.0):
 		g.blick = Vector2(1.3, -0.1) # zum Wecker
-		Klang.schleife("feder_tickt", 0.8, 0.9)
+		f.ton["feder_tickt"] = [0.8, 0.9]
 	if jetzt(8.6):
 		g.pose("staunt", 40.0)
 		g.blinzeln_an = false
-		Klang.schleife("feder_tickt", 0.0)
+		f.ton["feder_tickt"] = [0.0, 0.9]
 	if jetzt(WAS):
 		g.pose("ruft", 120.0)
 		g.blick = Vector2.ZERO
@@ -191,4 +191,3 @@ func enden() -> void:
 	g.visible = false
 	welt.gelaende.luft = 0.0
 	Klang.schleife("sturm", 0.0)
-	Klang.schleife("feder_tickt", 0.0)

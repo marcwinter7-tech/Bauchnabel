@@ -11,6 +11,7 @@ const REIS := 25.5
 const KOERNER := 46
 const SAUG_WEIT := 12.0
 const DANKE_NACH := 2.5
+const REIHE := 23.4                    # vorn am Nabelrand, dort ist der Blick zum Spalt frei
 
 class Korn:
 	var n: MeshInstance3D
@@ -41,18 +42,18 @@ func beginnen() -> void:
 	hemd.licht(0.0)
 	add_child(klein)
 	klein.muetze_auf(true)
-	var o := Vector2(-2.6 + 1.5 * mein_platz(), 33.2)
+	var o := Vector2(-1.6 + 1.2 * mein_platz(), REIHE)
 	_sitz = Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.5, o.y)
 	welt.ich.sitzt = true
 	hinsetzen(_sitz, _spalt())
-	klein.position = Vector3(-4.2, welt.gelaende.hoehe(-4.2, 33.2) + 1.42, 33.2)
+	klein.position = Vector3(3.0, welt.gelaende.hoehe(3.0, REIHE) + 1.42, REIHE)
 	klein.look_at(_spalt() * Vector3(1, 0, 1) + Vector3.UP * klein.position.y, Vector3.UP, true)
 	klein.ruhe("sitzen", 0.0)
 	var schnur := Seil.new("Strick")
 	schnur.dicke = 0.05
 	add_child(schnur)
-	schnur.spannen(Vector3(-9.0, klein.position.y + 0.25, 33.3), Vector3(6.0, klein.position.y + 0.25, 33.3), 0.8)
-	Klang.schleife("gaeste", 0.7)
+	schnur.spannen(Vector3(-6.5, klein.position.y + 0.25, REIHE + 0.1), Vector3(6.5, klein.position.y + 0.25, REIHE + 0.1), 0.8)
+	f.ton["gaeste"] = [0.7, 1.0]
 	# Der Reis ist so viel wert wie eine gute Minute Arbeit am Ende dieser Schicht.
 	var lage: Dictionary = Spiel.stand.lagen.get(Nieser.BRUNO_ENDE, {})
 	_wert_je = float(lage.get("verdient", 0.0)) * 0.06 / KOERNER
@@ -68,7 +69,7 @@ func schritt(dt: float) -> void:
 	if jetzt(MARSCH):
 		Klang.spiele_flach("marsch_ende")
 	if jetzt(FRAGE):
-		Klang.schleife("gaeste", 0.15)
+		f.ton["gaeste"] = [0.15, 1.0]
 		welt.hinweis.emit("Eine Stimme fragt etwas. Alles hält den Atem an.")
 		Klang.spiele_flach("bruno_ha2", 0.8, 0.5)
 	if t > FRAGE and t < JA:
@@ -81,7 +82,7 @@ func schritt(dt: float) -> void:
 		klein.huepfen(1.5)
 		klein.quiek(1.4)
 	if jetzt(JA + 2.0):
-		Klang.schleife("gaeste", 1.0)
+		f.ton["gaeste"] = [1.0, 1.0]
 		Klang.spiele_flach("chor_jubel", 0.9)
 	if jetzt(REIS):
 		welt.ich.sitzt = false
@@ -95,7 +96,7 @@ func schritt(dt: float) -> void:
 		_reis(dt)
 	var aus := REIS + _reis_s
 	if jetzt(aus):
-		Klang.schleife("gaeste", 0.25)
+		f.ton["gaeste"] = [0.25, 1.0]
 	if jetzt(aus + 1.0) or jetzt(aus + 1.7): # eine Hand klopft von außen zweimal ganz vorsichtig
 		Klang.spiele_flach("rums", 0.7, 0.5)
 		welt.ich.wackeln(0.9)
@@ -159,7 +160,7 @@ func _neues_korn(k: int) -> void:
 	i.n.scale = Vector3.ONE * z.randf_range(0.55, 0.95)
 	add_child(i.n)
 	var von := _spalt() + Vector3(z.randf_range(-3, 3), z.randf_range(-1, 4), 0)
-	var ziel := Vector3(z.randf_range(-13, 9), 0, z.randf_range(29, 41))
+	var ziel := Vector3(z.randf_range(-8, 8), 0, z.randf_range(23, 33))
 	var flug := z.randf_range(1.5, 2.1)
 	i.n.position = von
 	i.v = Vector3((ziel.x - von.x) / flug, (welt.gelaende.hoehe(ziel.x, ziel.z) - von.y) / flug + 7.0 * flug, (ziel.z - von.z) / flug)
@@ -196,4 +197,3 @@ func enden() -> void:
 	welt.ich.sitzt = false
 	welt.gelaende.luft = 0.0
 	Klang.schleife("reis", 0.0)
-	Klang.schleife("gaeste", 0.0)

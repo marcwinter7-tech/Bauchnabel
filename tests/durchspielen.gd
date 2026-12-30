@@ -161,6 +161,8 @@ func _process(dt: float) -> void:
 	if Spiel.stand.fussel_gesamt != _haenger_menge:
 		_haenger_menge = Spiel.stand.fussel_gesamt; _haenger_zeit = z
 	if (_fertig > 0.0 and z > _fertig + 8.0) or z > float(_arg["sekunden"]):
+		if not Klang.vergessen.is_empty():
+			print("VERGESSENE DAUERGERÄUSCHE ", Klang.vergessen)
 		print("ERGEBNIS Durchbruch %s, längste Kaufpause %d s, Rechenzeit %d s, Käufe %s" % [_uhr(_fertig) if _fertig > 0 else "nie", _laengste, (Time.get_ticks_msec() - _echt) / 1000, Spiel.stand.stufen])
 		if _arg.has("ablegen"):
 			_ablegen(int(_arg["ablegen"]))

@@ -14,6 +14,7 @@ var t := 0.0
 var vorher := 0.0
 var akt: Finalebild
 var reisgeld := 0.0                   # wird erst ganz am Ende gutgeschrieben, damit Laden nichts verdoppelt
+var ton: Dictionary = {}               # Dauergeräusch -> [Stärke, Tonhöhe], bis das Bild wechselt
 var blende := Finaleblende.new()
 var orchester := 0                    # so viele Instrumente der Fahrtmusik klingen
 var _orchester_ist: Array[float] = []
@@ -59,6 +60,9 @@ func _zeigen(nr: int) -> void:
 	if akt:
 		akt.enden()
 		akt.queue_free()
+	for n: String in ton:
+		Klang.schleife(n, 0.0)
+	ton.clear()
 	bild = nr
 	t = 0.0
 	vorher = 0.0
@@ -115,6 +119,8 @@ func _process(dt: float) -> void:
 	vorher = t
 	t += dt
 	akt.schritt(dt)
+	for n: String in ton:
+		Klang.schleife(n, ton[n][0], ton[n][1])
 	if bild > 1:
 		_ueberspringen(dt)
 	if Netz.verbunden and Spiel.bin_gastgeber():
