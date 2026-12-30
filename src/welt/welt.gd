@@ -1325,9 +1325,10 @@ func werkzeug_melden(name: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _werkzeug(name: String) -> void:
-	var s: Spieler = spieler.get(multiplayer.get_remote_sender_id())
-	if s:
-		s.werkzeug = name
+	var id := multiplayer.get_remote_sender_id()
+	if not spieler.has(id):
+		_spieler_anlegen(id, false)
+	(spieler[id] as Spieler).werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm, 32 Kristallsegel, 64 gleitet
@@ -1343,8 +1344,6 @@ func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeit
 	(spieler[id] as Spieler).gleitet = tut & 64 != 0
 
 func _mitspieler_da(id: int) -> void:
-	if ich: # er soll gleich sehen, was man schon in der Hand hat
-		_werkzeug.rpc_id(id, ich.werkzeug)
 	hinweis.emit("Ein Mitspieler ist da!")
 	if Spiel.bin_gastgeber():
 		Spiel.spielerzahl_setzen(Netz.mitspieler.size())
@@ -1372,6 +1371,8 @@ func _mitspieler_weg(id: int) -> void:
 ## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
 @rpc("any_peer", "call_remote", "reliable")
 func welt_anfragen() -> void:
+	if ich: # er soll gleich sehen, was man schon in der Hand hat
+		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
 	if Spiel.bin_gastgeber():
 		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
 
