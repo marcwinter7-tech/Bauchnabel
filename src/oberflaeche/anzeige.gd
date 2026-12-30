@@ -155,6 +155,7 @@ func hinweis(text: String) -> void:
 	_hinweis_uhr = 4.5
 	_hinweis_kasten.visible = true
 	_mittig(_hinweis_kasten, 0.0)
+	_hinweis_kasten.position.y = 214.0 if _hinweis_kasten.position.x < 500.0 else 150.0 # lange Sätze reichen bis unter das Geld
 
 ## Ein Tröpfchen ist gefangen: Zähler links, beim letzten die Belohnung groß.
 func hatschi(schon: int, alle: int) -> void:
