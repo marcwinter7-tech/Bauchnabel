@@ -26,7 +26,7 @@ def anmelden(klang):
         s = 4 * V; n = int(s * SR); u = (np.arange(n) / n * 4) % 1; zug = np.sin(np.pi * u ** .6) ** 1.5
         return kreis_rausch(s, lambda f: glocke(f, 420, .45) + .5 * glocke(f, 1100, .4)) * (.15 + .85 * zug) + .5 * saettigen(kreis_welle(s, round(98 * s)) + .5 * kreis_welle(s, round(196 * s)) + .3 * kreis_welle(s, round(294 * s)), 2) * (.4 + .6 * zug) + .10 * kreis_welle(s, round(784 * s)) * zug
     for k in range(4):
-        @klang("kanone_wumm_%d" % k, 1, -10.5 + 1.2 * k, .015, bus="Hand", **({"duckt": .6} if k == 3 else {}))
+        @klang("kanone_wumm_%d" % k, 1, -10.5 + 1.2 * k, .015, bus="Hand", duckt=[.7, .6, .5, .4][k])
         def _(i, k=k): # k + 1 Schläge geladen
             t = [(0, wumm([58, 52, 47, 43][k], .7 + .3 * k), 1), (.06, koernig(.5 + .25 * k, 90, lambda u: tief(tupf(zf(300, 1600), .004), 2600) * zf(.1, .7), lambda u: (1 - u) ** 1.4, 1.0), .4 + .12 * k)]
             if k == 3: t += [(.004, seite(powerchord(65.41, .8, dreck=6), p), .18) for p in (-.7, .7)]

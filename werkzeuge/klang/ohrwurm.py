@@ -78,7 +78,7 @@ def luft_raus():
         e = langsam[i + 1][0] if i < 7 else s - .15; a0, e0 = int(w * SR), min(n, int(e * SR)); atem[a0:e0] *= bogen(e0 - a0, [(0, .35), (.12, 1), (.7, .85), (1, .35)] if i < 7 else [(0, .35), (.08, 1), (.5, .6), (1, 0)])
         if i == 7: atem[e0:] = 0
     y = (reed * (1 - weich_) * .55 + klar * (.15 + .85 * weich_) * .8) * knatter + luft * (.3 + .7 * knatter)
-    y = y * atem * bogen(n, [(0, 0), (.004, 1), (.3, .85), (.6, .65), (1, .55)])
+    y = y * atem * bogen(n, [(0, 0), (.004, 1), (.24, .95), (.42, .60), (.70, .36), (1, .26)])
     flug = np.sin(2 * np.pi * np.cumsum(bogen(n, [(0, 1.6), (.3, 1.1), (.6, .35), (1, 0)])) / SR) * bogen(n, [(0, .9), (.5, .7), (.8, .2), (1, 0)])
     kasten = [(w + .02, walze(hz(h + 12), 2.4, .5), .02 + .028 * i) for i, (w, h) in enumerate(langsam)]
     return raum2(mische((0, seite(y, flug), 1.0), *[(w, seite(x, .15 * (-1) ** i), g) for i, (w, x, g) in enumerate(kasten)]), 2.4, .20, 4200)
@@ -96,13 +96,13 @@ def gitarre(anfang, strophen, spur, lauter=1.0):
 
 def schlaflied():
     """75 Sekunden: Vorspiel, dreimal das Lied, eine Antwort, noch einmal ganz leise, dann das letzte Mal, da singt der Wurm mit."""
-    s = Spur(0, 78.0); null = lambda h: (h, False, 0)
-    gitarre(0.0, [null(HARMONIE), (HARMONIE, True, -12), (HARMONIE_2, True, 0)], s, .9)
+    s = Spur(0, 78.0)
+    def strophe(q, harm, okt, laut): gitarre(q * 12 * W, [(harm, okt is not None, okt or 0)], s, laut)
+    strophe(0, HARMONIE, None, .6); strophe(1, HARMONIE, -12, .8); strophe(2, HARMONIE_2, 0, .9)
     antwort = [(0, 2, 4), (2, 1, 2), (3, 2, 0), (5, 1, -3), (6, 1, 0), (7, 1, 2), (8, 1, 4), (9, 3, 2)] # E D C A | C D E D: die Frage, auf die das Lied die Antwort ist
     b = 36 * W; gitarre(b, [([[(-27, -15, -12, -8, -3)], [(-31, -19, -12, -7, -3)], [(-24, -17, -12, -8, -5)], [(-29, -17, -13, -10, -5)]], False, 0)], s, .85)
     for a, l, h in antwort: s.dazu(b + a * W, zupf(hz(h), l * W + .9, .5), .75, .12)
-    gitarre(48 * W, [(HARMONIE, True, 0), (HARMONIE_2, True, 0), (HARMONIE, True, -12)], s, .8)
-    a = 84 * W; gitarre(a, [(HARMONIE, True, 0)], s, .75) # die letzte Strophe
+    strophe(4, HARMONIE, 0, 1.0); strophe(5, HARMONIE_2, 0, 1.0); strophe(6, HARMONIE, -12, .5); strophe(7, HARMONIE, 0, .75); a = 84 * W
     for k, h in enumerate((-24, -17, -12, -8, -5, 0, 4, 12)): s.dazu(a + 12 * W + .09 * k * (1 + .15 * k), zupf(hz(h), 5.0), .55 - .03 * k, -.2 + .06 * k)
     return s.y
 
@@ -112,12 +112,12 @@ def mutti(w, melo, tempo, leise=False): return mund(w, melo, 1.17, tempo, .30 if
 
 def anmelden(klang):
     # ---------- Die acht Töne ----------
-    for wie, p in (("stimme", -18), ("tamburin", -17), ("trompete", -16.5), ("band", -15.5), ("summt", -24), ("pfeift", -25)):
+    for wie, p in (("stimme", -22), ("tamburin", -21.5), ("trompete", -21), ("band", -20), ("summt", -26), ("pfeift", -28)):
         for k in range(8):
             @klang("wurm_ton_%s_%d" % (wie, k), 1, p + (1 if k in (4, 7) else 0), 0.0, bus="Ohrwurm")
             def _(i, k=k, wie=wie): return wurmton(k, wie)
     for k in range(8):
-        @klang("uhr_ton_%d" % k, 1, -18, 0.0, bus="Ohrwurm")
+        @klang("uhr_ton_%d" % k, 1, -16.5, 0.0, bus="Ohrwurm")
         def _(i, k=k): return raum2(mische((0, walze(hz(LIED_R[k] + 12) * 2 ** ([4, -7, 3, 9, -4, 6, -8, 5][k] / 1200), 2.4), 1), (0, walze(hz([-5, -8, -5, -3, -5, -8, -10, -12][k]), 1.6), .30)), 1.4, .16, 6000)
     @klang("kurbel", 1, -31, 0, True, bus="Hand")
     def _(i):
@@ -158,17 +158,17 @@ def anmelden(klang):
             def _(i, q=q, k=k): return raum2(mische((0, spielt(q, k), 1)), 1.2, .15, 5000)
 
     # ---------- Der Wurm selbst ----------
-    @klang("wurm_kriecht", 1, -27, 0, True)
+    @klang("wurm_kriecht", 1, -31, 0, True)
     def _(i):
         s = 4.0; u = (np.arange(int(s * SR)) / (s * SR) * 4) % 1; zug = np.sin(np.pi * u) ** 2; y = kreis_rausch(s, lambda f: glocke(f, 300, .7) + .3 * glocke(f, 1200, .5)) * (.2 + zug) # Ballon auf Fell, ein Zug je Sekunde
         for k in range(4): n = int(.5 * SR); f = bogen(n, [(0, 180 + 14 * k), (.6, 262 + 10 * (k % 2)), (1, 230)]); kreis_dazu(y, k + .25, saettigen(ton(f) + .4 * ton(2 * f), 1.6) * tief(np.clip(ton(np.full(n, 31.)), 0, 1), 200, 1) * bogen(n, [(0, 0), (.3, 1), (1, 0)]), .55)
         return y
-    @klang("wurm_piept", 1, -26, 0, True)
+    @klang("wurm_piept", 1, -32, 0, True)
     def _(i): # Rückwärtsgang, mit dem Mund gemacht
         y = np.zeros(2 * SR)
         for k in range(2): x = mund("biiP", [(0, 1046.5), (.8, 1046.5 * (1.01 if k else .99)), (1, 1000)], 1.45, .85, .08, .006, None, .5); kreis_dazu(y, k, x / np.std(x) * .2, 1)
         return y
-    @klang("borsten", 1, -23, 0, True)
+    @klang("borsten", 1, -28, 0, True)
     def _(i):
         s = 2.0; w = .35 + .65 * np.abs(kreis_welle(s, 4)) ** 1.5; return kreis_rausch(s, lambda f: glocke(f, 1700, .7) + .5 * glocke(f, 600, .5) + .2 * glocke(f, 4200, .5)) * w * (.8 + .2 * kreis_welle(s, 58)) + .10 * kreis_welle(s, 392) * w
     @klang("wurm_la_fragend", 1, -21, 0.0, bus="Ohrwurm", duckt=0.0)
@@ -299,14 +299,14 @@ def anmelden(klang):
     def _(i): s = 6.0; return kreis_rausch(s, lambda f: glocke(f, 130, .5) + .7 * glocke(f, 261, .06) + .6 * glocke(f, 392, .05) + .4 * glocke(f, 800, .6)) * (.8 + .2 * kreis_welle(s, 5)) + kreis_rausch(s, lambda f: glocke(f, 1600, .5)) * .10 * (.5 + .5 * kreis_welle(s, 5, 1))
     # ---------- Der achte Nieser und die Fahrt hinauf ----------
     def deckel(g, s, je): return koernig(s, je, lambda u: moden(.35, [((f := zf(700, 1500)), 1, .05), (f * 1.52, .7, .04), (f * 2.7, .4, .02)], .0003) * zf(.2, 1) * g, lambda u: .3 + .7 * u, .8)
-    @klang("rocko_niest_pfeffer_0", 1, -15, 0.0, bus="Nieser", duckt=.3)
+    @klang("rocko_niest_pfeffer_0", 1, -19, 0.0, bus="Nieser", duckt=.3)
     def _(i): return raum2(mische((0, rocko_sagt("haaa", [(0, 131), (1, 165)], .42, hauch=.9), 1), (.5, deckel(1, .8, 9), .12)), 1.4, .15, 4200)
-    @klang("rocko_niest_pfeffer_1", 1, -12, 0.0, bus="Nieser", duckt=.1)
+    @klang("rocko_niest_pfeffer_1", 1, -15, 0.0, bus="Nieser", duckt=.1)
     def _(i): return raum2(mische((0, rocko_sagt("haaaaaa", [(0, 147), (1, 262)], .38, hauch=1.0), 1), (.3, deckel(1, 1.7, 26), .22)), 1.4, .15, 4600)
-    @klang("rocko_niest_pfeffer_2", 1, -5.5, 0.0, bus="Nieser", duckt=0.0)
+    @klang("rocko_niest_pfeffer_2", 1, -4, 0.0, bus="Nieser", duckt=0.0)
     def _(i):
         n = int(3.0 * SR); wind = weit(lambda: (wandernd(rausch(3.0), bogen(n, [(0, 4200), (.1, 2200), (.4, 900), (1, 260)]), .8) + .5 * wandernd(rausch(3.0), bogen(n, [(0, 7000), (1, 900)]), 1.2)) * huelle(n, .002, .8)); sub = saettigen(ton(41 * (1 + 3 * np.exp(-np.arange(n) / SR / .03))) * huelle(n, .001, .4), 2.4)
-        return raum2(dicht(mische((0, rocko_sagt("TSiiiiiii", [(0, 440), (.15, 523), (1, 196)], .55, hauch=.5), 1.4), (0, wind, 1.6), (0, sub, 1.4), (.02, deckel(1, .9, 40), .45), (1.1, moden(1.6, [(880, 1, .35), (1340, .7, .3), (2400, .4, .15)], .0004) * (.5 + .5 * ton(bogen(int(1.6 * SR), [(0, 9), (1, 26)]))), .35)), 1.8), 2.0, .18, 5200) # ein Deckel trudelt aus
+        return raum2(dicht(mische((0, rocko_sagt("TSiiiiiii", [(0, 440), (.15, 523), (1, 196)], .55, hauch=.5), 1.4), (0, wind, 2.0), (0, sub, 1.7), (.02, deckel(1, .9, 40), .45), (1.1, moden(1.6, [(880, 1, .35), (1340, .7, .3), (2400, .4, .15)], .0004) * (.5 + .5 * ton(bogen(int(1.6 * SR), [(0, 9), (1, 26)]))), .35)), 3.0), 2.0, .18, 5200) # ein Deckel trudelt aus
     @klang("fenster_auf", 1, -17, 0.0)
     def _(i): n = int(3.0 * SR); return raum2(mische((0, moden(.2, [(620, 1, .02), (1500, .6, .01), (260, .7, .03)], .0004), 1), (.25, ballon(420, 560, .30, .3), .14), (.5, holz(160, .2), .8), (.45, weit(lambda: (wandernd(rausch(3.0), bogen(n, [(0, 300), (.3, 900), (1, 500)]), 1) + .15 * hoch(rausch(3.0), 3500)) * bogen(n, [(0, 0), (.25, 1), (1, 0)])), .55), *[(1.4 + .42 * k, moden(.07, [(4100, 1, .02), (4350, .6, .02)], .004), .08) for k in range(4)]), .8, .12, 5000)
     @klang("aufstieg", 1, -19, 0.0, duckt=0.0, ogg=True)

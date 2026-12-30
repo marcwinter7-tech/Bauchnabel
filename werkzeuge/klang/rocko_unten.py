@@ -48,7 +48,7 @@ def s14():
             alles.dazu((q + a) * v, solo(hz(h + (12 if q else 0)), d * v * .97), .55, .15)
     for a in (3.75, 7.75, 19.75): blae.dazu(a * v, blech(hz(-12), .2 * v), .3, 0); blae.dazu(a * v, blech(hz(-5), .2 * v), .3, .3)
     for q in (kla, schl): q.y = dicht(q.y, 2.2) # die Schläge rund statt spitz, sonst drücken zehn Spuren zusammen auf den Begrenzer
-    return {str(k + 1): (q.y, p) for k, (q, p) in enumerate(zip(sp, (-22, -22.5, -22, -23, -27.5, -33, -27.5, -26, -25, -25)))}
+    return {str(k + 1): (q.y, p) for k, (q, p) in enumerate(zip(sp, (-24, -25, -24.5, -25.5, -30, -35.5, -30, -28.5, -27.5, -27.5)))}
 
 # ---------- Schicht 15: Abend auf der Wiese, 104 Schläge, Gitarre auf dem Offbeat ----------
 def s15():
