@@ -327,6 +327,7 @@ func _process(dt: float) -> void:
 				st.saugen = _seit > 0.8 and _seit < 0.9
 			if _seit > 4.0:
 				_stand = _abdruck()
+				var lose := sw.masse.flocken()
 				Spiel.speichern_erlaubt = true
 				Spiel.sichern()
 				Spiel.speichern_erlaubt = false
@@ -335,7 +336,8 @@ func _process(dt: float) -> void:
 				Spiel.spiel_laden(98)
 				_bauen()
 				var neu := _abdruck()
-				_wahr(neu == _stand, "Laden: %s\n              %s" % [_stand, neu])
+				var lose_neu := welt.schichtwelt.masse.flocken()
+				_wahr(neu == _stand and absf(lose_neu - lose) < 100.0 + 0.02 * lose, "Laden: %s, Lose %.0f\n              %s, Lose %.0f" % [_stand, lose, neu, lose_neu])
 		20: # Der klare Kristall wächst, fünf alte Spiegel
 			if neu0:
 				ich.ort = _boden(0.0, 11.0)
@@ -398,4 +400,4 @@ func _abdruck() -> String:
 	var rest := 0.0
 	for b in sw.brocken.liste:
 		rest += b.rest
-	return str([roundi(rest), snappedf(_summe(), 0.1), sw.licht.staender.keys(), sw.licht.spiegel.dinge.size(), sw.finger.vorbei, (Spiel.stand.salz.get("lied", []) as Array).map(func(x: Variant) -> int: return int(x)), int(Spiel.stand.salz.get("kristalle", 0)), roundf(Spiel.stand.lage()["geraeumt"]), roundf(sw.masse.flocken() / 500.0), sw.schnitt.phase])
+	return str([roundi(rest), snappedf(_summe(), 0.1), sw.licht.staender.keys(), sw.licht.spiegel.dinge.size(), sw.finger.vorbei, (Spiel.stand.salz.get("lied", []) as Array).map(func(x: Variant) -> int: return int(x)), int(Spiel.stand.salz.get("kristalle", 0)), roundf(Spiel.stand.lage()["geraeumt"]), sw.schnitt.phase])

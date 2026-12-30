@@ -274,14 +274,14 @@ func _absenken() -> void:
 func _wand_bis() -> float:
 	return -welt.schichtwelt.thema.tiefe - TIEF - 8.0
 
-## Der Boden fährt in kleinen Stufen hinab, wer daraufsteht, fährt mit.
+## Der ganze Boden fährt in kleinen Stufen hinab, auch hinter den Wandfalten, sonst bliebe dort ein Rand stehen.
 func _sinken(dt: float) -> void:
 	_gerade_drehen(uhr / SINKT_S)
 	_sink_uhr -= dt
 	if _sink_uhr <= 0.0 or uhr >= SINKT_S:
 		_sink_uhr = 0.08
 		var t := smoothstep(0.0, 1.0, uhr / SINKT_S)
-		welt.schichtwelt.masse.mulde(17.5, -welt.schichtwelt.thema.tiefe - 0.1 - TIEF * t)
+		welt.schichtwelt.masse.mulde(40.0, -welt.schichtwelt.thema.tiefe - 0.1 - TIEF * t)
 		welt.schichtwelt.bild.alles_neu()
 		_stern_zeigen(minf(1.0, 0.6 + 2.0 * t))
 	if uhr >= SINKT_S:

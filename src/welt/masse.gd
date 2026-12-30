@@ -140,6 +140,28 @@ func lockern(x: float, z: float, radius: float, sekunden: float) -> void:
 				_locker[k] = maxf(_locker[k], sekunden)
 				_wecken(k)
 
+## Zieht Spitzen rund, ohne dass etwas dazukommt oder verschwindet: Jeder Punkt gibt an seine tieferen Nachbarn ab.
+func runden(x: float, z: float, radius: float, wie_sehr: float) -> void:
+	var r := ceili(radius / M)
+	var ci := roundi((x + HALB) / M)
+	var cj := roundi((z + HALB) / M)
+	for j in range(maxi(0, cj - r), mini(N - 1, cj + r + 1)):
+		for i in range(maxi(0, ci - r), mini(N - 1, ci + r + 1)):
+			if Vector2(i - ci, j - cj).length() * M > radius:
+				continue
+			var k := j * N + i
+			for q: int in [k + 1, k + N]:
+				if _drin[k] == 0 or _drin[q] == 0:
+					continue
+				var weg := (hoch[k] - hoch[q]) * 0.25 * wie_sehr
+				weg = clampf(weg, -(hoch[q] - boden[q]), hoch[k] - boden[k])
+				if absf(weg) < 0.002:
+					continue
+				hoch[k] -= weg
+				hoch[q] += weg
+				geaendert[k] = true
+				geaendert[q] = true
+
 func rutscht() -> int:
 	return _dran.size()
 

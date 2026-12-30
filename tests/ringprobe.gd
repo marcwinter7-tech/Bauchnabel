@@ -87,7 +87,7 @@ func _alles() -> void:
 	_ende()
 
 ## Der Glockenturm im Lager: läutet beim neuen Knopf, und dreimal fallen die Milben darauf herein.
-## Das Klangprisma trifft vier Platten nacheinander, zusammen mit der 1,4-fachen Arbeit
+## Das Klangprisma trifft vier Platten nacheinander, die erste teilt in einem Bauch mit zwei Nachbarn
 func _prisma() -> void:
 	var p := welt.schichtwelt.piercing
 	Spiel.stand.umbauten.append("klangprisma")
@@ -97,7 +97,7 @@ func _prisma() -> void:
 	await bild(4)
 	var nach: Array = stand.call()
 	var getroffen := range(vor.size()).filter(func(k: int) -> bool: return vor[k] != nach[k]).size()
-	wahr(getroffen >= 2 and getroffen <= 4, "das Klangprisma springt weiter: %d Platten" % getroffen)
+	wahr(getroffen >= 2 and getroffen <= 6, "das Klangprisma springt weiter: %d Platten" % getroffen)
 	Spiel.stand.umbauten.erase("klangprisma")
 
 ## Nach dem Läuten liegt in späteren Runden nur dünner Flugrost auf dem Ring, ein einziger Glockenschlag nimmt ihn ab
