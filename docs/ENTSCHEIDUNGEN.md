@@ -36,3 +36,4 @@
 - 30.12.2026 Schicht 8: Die Schlote puffen auch nach dem Durchbruch weiter, damit Surfen und Ballons für Besuche bleiben.
 - 30.12.2026 Taste E gehört erst Bohnenkanone und Orgel, dann Fahrzeugen, Schlitten und Milbenbahn (`Schichtwelt.e_vergeben`). Den Laufsauger ruft man mit Umschalt und E.
 - 30.12.2026 Fundregal: Es hat 40 Fächer, ab Schicht 8 gibt es mehr Fundstücke. Dann teilen sich zwei ein Fach, schräg versetzt und kleiner.
+- 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.

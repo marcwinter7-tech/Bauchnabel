@@ -101,6 +101,7 @@ func aufbauen(w: Welt, m: StadtMasse, licht: Dictionary) -> void:
 	_teile = Look.stadt_ausstatten(self, 0.0, true, 0.6)
 	if _teile.has("Girlande"):
 		_teile["Girlande"].visible = false
+	Spiel.gekauft.connect(_gekauft)
 	_laterne_an.resize(_teile["laternen"].size())
 	for lod: String in ["Nah", "Mittel", "Fern"]:
 		for f in 6:
@@ -416,6 +417,24 @@ func _waerme_nachziehen(dt: float) -> void:
 func _waerme_setzen() -> void:
 	_waerme_gesetzt = waerme
 	Look.stadt_setzen(waerme, _licht)
+	_putzen()
+
+## Je mehr Häuser frei sind, desto weniger Staub liegt auf Bühne, Treppen und Ständen. Der Stand des Basars ist immer geputzt.
+func _putzen() -> void:
+	if fest:
+		return
+	for n: String in _teile:
+		if n in ["laternen", "Laterne"]:
+			continue
+		var mm: MultiMesh = _teile[n].multimesh
+		for i in mm.instance_count:
+			var c := mm.get_instance_custom_data(i)
+			var basar := n == "Marktstand" and i == 0 and Spiel.frei("basar")
+			mm.set_instance_custom_data(i, Color(1.0 if basar else 0.0, 0.0 if basar else 0.6 * (1.0 - waerme), c.b, c.a))
+
+func _gekauft(id: String, _stufe := 1) -> void:
+	if id == "basar":
+		_putzen()
 
 ## Eine Laterne geht an, sobald in ihrer Nähe jemand wohnt. Drei am Markt brennen von Anfang an.
 func _laternen_pruefen(alles: bool) -> void:

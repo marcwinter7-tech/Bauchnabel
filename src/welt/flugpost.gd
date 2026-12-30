@@ -37,13 +37,13 @@ func verstreuen() -> void:
 				arten.append(a[0])
 	var l: Array = []
 	for k in ZAHL:
-		for versuch in 60:
+		for versuch in 240: # wird es eng, dürfen sie näher beieinander liegen
 			var w := randf_range(-0.8, 0.8)
 			var r := randf_range(Gelaende.INNEN + 4.0, Gelaende.AUSSEN - 5.0)
 			var p := Vector3(sin(w) * r, 0, cos(w) * r)
 			if not welt.gelaende.auf_spielflaeche(p.x, p.z, 2.5) or Vector2(p.x, p.z).distance_to(Gelaende.LAGER) < 14.0 or welt.hindernisse_weg(p, 1.2).distance_to(p) > 0.01:
 				continue
-			if l.any(func(a: Array) -> bool: return Vector2(a[1] - p.x, a[2] - p.z).length() < 12.0):
+			if l.any(func(a: Array) -> bool: return Vector2(a[1] - p.x, a[2] - p.z).length() < 12.0 * (1.0 - versuch / 400.0)):
 				continue
 			l.append([arten[randi() % arten.size()], snappedf(p.x, 0.01), snappedf(p.z, 0.01)])
 			break
