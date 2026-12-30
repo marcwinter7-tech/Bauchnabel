@@ -52,11 +52,12 @@ func _los() -> void:
 	get_tree().root.add_child.call_deferred(sz)
 
 func _process(dt: float) -> void:
+	if _nies and (_stufe > 0 or welt != null):
+		_nies_schritt(dt)
+		return
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
-	if _nies:
-		_nies_schritt(dt)
-	elif _kram and _t < dauer:
+	if _kram and _t < dauer:
 		_kram_schritt(dt)
 	elif _t < dauer:
 		auto.schritt(dt)
@@ -150,3 +151,83 @@ func _kram_kaufen() -> void:
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
+
+## Der Gast lädt, zielt und feuert die Pfefferkanone, beide halten sich fest. Danach räumen beide in derselben neuen Welt weiter.
+func _nies_schritt(dt: float) -> void:
+	_k_uhr += dt
+	var gast := rolle == "gast"
+	if not is_instance_valid(welt) or not welt.is_inside_tree():
+		var sz := get_tree().root.get_node_or_null("Spielszene")
+		for k in get_tree().root.get_children():
+			if k.has_node("Welt"): sz = k
+		if sz: welt = sz.get_node("Welt")
+		return
+	var ich := welt.ich
+	if ich == null: return
+	var st := ich.steuerung
+	st.benutzen_neu = false
+	match _stufe:
+		0:
+			if welt.spieler.size() < 2:
+				_k_uhr = 0.0
+			elif _k_uhr > 1.0:
+				Spiel.stand.geschafft = 3
+				Spiel.stand.tiefste = 3
+				Spiel.stand.verdient = 26.0e6
+				Spiel.stand.stufen["pfefferkanone"] = 1
+				Spiel._werte_puffer.clear()
+				Spiel.werte_geaendert.emit()
+				_stufe = 1
+		1:
+			var p := Vector2(-6.4, 28.6) if gast else Vector2(-3.4, 31.0)
+			ich.ort = Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y)
+			if _k_uhr > 3.0 and gast:
+				welt.kanone.benutzen() # laden
+			if _k_uhr > 3.0:
+				_stufe = 2
+		2:
+			if _k_uhr > 7.0:
+				if gast: welt.kanone.benutzen() # ans Fernrohr
+				_stufe = 3
+		3:
+			if gast and welt.kanone.zielt():
+				welt.kanone.gier = 0.004
+				welt.kanone.nick = BrunosGesicht.NASE_HOEHE
+				st.saugen = _k_uhr > 8.0
+				if not welt.kanone.auf_nase() or welt.kanone.fehlende() > 0:
+					print("NIES gast zielt daneben oder %d fehlen" % welt.kanone.fehlende())
+			if welt.anfall.laeuft:
+				st.saugen = false
+				print("NIES %s: Bruno holt Luft bei %.1f s" % [rolle, _k_uhr])
+				_stufe = 4
+			elif _k_uhr > 25.0:
+				print("FEHLER %s: kein Nieser, Kanone Zustand %d, Schütze %d" % [rolle, welt.kanone.zustand, welt.kanone.schuetze])
+				_stufe = 9
+		4:
+			st.benutzen = welt.anfall.t > 5.2
+			if welt.anfall.t > 12.0:
+				print("NIES %s Stille: hält %s, Luft %.2f, Kamera frei %s" % [rolle, welt.anfall.haelt, welt.gelaende.luft, not ich.gefuehrt.is_valid()])
+				_alt = ich.ort
+				_stufe = 5
+		5:
+			if Spiel.stand.nieser > 0 and welt.schichtwelt == null and welt.is_inside_tree() and welt.spieler.size() > 0:
+				_stufe = 6
+				_weit = _k_uhr
+		6:
+			auto.welt = welt
+			if _k_uhr > _weit + 6.0:
+				_schreiben("NEU")
+				print("NIES %s: Nieser %d, Hatschis %d, Pfad %s, gebunden %s, geführt %s, Tempo %.2f" % [rolle, Spiel.stand.nieser, Spiel.stand.hatschi_gesamt, welt.get_path(), ich.gebunden, ich.gefuehrt.is_valid(), Engine.time_scale])
+				if gast: Spiel.alles_zurueckkaufen()
+				_stufe = 7
+		7:
+			auto.schritt(dt)
+			if _k_uhr > _weit + 32.0:
+				st.laufen = Vector2.ZERO; st.saugen = false; st.schiessen = false; st.dreh = Vector2.ZERO
+				_stufe = 8
+		8:
+			if _k_uhr > _weit + 38.0:
+				_schreiben("ENDE")
+				_stufe = 9
+				await get_tree().create_timer(4.0 if rolle == "gastgeber" else 0.5).timeout
+				get_tree().quit()

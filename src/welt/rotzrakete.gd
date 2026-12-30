@@ -133,7 +133,7 @@ func _seile_zeichnen(dt: float) -> void:
 		var g := welt.gelaende
 		var hier: Vector3
 		if sp.lokal:
-			hier = sp.kamera.global_position - sp.kamera.global_basis.z * 0.9 - sp.kamera.global_basis.x * 0.42 - sp.kamera.global_basis.y * 0.5
+			hier = sp.kamera.global_position - sp.kamera.global_basis.z * 0.55 - sp.kamera.global_basis.x * 0.5 - sp.kamera.global_basis.y * 0.62
 		else:
 			hier = sp.auge() - Vector3.UP * 0.6 + Vector3.UP * g.versatz(sp.ort.x, sp.ort.z)
 		var dort: Vector3 = s[1] + Vector3.UP * (g.versatz(s[1].x, s[1].z) + 0.12)
@@ -149,7 +149,7 @@ func _seile_zeichnen(dt: float) -> void:
 			q += Vector3(sin(s[2] * 34.0 + u * 9.0), cos(s[2] * 29.0 + u * 7.0), 0) * 0.05 * straff * sin(u * PI)
 			p.append(q)
 		if lang > 0.3:
-			m.mesh = Knoten.schlauch(p, lerpf(0.13, 0.055, straff), 7)
+			m.mesh = Knoten.schlauch(p, lerpf(0.13, 0.055, straff), 14)
 		var kl: MeshInstance3D = _klecks[wer]
 		kl.global_position = spitze
 		kl.visible = t > 0.6

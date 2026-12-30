@@ -623,6 +623,9 @@ func szene_rakete() -> void:
 	welt.ich.ansicht._gekauft("troepfchenlupe")
 	await warte(1.0)
 	var st := welt.ich.steuerung
+	await knips("rakete_lupe")
+	var lu: MeshInstance3D = welt.ich.ansicht._lupe
+	print("LUPE ", lu.is_visible_in_tree(), " ", welt.ich.kamera.to_local(lu.global_position), " ", lu.global_basis.get_scale())
 	st.seil = true
 	await warte(0.75)
 	await knips("rakete_spannt")

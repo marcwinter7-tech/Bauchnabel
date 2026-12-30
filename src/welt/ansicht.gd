@@ -68,10 +68,12 @@ func _modell(name: String) -> Node3D:
 func _lupe_anbauen(an: Node3D) -> void:
 	_lupe = MeshInstance3D.new()
 	var k := SphereMesh.new()
-	k.radius = 0.055
-	k.height = 0.05
+	k.radius = 0.14
+	k.height = 0.16
 	_lupe.mesh = k
 	_lupe.rotation.x = PI * 0.5
+	_lupe.position = Vector3(0.05, -0.05, 0.17)
+	_lupe.scale = Vector3(1.25, 1.0, 0.7)
 	_lupe.material_override = Look.stoff("Hatschi")
 	_lupe.visible = Spiel.frei("troepfchenlupe")
 	an.add_child(_lupe)
