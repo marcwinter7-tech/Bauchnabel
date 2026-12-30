@@ -452,7 +452,7 @@ func test_museum() -> void:
 	for nr: int in Fundstuecke.ARTEN:
 		for a: Array in Fundstuecke.ARTEN[nr]:
 			var k := Museum.fach(a[0])
-			wahr(k >= 0 and k < 40 and not belegt.has(k), "eigenes Fach für %s" % a[0])
+			wahr(k >= 0 and k < Museum.FAECHER * 2 and not belegt.has(k), "eigenes Fach für %s" % a[0])
 			belegt[k] = true
 	gleich(Museum.fach("grossfund_uhr"), -1, "Großfunde passen nicht ins Regal")
 

@@ -5,11 +5,13 @@ extends Node3D
 
 const WEG: Array[Vector2] = [Vector2(3.0, 36.0), Vector2(2.2, 38.0), Vector2(1.0, 39.8), Vector2(-0.6, 41.2)]
 const IM_FACH := 0.4                  # Funde sind 1,2 m groß, das Fach 0,57
+const FAECHER := 40
 const RITT_S := 7.0
 const GRUESST_AB := 6.0
 
 var welt: Welt
-var _regal: Node3D
+var _regal: Node3D                    # die ersten 40 Funde
+var _regal_2: Node3D                  # alle weiteren, kommt mit Schicht 8
 var _im_regal: Dictionary = {}
 var _zettel: Array[Label3D] = []
 var _hammer: AnimationPlayer
@@ -39,6 +41,9 @@ func dazu(name: String, n: Node3D) -> void:
 			_regal = n
 			regal_fuellen()
 			Look.pflaster_legen(self, WEG, func(x: float, z: float) -> float: return welt.gelaende.hoehe(x, z))
+		"fundregal_2":
+			_regal_2 = n
+			regal_fuellen()
 		"grossfund_uhr":
 			_uhr = n
 			_kollision_weg(n)
@@ -96,16 +101,15 @@ static func fach(id: String) -> int:
 	return -1
 
 func regal_fuellen() -> void:
-	if _regal == null:
-		return
 	for id: String in Spiel.stand.funde:
 		var k := fach(id)
-		if k < 0 or k >= 40 or _im_regal.has(id):
+		var regal := _regal if k < FAECHER else _regal_2
+		if k < 0 or k >= FAECHER * 2 or regal == null or _im_regal.has(id):
 			continue
 		var n := Fundstuecke.modell(id)
 		n.scale = Vector3.ONE * IM_FACH
 		n.rotation.y = 0.4 * sin(k * 2.4)
-		(_regal.find_child("Fach_%02d" % k, true, false) as Node3D).add_child(n)
+		(regal.find_child("Fach_%02d" % (k % FAECHER), true, false) as Node3D).add_child(n)
 		_im_regal[id] = true
 
 func _process(dt: float) -> void:

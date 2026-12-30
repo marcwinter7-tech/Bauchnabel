@@ -222,7 +222,8 @@ func _suchen(dt: float) -> void:
 	var tippt := 0.35 * absf(sin(uhr * 5.5)) * runter # er tastet mit der Kuppe
 	finger.stellen(_boden(xz) + Vector3.UP * (h + tippt) + _v(xz.x, xz.y))
 	if _griff_uhr >= TASTET_S * 0.6 and _griff_uhr - dt < TASTET_S * 0.6 and uhr > 3.0:
-		if Spiel.bin_gastgeber() and _hub > RING_HOCH * 0.55 and xz.distance_to(_lage) < ZIEL_M:
+		# der erste Griff geht immer daneben, damit man sieht, was der Finger vorhat
+		if Spiel.bin_gastgeber() and _griff > 0 and _hub > RING_HOCH * 0.55 and xz.distance_to(_lage) < ZIEL_M:
 			f.sagen("steckt", [_lage, uhr])
 		else:
 			Klang.spiele("rums", _boden(xz), 1.1, 0.7)

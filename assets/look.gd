@@ -554,7 +554,7 @@ static func rueckblick(eltern: Node, n: int) -> Node3D:
 				if hoch: o = Vector3(cos(w), 0, sin(w)); var yh := 3.0 + 7.5 * fposmod(d * 0.618, 1.0); o = o * (wandradius(Vector3(cos(w) * 18.0, k.position.y + yh, sin(w) * 18.0)) + 0.4) + Vector3(0, yh, 0)
 				for i in 7: var g := z.randf_range(2.6, 4.6) * (1.6 if i == 0 else 0.75); var ri := (Vector3(z.randfn() * 0.35, 1.0, z.randfn() * 0.35) - Vector3(cos(w), 0, sin(w)) * (2.2 if hoch else 0.25)).normalized(); var x := ri.cross(Vector3(0.3, 0.1, 0.9)).normalized(); var f := (i + d) % 5; l[f][0].append(Transform3D(Basis(x, ri, x.cross(ri)) * Basis.from_scale(Vector3(g * 0.62, g, g * 0.62)), o + Vector3(z.randfn(), 0, z.randfn()) * 0.8)); l[f][1].append(salz_wert(0.0, 1.0, (d + i / 3) % 7, z.randf(), 3, 1))
 			for f in 5: feld_bauen(k, "gestein_salz", "SalzMittel%d" % f, "salz", l[f][0], [], l[f][1])
-			regenbogen_bauen(k, Vector3(0, 2.0, -11.5), 9.5); salz_lichter([[k.position + Vector3(0, 5, 0), 1.0]])
+			regenbogen_bauen(k, Vector3(0, 2.0, -11.5), 9.5); salz_lichter([[k.position + Vector3(0, 5, 0), 1.0, Color("ffe6c4")]])
 		8:
 			_geschoss(k, h, "schlot_boden"); var li: Array[Node3D] = []
 			for i in 5:

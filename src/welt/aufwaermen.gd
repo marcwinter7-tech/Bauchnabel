@@ -14,7 +14,8 @@ const UNTERWEGS := [
 	"magnet_fern", "milbe", "milbe_mittel", "milbenarche", "milbenbahn", "milbenkind", "milbenmuehle", "milben_mineure_welt", "milbe_fern", "milbenpfeife", "milbenpfeife_fern", "mitspieler", "muenzboden", "muenze", "muenzpraege", "nieswurz", "papierschirm", "reitmilbe",
 	"pegellatte", "pfefferkanone", "rasierhobel", "rasierhobel_fern", "riesenmurmel", "roentgenbrille", "roentgenbrille_fern", "rucksackblase", "sauger_verstopft",
 	"saugmobil_fern", "splitterschlag", "splitterschlag_fern", "stoepsel", "stoppuhr", "taschentuch", "trampolin", "ueberraschungskugel", "umbaubank", "umbaubank_dach",
-	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt"]
+	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt",
+	"bohnenkanone", "bohne", "urkrusten", "fusseljunges", "gasballon_welt", "russdiamant", "gasblase", "gaslaterne", "laufsauger_fern", "hochzeitsglocken", "schlotkorken", "goldkissen", "wirbelglas_fern", "urfussel", "ehering", "muetzchen"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 

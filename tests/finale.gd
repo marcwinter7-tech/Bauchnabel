@@ -1,0 +1,236 @@
+extends Node
+## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
+## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
+
+var welt: Welt
+var _szene: Node
+var _ab := 1
+var _bis := 8
+var _laden := false
+var _seit := 0.0
+var _gesamt := 0.0
+var _fehler := 0
+var _bild := -1
+var _dauer: Dictionary = {}
+var _merk: Dictionary = {}
+var _geld := 0.0
+var _laden_lief := false
+var _runde := false
+
+func _ready() -> void:
+	Steuerung.tasten_anlegen()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("ab="): _ab = int(a.substr(3))
+		if a.begins_with("bis="): _bis = int(a.substr(4))
+		if a == "laden=1": _laden = true
+	Spiel.speichern_erlaubt = false
+	Spiel.neues_spiel(97)
+	Ausgangsstand.setzen(10)
+	Spiel._werte_puffer.clear()
+	Spiel.runde_neu.connect(func(_h: int) -> void: _runde = true)
+	_bauen()
+	var l := Spiel.stand.lage()
+	l["geraeumt"] = float(l["noetig"])
+	l["verdient"] = 1e9
+	welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+
+func _bauen() -> void:
+	_szene = (load("res://src/oberflaeche/spielszene.tscn") as PackedScene).instantiate()
+	welt = _szene.get_node("Welt")
+	welt.autospieler = self
+	add_child(_szene)
+
+func _wahr(b: bool, was: String) -> void:
+	print("%s  %s (Bild %d, %.1f s)" % ["ok    " if b else "FEHLER", was, _bild, _seit])
+	if not b: _fehler += 1
+
+func _fertig() -> void:
+	print("Dauer je Bild: ", _dauer, "  zusammen %.0f s" % _dauer.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0))
+	print("FINALE fertig, %d Fehler" % _fehler)
+	get_tree().quit(mini(_fehler, 1))
+	set_process(false)
+
+func _process(dt: float) -> void:
+	_seit += dt
+	_gesamt += dt
+	if _runde:
+		_neue_runde()
+		return
+	if not is_instance_valid(welt) or not welt.is_inside_tree():
+		return
+	var f := welt.finale
+	if _ab > 1 and f.bild == 0 and _gesamt > 0.5 and _bild <= 0 and not _laden_lief:
+		f._zeigen(_ab)
+	if f.bild != _bild:
+		if _bild > 0:
+			_dauer[_bild] = snappedf(_seit, 0.1)
+			if _bild >= _bis:
+				_fertig()
+				return
+		_bild = f.bild
+		_seit = 0.0
+		_merk = {}
+		print("        --- Bild %d" % _bild)
+	if _seit > 200.0:
+		_wahr(false, "hängt fest")
+		_fertig()
+		return
+	var st := welt.ich.steuerung
+	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO; st.springen = false; st.springen_halten = false
+	st.benutzen = false; st.benutzen_neu = false; st.saugen = false; st.werkzeug = 0
+	if f.akt:
+		call("_b%d" % _bild, f.akt)
+
+func _einmal(name: String) -> bool:
+	if _merk.has(name):
+		return false
+	_merk[name] = true
+	return true
+
+func _e() -> void:
+	welt.ich.steuerung.benutzen_neu = true
+	welt.ich.steuerung.benutzen = true
+
+func _geh(o: Vector3, bis: float) -> bool:
+	var ich := welt.ich
+	var d := (o - ich.ort) * Vector3(1, 0, 1)
+	if d.length() < bis:
+		return true
+	ich.gier = atan2(-d.x, -d.z)
+	ich.steuerung.laufen = Vector2(0, 1)
+	return false
+
+func _b1(b: BildKlein) -> void:
+	var fig := welt.schichtwelt.nest.figur
+	if _seit < 0.2:
+		welt.ich.ort = Vector3(4.0, welt.gelaende.hoehe(4.0, 9.0), 9.0)
+	if _seit > 10.0 and _geh(fig.ort, 2.6):
+		if b.aufforderung() != "":
+			if _einmal("e"): _wahr(true, "Mützchen kann aufgesetzt werden")
+			_e()
+
+func _b2(b: BildMuetze) -> void:
+	if _einmal("start"):
+		_wahr(Spiel.stand.unten_offen(), "der Durchbruch ist gebucht")
+	if _seit > 14.0 and _einmal("jung"):
+		_wahr(b._junge.all(func(j: Node3D) -> bool: return j.visible and j.position.distance_to(b.klein.position) < 1.2), "die Jungen kuscheln")
+	if _seit < 17.0:
+		return
+	for k in 4:
+		if not b.haken & (1 << k):
+			if _geh(b._marke(k), 1.6) and b.aufforderung() != "":
+				_e()
+			return
+	if _einmal("haken"): _wahr(true, "vier Haken von Hand eingehängt")
+
+func _b3(b: BildFahrt) -> void:
+	var st := welt.ich.steuerung
+	st.saugen = fmod(_seit, 9.0) > 5.0
+	st.laufen = Vector2(0, 1) if fmod(_seit, 7.0) < 2.0 else Vector2.ZERO
+	st.springen = fmod(_seit, 5.0) < 0.04
+	if welt.ich.ort.distance_to(b.ring.position) > 7.5 and _einmal("weg"):
+		_wahr(false, "ich falle vom Ring: %s, Ring %s" % [welt.ich.ort, b.ring.position])
+	if b.rueck._da.size() > 3 and _einmal("viele"):
+		_wahr(false, "zu viele Schichten auf einmal")
+	if _seit > b.dauer * 0.6 and _einmal("mitte"):
+		_wahr(welt.finale.orchester >= 5 and not b.rueck._da.is_empty(), "das Orchester wächst (%d Instrumente), Schicht %d zieht vorbei" % [welt.finale.orchester, b._schicht])
+
+func _b4(b: BildFinger) -> void:
+	var ich := welt.ich
+	match b.phase:
+		BildFinger.P.ROLLT:
+			if _einmal("rollt"): _wahr(ich.ort.y > -5.0, "ich stehe oben auf dem Bauch")
+			_geh(b.ring.position, 5.2)
+			ich.steuerung.benutzen = b._am_ring(BildFinger.SCHIEBEN_NAH)
+		BildFinger.P.SUCHT:
+			if _einmal("sucht"): _wahr(b._haken_nr == 3, "dreimal am Haar hängen geblieben")
+			if b._kreis == Vector2.ZERO and not _geh(b.ring.position, 5.6):
+				return
+			ich.steuerung.benutzen = true
+			var hin := b._ziel - b._lage
+			ich.gier = atan2(-hin.x, -hin.y)
+			if hin.length() > 0.4: ich.steuerung.laufen = Vector2(0, 1)
+		BildFinger.P.STECKT:
+			if _einmal("steckt"): _wahr(b._griff <= 8, "Pling beim %d. Griff" % b._griff)
+
+func _b5(b: BildAufwachen) -> void:
+	welt.ich.steuerung.benutzen = _seit > BildAufwachen.KIPPT - 0.5 and _seit < BildAufwachen.HEMD
+	if _seit > 8.0 and _einmal("wach"): _wahr(welt.anfall.gesicht.visible, "Gesicht ist zu sehen")
+	if _seit > 16.0 and _einmal("haelt"): _wahr(b.haelt, "Festhalten geht")
+	if _seit > BildAufwachen.HEMD + 4.0 and _einmal("hemd"): _wahr(b._hemd != null, "das Hemd ist gefallen")
+
+func _b6(b: BildHochzeit) -> void:
+	var ich := welt.ich
+	if _laden and _seit > 8.0 and _einmal("laden"):
+		_speichern_und_laden()
+		return
+	if _seit < BildHochzeit.REIS + 1.0:
+		return
+	var naechstes := INF
+	var o := Vector3.INF
+	for i in b._koerner:
+		if i.n and i.sog < 0.0 and i.n.position.distance_to(ich.ort) < naechstes:
+			naechstes = i.n.position.distance_to(ich.ort)
+			o = i.n.position
+	if o != Vector3.INF:
+		_geh(o, 4.0)
+		ich.blicke_zu(o)
+		ich.steuerung.saugen = true
+	if _seit > BildHochzeit.REIS + b._reis_s + 3.0 and _einmal("reis"):
+		_wahr(b._gezaehlt > 25.0 and welt.finale.reisgeld > 0.0, "%d Reiskörner, %s" % [b._gezaehlt, Zahlen.geld(welt.finale.reisgeld)])
+
+func _b7(b: BildAndenken) -> void:
+	var ich := welt.ich
+	if b._entschieden == "":
+		if _seit > 2.0 and _geh(b._orte[1], 2.2):
+			ich.blicke_zu(b._orte[1] + Vector3.UP * 0.5)
+			if b._nahes() >= 0 and b._stimmen.is_empty(): _e()
+		return
+	if _einmal("wahl"):
+		_wahr(Spiel.stand.andenken.has(b._entschieden), "Andenken %s kommt mit" % b._entschieden)
+		_merk["id"] = b._entschieden
+	if b._gold.is_empty():
+		if ich.werkzeug not in Andenken.VERGOLDBAR:
+			ich.werkzeug_waehlen(1)
+		if _seit > 6.0 and _geh(Vector3(Umbaubank.ORT.x, 0, Umbaubank.ORT.y), 3.4): _e()
+	elif _einmal("gold"):
+		_wahr(Andenken.meister(Spiel.stand, Spiel.profil).size() == 1, "ein Werkzeug ist golden: %s" % [Andenken.meister(Spiel.stand, Spiel.profil)])
+
+func _b8(b: BildSprung) -> void:
+	if _einmal("geld"): _geld = Spiel.stand.geld
+	if b._nah(): _e()
+	elif b.u < 0.0 and _seit > 8.0: _geh(b._ort, 4.0)
+	welt.ich.steuerung.benutzen = welt.ich.steuerung.benutzen or b.u > 1.0
+	if b.u > 1.0 and _einmal("bord"): _wahr(b._an_bord.has(welt.ich.id), "ich bin an Bord")
+	if b.u > BildSprung.DRUEBEN and _einmal("drueben"): _wahr(welt.ich.ort.distance_to(b.arche.position) < 9.0, "die Arche nimmt mich mit")
+
+var _runde_seit := 0.0
+func _neue_runde() -> void:
+	if _runde_seit == 0.0:
+		_dauer[_bild] = snappedf(_seit, 0.1)
+		_wahr(Spiel.stand.nieser >= 1 and Spiel.stand.schicht_nr != 10, "neue Runde: Nieser %d, Schicht %d" % [Spiel.stand.nieser, Spiel.stand.schicht_nr])
+		_wahr(_ab > 7 or not Spiel.stand.andenken.is_empty(), "Andenken übersteht den Umzug")
+	_runde_seit += get_process_delta_time()
+	if _runde_seit > 6.0:
+		welt = get_children().back().get_node_or_null("Welt") # die Spielszene hat sich neu aufgebaut
+		_wahr(welt != null and not welt.finale.laeuft(), "danach läuft das Finale nicht mehr")
+		_fertig()
+
+## Mitten im Bild sichern, alles wegwerfen und laden: Das Bild beginnt von vorn.
+func _speichern_und_laden() -> void:
+	Spiel.speichern_erlaubt = true
+	Spiel.sichern()
+	Spiel.speichern_erlaubt = false
+	_szene.queue_free()
+	welt = null
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_wahr(Spiel.spiel_laden(97), "Stand lässt sich laden")
+	_bild = 0
+	_bauen()
+	for k in 10:
+		await get_tree().process_frame
+	_wahr(welt.finale.bild == 6 and welt.finale.t < 1.0, "nach dem Laden beginnt Bild %d von vorn" % welt.finale.bild)
+	_laden = false
+	_laden_lief = true
+	_merk = {}
