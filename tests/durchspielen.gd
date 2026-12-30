@@ -124,6 +124,8 @@ func _abdruck() -> Dictionary:
 	if sw and sw.haarspray:
 		var w := sw.brocken as Stachelwald
 		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
+	if sw and sw.wolken:
+		z.merge({"wolken": JSON.stringify(JSON.parse_string(JSON.stringify(sw.wolken.packen())), "", true), "himmel": JSON.stringify(JSON.parse_string(JSON.stringify(Spiel.stand.himmel)), "", true), "türme": hash(sw.wolken.berge.liste.map(func(b: Brocken.Berg) -> Array: return [roundf(b.rest * 100.0), roundf(b.arbeit * 1000.0)]))})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 

@@ -49,7 +49,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 		_ringe.append(Vector4.ZERO)
 
 func packen() -> Dictionary:
-	return {"ladungen": ladungen, "phase": phase, "uhr": uhr}
+	return {"ladungen": ladungen, "phase": phase, "uhr": uhr if laeuft() else 0.0}
 
 func auspacken(d: Dictionary) -> void:
 	ladungen = int(d["ladungen"])

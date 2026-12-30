@@ -359,6 +359,12 @@ func _denken_im_nabel() -> void:
 			if _brocken >= 0:
 				_wechsel(M.HARKEN)
 				return
+	if welt.schichtwelt.wolken: # die Blitze arbeiten allein weiter: neue holt man, wenn die alten verpufft sind
+		if Spiel.frei("blitz") and welt.ich.blitzgabel.stellen.is_empty() and welt.fusselfeld.lose < 260 and _turm() >= 0:
+			_wechsel(M.HARKEN)
+			return
+		_wechsel(M.SAMMELN)
+		return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	_gedacht += 1
@@ -775,7 +781,91 @@ func _tolle(dt: float) -> void:
 		return
 	sp.steuerung.saugen = sp.kamm.schlagpause <= 0.0
 
+## Der nächste Gewitterberg, der noch etwas hat. Wer fliegen kann, holt auch die weiten.
+func _turm() -> int:
+	var b := welt.schichtwelt.wolken.berge
+	var best := INF
+	var aus := -1
+	for k in b.liste.size():
+		if b.liste[k].frei and b.liste[k].rest > 0.0 and b.ort(k).distance_to(welt.ich.ort) < best:
+			best = b.ort(k).distance_to(welt.ich.ort)
+			aus = k
+	return aus
+
+## Doppelter Druck auf die Leertaste, dann zum Ziel schauen und losfliegen
+func _hinfliegen(ziel: Vector3, dt: float, bis: float) -> bool:
+	var sp := welt.ich
+	var ab := _schau(ziel, dt)
+	if sp.auge().distance_to(ziel) < bis:
+		return true
+	if Spiel.frei("fliegen") and not sp.flug.an:
+		_druck_uhr -= dt
+		if _druck_uhr <= 0.0:
+			_druck_uhr = 0.3
+			sp.steuerung.springen = true
+	elif ab < 0.6:
+		sp.steuerung.laufen = Vector2(0, 1)
+	return false
+
+func _landen(dt: float) -> bool:
+	var sp := welt.ich
+	if not sp.flug.an:
+		return true
+	_hinfliegen(Vector3(6, -90, 6), dt, 0.5)
+	return false
+
+var _druck_uhr := 0.0
+var _wirft := false
+var _klick := 0.0
+
+func _blitzen(dt: float) -> void:
+	var sp := welt.ich
+	var gabel := sp.blitzgabel
+	var amboss := welt.schichtwelt.wolken.amboss
+	if sp.werkzeug != "blitzgabel":
+		sp.steuerung.werkzeug = 2
+		_wirft = false
+		return
+	var ziel: Vector3
+	if amboss.phase == Amboss.P.SAMMELN:
+		ziel = Amboss.MITTE if _wirft else amboss._reste[0].position if not amboss._reste.is_empty() else Amboss.MITTE
+	else:
+		var k := _turm()
+		if k < 0 or _uhr > 60.0:
+			_runde += 1
+			_wechsel(M.SAMMELN)
+			return
+		ziel = welt.schichtwelt.wolken.berge.ort(k)
+	if _wirft:
+		_klick -= dt
+		if gabel.glas.is_empty():
+			_wirft = false
+			if amboss.phase != Amboss.P.SAMMELN:
+				_runde += 1
+				_wechsel(M.SAMMELN)
+			return
+		if _schau(ziel, dt) < 0.15 and _klick <= 0.0:
+			sp.steuerung.saugen = true
+			_klick = 0.8
+		return
+	if gabel.glas.size() >= int(Wolken.zahlen(Spiel.bal)["blitz"]["ladungen"]):
+		_wirft = true
+		_klick = 0.2
+		return
+	var da := sp.auge().distance_to(ziel) < Blitzgabel.FANG_WEIT
+	if not da and Spiel.frei("fliegen"):
+		da = _hinfliegen(ziel, dt, 14.0)
+	elif not da:
+		_geradeaus(Vector3(ziel.x, sp.ort.y, ziel.z).limit_length(13.0) if absf(sp.ort.y) > 0.0 else ziel, dt, 1.0)
+		if _uhr > 14.0:
+			_wechsel(M.SAMMELN)
+	if da and _schau(ziel, dt) < 0.12:
+		sp.steuerung.schiessen = true
+
 func _harken(dt: float) -> void:
+	if welt.schichtwelt.wolken:
+		_blitzen(dt)
+		return
 	if welt.schichtwelt.thema.lack:
 		_kaemmen(dt)
 		return
@@ -837,6 +927,15 @@ func _suchen_im_nabel() -> void:
 			_ziel = Vector3(p.x, m.hoehe(p.x, p.y), p.y)
 
 func _faden(dt: float) -> void:
+	if welt.schichtwelt.wolken:
+		var a := welt.schichtwelt.wolken.amboss
+		if a.phase == Amboss.P.SAMMELN and Spiel.frei("blitz"):
+			_blitzen(dt)
+		elif a.phase == Amboss.P.WARTET:
+			_sammeln(dt) if welt.ich.tank.anteil(welt.ich.saugen.tankgroesse()) < 0.9 else _leeren(dt)
+		elif a.phase == Amboss.P.SPIEGEL and a.uhr > 8.0:
+			welt.ich.steuerung.benutzen_neu = true
+		return
 	if welt.schichtwelt.haarspray:
 		_tolle(dt)
 		return
@@ -1054,11 +1153,13 @@ func _sammeln(dt: float) -> void:
 	var sp := welt.ich
 	if sp.im_nabel() and _spiegeln(dt):
 		return
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "blitzgabel"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
 	if _pumpen(dt):
+		return
+	if welt.schichtwelt and welt.schichtwelt.wolken and sp.im_nabel() and not _landen(dt):
 		return
 	if sp.im_nabel():
 		if _schluckt(dt):
@@ -1096,7 +1197,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel", "gasballon", "zuender", "laserpointer", "taschenspiegel", "lichtsense", "peitsche", "kamm", "sprayfackel", "discokugel", "discolaser", "blitzgabel"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

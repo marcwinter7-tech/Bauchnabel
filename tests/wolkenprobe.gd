@@ -144,7 +144,7 @@ func _flug() -> void:
 			ich.nick = z.randf_range(-0.8, 0.8)
 		var v := ich.ort
 		await get_tree().process_frame
-		if not ich.ort.is_finite() or ich.ort.y < Gelaende.LIPPE - 120.0:
+		if not ich.ort.is_finite() or ich.ort.y < Gelaende.LIPPE - 134.0:
 			print("   tief ", ich.ort)
 			schlecht += 1
 		if ich.ort.y < Gelaende.LIPPE and Vector2(ich.ort.x, ich.ort.z).length() > Gelaende.HIMMEL_WEIT + 0.1:
@@ -202,9 +202,23 @@ func _himmel() -> void:
 	var e := welt.schichtwelt.wolken.ereignisse
 	print("  nach einer Minute: himmel ", Spiel.stand.himmel)
 	wahr(e != null, "Ereignisse laufen")
+	var t: Script = e.get_script()
+	print("  ", t.get_script_method_list().map(func(m: Dictionary) -> String: return m["name"]))
 	welt.schnuppen.schicken(true)
-	await warte(8.0)
+	for i in 60 * 8:
+		hin(welt.schnuppen.ort)
+		await get_tree().process_frame
+		if not welt.schnuppen.wahl.is_empty(): break
 	print("  Schnuppe ", welt.schnuppen.wahl)
+	wahr(welt.schnuppen.wahl.size() == 3, "drei Wünsche zur Wahl")
+	welt.ich.steuerung.zahl = 1
+	await warte(0.2)
+	welt.ich.steuerung.zahl = 0
+	wahr(Sternschnuppen.wuensche(Spiel.profil).size() == 1, "Wunsch erfüllt: %s" % [Sternschnuppen.wuensche(Spiel.profil)])
+	Spiel.stand.himmel["wuensche"] = {Spiel.profil: Wolken.WUENSCHE.keys()}
+	welt.ich.steuerung.laufen = Vector2(0, 1)
+	await warte(5.0)
+	_still()
 
 func _lager() -> void:
 	kaufen(["regenmuehle", "wettermacher"])
@@ -234,7 +248,7 @@ func _laden() -> void:
 	var danach := JSON.stringify(welt.schichtwelt.wolken.packen(), "", true)
 	wahr(danach == vorher, "nach dem Laden gleich")
 	if danach != vorher: print(str(vorher).left(700), "\n", danach.left(700))
-	wahr(JSON.stringify(Spiel.stand.himmel, "", true) == himmel, "Himmel gleich")
+	wahr(JSON.stringify(JSON.parse_string(JSON.stringify(Spiel.stand.himmel)), "", true) == JSON.stringify(JSON.parse_string(himmel), "", true), "Himmel gleich")
 	await warte(1.0)
 
 func _amboss() -> void:

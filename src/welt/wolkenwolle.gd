@@ -229,6 +229,9 @@ func _klingen() -> void:
 		if k >= 0:
 			nah = 1.0 - smoothstep(4.0, 26.0, berge.ort(k).distance_to(ich.ort))
 	Klang.schleife("gewitter_grummelt", 0.45 * nah * (1.0 - still))
+	if not Klang.takt.laeuft() and bool(Spiel.stand.himmel.get("geflogen", false)) and not faellt: # die Musik kommt mit dem ersten Flug und bleibt
+		Klang.takt.starte(19)
+		Klang.takt.gewertet = false
 	if Klang.takt.laeuft():
 		Klang.takt.klar(1.0 if da else 0.35)
 		var oben := smoothstep(-84.0, -62.0, ich.ort.y)
