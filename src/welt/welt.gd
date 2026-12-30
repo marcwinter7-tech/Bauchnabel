@@ -262,6 +262,9 @@ func _bepflanzen() -> void:
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
 	flaum.aufbauen(kahl)
 	flaum.aus_text(st.flaum)
+	for m: Node in haarfeld.get_children() + flaum.get_children():
+		if m.has_meta("steig"):
+			kulisse.verdeckbar(m, m.get_meta("steig"))
 	_fusseln_verteilen(z)
 
 func _suchen(z: RandomNumberGenerator, innen: float, aussen: float, abstand: float, belegt: Array[Vector3], je: float) -> Vector3:

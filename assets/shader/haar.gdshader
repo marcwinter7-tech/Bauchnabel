@@ -11,8 +11,8 @@ void vertex() {
 	vec3 wurzelort = MODEL_MATRIX[3].xyz; z = INSTANCE_CUSTOM.b; s = VERTEX.y; float ab = INSTANCE_CUSTOM.a <= 0. ? 1. : INSTANCE_CUSTOM.a;
 	schnitt = COLOR.g; if (s > ab && COLOR.g < .5) s = ab;
 	quer = normalize(VERTEX.xz + vec2(1e-6)); dk = length(MODEL_MATRIX[1].xyz); float dicke = COLOR.a; VERTEX.xz *= dicke;
-	vec3 v = VERTEX, n = NORMAL; haar_biegen(v, n, wurzelort.xz, INSTANCE_CUSTOM.rg, z, ab, steif); VERTEX = v; NORMAL = n;
-	mat4 inv = inverse(MODEL_MATRIX); VERTEX += (inv * vec4(0., boden_versatz(wurzelort.xz), 0., 0.)).xyz; wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; s = min(UV.y > 0. ? 1. - UV.y : 1., ab);
+	vec3 v = VERTEX, n = NORMAL; haar_biegen(v, n, wurzelort.xz, INSTANCE_CUSTOM.rg, z, ab, steif, IN_SHADOW_PASS ? 3 : 4); VERTEX = v; NORMAL = n;
+	VERTEX += boden_versatz(wurzelort.xz) * vec3(MODEL_MATRIX[0].y / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), MODEL_MATRIX[1].y / dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz), MODEL_MATRIX[2].y / dot(MODEL_MATRIX[2].xyz, MODEL_MATRIX[2].xyz)); wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; s = min(UV.y > 0. ? 1. - UV.y : 1., ab);
 }
 void fragment() {
 	vec3 a = haar_farbe(s, z);

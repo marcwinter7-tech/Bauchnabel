@@ -17,7 +17,7 @@ var _netz_nah: Mesh
 var _netz_fern: Mesh
 
 func _ready() -> void:
-	_netz_nah = Look.netz("fussel", "FusselFern2")
+	_netz_nah = Netzsparer.weit(Look.netz("fussel", "FusselFern2"))
 	_netz_fern = Fusselfeld.knubbel(2)
 	_flug_mm = _neues_mm(_netz_nah, FLUG_MAX)
 	_flug_mm.visible_instance_count = 0
@@ -31,16 +31,16 @@ func _neues_mm(netz: Mesh, n: int) -> MultiMesh:
 	m.instance_count = n
 	return m
 
-func _anzeigen(m: MultiMesh, kasten: AABB, ab := 0.0, bis := 0.0) -> void:
+func _anzeigen(m: MultiMesh, kasten: AABB, ab := 0.0, bis := 0.0) -> MultiMeshInstance3D:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = m
 	mi.material_override = Look.material("fussel")
 	mi.custom_aabb = kasten
 	mi.visibility_range_begin = ab
 	mi.visibility_range_end = bis
-	if ab > 0.0:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	return mi
 
 ## liste: je Fussel [Kennung, Ort, Farbe]
 func streuen(liste: Array) -> void:
@@ -75,6 +75,8 @@ func streuen(liste: Array) -> void:
 		var kasten := AABB(Vector3(c.x * FELD - 1, y - 5, c.y * FELD - 1), Vector3(FELD + 2, 10, FELD + 2))
 		_anzeigen(nah, kasten, 0.0, NAH)
 		_anzeigen(fern, kasten, NAH, 0.0)
+		# in der Nähe werfen die einfachen Kugeln den Schatten
+		_anzeigen(fern, kasten, 0.0, NAH).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 ## Die Fussel mit dieser Kennung wird eingesaugt: ihre Flocken fliegen kurz nacheinander hinterher.
 func mitreissen(kennung: int, spieler: int) -> void:

@@ -10,6 +10,7 @@ const MASKE_N := 400         # Fellmaske für die Haut darunter: 0,25 m je Bildp
 const STOPPEL := {"deck": 0.07, "unter": 0.3}
 const RASTER_M := {"deck": 0.34, "unter": 0.40}     # wie Look.FELL_STUFEN["hoch"], gröbere Stufen lassen Büschel weg
 const FALL_S := 0.16
+const FEINHEITEN := {"deck": ["", "_mittel", "_fern"], "unter": ["", "_fern"]} # Namen der Netze in Look.bueschel, von nah nach fern
 
 var gelaende: Gelaende
 var _karte: Image                       # weiß = steht, schwarz = gemäht
@@ -18,7 +19,7 @@ var _textur: ImageTexture
 var _maske_uhr := 0.0
 var _geaendert := false
 var _felder: Array[MultiMeshInstance3D] = []
-var _zellen: Dictionary = {}            # Meterzelle -> Array[[MultiMesh nah, MultiMesh fern, Platz, Ort, Eigenes, Stoppellänge]]
+var _zellen: Dictionary = {}            # Meterzelle -> Array[[Array[MultiMesh], Platz, Ort, Eigenes, Stoppellänge]]
 var _fallend: Array[Array] = []         # [Büschel, Uhr]
 
 ## 1 = volles Fell, 0 = frei. freie_orte: x und z = Mitte, y = Radius
@@ -80,51 +81,63 @@ func _art_pflanzen(art: String, freie_orte: Array[Vector3], zufall: RandomNumber
 			var h: Array = l[i]
 			l[i] = l[j]
 			l[j] = h
-		var nah := _kachel(art, l, c, false)
-		var fern := _kachel(art + "_fern", l, c, true)
+		var netze: Array[MultiMesh] = []
+		for feinheit: String in FEINHEITEN[art]:
+			netze.append(_kachel(art, feinheit, l, c))
 		for i in l.size():
 			var o: Vector3 = (l[i][0] as Transform3D).origin
 			var m := Vector2i(floori(o.x), floori(o.z))
 			if not _zellen.has(m):
 				_zellen[m] = []
-			_zellen[m].append([nah, fern, i, o, l[i][1], STOPPEL[art]])
+			_zellen[m].append([netze, i, o, l[i][1], STOPPEL[art]])
 
-func _kachel(netz: String, l: Array, c: Vector2i, fern: bool) -> MultiMesh:
+func _kachel(art: String, feinheit: String, l: Array, c: Vector2i) -> MultiMesh:
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_custom_data = true
 	m.use_colors = true
-	m.mesh = Look.bueschel(netz)
+	m.mesh = Look.bueschel(art + feinheit)
 	m.instance_count = l.size()
+	var steig := 0.0
 	for i in l.size():
-		m.set_instance_transform(i, l[i][0])
+		var t: Transform3D = l[i][0]
+		m.set_instance_transform(i, t)
 		m.set_instance_custom_data(i, l[i][1])
 		m.set_instance_color(i, Color.WHITE)
+		steig = maxf(steig, Look.steigung(t.origin + Vector3.UP * 2.0))
+	_zeigen(m, art, feinheit, c, steig, false)
+	if feinheit == "_fern" and art == "deck": # in der Nähe werfen die sparsamen Büschel den Schatten für die feinen
+		_zeigen(m, art, feinheit, c, steig, true)
+	return m
+
+func _zeigen(m: MultiMesh, art: String, feinheit: String, c: Vector2i, steig: float, nur_schatten: bool) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = m
-	mi.material_override = Look.material("fell" if netz.begins_with("deck") else "unterwolle")
-	if fern or not netz.begins_with("deck"):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_meta("fern", fern)
-	mi.set_meta("art", netz.trim_suffix("_fern"))
+	mi.material_override = Look.material("fell" if art == "deck" else "unterwolle")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if nur_schatten else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("feinheit", "schatten" if nur_schatten else feinheit)
+	mi.set_meta("art", art)
+	mi.set_meta("steig", steig)
 	var y := gelaende.hoehe((c.x + 0.5) * FELD, (c.y + 0.5) * FELD)
 	mi.custom_aabb = AABB(Vector3(c.x * FELD - 1, y - 4, c.y * FELD - 1), Vector3(FELD + 2, 9, FELD + 2))
 	add_child(mi)
 	_felder.append(mi)
-	return m
+
+func kacheln() -> Array[MultiMeshInstance3D]:
+	return _felder
 
 func _grafik() -> void:
 	var stufe: Dictionary = Look.FELL_STUFEN[Grafik.wert("fell")]
-	var grenze: float = float(stufe["nah"]) + FELD * 0.5
+	var fein: float = float(stufe["fein"]) + FELD * 0.5
+	var nah: float = float(stufe["nah"]) + FELD * 0.5
 	for f in _felder:
 		var art: String = f.get_meta("art")
 		f.multimesh.visible_instance_count = int(f.multimesh.instance_count * minf(1.0, pow(RASTER_M[art] / float(stufe[art]), 2.0)))
-		if art == "deck" and not f.get_meta("fern"):
-			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe["schatten"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if f.get_meta("fern"):
-			f.visibility_range_begin = grenze
-		else:
-			f.visibility_range_end = grenze
+		match f.get_meta("feinheit"):
+			"": f.visibility_range_end = fein if "_mittel" in FEINHEITEN[art] else nah
+			"_mittel": f.visibility_range_begin = fein; f.visibility_range_end = nah
+			"_fern": f.visibility_range_begin = nah
+			"schatten": f.visibility_range_end = nah if stufe["schatten"] else 0.01
 
 ## Mäht einen Kreis. Gibt zurück, wie viel dabei gefallen ist (0 bis 1), für Schnipsel und Klang.
 func maehen(ort: Vector3, radius: float) -> float:
@@ -160,7 +173,7 @@ func _process(dt: float) -> void:
 	while i < _fallend.size():
 		var f := _fallend[i]
 		f[1] += dt
-		_kuerzen(f[0], lerpf(1.0, f[0][5], clampf(f[1] / FALL_S, 0.0, 1.0)))
+		_kuerzen(f[0], lerpf(1.0, f[0][4], clampf(f[1] / FALL_S, 0.0, 1.0)))
 		if f[1] >= FALL_S:
 			_fallend[i] = _fallend[-1]
 			_fallend.pop_back()
@@ -168,10 +181,10 @@ func _process(dt: float) -> void:
 			i += 1
 
 func _kuerzen(b: Array, lang: float) -> void:
-	var e: Color = b[4]
+	var e: Color = b[3]
 	e.a = lang
-	(b[0] as MultiMesh).set_instance_custom_data(b[2], e)
-	(b[1] as MultiMesh).set_instance_custom_data(b[2], e)
+	for m: MultiMesh in b[0]:
+		m.set_instance_custom_data(b[1], e)
 
 ## Schneidet die Büschel einer Fläche. sofort = ohne Fallen, beim Laden.
 func _bueschel_schneiden(ort: Vector3, radius: float, sofort: bool) -> void:
@@ -181,12 +194,12 @@ func _bueschel_schneiden(ort: Vector3, radius: float, sofort: bool) -> void:
 			var k := 0
 			while k < l.size():
 				var b: Array = l[k]
-				if Vector2((b[3] as Vector3).x - ort.x, (b[3] as Vector3).z - ort.z).length_squared() > radius * radius:
+				if Vector2((b[2] as Vector3).x - ort.x, (b[2] as Vector3).z - ort.z).length_squared() > radius * radius:
 					k += 1
 					continue
 				l[k] = l[-1]
 				l.pop_back()
-				if sofort: _kuerzen(b, b[5])
+				if sofort: _kuerzen(b, b[4])
 				else: _fallend.append([b, randf() * -0.05])
 
 func _maske_loeschen(ort: Vector3, radius: float) -> void:
