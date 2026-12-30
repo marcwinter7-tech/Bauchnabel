@@ -35,9 +35,10 @@ var nieswurz := Nieswurzbeet.new()
 var bank := Umbaubank.new()
 var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
+var tour := Abschiedstour.new()
 var reitmilbe := Reitmilbe.new()
 var blickwahl := Blickwahl.new(self)
-var finale := Finale.new()
+var finale := Finale.passendes()
 var seilbahn := Milbenbahn.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
@@ -87,7 +88,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, strahler, nachhall, foen, kreisel, box]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, strahler, nachhall, foen, kreisel, box, tour]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -99,7 +100,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn"; takt.name = "Takt"; dive.name = "Stagedive"; strahler.name = "Scheinwerfer" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, strahler, nachhall, foen, kreisel, box]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut, takt, dive, strahler, nachhall, foen, kreisel, box, tour]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -1340,7 +1341,7 @@ func _durchbruch_zeigen(nr: int) -> void:
 	lager_wachsen()
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
 	# kurze Zeitlupe, dann der Blick in die Tiefe
-	if not Netz.verbunden and nr != 3 and nr != Nieser.BRUNO_ENDE:
+	if not Netz.verbunden and nr != 3 and not Riese.ist_letzte(Spiel.bal, nr):
 		Engine.time_scale = 0.3
 		get_tree().create_timer(0.4, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
 	if Riese.geht_tiefer(Spiel.bal, nr):

@@ -111,7 +111,7 @@ func _flug() -> void:
 		Klang.spiele("rums", ring.position, 0.8, 0.7)
 		welt.ich.wackeln(1.4)
 		welt.effekte.zeigen("staub", _boden(WEG[0]))
-		welt.hinweis.emit("Er rollt weg! Hinterher!")
+		f.hinweis("Er rollt weg! Hinterher!")
 
 func _rollen(dt: float) -> void:
 	var hakt := _hakt >= 0.0
@@ -139,7 +139,7 @@ func _rollen(dt: float) -> void:
 			Klang.spiele("ring_antwort_%d" % (_haken_nr * 2), ring.position)
 			_kipp.stoss(Vector3(0, 0, 2.2))
 			if _haken_nr == 0:
-				welt.hinweis.emit("Er hängt an einem Haar. Schiebt ihn an!")
+				f.hinweis("Er hängt an einem Haar. Schiebt ihn an!")
 	Klang.schleife("ring_rollt", clampf(_tempo * 16.0, 0.0, 1.0) * clampf(1.3 - ich.ort.distance_to(ring.position) / 34.0, 0.15, 1.0), 0.8 + _tempo * 4.0)
 	var p := _punkt(s_weg)
 	var hin := (_punkt(minf(1.0, s_weg + 0.02)) - _punkt(maxf(0.0, s_weg - 0.02))).normalized()
@@ -167,7 +167,7 @@ func _sucht_an() -> void:
 	finger.stellen(_boden(_ziel) + Vector3.UP * 60.0)
 	Klang.spiele_flach("finger_kommt")
 	f.orchester = 4
-	welt.hinweis.emit("Der Finger! Wie in jeder Schicht. Aber diesmal habt ihr, was er sucht.")
+	f.hinweis("Der Finger! Wie in jeder Schicht. Aber diesmal habt ihr, was er sucht.")
 
 func _am_ring(weit: float) -> bool:
 	var d := welt.ich.ort - ring.position

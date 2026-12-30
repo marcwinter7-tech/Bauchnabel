@@ -124,7 +124,7 @@ func _neu_aufbauen() -> void:
 		baum.current_scene = neu
 
 func _process(dt: float) -> void:
-	if not _ende_gezeigt and Riese.schluss(Spiel.bal, Spiel.stand):
+	if not _ende_gezeigt and not welt.finale.laeuft() and Riese.schluss(Spiel.bal, Spiel.stand):
 		_ende_uhr += dt
 		if _ende_uhr > ENDE_NACH_S:
 			_ende_gezeigt = true
@@ -166,6 +166,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			Spiel.umschlag_oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 			welt.lager.zuwachs.friseur.benutzen()
+		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.fan.nah(welt.ich.ort):
+			welt.lager.zuwachs.fan.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.laden and welt.lager.zuwachs.laden.nah(welt.ich.ort):
 			welt.lager.zuwachs.laden.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:

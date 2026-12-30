@@ -7,7 +7,7 @@ const KISSEN := Vector2(-6.4, 35.4)
 const NAH := 3.2
 const BANK_NAH := 4.2
 
-var hemd := Hemd.new()
+var hemd: Hemd
 var klein := KleinerFussel.new()
 var kissen: Node3D
 var _dinge: Array[Node3D] = []
@@ -21,18 +21,13 @@ var _zettel: Zettel
 var _zeigt := -2
 
 func beginnen() -> void:
-	hemd.welt = welt
-	add_child(hemd)
-	hemd.dahinter("hochzeit")
-	hemd.licht(0.75)
-	_wahl = Andenken.zur_wahl(Spiel.bal, "Bruno")
-	kissen = Modelle.laden("andenken_1")
+	_raum()
+	_wahl = Andenken.zur_wahl(Spiel.bal, _von())
+	_dinge_holen()
 	add_child(kissen)
 	var o := Vector3(KISSEN.x, welt.gelaende.hoehe(KISSEN.x, KISSEN.y) + 0.1, KISSEN.y)
 	kissen.position = o
 	kissen.rotation.y = atan2(-3.0 - KISSEN.x, 30.0 - KISSEN.y)
-	for n: String in ["Andenken_ring", "Andenken_locke", "Andenken_strauss"]:
-		_dinge.append(kissen.find_child(n, true, false) as Node3D)
 	for k in 3:
 		var platz := kissen.find_child("Platz_%d" % (k + 1), true, false) as Node3D
 		_dinge[k].position = platz.position
@@ -51,8 +46,32 @@ func beginnen() -> void:
 	klein.ruhe("sitzen", 0.0)
 	var hin := o + kissen.basis.z * (5.2 + 0.5 * mein_platz()) + kissen.basis.x * (mein_platz() - 0.5)
 	hinsetzen(Vector3(hin.x, welt.gelaende.hoehe(hin.x, hin.z), hin.z), o + Vector3.UP)
-	welt.hinweis.emit("Bruno hat euch etwas dagelassen. Eines davon dürft ihr behalten.")
+	_begruessen()
+
+# ---------- Was bei jedem Riesen anders ist ----------
+
+func _von() -> String:
+	return "Bruno"
+
+## Was man ringsum sieht
+func _raum() -> void:
+	hemd = Hemd.new()
+	hemd.welt = welt
+	add_child(hemd)
+	hemd.dahinter("hochzeit")
+	hemd.licht(0.75)
+
+## Das Kissen mit den drei Andenken, in der Reihenfolge der Wahl
+func _dinge_holen() -> void:
+	kissen = Modelle.laden("andenken_1")
+	for n: String in ["Andenken_ring", "Andenken_locke", "Andenken_strauss"]:
+		_dinge.append(kissen.find_child(n, true, false) as Node3D)
+
+func _begruessen() -> void:
+	f.hinweis("Bruno hat euch etwas dagelassen. Eines davon dürft ihr behalten.")
 	f.orchester = 2
+
+# ---------- Ablauf ----------
 
 func schritt(dt: float) -> void:
 	var ich := welt.ich

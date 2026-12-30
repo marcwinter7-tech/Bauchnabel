@@ -1,11 +1,10 @@
 class_name Finale
 extends Node3D
-## Brunos Finale: acht Bilder vom letzten Büschel bis zum Sprung auf Rocko. Der Gastgeber zählt die Bilder weiter,
+## Das Ende eines Riesen in mehreren Bildern. Hier steht Brunos Finale: acht Bilder vom letzten Büschel bis zum Sprung
+## auf Rocko. Rockos Finale (rockosfinale.gd) ändert nur, was anders ist. Der Gastgeber zählt die Bilder weiter,
 ## Uhr und Ereignisse laufen bei allen gleich. Beim Laden beginnt das zuletzt gespeicherte Bild von vorn.
 
-const BILDER := 8
 const ABGLEICH_S := 2.0
-const GESEHEN := "user://finale_gesehen"
 const HALTEN_S := 1.2                 # so lange alle die Leertaste halten, dann ist das Bild übersprungen
 
 var welt: Welt
@@ -16,6 +15,7 @@ var akt: Finalebild
 var reisgeld := 0.0                   # wird erst ganz am Ende gutgeschrieben, damit Laden nichts verdoppelt
 var ton: Dictionary = {}               # Dauergeräusch -> [Stärke, Tonhöhe], bis das Bild wechselt
 var blende := Finaleblende.new()
+var spricht := false
 var orchester := 0                    # so viele Instrumente der Fahrtmusik klingen
 var _orchester_ist: Array[float] = []
 var _senden := 0.0
@@ -24,12 +24,55 @@ var _halte_uhr := 0.0
 var _hielt := false
 var _gesehen := false
 
+## Das Finale des Riesen, bei dem man gerade ist
+static func passendes() -> Finale:
+	return RockosFinale.new() if Riese.bei_rocko() else Finale.new()
+
+# ---------- Was jeder Riese anders macht ----------
+
+func bilder() -> int:
+	return 8
+
+func _neues(nr: int) -> Finalebild:
+	match nr:
+		1: return BildKlein.new()
+		2: return BildMuetze.new()
+		3: return BildFahrt.new()
+		4: return BildFinger.new()
+		5: return BildAufwachen.new()
+		6: return BildHochzeit.new()
+		7: return BildAndenken.new()
+	return BildSprung.new()
+
+## Ist es so weit, dass das erste Bild beginnt?
+func _beginnt() -> bool:
+	return welt.schichtwelt.nest and welt.schichtwelt.nest.akt >= Urnest.KLEIN
+
+## Ab diesem Bild ist tief unten niemand mehr.
+func _oben_ab() -> int:
+	return 4
+
+## Diese Bilder darf man überspringen, wenn man sie auf diesem Rechner schon einmal gesehen hat.
+func _springbar() -> Array:
+	return [2, 3, 4, 5, 6, 8]
+
+func _gesehen_datei() -> String:
+	return "user://finale_gesehen"
+
+# ---------- Ablauf ----------
+
 func aufbauen(w: Welt) -> void:
 	welt = w
 	name = "Finale"
 	add_child(blende)
 	_orchester_ist.resize(10)
-	_gesehen = FileAccess.file_exists(GESEHEN)
+	_gesehen = FileAccess.file_exists(_gesehen_datei())
+
+## Im Finale spricht nur das Finale selbst, alle anderen Hinweise schweigen solange (anzeige.gd).
+func hinweis(text: String) -> void:
+	spricht = true
+	welt.hinweis.emit(text)
+	spricht = false
 
 func laeuft() -> bool:
 	return bild > 1
@@ -45,7 +88,7 @@ func wieder(d: Dictionary) -> void:
 
 func weiter() -> void:
 	if Spiel.bin_gastgeber():
-		if bild >= BILDER:
+		if bild >= bilder():
 			_schluss.rpc()
 		else:
 			_zeigen.rpc(bild + 1)
@@ -72,20 +115,9 @@ func _zeigen(nr: int) -> void:
 	akt.f = self
 	akt.welt = welt
 	add_child(akt)
-	if nr >= 4: # tief unten ist niemand mehr
+	if nr >= _oben_ab():
 		_nest_schlafen()
 	akt.beginnen()
-
-func _neues(nr: int) -> Finalebild:
-	match nr:
-		1: return BildKlein.new()
-		2: return BildMuetze.new()
-		3: return BildFahrt.new()
-		4: return BildFinger.new()
-		5: return BildAufwachen.new()
-		6: return BildHochzeit.new()
-		7: return BildAndenken.new()
-	return BildSprung.new()
 
 ## Nach der Fahrt nach oben rechnet und zeichnet die Schicht nicht mehr mit.
 func _nest_schlafen() -> void:
@@ -100,20 +132,25 @@ func _nest_schlafen() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _schluss() -> void:
-	var d := FileAccess.open(GESEHEN, FileAccess.WRITE)
+	var d := FileAccess.open(_gesehen_datei(), FileAccess.WRITE)
 	if d:
 		d.store_string("ja")
 	akt.enden()
 	bild = 0
 	set_process(false)
 	Nieserblende.holen(get_tree()).halten(true)
+	if Spiel.bin_gastgeber():
+		_abschluss()
+
+## Was der Gastgeber ganz am Ende bucht
+func _abschluss() -> void:
 	Spiel.bonus_geben(reisgeld)
 	Spiel.umzug_vollenden()
 
 func _process(dt: float) -> void:
 	_musik(dt)
 	if bild == 0:
-		if Spiel.bin_gastgeber() and Spiel.laeuft and welt.schichtwelt and welt.schichtwelt.nest and welt.schichtwelt.nest.akt >= Urnest.KLEIN:
+		if Spiel.bin_gastgeber() and Spiel.laeuft and welt.schichtwelt and _beginnt():
 			starten()
 		return
 	vorher = t
@@ -168,7 +205,7 @@ func benutzen() -> bool:
 # ---------- Überspringen ----------
 
 func _darf_springen() -> bool:
-	return _gesehen and bild in [2, 3, 4, 5, 6, 8]
+	return _gesehen and bild in _springbar() and not akt.ganz_ansehen()
 
 func _ueberspringen(dt: float) -> void:
 	if not _darf_springen():

@@ -8,7 +8,7 @@ var welt: Welt
 var _szene: Node
 var _ab := 1
 var _rolle := ""
-var _bis := 8
+var _bis := 0
 var _laden := false
 var _seit := 0.0
 var _gesamt := 0.0
@@ -24,7 +24,22 @@ var _fotos: Array[Vector2] = []
 var _aus := "/tmp/bilder"
 var _knipst := false
 
+# ---------- Was bei jedem Riesen anders ist (Rocko: finale_rocko.gd) ----------
+
+func _letztes() -> int:
+	return 8
+
+func _schicht() -> int:
+	return 10
+
+## Der Augenblick, in dem das Finale von selbst beginnt
+func _anstossen() -> void:
+	welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+
+# ---------- Ablauf ----------
+
 func _ready() -> void:
+	_bis = _letztes()
 	Steuerung.tasten_anlegen()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ab="): _ab = int(a.substr(3))
@@ -53,7 +68,7 @@ func _ready() -> void:
 		assert(Netz.beitreten("127.0.0.1") == OK)
 		return
 	Spiel.neues_spiel(97)
-	Ausgangsstand.setzen(10)
+	Ausgangsstand.setzen(_schicht())
 	Spiel._werte_puffer.clear()
 	assert(_rolle == "" or Netz.gastgeber_werden() == OK)
 	_bauen()
@@ -63,7 +78,7 @@ func _ready() -> void:
 	l["geraeumt"] = float(l["noetig"])
 	l["verdient"] = 1e9
 	if _rolle == "":
-		welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+		_anstossen()
 
 func _bauen() -> void:
 	_szene = (load("res://src/oberflaeche/spielszene.tscn") as PackedScene).instantiate()
@@ -94,7 +109,7 @@ func _knipsen(f: Vector2) -> void:
 	for k in 2:
 		await RenderingServer.frame_post_draw
 	var bild := get_viewport().get_texture().get_image()
-	bild.save_png("%s/finale_%d_%04.1f.png" % [_aus, int(f.x), f.y])
+	bild.save_png("%s/%s_%d_%04.1f.png" % [_aus, name.to_lower(), int(f.x), f.y])
 	await Fleckfinder.suchen(_szene, bild)
 	print("Foto %d bei %.1f s: %s" % [int(f.x), f.y, Stoffpruefung.szene(_szene).slice(0, 8)])
 	Engine.time_scale = 1.0
@@ -120,7 +135,7 @@ func _process(dt: float) -> void:
 		_gesamt = 0.0
 		return
 	if _rolle != "" and Spiel.bin_gastgeber() and _einmal_je("los"):
-		welt.schichtwelt.nest.akt = Urnest.KLEIN if _ab == 1 else 0
+		_anstossen()
 	if _ab > 1 and _rolle != "gast" and f.bild == 0 and _gesamt > 0.5 and _bild <= 0 and not _laden_lief:
 		if _rolle == "": f._zeigen(_ab)
 		else: f._zeigen.rpc(_ab)
@@ -274,12 +289,15 @@ func _b8(b: BildSprung) -> void:
 	if b.u > 1.0 and _einmal("bord"): _wahr(b._an_bord.has(welt.ich.id), "ich bin an Bord")
 	if b.u > BildSprung.DRUEBEN and _einmal("drueben"): _wahr(welt.ich.ort.distance_to(b.arche.position) < 9.0, "die Arche nimmt mich mit")
 
+func _runde_pruefen() -> void:
+	_wahr(Spiel.stand.nieser >= 1 and Spiel.stand.schicht_nr != _schicht(), "neue Runde: Nieser %d, Schicht %d" % [Spiel.stand.nieser, Spiel.stand.schicht_nr])
+	_wahr(_ab > 7 or not Spiel.stand.andenken.is_empty(), "Andenken übersteht den Umzug")
+
 var _runde_seit := 0.0
 func _neue_runde() -> void:
 	if _runde_seit == 0.0:
 		_dauer[_bild] = snappedf(_seit, 0.1)
-		_wahr(Spiel.stand.nieser >= 1 and Spiel.stand.schicht_nr != 10, "neue Runde: Nieser %d, Schicht %d" % [Spiel.stand.nieser, Spiel.stand.schicht_nr])
-		_wahr(_ab > 7 or not Spiel.stand.andenken.is_empty(), "Andenken übersteht den Umzug")
+		_runde_pruefen()
 	_runde_seit += get_process_delta_time()
 	if _runde_seit > 6.0:
 		welt = (get_children() if _rolle == "" else get_tree().root.get_children()).back().get_node_or_null("Welt") # die Spielszene hat sich neu aufgebaut
@@ -295,12 +313,13 @@ func _speichern_und_laden() -> void:
 	welt = null
 	await get_tree().process_frame
 	await get_tree().process_frame
+	var war := _bild
 	_wahr(Spiel.spiel_laden(97), "Stand lässt sich laden")
 	_bild = 0
 	_bauen()
 	for k in 10:
 		await get_tree().process_frame
-	_wahr(welt.finale.bild == 6 and welt.finale.t < 1.0, "nach dem Laden beginnt Bild %d von vorn" % welt.finale.bild)
+	_wahr(welt.finale.bild == war and welt.finale.t < 1.0, "nach dem Laden beginnt Bild %d von vorn" % welt.finale.bild)
 	_laden = false
 	_laden_lief = true
 	_merk = {}

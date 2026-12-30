@@ -15,7 +15,7 @@ func _process(dt: float) -> void:
 ## Bei Rocko zieht sich ein kleiner Kreis zusammen und schließt sich genau auf dem Schlag. Die Vier leuchtet golden.
 func _takt(m: Vector2) -> void:
 	var t := Klang.takt
-	if not t.laeuft() or not Einstellungen.hole("taktkreis") or not spieler.im_nabel():
+	if not t.laeuft() or not Einstellungen.hole("taktkreis") or spieler.welt.finale.laeuft() or not spieler.im_nabel():
 		return
 	var p := t.phase()
 	var vier := posmod(floori(t.schlag()) + 1, 4) == 3

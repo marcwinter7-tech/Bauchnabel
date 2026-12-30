@@ -16,6 +16,7 @@ var _aufforderung: PanelContainer
 var _aufforderung_text: Label
 var _tank: Tankglas
 var _kreuz: Fadenkreuz
+var _lachen: Lachfalte
 var _band: Fortschrittsband
 var _bestzeit: Label
 var _volk: Label                     # Milben und befreite Häuser
@@ -118,11 +119,11 @@ func _mitte() -> void:
 	_kreuz.spieler = welt.ich
 	_kreuz.custom_minimum_size = Vector2(60, 60)
 	_setzen(_kreuz, Control.PRESET_CENTER, Vector2.ZERO)
-	var lachen := Lachfalte.new()
-	lachen.welt = welt
-	lachen.custom_minimum_size = Vector2(200, 220)
-	lachen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_setzen(lachen, Control.PRESET_CENTER, Vector2.ZERO)
+	_lachen = Lachfalte.new()
+	_lachen.welt = welt
+	_lachen.custom_minimum_size = Vector2(200, 220)
+	_lachen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_setzen(_lachen, Control.PRESET_CENTER, Vector2.ZERO)
 	_aufforderung = Stil.kasten(Color(Stil.FILZ, 0.94), 18.0)
 	_aufforderung_text = Stil.schrift("", 25, Stil.CREME, true)
 	_aufforderung.add_child(_aufforderung_text)
@@ -173,6 +174,8 @@ func fundkarte_verdecken(weg: bool) -> void:
 	_fundkarte.visible = not weg
 
 func hinweis(text: String) -> void:
+	if welt.finale.laeuft() and not welt.finale.spricht:
+		return
 	_hinweis.text = _umbrochen(_hinweis, Riese.beim_namen(text))
 	_hinweis_uhr = 4.5
 	_hinweis_kasten.visible = true
@@ -271,9 +274,9 @@ func _finale_zeigen() -> void:
 	if an == _im_finale and not an:
 		return
 	_im_finale = an
-	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank]:
+	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank, _lachen, _wuensche, _blatt]:
 		n.visible = not an
-	for n: Control in [_ziel, _lehre_kasten, _wunsch]:
+	for n: Control in [_ziel, _lehre_kasten, _wunsch, _fundkarte]:
 		n.visible = n.visible and not an
 
 var _im_finale := false
@@ -298,7 +301,7 @@ func _ruhiges_zeigen() -> void:
 		_bestzeit.modulate = Color.WHITE if noch > 0.0 else Color(1, 1, 1, 0.55)
 	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
 	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0
-	_band.visible = st.anteil(Spiel.bal) >= 0.01
+	_band.visible = st.anteil(Spiel.bal) >= 0.01 and not _im_finale
 	_ziel_zeigen()
 	var kaufbar := false
 	for u in Spiel.bal.upgrades:
@@ -369,6 +372,8 @@ func _aufforderung_zeigen() -> void:
 		t = welt.lager.umschlag.aufforderung()
 	elif welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 		t = welt.lager.zuwachs.friseur.aufforderung()
+	elif welt.lager.zuwachs.fan.nah(welt.ich.ort):
+		t = welt.lager.zuwachs.fan.aufforderung()
 	elif welt.lager.zuwachs.laden and welt.lager.zuwachs.laden.nah(welt.ich.ort):
 		t = welt.lager.zuwachs.laden.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):

@@ -22,7 +22,7 @@ func schritt(dt: float) -> void:
 		fig.tut("schauen", 0.4)
 		Klang.spiele("ur_quiek", fig.ort + Vector3.UP * 0.7, 1.25, 0.8)
 	if jetzt(6.5):
-		welt.hinweis.emit("So klein ist er also. Und er friert.")
+		f.hinweis("So klein ist er also. Und er friert.")
 	if f.t > 8.0 and int((f.t - 8.0) / ZUDECKEN_ALLE_S) != int((f.vorher - 8.0) / ZUDECKEN_ALLE_S) or jetzt(8.0):
 		fig.tut("zudecken", 0.3)
 		Klang.spiele("ur_seufzt", fig.ort + Vector3.UP * 0.7, 1.35, 0.7)
@@ -49,7 +49,7 @@ func _muetze_zeigen(dt: float) -> void:
 		_muetze = Modelle.laden("muetzchen")
 		add_child(_muetze)
 		Klang.spiele_flach("fund_nehmen", 1.2, 0.5)
-		welt.hinweis.emit("Da ist noch etwas in der Tasche: ein Mützchen aus dem roten Garn von Schicht 2.")
+		f.hinweis("Da ist noch etwas in der Tasche: ein Mützchen aus dem roten Garn von Schicht 2.")
 	_da = move_toward(_da, 1.0 if soll else 0.0, dt / 0.5)
 	if _muetze == null:
 		return
@@ -70,7 +70,7 @@ func _muetze_zeigen(dt: float) -> void:
 			_hin = true
 			fig.tut("winken", 0.3)
 			Klang.spiele("ur_quiek", fig.ort + Vector3.UP * 0.7, 1.4)
-			welt.hinweis.emit("Er zeigt auf seinen Kopf.")
+			f.hinweis("Er zeigt auf seinen Kopf.")
 
 func _nah() -> bool:
 	return _bereit() and _da >= 1.0 and welt.ich.ort.distance_to(_nest().figur.ort) < NAH

@@ -12,10 +12,9 @@ var einig := false                    # zum ersten Mal: bei der Schleife
 var _bilder: Array[Node3D] = []
 var _ap: Array[AnimationPlayer] = []
 var _orte: Array[Vector2] = []
-var _kellen: Array[Node3D] = []
 var _ruft := 1.0
 var _seite := 1.0
-var _uhr := 0.0
+var _war_einig := false
 var _streit := 0.0
 
 func aufbauen(w: Welt, h: Wurmhoehle) -> void:
@@ -27,29 +26,36 @@ func aufbauen(w: Welt, h: Wurmhoehle) -> void:
 			(b.find_child(weg, true, false) as Node3D).visible = false
 		for hut: Node3D in b.find_children("Hut_*", "Node3D", true, false):
 			hut.visible = hut.name == "Hut_schirm"
+		var teile := WurmPlatzhalter.holen("winkerkellen")
+		_muetze(b.find_child("Hut_schirm", true, false), teile.find_child("Muetze", true, false))
 		for t: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 			t.set_instance_shader_parameter("fell", Milbenvolk.FELLE[2 + k * 3])
 		b.scale = Vector3.ONE * 1.7
 		add_child(b)
 		_bilder.append(b)
 		var ap: AnimationPlayer = b.find_child("AnimationPlayer", true, false)
-		for a: String in ["laufen", "winken", "ruhe", "klopfen"]:
+		for a: String in ["laufen", "ruhe", "einwinken", "streiten"]:
 			ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 		_ap.append(ap)
 		_orte.append(Vector2(6.0 + k * 1.5, -9.0))
 		for s: String in ["L", "R"]:
-			var kelle := WurmPlatzhalter.holen("winkerkellen").find_child("Kelle" + s, true, false) as Node3D
-			var alt := kelle.get_parent()
+			var kelle := teile.find_child("Kelle" + s, true, false) as Node3D
+			var links := -1.0 if s == "L" else 1.0
 			kelle.owner = null
-			alt.remove_child(kelle)
-			alt.free()
+			kelle.get_parent().remove_child(kelle)
 			kelle.scale = Vector3.ONE * 0.62
-			kelle.position = Vector3(0.02, -0.08, 0.1)
+			kelle.position = Vector3(0.034 * links, -0.10, 0.085)
+			kelle.rotation = Vector3(0.2, 0, -2.04 * links)
 			b.find_child("Arm_" + s, true, false).add_child(kelle)
-			_kellen.append(kelle)
+		teile.free()
+
+## Die Schirmmütze der Einwinker sitzt, wo sonst der Schirm steckt
+func _muetze(hut: MeshInstance3D, neu: MeshInstance3D) -> void:
+	hut.mesh = neu.mesh
+	for k in neu.mesh.get_surface_count():
+		hut.set_surface_override_material(k, neu.get_surface_override_material(k))
 
 func _process(dt: float) -> void:
-	_uhr += dt
 	var g := hoehle.gang
 	var arbeitet := hoehle.gekurbelt() and not Spiel.stand.unten_offen()
 	var s := g.ende()
@@ -78,11 +84,7 @@ func _process(dt: float) -> void:
 			schau = weg
 		b.rotation.y = lerp_angle(b.rotation.y, atan2(schau.x, schau.y), 1.0 - exp(-dt * 9.0))
 		b.position = Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + welt.gelaende.versatz(o.x, o.y), o.y)
-		_spielen(k, "laufen" if laeuft and weg.length() > 1.2 else "winken" if arbeitet or _streit > 0.0 else "ruhe")
-		for q in 2: # die Kellen schwenken, jeder in seine Richtung
-			var kelle := _kellen[k * 2 + q]
-			var w := (0.7 * sin(_uhr * 7.0 + (0.0 if einig else k * PI)) if arbeitet else 0.0)
-			kelle.rotation = Vector3(0.2, 0, w + (0.4 if q else -0.4))
+		_spielen(k, "laufen" if laeuft and weg.length() > 1.2 else "streiten" if _streit > 0.0 else "einwinken" if arbeitet else "ruhe")
 		if ruft_jetzt and k == (0 if _seite > 0.0 else 1):
 			var was := "kelle_links" if (_seite > 0.0) != einig else "kelle_rechts"
 			if hoehle.uneins() or randf() < 0.18:
@@ -91,5 +93,10 @@ func _process(dt: float) -> void:
 			Klang.spiele(was, b.position, 1.0 + 0.12 * k, 0.55)
 
 func _spielen(k: int, was: String) -> void:
-	if _ap[k].current_animation != was:
+	var neu := k == 1 and einig != _war_einig
+	if _ap[k].current_animation != was or neu and was == "einwinken":
 		_ap[k].play(was, 0.15)
+		if was == "einwinken": # jeder in seine Richtung, bis sie sich einig sind
+			_ap[k].seek(0.5 * k if not einig else fmod(_ap[0].current_animation_position, 1.0) if _ap[0].current_animation == was else 0.0)
+	if k == 1:
+		_war_einig = einig

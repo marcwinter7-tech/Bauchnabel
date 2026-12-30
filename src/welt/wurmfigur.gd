@@ -33,6 +33,8 @@ var _uhr := 0.0
 var _blinzeln := 2.0
 var _tamburin: Node3D
 var _trompete: Node3D
+var _jacke: Array[Node3D] = []        # Knöpfe und Säume der Glitzerjacke, ab der vierten Phase
+var _zaehne: Node3D
 var _blaest := 0.0
 var _ruhe: Dictionary = {}
 var _haut: Array = []                 # je Glied seine Netze
@@ -47,11 +49,14 @@ func _init() -> void:
 		glieder.append(g)
 		_haut.append(g.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return ["Haut", "Falte", "Schnauze"].any(func(t: String) -> bool: return m.name.begins_with(t))))
 	_kopf = n.find_child("Kopf", true, false)
+	_zaehne = _kopf.find_child("Zaehne", true, false)
 	for t: String in ["StielL", "StielR", "ArmL", "ArmR", "Mund", "BackeL", "BackeR"]:
 		_ruhe[t] = (_kopf.find_child(t, true, false) as Node3D).transform
 	var s := WurmPlatzhalter.holen("ohrwurm_schmuck")
 	_tamburin = _nehmen(s, "Tamburin", glieder[14])
 	_trompete = _nehmen(s, "Trompete", _kopf)
+	for k in 3:
+		_jacke.append(_nehmen(s, "Jacke_0%d" % (k + 1), glieder[k + 1]))
 	s.free()
 	_trompete.position = Vector3(1.7, -0.9, 1.6)
 	_schmuck_zeigen()
@@ -59,7 +64,7 @@ func _init() -> void:
 func _nehmen(von: Node3D, was: String, an: Node3D) -> Node3D:
 	var n := von.find_child(was, true, false) as Node3D
 	n.owner = null
-	von.remove_child(n)
+	n.get_parent().remove_child(n)
 	an.add_child(n)
 	return n
 
@@ -70,6 +75,8 @@ func phase_setzen(p: int) -> void:
 func _schmuck_zeigen() -> void:
 	_tamburin.visible = phase >= 2
 	_trompete.visible = phase >= 3
+	for j in _jacke:
+		j.visible = phase >= 4
 	for k in 16:
 		for m: MeshInstance3D in _haut[k]:
 			if not m.name.begins_with("Schnauze"):
@@ -151,9 +158,8 @@ func _gesicht(dt: float) -> void:
 	var form := Vector3(lerpf(1.0, 0.72, clampf(auf - 0.4, 0.0, 1.0)) * lerpf(0.62, 1.0, absf(froh)), lerpf(0.16, 1.15, auf), 1.0)
 	if froh < 0.0:
 		form.y *= -1.0
-	var tief := 1.24 * absf(form.y) # der offene Mund legt sich an die runde Schnauze
-	var kippt := atan2(2.1 * (0.952 - sqrt(maxf(0.0, 1.0 - pow((0.67 + tief) / 2.2, 2.0)))), tief)
-	m.transform = (_ruhe["Mund"] as Transform3D) * Transform3D(Basis(Vector3.RIGHT, kippt if froh >= 0.0 else -0.3) * Basis.from_scale(form), Vector3(0, -0.42 if froh < 0.0 else 0.0, 0))
+	_zaehne.visible = froh > -0.2
+	m.transform = (_ruhe["Mund"] as Transform3D) * Transform3D(Basis.from_scale(form), Vector3(0, -0.42 if froh < 0.0 else 0.0, 0))
 	for k in 16:
 		for n: MeshInstance3D in _haut[k]:
 			n.set_instance_shader_parameter("ton", _leuchtet * exp(-k * 0.35))

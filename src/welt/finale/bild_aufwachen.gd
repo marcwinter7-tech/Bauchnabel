@@ -40,7 +40,7 @@ func schritt(dt: float) -> void:
 	var t := f.t
 	var g := welt.anfall.gesicht
 	if jetzt(0.6):
-		welt.hinweis.emit("Psst. Da oben bewegt sich etwas.")
+		f.hinweis("Psst. Da oben bewegt sich etwas.")
 		welt.ich.fuehren(_schau_hin)
 	if jetzt(1.6):
 		g.pose("auge_auf", 30.0)

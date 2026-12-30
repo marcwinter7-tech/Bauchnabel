@@ -71,7 +71,7 @@ func schritt(dt: float) -> void:
 		Klang.spiele_flach("marsch_ende")
 	if jetzt(FRAGE):
 		f.ton["gaeste"] = [0.15, 1.0]
-		welt.hinweis.emit("Eine Stimme fragt etwas. Alles hält den Atem an.")
+		f.hinweis("Eine Stimme fragt etwas. Alles hält den Atem an.")
 		Klang.spiele_flach("bruno_ha2", 0.8, 0.5)
 	if t > FRAGE and t < JA:
 		_hub.ziel = Vector3.UP * 0.6 * smoothstep(FRAGE, JA, t)
@@ -196,7 +196,7 @@ func _verschlucken(k: int, i: Korn, dt: float) -> void:
 		Klang.spiele("glocke_%d" % (k % 5), ziel, 1.0 + 0.02 * _gezaehlt, 0.8)
 		if s and s.lokal:
 			s.ansicht.rueckstoss(Vector3(0, 0.3, 1.1))
-			welt.hinweis.emit("Reis: %s" % Zahlen.geld(f.reisgeld))
+			f.hinweis("Reis: %s" % Zahlen.geld(f.reisgeld))
 
 func gesagt(wer: int, was: String, wert: Variant) -> void:
 	if was != "korn" or int(wert) >= _koerner.size():

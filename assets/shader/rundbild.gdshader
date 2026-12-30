@@ -13,7 +13,7 @@ void vertex() { op = VERTEX; }
 vec4 bild(sampler2D b, vec2 u) { vec4 c = texture(b, u); c.rgb = c.rgb * c.rgb * 4.; float r = step(0., u.x) * step(u.x, 1.) * step(0., u.y); return c * vec4(vec3(1.), r); }
 void fragment() {
 	vec3 k = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.)).xyz; vec2 v = vec2(-k.x, k.y); float t = TIME * leben; vec2 u = UV;
-	vec2 uh = u + v * tiefen.x; float drueber = max(-uh.y, uh.y - 1.); vec3 c; if (drueber <= 0.) c = bild(hinten, uh).rgb; else { uh.y = uh.y < 0. ? -uh.y : 2. - uh.y; c = textureLod(hinten, uh, min(1. + drueber * 22., 6.)).rgb; c = c * c * 4. * (1. - .75 * smoothstep(0., .5, drueber)); } c *= 1. + takt * .5; // ueber dem Bildrand gespiegelt, unschaerfer und dunkler
+	vec2 uh = u + v * tiefen.x; float drueber = max(max(-uh.y, uh.y - 1.), max(-uh.x, uh.x - 1.)); vec3 c; if (drueber <= 0.) c = bild(hinten, uh).rgb; else { uh.y = uh.y < 0. ? -uh.y : uh.y > 1. ? 2. - uh.y : uh.y; uh.x = uh.x < 0. ? -uh.x : uh.x > 1. ? 2. - uh.x : uh.x; uh = clamp(uh, vec2(0.), vec2(1.)); c = textureLod(hinten, uh, min(1. + drueber * 22., 6.)).rgb; c = c * c * 4. * (1. - .75 * smoothstep(0., .5, drueber)); } c *= 1. + takt * .5; // ueber und neben dem Bildrand gespiegelt, unschaerfer und dunkler
 	
 	vec2 um = u + v * tiefen.y + vec2(.0016 * sin(t * .7 + floor(u.x * 9.) * 0.) , .0022 * sin(t * .9 + u.x * 9.)) * smoothstep(1., .55, u.y); vec4 m = bild(mitte, um); // Gaeste wiegen sich
 	float fl = 1. + .35 * (texture(rausch, vec3(floor(um.x * 24.) * .13, t * .35, .2)).r - .5) * smoothstep(1.2, 2.6, m.r); c = mix(c, m.rgb * fl, m.a);

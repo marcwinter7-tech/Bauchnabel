@@ -126,6 +126,9 @@ func _abdruck() -> Dictionary:
 	if sw and sw.haarspray:
 		var w := sw.brocken as Stachelwald
 		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
+	if sw and sw.wurmhoehle:
+		var h := sw.wurmhoehle.packen()
+		z.merge({"wurm": JSON.stringify(h, "", true).sha1_text().left(10), "gang": snappedf(sw.wurmhoehle.gang.lage, 0.1), "ereignisse16": JSON.stringify(h["ereignisse"], "", true), "schleife": h["schleife"], "waben": hash(sw.brocken.packen()), "rocko": JSON.stringify(Spiel.stand.rocko, "", true)})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -241,4 +244,7 @@ func _zeiten() -> String:
 	if mo:
 		var kn := mo.kugeln
 		t.append("Moor: Stampfer %d, trocken %d %%, Klumpen frei %d weg %d, Kugel dreht %d von %d s, Tänze %d" % [mo.stampfer, mo.karte.anteil() * 100.0, welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.frei).size(), welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), kn.gedreht_s, kn.gedreht_s + kn.gestanden_s, mo.ereignisse.gewonnen])
+	var wh := welt.schichtwelt.wurmhoehle if welt.schichtwelt else null
+	if wh:
+		t.append("Höhle: Phase %d, gekurbelt %d s, Waben stehen %d von %d, davon halb %d, lose %d" % [wh.phase, wh.arbeit_s, wh.waben.liste.filter(func(b: Brocken.Berg) -> bool: return not b.frei and b.rest > 0.0).size(), wh.waben.liste.size(), wh.waben.liste.filter(func(b: Brocken.Berg) -> bool: return b.arbeit > 0.05 and not b.frei).size(), welt.schichtwelt.masse.flocken()])
 	return ", ".join(t)

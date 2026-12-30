@@ -2,6 +2,8 @@ class_name Lagerausbau
 extends Node3D
 ## Das Lager wächst mit: Nach jeder geschafften Schicht steht etwas Neues da. Wird von lager.gd angelegt.
 
+const KUCHEN := Vector2(14.6, 23.2)    # Muttis Kuchenkrümel aus Rockos Finale, er wird bis zum dritten Riesen nicht alle
+
 ## Name: [Ort, haarfreier Umkreis, ab so vielen geschafften Schichten, Radius zum Drumherumgehen]
 const TEILE := {
 	"garage": [Vector2(18.8, 33.0), 6.0, 4, 3.4],
@@ -20,6 +22,7 @@ const TEILE := {
 	"eierbecherbett": [Vector2(9.2, 36.7), 1.7, 10, 0.75],
 	"friseursalon": [Vector2(9.8, 23.8), 4.2, 11, 2.0],
 	"plattenladen": [Plattenladen.ORT, 2.9, 99, 1.45],
+	"kuchenkruemel": [KUCHEN, 2.9, 99, 1.9],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
@@ -40,6 +43,7 @@ var laternen: Gaslaternen              # nach Schicht 8
 var sternwarte: Sternwarte             # nach Schicht 9
 var friseur: Friseursalon
 var laden: Plattenladen                # mit der Goldenen Schallplatte
+var fan := Milbenfan.new()             # Autogramm
 
 ## Steht das schon? Das meiste kommt nach einer Schicht, Großfunde sobald sie geborgen sind, das Fundbüro auch mit der Versteigerung.
 static func _verdient(name: String, geschafft: int) -> bool:
@@ -47,6 +51,8 @@ static func _verdient(name: String, geschafft: int) -> bool:
 		return Spiel.stand.funde.has(name)
 	if name == "plattenladen":
 		return Kaeufe.stufe(Spiel.stand, "goldene_schallplatte") > 0 or Plattenladen.im_glas()
+	if name == "kuchenkruemel":
+		return bool(Spiel.stand.rocko.get("kuchen", false))
 	return geschafft >= int(TEILE[name][2]) or name == "fundbuero" and Kaeufe.stufe(Spiel.stand, "versteigerung") > 0
 
 static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
@@ -91,6 +97,8 @@ func aufbauen() -> void:
 	museum.welt = welt
 	museum.name = "Museum"
 	add_child(museum)
+	fan.welt = welt
+	add_child(fan)
 	for d: Array in [[Spiel.gekauft, "versteigerung"], [Spiel.gekauft, "goldene_schallplatte"], [Spiel.fund_gemacht, "grossfund_"]]:
 		(d[0] as Signal).connect(func(id: String, _x: Variant) -> void:
 			if id.begins_with(d[1]):
@@ -155,6 +163,9 @@ func _stellen(name: String) -> void:
 		laden.welt = welt
 		laden.aufbauen()
 		n = laden
+	elif name == "kuchenkruemel":
+		n = WurmPlatzhalter.holen(name)
+		_naschen(n)
 	else:
 		n = load(Look.M + (name if Modelle.da(name) else name.trim_suffix("_2")) + ".glb").instantiate()
 		Look.einkleiden(n)
@@ -201,19 +212,35 @@ func _viertel(n: Node3D) -> void:
 		var platz := n.find_child("Platz_%d" % k, true, false) as Node3D
 		var m := Modelle.laden("milbe_mittel")
 		platz.add_child(m)
-		for was: String in ["Koffer", "Klammer", "Zunge"]:
-			var teil := m.find_child(was, true, false) as Node3D
-			if teil:
-				teil.visible = false
-		for h: Node3D in m.find_children("Hut_*", "Node3D", true, false):
-			h.visible = h.name.begins_with("Hut_" + ["nuss", "party", "erbse", "zylinder"][k % 4]) and k != 7
-		for t: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-			t.set_instance_shader_parameter("fell", Milbenvolk.FELLE[(k * 3 + 1) % 8])
-		var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		var tut: String = ["ruhe", "klopfen", "tanzen", "winken", "tanzen", "tanzen", "ruhe", "jubeln"][k]
-		ap.get_animation(tut).loop_mode = Animation.LOOP_LINEAR
-		ap.play(tut)
-		ap.seek(k * 0.13)
+		_verkleiden(m, k, ["nuss", "party", "erbse", "zylinder"][k % 4] if k != 7 else "")
+		_tut(m, ["ruhe", "klopfen", "tanzen", "winken", "tanzen", "tanzen", "ruhe", "jubeln"][k], k * 0.13)
+
+func _verkleiden(m: Node3D, k: int, hut: String) -> void:
+	for was: String in ["Koffer", "Klammer", "Zunge"]:
+		var teil := m.find_child(was, true, false) as Node3D
+		if teil:
+			teil.visible = false
+	for h: Node3D in m.find_children("Hut_*", "Node3D", true, false):
+		h.visible = hut != "" and h.name.begins_with("Hut_" + hut)
+	for t: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		t.set_instance_shader_parameter("fell", Milbenvolk.FELLE[(k * 3 + 1) % 8])
+
+func _tut(m: Node3D, was: String, ab: float) -> void:
+	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	ap.get_animation(was).loop_mode = Animation.LOOP_LINEAR
+	ap.play(was)
+	ap.seek(ab)
+
+## Drei Milben sitzen immer am Kuchen
+func _naschen(n: Node3D) -> void:
+	for k in 3:
+		var w := TAU * k / 3.0 + 0.5
+		var m := Modelle.laden("milbe_mittel")
+		n.add_child(m)
+		_verkleiden(m, k * 2 + 1, ["party", "nuss", ""][k])
+		m.position = Vector3(sin(w) * 2.35, 0, cos(w) * 2.35)
+		m.rotation.y = w + PI
+		_tut(m, ["klopfen", "tanzen", "klopfen"][k], k * 0.21)
 
 ## mass = 1 lässt die Größe, 0 passt das Modell auf 1,5 m ein
 func _bewohner(haus: Node3D, marker: String, datei: String, mass: float) -> void:

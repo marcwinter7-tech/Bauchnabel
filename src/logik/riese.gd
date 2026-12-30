@@ -39,6 +39,10 @@ static func gebaut(bal: Balancing, nr: int) -> bool:
 static func geht_tiefer(bal: Balancing, nr: int) -> bool:
 	return nr < (bal.roh["schichten"] as Array).size() and von_schicht(bal, nr + 1) == von_schicht(bal, nr) and gebaut(bal, nr + 1)
 
+## Die unterste Schicht eines Riesen: Dahinter kommt sein Finale und der Umzug zum nächsten.
+static func ist_letzte(bal: Balancing, nr: int) -> bool:
+	return nr < (bal.roh["schichten"] as Array).size() and von_schicht(bal, nr + 1) != von_schicht(bal, nr)
+
 ## Ist hier alles geschafft, was es bisher zu spielen gibt?
 static func schluss(bal: Balancing, stand: Spielstand) -> bool:
 	var nr := stand.schicht_nr

@@ -40,7 +40,7 @@ func _modell(name: String) -> Node3D:
 		return _modelle[name]
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	m = RockoPlatzhalter.werkzeug(datei) if name == "discokugel" else WurmPlatzhalter.spieluhr_in_der_hand() if name == "spieluhr" else Look.werkzeug_laden(datei)
+	m = RockoPlatzhalter.werkzeug(datei) if name == "discokugel" else Look.werkzeug_laden(datei)
 	_halter.add_child(m)
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein
@@ -326,7 +326,16 @@ func _animieren(dt: float) -> void:
 		for n: String in ["der_grosse_rums", "knallfroesche"]:
 			(_modelle["zuender"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
 	elif aktuell == "spieluhr":
-		WurmPlatzhalter.spieluhr_zeigen(_modelle["spieluhr"], spieler.spieluhr.umdrehungen, Wurmhoehle.wahl_von(spieler.id))
+		var wahl := Wurmhoehle.wahl_von(spieler.id)
+		for n: String in ["solo", "duett"]:
+			(_modelle["spieluhr"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
+		var uhr: AnimationPlayer = _animationen["spieluhr"]
+		var kurbelt := uhr.current_animation == "benutzen"
+		uhr.speed_scale = Spieluhr.DREHT_JE_S if kurbelt else 1.0
+		if spieler.spieluhr.an != kurbelt and _naechstes == "":
+			_spiele("benutzen" if spieler.spieluhr.an else "ruhe", 0.12)
+		if spieler.spieluhr.an or kurbelt:
+			return
 	elif aktuell == "blubberbombe":
 		_blubbern_zeigen()
 	elif aktuell == "lichtsense":

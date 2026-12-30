@@ -12,6 +12,7 @@ const REICHT := 0.425                 # so weit kommt eine Hand von der Schulter
 
 ## Fassungen für die Ferne haben keine Handschuhe. Hier säßen sie: Knoten und Ort rechts, dann links.
 const GRIFFE := {
+	"spieluhr": ["Kurbel", Vector3(0.07, 0.07, 0), "Halter", Vector3(-0.21, 0.06, 0)],
 	"milbenpfeife": ["Koerper", Vector3(0, -0.063, -0.056)], "magnet": ["Halter", Vector3(0.063, -0.049, 0.244), "Koerper", Vector3(-0.171, -0.063, -0.131)],
 	"rasierhobel": ["Halter", Vector3(0.017, 0.061, 0.206), "Halter", Vector3(-0.026, -0.094, -0.315)],
 	"laserpointer": ["Koerper", Vector3(0, 0, 0.241), "Koerper", Vector3(0, -0.003, -0.026)], "taschenspiegel": ["Fuss", Vector3(0, -0.053, 0)],
@@ -27,12 +28,13 @@ const AUFSATZ := {
 	"frost": ["frost", {"": ["Duese"], "eisnebel": ["kauf_eisnebel"], "eislanze": ["kauf_eislanze"]}],
 	"magnet": ["magnet", {"greifstrahl": ["kauf_greifstrahl"], "magnetsturm": ["kauf_magnetsturm"]}],
 	"zuender": ["gas", {"der_grosse_rums": ["kauf_der_grosse_rums"], "knallfroesche": ["kauf_knallfroesche"]}],
+	"spieluhr": ["gegenmelodie", {"solo": ["kauf_solo"], "duett": ["kauf_duett"]}],
 	"laserpointer": ["laser", {"prisma": ["kauf_prisma"], "brennglas": ["kauf_brennglas"]}]}
 ## Fängt an, geht weiter, hört auf. Ohne Eintrag gilt start, benutzen, stopp.
 const ABLAUF := {
 	"schere": ["benutzen", "benutzen", ""], HOBEL: ["ansetzen", "schieben", "abheben"], "pfeife": ["start", "lang", "stopp"], "angel": ["auswerfen", "warten", "einholen"],
 	"splitterschlag": ["aufladen", "", "schlag"], "blubberbombe": ["aufladen", "", "los"], "lichtsense": ["aufladen", "", "schwung"], "peitsche": ["ausholen", "", "schlag"],
-	"gasballon": ["start", "benutzen", "loslassen"], "zuender": ["benutzen", "", ""], "taschenspiegel": ["setzen", "", ""], "milben_mineure": ["losschicken", "", ""]}
+	"gasballon": ["start", "benutzen", "loslassen"], "zuender": ["benutzen", "", ""], "spieluhr": ["benutzen", "", "ruhe"], "taschenspiegel": ["setzen", "", ""], "milben_mineure": ["losschicken", "", ""]}
 
 var figur: Mitspieler
 var _sk: Skeleton3D
@@ -107,7 +109,7 @@ func _nehmen(name: String) -> void:
 		return
 	var datei: String = Ansicht.DATEI.get(name, name)
 	var fern := Modelle.da(datei + "_fern")
-	_bild = WurmPlatzhalter.spieluhr_in_der_hand(false) if name == "spieluhr" else Modelle.laden(datei + "_fern" if fern else datei)
+	_bild = Modelle.laden(datei + "_fern" if fern else datei)
 	if _bild == null:
 		return
 	_sk.add_child(_bild)

@@ -374,7 +374,7 @@ func _denken_im_nabel() -> void:
 	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
 	_gedacht += 1
 	var zaeh := welt.schichtwelt.moor and not Spiel.frei("discokugel") # im Moor mit dem Hammer gibt jeder nach einem Versuch auf
-	if Spiel.frei("laser" if _loeser() == "laserpointer" else _loeser()) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
+	if Spiel.frei({"laserpointer": "laser", "spieluhr": "gegenmelodie"}.get(_loeser(), _loeser())) and not zaeh and (_runde % 3 == 2 and _loeser() not in ["gasballon", "laserpointer"] or _loeser() in ["gasballon", "laserpointer"] and _gas_dran()) and (Spiel.stand.schicht_nr < 5 or welt.schichtwelt.schlote or welt.schichtwelt.licht or welt.fusselfeld.lose < (260 if welt.schichtwelt.thema.lack else 160)):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -405,6 +405,8 @@ func _naechster_brocken() -> int:
 func _loeser() -> String:
 	if welt.schichtwelt.thema.lack:
 		return "scheitelschlag"
+	if welt.schichtwelt.thema.wurm:
+		return "spieluhr"
 	if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
 		return "schaum"
 	if welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
@@ -420,6 +422,57 @@ func _loeser() -> String:
 	if welt.schichtwelt.thema.moor and Spiel.frei("discokugel"):
 		return "discokugel"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
+
+## Spieluhr: zu einer Wabe schauen und den Wurm mit dem Hinterteil hinkurbeln. Alle paar Sekunden eine andere, dazwischen wird gesaugt.
+var gekurbelt := 0.0
+
+func _kurbeln(dt: float) -> void:
+	var sp := welt.ich
+	var h := welt.schichtwelt.wurmhoehle
+	if sp.werkzeug != "spieluhr":
+		sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.4) < dt else 0
+		return
+	if _uhr > 14.0 or not h.kurbelbar():
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	if _brocken < 0 or not h.waben.steht(_brocken):
+		_brocken = _naechste_wabe()
+	if _brocken < 0:
+		_wechsel(M.SAMMELN)
+		return
+	_schau(h.waben.ort(_brocken), dt)
+	sp.steuerung.saugen = true
+	gekurbelt += dt
+
+## Ein Mensch nimmt die nächste am Hinterteil, die er auch sieht
+func _naechste_wabe() -> int:
+	var h := welt.schichtwelt.wurmhoehle
+	var best := INF
+	var k := -1
+	for i in h.waben.liste.size():
+		if h.waben.steht(i):
+			var o := h.waben.ort(i)
+			var d := o.distance_to(h.hinterteil()) + 0.4 * o.distance_to(welt.ich.ort)
+			if d < best:
+				best = d; k = i
+	return k
+
+## Durchbruch: dreimal rückwärts um die Säule, dann vorsichtig an einem Ende ziehen
+func _schleife_binden(dt: float) -> void:
+	var sp := welt.ich
+	var s := welt.schichtwelt.wurmhoehle.schleife
+	match s.stand:
+		Wurmschleife.S.KURBELN:
+			if Spiel.frei("gegenmelodie") and sp.werkzeug != "spieluhr":
+				sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.4) < dt else 0
+				return
+			_schau(s._punkt(s.weg + 5.0), dt)
+			sp.steuerung.saugen = true
+		Wurmschleife.S.ZIEHEN:
+			var e := s._mitte() + Wurmschleife.FORM[0]
+			if _geradeaus(Vector3(e.x, 0, e.z), dt, 2.6) or s._ende_nah(sp.ort):
+				sp.steuerung.benutzen = true
 
 ## Laserpointer: Kristall aussuchen, hinleuchten, das nächste angeschnittene Stück zuerst. Danach auf den Ständer damit,
 ## er schneidet mit halber Kraft weiter, während gesaugt wird. Zweimal stellt er einen Spiegel in den Strahl.
@@ -792,6 +845,9 @@ func _harken(dt: float) -> void:
 	if welt.schichtwelt.thema.lack:
 		_kaemmen(dt)
 		return
+	if _loeser() == "spieluhr":
+		_kurbeln(dt)
+		return
 	if _loeser() == "frost":
 		_frieren(dt)
 		return
@@ -852,6 +908,9 @@ func _suchen_im_nabel() -> void:
 func _faden(dt: float) -> void:
 	if welt.schichtwelt.haarspray:
 		_tolle(dt)
+		return
+	if welt.schichtwelt.wurmhoehle:
+		_schleife_binden(dt)
 		return
 	if welt.schichtwelt.chip:
 		_risse(dt)

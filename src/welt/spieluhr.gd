@@ -4,13 +4,13 @@ extends RefCounted
 ## Schlecht gezielt kostet nie etwas: Berührt er nichts, geht die Kraft in die nächste Wabe (siehe wurmhoehle.gd).
 
 const MELDEN_S := 0.25
+const DREHT_JE_S := 1.1               # Umdrehungen der Kurbel
 const FANG_M := 3.2                   # so nah am Blickpunkt zieht eine Wabe das Ziel an sich
 
 var sp: Spieler
 var an := false
 var ziel := Vector3.INF               # Punkt in der Höhle
 var wabe := -1                        # darauf zielt man
-var umdrehungen := 0.0
 var _puffer := 0.0
 var _melde := 0.0
 
@@ -34,7 +34,6 @@ func schritt(dt: float) -> void:
 			ziel = h.waben.ort(wabe)
 	Klang.schleife("kurbel", 0.8 if an else 0.0, sp.welt.takt.arbeit_mal())
 	if an:
-		umdrehungen += dt * 1.1
 		_puffer += dt
 	_melde -= dt
 	if _melde <= 0.0 and _puffer > 0.0 or hielt and not an and _puffer > 0.0:

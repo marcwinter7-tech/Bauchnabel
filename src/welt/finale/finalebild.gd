@@ -1,6 +1,6 @@
 class_name Finalebild
 extends Node3D
-## Eines der acht Bilder von Brunos Finale. Jedes lässt sich einzeln anspielen: beginnen() stellt alles hin, was es braucht.
+## Ein Bild aus dem Finale eines Riesen. Jedes lässt sich einzeln anspielen: beginnen() stellt alles hin, was es braucht.
 
 var f: Finale
 var welt: Welt
@@ -33,6 +33,10 @@ func packen() -> Dictionary:
 
 func auspacken(_d: Dictionary) -> void:
 	pass
+
+## Ab hier lässt sich das Bild nicht mehr überspringen, auch wenn man es schon kennt.
+func ganz_ansehen() -> bool:
+	return false
 
 func jetzt(wann: float) -> bool:
 	return f.vorher < wann and f.t >= wann

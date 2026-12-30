@@ -98,9 +98,9 @@ func schritt(dt: float) -> void:
 	if jetzt(13.4):
 		Klang.schleife("ur_stemmt", 0.0)
 		Klang.spiele("ur_seufzt", klein.position, 1.3)
-		welt.hinweis.emit("Er schiebt euch den Ring zu. Nur ein kleines Stück, mehr schafft er nicht.")
+		f.hinweis("Er schiebt euch den Ring zu. Nur ein kleines Stück, mehr schafft er nicht.")
 	if jetzt(HAKEN_AB + 1.0):
-		welt.hinweis.emit("Vier Haken an den Ring, dann geht es nach oben.")
+		f.hinweis("Vier Haken an den Ring, dann geht es nach oben.")
 	_seile_stellen(dt)
 	if Spiel.bin_gastgeber():
 		if t > VON_SELBST_AB and haken != 15 and int(t / 2.0) != int(f.vorher / 2.0):

@@ -890,9 +890,9 @@ var _niest := false
 func kann_niesen() -> bool:
 	return frei("nieser") and Nieser.bereit(bal, stand) and not _niest and not umzug_naht()
 
-## Brunos letzter Nieser gehört zum Finale, dafür braucht es keinen Pfeffer.
+## Der letzte Nieser eines Riesen gehört zu seinem Finale, dafür braucht es keinen Pfeffer.
 func umzug_naht() -> bool:
-	return stand.schicht_nr == Nieser.BRUNO_ENDE and stand.unten_offen()
+	return Riese.ist_letzte(bal, stand.schicht_nr) and stand.unten_offen()
 
 ## Der Pfeffer hat getroffen. Ab hier gilt der Nieser als geschehen, auch wenn jemand geht.
 func nieser_starten() -> void:
