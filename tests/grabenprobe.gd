@@ -362,10 +362,11 @@ func _teil_ereignisse() -> void:
 	await zeit(2.0)
 	wahr(e.art == E.STROM and g.still(), "Stromausfall, alles still")
 	var steht := await bis(60.0, func() -> bool: return e.strom_war and e.art == E.NICHTS, func() -> void:
-		var o := Grabenereignisse.STECKER + Vector3(0, 0, 2.6)
+		var o := Grabenereignisse.STECKER + Vector3(-2.2, 0, -2.2)
 		if e._griff(ich.ort) == Vector3.INF:
 			hin(o.x, o.z)
 		st.benutzen = true)
+	wahr(e.uhr < 30.0, "selbst hineingeschoben in %.1f s" % e.uhr)
 	wahr(steht and not g.still() and not ich.gebunden, "Stecker steckt, Musik läuft")
 	# Finger
 	hin(0.0, 6.0)
