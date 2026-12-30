@@ -3,7 +3,7 @@ extends RefCounted
 ## Liest daten/balancing.json. Einzige Quelle aller Zahlen, hier wird nichts erfunden.
 
 const PFAD := "res://daten/balancing.json"
-const NOCH_NICHT: Array[String] = ["rasierhobel"] # steht schon in den Zahlen, ist aber noch nicht gebaut
+const NOCH_NICHT: Array[String] = ["tourkoffer"] # steht schon in den Zahlen, ist aber noch nicht gebaut
 
 var roh: Dictionary = {}
 var upgrades: Array[Dictionary] = []

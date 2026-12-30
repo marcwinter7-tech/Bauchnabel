@@ -17,6 +17,7 @@ var _tank: Tankglas
 var _kreuz: Fadenkreuz
 var _band: Fortschrittsband
 var _bestzeit: Label
+var _glatt: Label
 var _titel: Label
 var _knopf_ecke: PanelContainer
 var _wackeln := 0.0
@@ -91,6 +92,9 @@ func _oben_mitte() -> void:
 	_bestzeit = Stil.schrift("", 25, Stil.GARN, true, 9)
 	_bestzeit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_bestzeit)
+	_glatt = Stil.schrift("", 25, Stil.CREME, true, 9)
+	_glatt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_glatt)
 	_setzen(v, Control.PRESET_CENTER_TOP, Vector2(0, 26))
 
 func _unten_rechts() -> void:
@@ -205,6 +209,8 @@ func _process(dt: float) -> void:
 	_geld.text = Zahlen.geld(_geld_zeigt)
 	_geld.pivot_offset = Vector2(0, _geld.size.y * 0.5)
 	_geld.scale = Vector2.ONE * (1.0 + _geld_feder.schritt(dt).y * 0.12)
+	_glatt.text = welt.glatthaut.zeile()
+	_glatt.visible = _glatt.text != ""
 	_ruhig_uhr -= dt
 	if _ruhig_uhr <= 0.0:
 		_ruhig_uhr = RUHIG_S
@@ -438,7 +444,7 @@ func _lehre_zeigen() -> void:
 		t = "Linke Maustaste halten: saugen.  Rechte: in die Mühle schießen"
 	elif Spiel.frei("handsauger") and not Spiel.frei("rasierer") and welt.haare_gefaellt == 0 and st.zeit_seit_sauger > 25.0:
 		t = "2 drücken: Schere nehmen" if not s.werkzeug in ["schere", "rasierer"] else "An ein großes Haar gehen, linke Maustaste: schneiden"
-	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0:
+	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0 and s.werkzeug not in ["hobel", "schaum"]:
 		t = "1 drücken: Sauger nehmen" if s.werkzeug != "sauger" else "Linke Maustaste halten: die gefallenen Haare einsaugen"
 	elif st.schicht_nr == 2 and float(st.lage()["zeit"]) > 4.0 and not Spiel.stand.unten_offen():
 		if not s.im_nabel() and float(st.lage()["geraeumt"]) <= 0.0:

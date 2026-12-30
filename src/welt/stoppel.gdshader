@@ -2,10 +2,12 @@ shader_type spatial;
 render_mode ambient_light_disabled;
 #include "res://assets/shader/gemeinsam.gdshaderinc"
 #include "res://assets/shader/haar_farbe.gdshaderinc"
+#include "res://assets/shader/glatthaut.gdshaderinc"
 varying float v_z;
 varying float v_oben;
 varying vec3 v_ort;
 void vertex() {
+	VERTEX *= glatt_haar(MODEL_MATRIX[3].xz);
 	v_ort = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_ort.y += boden_versatz(MODEL_MATRIX[3].xz);
 	v_oben = step(0.9, NORMAL.y);

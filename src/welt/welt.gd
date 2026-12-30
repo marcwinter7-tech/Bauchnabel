@@ -41,6 +41,7 @@ var schrubbi := Schrubbi.new()
 var volk := Milbenvolk.new()
 var kitzel := Kitzelrausch.new()
 var nacht := Shirtnacht.new()
+var glatthaut := Glatthaut.new()
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -75,7 +76,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -87,7 +88,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe"; seilbahn.name = "Milbenbahn" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe, seilbahn, glatthaut]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -188,7 +189,7 @@ func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> boo
 	for k in HAARE_FEST:
 		if Vector2(p.x - k.x, p.z - k.y).length() < 3.0:
 			return false
-	if _vor_der_kanone(p, abstand) or _im_lager(p, abstand * 0.5):
+	if _vor_der_kanone(p, abstand) or _im_lager(p, abstand * 0.5) or glatthaut.kahl(p):
 		return false
 	for a in andere:
 		if Vector2(p.x - a.x, p.z - a.z).length() < je:
@@ -239,6 +240,7 @@ func _plan_lesen() -> void:
 
 func _bepflanzen() -> void:
 	_plan_lesen()
+	glatthaut.kahl_lesen()
 	var st := Spiel.stand
 	var z := RandomNumberGenerator.new()
 	z.seed = SAAT
@@ -254,7 +256,7 @@ func _bepflanzen() -> void:
 	for k in st.haare_dick.size():
 		var p := _suchen(z, 25.0, 44.0, 2.6, belegt, 3.9 * eng)
 		belegt.append(p)
-		if k < HAARE_FEST.size():
+		if k < HAARE_FEST.size() and not glatthaut.kahl(Vector3(HAARE_FEST[k].x, 0, HAARE_FEST[k].y)):
 			p = Vector3(HAARE_FEST[k].x, 0, HAARE_FEST[k].y)
 		p.y = gelaende.hoehe(p.x, p.z)
 		_haar_einsetzen(p, true, k, z, st.haare_dick[k])
@@ -264,7 +266,7 @@ func _bepflanzen() -> void:
 		var p := Vector3.ZERO
 		for versuch in 60:
 			p = _zufallsort(z, 21.5, 44.8, 1.0)
-			if _vor_der_kanone(p, 0.8) or _im_lager(p, 0.3 * z.randf()) or _im_hindernis(p):
+			if _vor_der_kanone(p, 0.8) or _im_lager(p, 0.3 * z.randf()) or _im_hindernis(p) or glatthaut.kahl(p):
 				continue
 			var c := Vector2i(floori(p.x * 0.8), floori(p.z * 0.8))
 			if int(je_zelle.get(c, 0)) <= versuch / 12 + 1:
@@ -280,7 +282,8 @@ func _bepflanzen() -> void:
 	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23), Vector3(Pfefferkanone.ORT.x, 3.0, Pfefferkanone.ORT.y)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
 	flaum.aufbauen(kahl)
-	flaum.aus_text(st.flaum)
+	glatthaut.aufbauen(kahl)
+	flaum.aus_text(glatthaut.flaum_text(st.flaum))
 	_fusseln_verteilen(z)
 
 func _suchen(z: RandomNumberGenerator, innen: float, aussen: float, abstand: float, belegt: Array[Vector3], je: float) -> Vector3:
@@ -558,6 +561,8 @@ func _dauerklang() -> void:
 	Klang.schleife("rasierer", ich.schneiden.anlauf, 1.0 - 0.18 * ich.schneiden.last)
 	Klang.schleife("harke_zug", 1.0 if ich.harke.an else 0.0, 0.9 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
 	Klang.schleife("schaum_lauf", 1.0 if ich.schaum.an else 0.7 * ich.schaum.ladung, 1.0 + 0.5 * ich.schaum.ladung + 0.03 * sin(Time.get_ticks_msec() * 0.007))
+	Klang.schleife("hobel", ich.hobel.schub() * (1.0 - ich.hobel.trocken), 0.9 + 0.12 * ich.hobel.schaum + 0.1 * ich.hobel.schub())
+	Klang.schleife("hobel_trocken", ich.hobel.schub() * ich.hobel.trocken, 0.9 + 0.2 * ich.hobel.schub())
 	Klang.schleife("schaum_frisst", minf(1.0, 0.4 + 0.1 * ich.schaum.frisst_noch()) if ich.schaum.frisst_noch() > 0 else 0.0)
 	Klang.schleife("frost_lauf", 1.0 if ich.frost.an else 0.0, {"eisnebel": 0.8, "eislanze": 1.35}.get(ich.frost.art(), 1.0))
 	Klang.schleife("rutsche", 1.0 if schichtwelt and schichtwelt.rutschen.faehrt() else 0.0, 1.0)
@@ -1023,6 +1028,8 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "schaumkanone" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Schaumkanone: Insel einschäumen und kurz warten. Der Schlamm läuft von selbst los.")
+	elif id == "rasierhobel":
+		hinweis.emit("Oben auf dem Bauch am Mausrad drehen: erst mit der Schaumkanone einschäumen, dann mit dem Rasierhobel glatt ziehen.")
 	elif id == "frostsprueher" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Frostsprüher: Klumpen einfrieren, bis er klirrt. Dann genügt ein Stoß.")

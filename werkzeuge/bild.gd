@@ -1279,6 +1279,55 @@ func szene_grube() -> void:
 		await get_tree().process_frame
 		ich.steuerung.brille_neu = false
 
+## Glattrasur oben auf dem Bauch. teil=halten|hobel|trocken|schaum|bahn|roellchen|welle nick=-0.2 vorher=1.0 von=-16,33 gier=2.2
+func szene_rasur() -> void:
+	Spiel.wunsch_setzen({"glattrasur": 1.0}, 1e9)
+	kaufen(["schaumkanone"])
+	Spiel.stand.glattrasur["beste"] = 1e6
+	var ich := welt.ich
+	var st := ich.steuerung
+	var haut := welt.glatthaut
+	var teil := str(_arg.get("teil", "hobel"))
+	welt.haare_gesaugt = 1 # sonst steht der Anfängerhinweis im Bild
+	var von: PackedStringArray = str(_arg.get("von", "-22,28")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3.ZERO)
+	ich.gier = float(_arg.get("gier", "-2.4"))
+	ich.nick = float(_arg.get("nick", "-0.22"))
+	var vorn := Vector2(-sin(ich.gier), -cos(ich.gier))
+	var quer := Vector2(-vorn.y, vorn.x)
+	var ort := Vector2(ich.ort.x, ich.ort.z)
+	if not _arg.has("haare"): # freie Sicht: die Haare hier sind schon ab, das Fell steht noch
+		welt.haarfeld.raeumen(Vector3(ort.x + vorn.x * 7.0, 0, ort.y + vorn.y * 7.0), 12.0)
+	if teil in ["hobel", "bahn", "roellchen", "schaum", "suche"]:
+		haut.einschaeumen(ort + vorn * 2.0, ort + vorn * 8.0, 3.5)
+		haut.einschaeumen(ort + vorn * 8.0, ort + vorn * 15.0, 3.5)
+	if teil in ["bahn", "roellchen", "suche"]: # schon zwei Bahnen gezogen
+		for s: float in [-3.0, 0.0]:
+			for k in 24:
+				var a := ort + vorn * (k * 0.5 - 1.0) + quer * s
+				haut.hobeln(a - quer * 1.5, a + quer * 1.5, a + vorn * 0.5 - quer * 1.5, a + vorn * 0.5 + quer * 1.5)
+	ich.werkzeug_waehlen({"schaum": 9, "roellchen": 1, "suche": 1}.get(teil, 10))
+	await warte(1.0)
+	st.saugen = teil in ["hobel", "trocken", "schaum"]
+	st.laufen = Vector2(0, 1.0 if teil in ["hobel", "trocken"] else 0.0)
+	if teil == "welle":
+		haut._ganz_glatt(1e8)
+	await warte(float(_arg.get("vorher", "1.0")))
+	if teil == "schaum": # Teilchen laufen nur auf gezeichneten Bildern, also den Strahl vorspulen
+		await get_tree().process_frame
+		for strahl: Schaumstrahl in haut._strahlen.values() + ([welt.schichtwelt.see.strahl] if welt.schichtwelt and welt.schichtwelt.see else []):
+			strahl.preprocess = 0.7
+			strahl.restart()
+	if teil == "suche": # woher kommt ein Fehler im Bild? Ein Teil nach dem anderen weglassen
+		await knips("rasur_suche_alles")
+		Look.glatt_maske_setzen(null); await knips("rasur_suche_ohne_maske")
+		haut.visible = false; await knips("rasur_suche_ohne_haut")
+		ich.ansicht.visible = false; await knips("rasur_suche_ohne_hand")
+		ich.ansicht.visible = true; haut.visible = true
+		Look.glatt_maske_setzen(haut._textur)
+		return
+	await reihe("rasur_" + teil)
+
 ## Feste Standorte zum Vergleichen vor und nach einem Umbau, dazu die Zahl der Dreiecke in Bild und Schatten. orte=0,2 wählt aus.
 const VERGLEICH := {1: [["start", -1.0, 37.5, Vector3(0, 0.5, 25)], ["wald", 14.0, 35.0, Vector3(24, 1.5, 33)], ["rand", 1.0, 23.0, Vector3(-14, 2, -20)]], 2: [["vom_rand", 1.0, 21.5, Vector3(0, -8, 2)], ["unten", 5.0, 12.5, Vector3(-6, -8, -6)], ["hoch", 5.0, 10.0, Vector3(-9, 6, -22)]],
 	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]]}
