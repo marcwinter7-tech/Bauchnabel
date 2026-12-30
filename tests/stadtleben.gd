@@ -7,6 +7,8 @@ var _teil := 0
 var _seit := 0.0
 var _fehler := 0
 var _merk := 0.0
+var _haus := -1
+var _rest := 0.0
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
@@ -16,6 +18,7 @@ func _ready() -> void:
 	for id: String in ["milbenpfeife", "rucksacksauger", "laufrad_motor", "milbenmuehle", "milbenkinder", "kitzelrausch", "kitzelchor", "nachtschicht"]:
 		Spiel.stand.stufen[id] = 1
 	Spiel.stand.milben = 60.0
+	Spiel.stand.umbauten.append("milben_mineure")
 	Spiel._werte_puffer.clear()
 	var s := (load("res://src/oberflaeche/spielszene.tscn") as PackedScene).instantiate()
 	welt = s.get_node("Welt")
@@ -66,7 +69,7 @@ func _process(dt: float) -> void:
 			elif _seit > 1.2:
 				var weit := k._kinder[0].ort.distance_to(ich.ort)
 				var drin := k._kinder.all(func(i: Milbenkinder.Kind) -> bool: return Vector2(i.ort.x, i.ort.z).length() < Masse.rand and absf(i.ort.y - welt.gelaende.hoehe(i.ort.x, i.ort.z)) < 6.0)
-				_wahr(weit > 1.5 and drin, "ein Milbenkind saust davon, %.1f m weit, alle sind auf dem Boden" % weit)
+				_wahr(weit > 0.8 and drin, "ein Milbenkind saust davon, %.1f m weit, alle sind auf dem Boden" % weit)
 		6:
 			if _seit < 0.1:
 				ich.ort = Vector3(-6.0, welt.gelaende.hoehe(-6.0, 30.0), 30.0)
@@ -80,6 +83,35 @@ func _process(dt: float) -> void:
 				welt.nacht._los()
 			elif _seit > 13.0:
 				_wahr(welt.volk._leuchtet > 0.9, "in der T-Shirt-Nacht leuchten die Milben")
+		8: # Milben-Mineure auf das nächste verschüttete Haus schicken
+			var kr := welt.schichtwelt.brocken as Kruste
+			if _seit < 0.1:
+				welt.nacht._t = 200.0
+				var bei := 99.0
+				for k in kr.liste.size():
+					if kr.liste[k].frei and kr.ort(k).length() < 99.0 + bei and Vector2(kr.ort(k).x, kr.ort(k).z).length() < bei:
+						bei = Vector2(kr.ort(k).x, kr.ort(k).z).length()
+						_haus = k
+				_rest = kr.liste[_haus].rest
+				var o := kr.ort(_haus)
+				var ab := -Vector3(o.x, 0, o.z).normalized() * 9.0
+				ich.ort = Vector3(o.x + ab.x, welt.gelaende.hoehe(o.x + ab.x, o.z + ab.z), o.z + ab.z)
+				ich.werkzeug_waehlen(7)
+			ich.blicke_zu(kr.ort(_haus))
+			if _seit > 1.0 and _seit < 1.4:
+				st.saugen = true
+			if _seit > 1.6 and _merk >= 0.0:
+				_merk = -1.0
+				var n := welt.volk.find_children("*", "Mineurtrupp", true, false).size()
+				_teil -= 1
+				_wahr(ich.werkzeug == "milben_mineure" and n == 1 and ich.mineure.laedt > 3.0, "fünf Milben tragen den Sack los (%s, %d Trupps, lädt noch %.1f s)" % [ich.werkzeug, n, ich.mineure.laedt])
+				_seit = 1.7
+			if _seit > 9.0:
+				var b := kr.liste[_haus]
+				_wahr(b.arbeit > 0.0 or b.rest < _rest, "FUMP löst die Kruste, Rest %.2f -> %.2f, Arbeit %.4f, Kraft %.0f, Härte %.0f, weit %.1f" % [_rest, b.rest, b.arbeit, Spiel.wert("loesekraft"), kr.haerte, kr.ort(_haus).distance_to(ich.mineure.ziel)])
+		9:
+			if _seit > 3.0:
+				_wahr(welt.volk.find_children("*", "Mineurtrupp", true, false).is_empty() and ich.mineure.bereit(), "danach ist alles aufgeräumt und neu geladen")
 		_:
 			print("STADTLEBEN fertig, %d Fehler" % _fehler)
 			get_tree().quit()

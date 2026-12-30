@@ -276,6 +276,16 @@ func pfiff(wer: int, art: int, ort: Vector3, haus: int) -> void:
 		m.warten = randf_range(0.0, 0.16)
 	get_tree().create_timer(0.28, false).timeout.connect(func() -> void: Klang.spiele("chor_antwort", s.ort + s.blick() * 4.0))
 
+## Bei allen gerufen: Fünf Milben tragen eine Sprengladung von hier nach dort.
+@rpc("any_peer", "call_local", "reliable")
+func mineure_los(von: Vector3, nach: Vector3) -> void:
+	if not von.is_finite() or not nach.is_finite() or not Umbau.hat(Spiel.stand, "milben_mineure") or von.distance_to(nach) > Mineure.WEITE * 1.6:
+		return
+	var t := Mineurtrupp.new()
+	t.welt = welt
+	add_child(t)
+	t.los(von, nach)
+
 func _pfiff_von(p: Vector3) -> Trupp:
 	var best: Trupp = null
 	for t: Trupp in pfiffe.values():

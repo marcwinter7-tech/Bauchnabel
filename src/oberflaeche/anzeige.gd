@@ -419,6 +419,7 @@ func _lehre_fundgrube(s: Spieler) -> String:
 func _lehre_stadt(s: Spieler) -> String:
 	for d: Array in [
 		["milben", s.pfeife.benutzt, "6 drücken: Milbenpfeife nehmen" if s.werkzeug != "pfeife" else "Auf ein verschüttetes Haus zeigen und linke Maustaste tippen: Alle Milben laufen hin"],
+		["mineure", s.mineure.benutzt or not Umbau.hat(Spiel.stand, "milben_mineure"), "5 drücken: Milben-Mineure nehmen" if s.werkzeug != "milben_mineure" else "Auf eine Kruste zeigen und linke Maustaste drücken: Sie tragen die Ladung hin"],
 		["reitmilbe", welt.reitmilbe.geritten_m > 5.0, "N drücken: Reitmilbe rufen, noch einmal N: aufsteigen"],
 	]:
 		if d[1]:
