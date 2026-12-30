@@ -1,20 +1,17 @@
 class_name Rockobuehne
 extends Node3D
 ## Was man bei Rocko vom Bauch aus sieht: glatte Haut, der Raum hinter der Bühne, Rocko auf dem Sofa und seine Lederjacke.
-## Raum und Gesicht sind Platzhalter, bis der Look-Thread die richtigen Modelle liefert (docs/SCHICHT-11, Abschnitt 14).
+## Den Raum malt Look.riese_setzen als Rundbild in den Himmel, das Gesicht liegt genau davor.
 
 const JACKE_S := 6.0                  # so lang ist die Bewegung "oeffnen"
 
 var gesicht := RockosGesicht.new()
 var _jacke: AnimationPlayer
-var _himmel: ShaderMaterial
 var _puls := 0.0
 
-func aufbauen(umgebung: Environment) -> void:
+func aufbauen() -> void:
 	name = "Rockobuehne"
-	_himmel = ShaderMaterial.new()
-	_himmel.shader = load("res://src/welt/backstage.gdshader")
-	umgebung.sky.sky_material = _himmel
+	Klang.takt.geschlagen.connect(func(_nr: int) -> void: gesicht.schlag())
 	add_child(gesicht)
 	var j := Modelle.laden("lederjacke")
 	for m: MeshInstance3D in Look.netze(j):
@@ -33,5 +30,5 @@ func _process(dt: float) -> void:
 	_puls = move_toward(_puls, 0.0, dt * 1.6)
 	if Klang.takt.laeuft() and Klang.takt.phase() < 0.12:
 		_puls = 1.0
-	_himmel.set_shader_parameter("takt", _puls)
+	gesicht.takt = _puls
 	Look.takt_setzen(_puls)
