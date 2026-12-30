@@ -1,0 +1,52 @@
+class_name Speicher
+extends RefCounted
+## Schreibt und liest Spielstände. Alte Versionen werden Schritt für Schritt umgewandelt.
+
+const ORDNER := "user://spielstaende"
+
+static func pfad(platz: int) -> String:
+	return "%s/platz%d.json" % [ORDNER, platz]
+
+static func sichern(stand: Spielstand, platz: int) -> bool:
+	DirAccess.make_dir_recursive_absolute(ORDNER)
+	var ziel := pfad(platz)
+	var neu := ziel + ".neu"
+	var f := FileAccess.open(neu, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(stand.als_daten()))
+	f.close()
+	# Erst wenn die neue Datei lesbar ist, ersetzt sie die alte. Die alte bleibt als Sicherung.
+	if not (JSON.parse_string(FileAccess.get_file_as_string(neu)) is Dictionary):
+		return false
+	if FileAccess.file_exists(ziel):
+		DirAccess.rename_absolute(ziel, ziel + ".alt")
+	return DirAccess.rename_absolute(neu, ziel) == OK
+
+static func laden(platz: int) -> Spielstand:
+	for p: String in [pfad(platz), pfad(platz) + ".alt"]:
+		if not FileAccess.file_exists(p):
+			continue
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if d is Dictionary and d.has("version"):
+			var neu := umwandeln(d)
+			if not neu.is_empty():
+				return Spielstand.aus_daten(neu)
+	return null
+
+static func vorhanden(platz: int) -> bool:
+	return FileAccess.file_exists(pfad(platz)) or FileAccess.file_exists(pfad(platz) + ".alt")
+
+static func loeschen(platz: int) -> void:
+	for p: String in [pfad(platz), pfad(platz) + ".alt", pfad(platz) + ".neu"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+
+## Hebt alte Spielstände auf die heutige Version. Für jede neue Version kommt hier ein Schritt dazu.
+static func umwandeln(d: Dictionary) -> Dictionary:
+	var v := int(d["version"])
+	if v > Spielstand.VERSION:
+		return {} # aus einem neueren Spiel, lieber nicht anfassen
+	#if v == 1: d = _von_1_auf_2(d); v = 2
+	d["version"] = Spielstand.VERSION
+	return d

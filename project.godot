@@ -1,0 +1,70 @@
+config_version=5
+
+[application]
+
+config/name="Nabelschau"
+config/description="Winziger Putztrupp, riesiger Bauchnabel."
+config/version="0.1.0"
+run/main_scene="res://src/oberflaeche/start.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Nabelschau"
+boot_splash/bg_color=Color(0.055, 0.239, 0.263, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Einstellungen="*res://src/speichern/einstellungen.gd"
+Spiel="*res://src/logik/spiel.gd"
+Klang="*res://src/oberflaeche/klang.gd"
+Netz="*res://src/netz/netz.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=2
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[physics]
+
+3d/run_on_separate_thread=false
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/use_debanding=true
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+environment/defaults/default_clear_color=Color(0.055, 0.239, 0.263, 1)
+limits/global_shader_variables/buffer_size=131072
+
+[shader_globals]
+
+boden_welle={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wind_richtung={
+"type": "vec2",
+"value": Vector2(1, 0)
+}
+wind_staerke={
+"type": "float",
+"value": 1.0
+}
+wind_zeit={
+"type": "float",
+"value": 0.0
+}
+spieler_ort={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}

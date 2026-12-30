@@ -1,0 +1,99 @@
+class_name Spielstand
+extends RefCounted
+## Alles, was gespeichert wird. Keine Anzeige, keine 3D-Objekte.
+
+const VERSION := 1
+
+var geld := 0.0
+var verdient := 0.0
+var spielzeit := 0.0
+var stufen: Dictionary = {}
+var spieler: Dictionary = {}        # Profil -> {"wahl": {gruppe: id}, "tank": []}
+var spielerzahl_preis := 1          # Koop-Faktor für Preise
+var schicht_nr := 1
+var fussel_gesamt := 0              # Zähler für die Statistik
+
+# --- Schicht 1 ---
+var spielerzahl_menge := 1          # steht seit Beginn der Schicht fest
+var geraeumt := 0.0
+var gesamt := 0.0
+var lose := 0                       # lose Fusseln beim Speichern
+var haare_duenn: PackedFloat32Array = []   # Rest-Schnittpunkte, 0 = gefällt und liegt, -1 = weg
+var haare_dick: PackedFloat32Array = []
+var nester: PackedFloat32Array = []        # Rest-Fusseln, 0 = weg
+var knopf_rot := false
+var ereignisse: Dictionary = {}     # id -> true
+var zeit_seit_sauger := -1.0
+var durchbruch := false
+var seit_nachrieseln := 0.0
+
+func schicht_beginnen(bal: Balancing, anzahl_spieler: int) -> void:
+	spielerzahl_menge = anzahl_spieler
+	spielerzahl_preis = anzahl_spieler
+	var f := bal.koop_menge(anzahl_spieler)
+	geraeumt = 0.0
+	gesamt = 0.0
+	for name: String in bal.start()["objekte"]:
+		var o := bal.objekt(name)
+		gesamt += roundf(float(o["anzahl"]) * f) * (float(o["fussel"]) + float(o.get("laesst_fallen_fussel", 0)))
+	lose = int(roundf(float(bal.objekt("fussel_lose")["anzahl"]) * f))
+	haare_duenn = _voll(bal, "haar_duenn", "schnittpunkte", f)
+	haare_dick = _voll(bal, "haar_dick", "schnittpunkte", f)
+	nester = _voll(bal, "fusselnest", "fussel", f)
+	ereignisse = {}
+	zeit_seit_sauger = -1.0
+	durchbruch = false
+
+func _voll(bal: Balancing, name: String, feld: String, f: float) -> PackedFloat32Array:
+	var a := PackedFloat32Array()
+	a.resize(int(roundf(float(bal.objekt(name)["anzahl"]) * f)))
+	a.fill(float(bal.objekt(name)[feld]))
+	return a
+
+func anteil(bal: Balancing) -> float:
+	## Fortschritt 0 bis 1, wobei 1 = bereit für den Durchbruch
+	return clampf(geraeumt / maxf(1.0, gesamt * float(bal.start()["durchbruch_anteil"])), 0.0, 1.0)
+
+func spieler_daten(profil: String) -> Dictionary:
+	if not spieler.has(profil):
+		spieler[profil] = {"wahl": {}, "tank": []}
+	return spieler[profil]
+
+func als_daten() -> Dictionary:
+	return {
+		"version": VERSION, "geld": geld, "verdient": verdient, "spielzeit": spielzeit,
+		"stufen": stufen.duplicate(), "spieler": spieler.duplicate(true),
+		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
+		"schicht1": {
+			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
+			"haare_duenn": Array(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
+			"knopf_rot": knopf_rot, "ereignisse": ereignisse.duplicate(), "zeit_seit_sauger": zeit_seit_sauger,
+			"durchbruch": durchbruch, "seit_nachrieseln": seit_nachrieseln,
+		},
+	}
+
+static func aus_daten(d: Dictionary) -> Spielstand:
+	var s := Spielstand.new()
+	s.geld = float(d.get("geld", 0.0))
+	s.verdient = float(d.get("verdient", 0.0))
+	s.spielzeit = float(d.get("spielzeit", 0.0))
+	for id: String in d.get("stufen", {}):
+		s.stufen[id] = int(d["stufen"][id])
+	s.spieler = (d.get("spieler", {}) as Dictionary).duplicate(true)
+	s.spielerzahl_preis = int(d.get("spielerzahl_preis", 1))
+	s.schicht_nr = int(d.get("schicht_nr", 1))
+	s.fussel_gesamt = int(d.get("fussel_gesamt", 0))
+	var a: Dictionary = d.get("schicht1", {})
+	s.spielerzahl_menge = int(a.get("spielerzahl_menge", 1))
+	s.geraeumt = float(a.get("geraeumt", 0.0))
+	s.gesamt = float(a.get("gesamt", 0.0))
+	s.lose = int(a.get("lose", 0))
+	s.haare_duenn = PackedFloat32Array(a.get("haare_duenn", []))
+	s.haare_dick = PackedFloat32Array(a.get("haare_dick", []))
+	s.nester = PackedFloat32Array(a.get("nester", []))
+	s.knopf_rot = bool(a.get("knopf_rot", false))
+	s.ereignisse = (a.get("ereignisse", {}) as Dictionary).duplicate()
+	s.zeit_seit_sauger = float(a.get("zeit_seit_sauger", -1.0))
+	s.durchbruch = bool(a.get("durchbruch", false))
+	s.seit_nachrieseln = float(a.get("seit_nachrieseln", 0.0))
+	return s

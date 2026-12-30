@@ -1,0 +1,389 @@
+{
+ "version": 1,
+ "hinweis": "Einzige Quelle aller Zahlen. Zeiten in Sekunden, Laengen in Spielmetern, 'Fussel' ist die Mengeneinheit.",
+ "grundwerte": {
+  "hand_tragen": 5,
+  "hand_aufheben_s": 0.7,
+  "lauftempo": 6.0,
+  "saugkraft": 7.0,
+  "saug_reichweite": 4.0,
+  "saug_winkel_grad": 28,
+  "schluckgroesse": 1,
+  "tank": 30,
+  "schussrate": 20.0,
+  "schussweite": 14.0,
+  "loesekraft": 3.0,
+  "preis": 1.0
+ },
+ "muehle": {
+  "trichter_radius": 2.5,
+  "zielhilfe_m": 1.0,
+  "schwung_je_fussel": 0.012,
+  "schwung_haltezeit_s": 2.0,
+  "schwung_verfall_je_s": 0.2,
+  "schwung_bonus_max": 0.0,
+  "anzeige_ist_gutschrift": true
+ },
+ "koop": {
+  "menge_je_zusatzspieler": 1.0,
+  "preis_je_zusatzspieler": 0.9,
+  "max_spieler": 4
+ },
+ "start": {
+  "objekte": {
+   "fussel_lose": {
+    "anzahl": 250,
+    "fussel": 1,
+    "wert": 1,
+    "groesse": 1
+   },
+   "haar_duenn": {
+    "anzahl": 90,
+    "schnittpunkte": 3,
+    "fussel": 4,
+    "wert": 7,
+    "groesse": 1,
+    "laesst_fallen_fussel": 4
+   },
+   "haar_dick": {
+    "anzahl": 30,
+    "schnittpunkte": 14,
+    "fussel": 12,
+    "wert": 30,
+    "groesse": 1,
+    "laesst_fallen_fussel": 10
+   },
+   "fusselnest": {
+    "anzahl": 10,
+    "schnittpunkte": 0,
+    "fussel": 40,
+    "wert": 56,
+    "groesse": 2
+   }
+  },
+  "durchbruch_anteil": 0.8,
+  "nachrieseln": {
+   "alle_s": 60,
+   "fussel": 15,
+   "nur_wenn_weniger_als": 20
+  },
+  "haufen_neben_muehle_fussel": 40,
+  "ereignisse": [
+   {
+    "id": "magenknurren",
+    "ausloeser": "zeit_seit_handsauger",
+    "s": 140,
+    "dauer_s": 6,
+    "fussel": 60,
+    "text": "Der Riese hat Hunger."
+   },
+   {
+    "id": "schnarcher",
+    "ausloeser": "zeit_seit_handsauger",
+    "s": 330,
+    "dauer_s": 5,
+    "fussel": 80,
+    "text": "Festhalten, er schnarcht!"
+   }
+  ],
+  "haarpfropf": {
+   "zieh_dauer_s": 6,
+   "zieh_dauer_min_s": 2.5,
+   "belohnung_geld_anteil": 0.15,
+   "belohnung_min": 300
+  },
+  "kostprobe_fusseltal": {
+   "fussel": 1800,
+   "wert": 1.4
+  },
+  "knopf_rot": {
+   "unter_haar_dick_nr": 4,
+   "bonus_preis": 0.1
+  }
+ },
+ "upgrades": [
+  {
+   "id": "handsauger",
+   "name": "Handsauger",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Saugt Fusseln und gefällte Haare ein und schießt sie wieder aus.",
+   "schicht": 1,
+   "preis": 12,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [],
+   "wirkung": [
+    {
+     "wert": "handsauger",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ]
+  },
+  {
+   "id": "motor",
+   "name": "Stärkerer Motor",
+   "zweig": "sauger",
+   "art": "zahl",
+   "text": "+30 % Saugkraft je Stufe.",
+   "schicht": 1,
+   "preis": 18,
+   "stufen": 4,
+   "preis_faktor": 1.9,
+   "braucht": [
+    "handsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.3
+    }
+   ]
+  },
+  {
+   "id": "tank",
+   "name": "Größerer Tank",
+   "zweig": "sauger",
+   "art": "zahl",
+   "text": "+40 % Platz im Tank je Stufe.",
+   "schicht": 1,
+   "preis": 25,
+   "stufen": 4,
+   "preis_faktor": 1.9,
+   "braucht": [
+    "handsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "tank",
+     "op": "mal",
+     "je_stufe": 1.4
+    }
+   ]
+  },
+  {
+   "id": "grosses_maul",
+   "name": "Großes Maul",
+   "zweig": "sauger",
+   "art": "neu",
+   "text": "Der Sauger schluckt jetzt ganze Fusselnester am Stück.",
+   "schicht": 1,
+   "preis": 300,
+   "stufen": 1,
+   "preis_faktor": 1,
+   "braucht": [
+    "motor"
+   ],
+   "wirkung": [
+    {
+     "wert": "schluckgroesse",
+     "op": "plus",
+     "je_stufe": 1
+    }
+   ]
+  },
+  {
+   "id": "duese_breit",
+   "name": "Trichterdüse",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Viel breiterer Sog und +25 % Saugkraft, ideal für Teppiche aus Fusseln.",
+   "schicht": 1,
+   "preis": 560,
+   "stufen": 1,
+   "preis_faktor": 1,
+   "braucht": [
+    "grosses_maul"
+   ],
+   "wirkung": [
+    {
+     "wert": "saug_winkel_grad",
+     "op": "mal",
+     "je_stufe": 1.8
+    },
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "wahlgruppe": "duese"
+  },
+  {
+   "id": "duese_lang",
+   "name": "Rüsseldüse",
+   "zweig": "sauger",
+   "art": "verhalten",
+   "text": "Doppelte Reichweite und +25 % Saugkraft, holt Haare aus der Ferne wie Spaghetti.",
+   "schicht": 1,
+   "preis": 560,
+   "stufen": 1,
+   "preis_faktor": 1,
+   "braucht": [
+    "grosses_maul"
+   ],
+   "wirkung": [
+    {
+     "wert": "saug_reichweite",
+     "op": "mal",
+     "je_stufe": 2.0
+    },
+    {
+     "wert": "saugkraft",
+     "op": "mal",
+     "je_stufe": 1.25
+    }
+   ],
+   "wahlgruppe": "duese"
+  },
+  {
+   "id": "rasierer",
+   "name": "Rasierer",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Mäht dünne Haare in ganzen Bahnen, solange du läufst.",
+   "schicht": 1,
+   "preis": 120,
+   "stufen": 1,
+   "preis_faktor": 1,
+   "braucht": [
+    "handsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "rasierer",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ]
+  },
+  {
+   "id": "klinge",
+   "name": "Scharfe Klinge",
+   "zweig": "werkzeuge",
+   "art": "zahl",
+   "text": "+50 % Schnittkraft je Stufe.",
+   "schicht": 1,
+   "preis": 90,
+   "stufen": 3,
+   "preis_faktor": 1.9,
+   "braucht": [
+    "rasierer"
+   ],
+   "wirkung": [
+    {
+     "wert": "loesekraft",
+     "op": "mal",
+     "je_stufe": 1.5
+    }
+   ]
+  },
+  {
+   "id": "mahlwerk",
+   "name": "Feineres Mahlwerk",
+   "zweig": "muehle",
+   "art": "zahl",
+   "text": "+15 % Geld für alles je Stufe.",
+   "schicht": 1,
+   "preis": 35,
+   "stufen": 4,
+   "preis_faktor": 1.9,
+   "braucht": [
+    "handsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "preis",
+     "op": "mal",
+     "je_stufe": 1.15
+    }
+   ]
+  },
+  {
+   "id": "schwung",
+   "name": "Schwungrad",
+   "zweig": "muehle",
+   "art": "neu",
+   "text": "Jeder Treffer dreht die Mühle schneller. Volles Tempo zahlt +50 %.",
+   "schicht": 1,
+   "preis": 60,
+   "stufen": 1,
+   "preis_faktor": 1,
+   "braucht": [
+    "handsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.5
+    }
+   ]
+  },
+  {
+   "id": "schwungmasse",
+   "name": "Schwere Schwungscheibe",
+   "zweig": "muehle",
+   "art": "zahl",
+   "text": "Volles Tempo zahlt weitere +25 % je Stufe.",
+   "schicht": 1,
+   "preis": 240,
+   "stufen": 2,
+   "preis_faktor": 2.0,
+   "braucht": [
+    "schwung"
+   ],
+   "wirkung": [
+    {
+     "wert": "schwung_bonus_max",
+     "op": "plus",
+     "je_stufe": 0.25
+    }
+   ]
+  },
+  {
+   "id": "schuhe",
+   "name": "Flinke Sohlen",
+   "zweig": "bewegung",
+   "art": "zahl",
+   "text": "+12 % Lauftempo je Stufe.",
+   "schicht": 1,
+   "preis": 45,
+   "stufen": 2,
+   "preis_faktor": 2.0,
+   "braucht": [
+    "handsauger"
+   ],
+   "wirkung": [
+    {
+     "wert": "lauftempo",
+     "op": "mal",
+     "je_stufe": 1.12
+    }
+   ]
+  },
+  {
+   "id": "haarkatapult",
+   "name": "Haarkatapult",
+   "zweig": "bewegung",
+   "art": "neu",
+   "text": "Spring auf ein gebogenes Haar und lass dich durch die Luft schleudern.",
+   "schicht": 1,
+   "preis": 210,
+   "stufen": 1,
+   "preis_faktor": 1,
+   "braucht": [
+    "schuhe"
+   ],
+   "wirkung": [
+    {
+     "wert": "katapult",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,297 @@
+extends Node
+## Der laufende Spielstand und alle Regeln, die ihn verändern (Autoload "Spiel").
+## Der Gastgeber entscheidet, alle anderen fragen an. Allein gespielt ist man selbst der Gastgeber.
+
+signal geld_geaendert(neu: float, unterschied: float)
+signal gutgeschrieben(betrag: float, menge: float, schwung: float)
+signal gekauft(id: String, stufe: int)
+signal werte_geaendert
+signal fortschritt_geaendert(anteil: float)
+signal ereignis(id: String)
+signal bereit_fuer_durchbruch
+signal durchbruch_geschafft(belohnung: float)
+signal knopf_gefunden
+signal kaufbar_geworden(id: String)
+signal stand_ersetzt
+signal nachrieseln(anzahl: int)
+
+const SPEICHERN_ALLE_S := 30.0
+
+var bal: Balancing
+var stand := Spielstand.new()
+var muehlenwerk := Muehlenwerk.new()
+var platz := 0
+var profil := "gastgeber"
+var laeuft := false
+var speichern_erlaubt := true
+var lose_zaehlen: Callable          # die Welt sagt, wie viele Fusseln gerade lose herumliegen
+var tank_abfragen: Callable         # Inhalt des eigenen Tanks fürs Speichern
+
+var _werte_puffer: Dictionary = {}
+var _seit_speichern := 0.0
+var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
+var _war_kaufbar: Dictionary = {}
+var _bereit_gemeldet := false
+var _menge_sendepuffer := 0.0
+var _wert_sendepuffer := 0.0
+var _sende_uhr := 0.0
+
+func _ready() -> void:
+	bal = Balancing.laden()
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+
+func bin_gastgeber() -> bool:
+	return multiplayer.multiplayer_peer == null or multiplayer.is_server()
+
+# ---------- Starten und Speichern ----------
+
+func neues_spiel(platz_nr: int) -> void:
+	platz = platz_nr
+	stand = Spielstand.new()
+	stand.schicht_beginnen(bal, 1)
+	_zuruecksetzen()
+
+func spiel_laden(platz_nr: int) -> bool:
+	var s := Speicher.laden(platz_nr)
+	if s == null:
+		return false
+	platz = platz_nr
+	stand = s
+	_zuruecksetzen()
+	return true
+
+func _zuruecksetzen() -> void:
+	muehlenwerk = Muehlenwerk.new()
+	_werte_puffer.clear()
+	_einnahmen.clear()
+	_war_kaufbar.clear()
+	_seit_speichern = 0.0
+	_bereit_gemeldet = stand.durchbruch
+	laeuft = true
+	stand_ersetzt.emit()
+	werte_geaendert.emit()
+
+func sichern() -> void:
+	if not laeuft or not bin_gastgeber() or not speichern_erlaubt:
+		return
+	if lose_zaehlen.is_valid():
+		stand.lose = lose_zaehlen.call()
+	if tank_abfragen.is_valid():
+		stand.spieler_daten(profil)["tank"] = tank_abfragen.call()
+	Speicher.sichern(stand, platz)
+	_seit_speichern = 0.0
+
+func _notification(was: int) -> void:
+	if was == NOTIFICATION_WM_CLOSE_REQUEST:
+		sichern()
+
+# ---------- Werte ----------
+
+func werte(wessen := "") -> Dictionary:
+	var p := profil if wessen == "" else wessen
+	if not _werte_puffer.has(p):
+		_werte_puffer[p] = Kaeufe.werte(bal, stand, p)
+	return _werte_puffer[p]
+
+func wert(name: String) -> float:
+	return float(werte().get(name, 0.0))
+
+func frei(name: String) -> bool:
+	return wert(name) > 0.0
+
+func euro_pro_minute() -> float:
+	var summe := 0.0
+	for e in _einnahmen:
+		summe += e.y
+	return summe * 60.0 / clampf(stand.spielzeit, 10.0, 60.0)
+
+# ---------- Zeit ----------
+
+func _process(dt: float) -> void:
+	if not laeuft:
+		return
+	stand.spielzeit += dt
+	muehlenwerk.vergehen(bal, dt)
+	while not _einnahmen.is_empty() and _einnahmen[0].x < stand.spielzeit - 60.0:
+		_einnahmen.pop_front()
+	_treffer_senden(dt)
+	if not bin_gastgeber():
+		return
+	_ereignisse_pruefen(dt)
+	_seit_speichern += dt
+	if _seit_speichern >= SPEICHERN_ALLE_S:
+		sichern()
+
+func _ereignisse_pruefen(dt: float) -> void:
+	if stand.zeit_seit_sauger >= 0.0:
+		stand.zeit_seit_sauger += dt
+		if not stand.durchbruch:
+			for e: Dictionary in bal.start()["ereignisse"]:
+				if not stand.ereignisse.has(e["id"]) and stand.zeit_seit_sauger >= float(e["s"]):
+					_ereignis.rpc(e["id"])
+	if stand.durchbruch:
+		return
+	var n: Dictionary = bal.start()["nachrieseln"]
+	stand.seit_nachrieseln += dt
+	if stand.seit_nachrieseln >= float(n["alle_s"]):
+		stand.seit_nachrieseln = 0.0
+		if lose_zaehlen.is_valid() and int(lose_zaehlen.call()) < int(n["nur_wenn_weniger_als"]):
+			_nachrieseln.rpc(int(n["fussel"]))
+
+@rpc("authority", "call_local", "reliable")
+func _ereignis(id: String) -> void:
+	stand.ereignisse[id] = true
+	ereignis.emit(id)
+
+@rpc("authority", "call_local", "reliable")
+func _nachrieseln(anzahl: int) -> void:
+	nachrieseln.emit(anzahl)
+
+# ---------- Mühle ----------
+
+## Ein Fussel dieses Spielers ist in der Mühle gelandet.
+func treffer_melden(menge: float, wert_roh: float) -> void:
+	if bin_gastgeber():
+		_treffer_buchen(menge, wert_roh)
+	else:
+		_menge_sendepuffer += menge
+		_wert_sendepuffer += wert_roh
+
+func _treffer_senden(dt: float) -> void:
+	_sende_uhr += dt
+	if _menge_sendepuffer > 0.0 and _sende_uhr > 0.1:
+		_treffer_anfragen.rpc_id(1, _menge_sendepuffer, _wert_sendepuffer)
+		_menge_sendepuffer = 0.0
+		_wert_sendepuffer = 0.0
+		_sende_uhr = 0.0
+
+@rpc("any_peer", "call_remote", "reliable")
+func _treffer_anfragen(menge: float, wert_roh: float) -> void:
+	if bin_gastgeber() and menge > 0.0 and wert_roh >= 0.0 and is_finite(menge) and is_finite(wert_roh):
+		_treffer_buchen(menge, wert_roh)
+
+func _treffer_buchen(menge: float, wert_roh: float) -> void:
+	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh)
+	_gutschrift.rpc(betrag, menge, muehlenwerk.schwung, stand.geld + betrag)
+
+@rpc("authority", "call_local", "reliable")
+func _gutschrift(betrag: float, menge: float, schwung: float, geld_neu: float) -> void:
+	stand.geld = geld_neu
+	stand.verdient += betrag
+	stand.geraeumt += menge
+	stand.fussel_gesamt += int(roundf(menge))
+	muehlenwerk.schwung = schwung
+	muehlenwerk.seit_treffer = 0.0
+	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	gutgeschrieben.emit(betrag, menge, schwung)
+	geld_geaendert.emit(stand.geld, betrag)
+	fortschritt_geaendert.emit(stand.anteil(bal))
+	_kaufbar_pruefen()
+	_bereit_pruefen()
+
+func _bereit_pruefen() -> void:
+	if not _bereit_gemeldet and stand.anteil(bal) >= 1.0:
+		_bereit_gemeldet = true
+		bereit_fuer_durchbruch.emit()
+
+func ist_bereit() -> bool:
+	return stand.anteil(bal) >= 1.0 and not stand.durchbruch
+
+func _kaufbar_pruefen() -> void:
+	for u in bal.upgrades:
+		var id: String = u["id"]
+		var ja := Kaeufe.status(bal, stand, id) == Kaeufe.Status.KAUFBAR
+		if ja and not _war_kaufbar.get(id, false):
+			kaufbar_geworden.emit(id)
+		_war_kaufbar[id] = ja
+
+# ---------- Kaufen ----------
+
+func kaufen(id: String) -> void:
+	if bin_gastgeber():
+		_kauf_anfragen(id)
+	else:
+		_kauf_anfragen.rpc_id(1, id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _kauf_anfragen(id: String) -> void:
+	if bin_gastgeber() and Kaeufe.kaufen(bal, stand, id):
+		_kauf_gebucht.rpc(id, Kaeufe.stufe(stand, id), stand.geld)
+		sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _kauf_gebucht(id: String, stufe: int, geld_neu: float) -> void:
+	var vorher := stand.geld
+	stand.geld = geld_neu
+	stand.stufen[id] = stufe
+	if id == "handsauger" and stand.zeit_seit_sauger < 0.0:
+		stand.zeit_seit_sauger = 0.0
+	_werte_puffer.clear()
+	_kaufbar_pruefen()
+	gekauft.emit(id, stufe)
+	werte_geaendert.emit()
+	geld_geaendert.emit(stand.geld, stand.geld - vorher)
+
+## Umtausch innerhalb einer Wahlgruppe, kostenlos und nur für den eigenen Spieler.
+func waehlen(gruppe: String, id: String) -> void:
+	_wahl.rpc(profil, gruppe, id)
+
+@rpc("any_peer", "call_local", "reliable")
+func _wahl(wer: String, gruppe: String, id: String) -> void:
+	if not bal.nach_id.has(id) or not Kaeufe.gruppe_gekauft(bal, stand, gruppe):
+		return
+	stand.spieler_daten(wer)["wahl"][gruppe] = id
+	_werte_puffer.clear()
+	werte_geaendert.emit()
+
+# ---------- Fundstücke und Durchbruch ----------
+
+func knopf_aufheben() -> void:
+	if not stand.knopf_rot:
+		_knopf.rpc()
+
+@rpc("any_peer", "call_local", "reliable")
+func _knopf() -> void:
+	if stand.knopf_rot:
+		return
+	stand.knopf_rot = true
+	_werte_puffer.clear()
+	werte_geaendert.emit()
+	knopf_gefunden.emit()
+
+func durchbruch_ausloesen() -> void:
+	if not bin_gastgeber() or stand.durchbruch:
+		return
+	var p: Dictionary = bal.start()["haarpfropf"]
+	var belohnung := roundf(maxf(float(p["belohnung_min"]), stand.verdient * float(p["belohnung_geld_anteil"])))
+	_durchbruch.rpc(belohnung)
+	sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _durchbruch(belohnung: float) -> void:
+	stand.durchbruch = true
+	stand.geld += belohnung
+	stand.verdient += belohnung
+	geld_geaendert.emit(stand.geld, belohnung)
+	durchbruch_geschafft.emit(belohnung)
+
+# ---------- Beitritt eines Mitspielers ----------
+
+## Der Gastgeber schickt einem neuen Mitspieler den ganzen Stand.
+func stand_senden(an: int) -> void:
+	_stand_empfangen.rpc_id(an, stand.als_daten(), muehlenwerk.schwung)
+
+@rpc("authority", "call_remote", "reliable")
+func _stand_empfangen(daten: Dictionary, schwung: float) -> void:
+	stand = Spielstand.aus_daten(daten)
+	_zuruecksetzen()
+	muehlenwerk.schwung = schwung
+
+func spielerzahl_setzen(n: int) -> void:
+	if bin_gastgeber():
+		_spielerzahl.rpc(clampi(n, 1, int(bal.roh["koop"]["max_spieler"])))
+
+@rpc("authority", "call_local", "reliable")
+func _spielerzahl(n: int) -> void:
+	stand.spielerzahl_preis = n
+	werte_geaendert.emit()
