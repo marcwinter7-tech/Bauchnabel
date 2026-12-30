@@ -15,6 +15,7 @@ enum Grau {NEIN, STEHT, WEG}
 var welt: Welt
 var wald: Stachelwald
 var tolle := Tolle.new()
+var stylisten := Stylisten.new()
 var grau := Grau.NEIN
 var finger_vorbei := false
 var _sound := 200.0
@@ -23,7 +24,10 @@ var _hoert := 0.0                     # so lange läuft der Soundcheck noch
 var _sprueht := -1.0
 var _fingert := -1.0
 var _finger_reihen := PackedInt32Array()
-var _finger_bild: Node3D
+var _finger_bild: Hand
+var _krumm := Feder.new(170.0, 11.0)   # jedes angeschlagene Haar lässt den Finger federn
+var _finger_haar := -1
+var _finger_ziel := Vector3.INF
 var _hand: Node3D
 var _nebel: GPUParticles3D
 var _licht_alt := 1.0
@@ -45,6 +49,10 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	tolle.name = "Tolle"
 	add_child(tolle)
 	tolle.aufbauen(int(d.get("tolle", 0)))
+	stylisten.welt = w
+	stylisten.wald = wald
+	add_child(stylisten)
+	stylisten.aufbauen()
 	for k in 2:
 		var l := OmniLight3D.new()
 		l.light_color = [Color("ff4fa8"), Color("2fd0d8")][k]
@@ -152,6 +160,7 @@ func _gekauft(id: String, _stufe: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _umkaemmen() -> void:
 	wald.umkaemmen()
+	stylisten.kommen()
 	Klang.spiele_flach("milben_tragen", 1.2, 0.8)
 	welt.hinweis.emit("Die Stylisten haben umgekämmt: Jetzt stehen acht Haare in jeder Reihe.")
 
@@ -329,18 +338,14 @@ func _finger(reihen: PackedInt32Array) -> void:
 	_finger_reihen = reihen
 	_fingert = 0.0
 	if _finger_bild == null:
-		_finger_bild = Modelle.laden("finger")
+		_finger_bild = Hand.new(true)
 		add_child(_finger_bild)
-		_schwarz_lackieren()
+		_finger_bild.position = Vector3(0, 80, 0)
+	_finger_haar = -1
+	_finger_ziel = Vector3.INF
 	_finger_bild.visible = true
 	Klang.spiele_flach("finger_kommt")
 	welt.hinweis.emit("Rocko spielt im Schlaf Luftgitarre!")
-
-func _schwarz_lackieren() -> void:
-	for m: MeshInstance3D in _finger_bild.find_children("*agel*", "MeshInstance3D", true, false):
-		m.material_override = Look.stoff("Kohle")
-	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.reif(3.1, 0.45), "Stahl", Vector3(0, 11.0, 0))
-	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.kugel(1.1), "Creme", Vector3(0, 11.2, -3.4))
 
 func _finger_haare() -> PackedInt32Array:
 	var l := PackedInt32Array()
@@ -361,7 +366,21 @@ func _finger_spielt(dt: float) -> void:
 	var k := ks[int(t * ks.size())]
 	var o := Vector3(wald.liste[k].x, wald.liste[k].y0 + maxf(3.0, wald.spitze_hoehe(k)) - 0.6, wald.liste[k].z)
 	var hoch := 60.0 * pow(1.0 - clampf(_fingert / kommt, 0.0, 1.0), 2.0) + 70.0 * pow(clampf((_fingert - kommt - spielt) / float(FINGER_S[2]), 0.0, 1.0), 2.0)
-	_finger_bild.position = _finger_bild.position.lerp(o + Vector3.UP * hoch, 1.0 - exp(-dt * 14.0))
+	_finger_ziel = o if _finger_ziel == Vector3.INF else _finger_ziel.lerp(o, 1.0 - exp(-dt * 11.0))
+	# Vor dem Akkord holt er aus, dann schlägt er Haar für Haar an wie Saiten, am Ende schwingt die Hand locker aus
+	var spielend := _fingert >= kommt and _fingert < kommt + spielt
+	var aus := smoothstep(kommt - 0.9, kommt - 0.25, _fingert) * float(_fingert < kommt)
+	_krumm.ziel = Vector3(-0.22, 0.12, 0.0) if aus > 0.0 else Vector3(0.20, 0.55, 0.22) if spielend else Vector3(0.12, 0.40, 0.16)
+	if spielend and k != _finger_haar:
+		_finger_haar = k
+		_krumm.stoss(Vector3(2.6, 5.5, 3.0))
+	_finger_bild.beuge = _krumm.schritt(dt)
+	_finger_bild.faust = 0.10 * (_finger_bild.beuge.y - 0.4)
+	_finger_bild.daumen = -0.15 * (_finger_bild.beuge.y - 0.4)
+	var spitze := _finger_ziel + Vector3.UP * (hoch + 5.0 * aus + 1.6 * absf(sin(_fingert * 9.0)) * float(_fingert > kommt + spielt))
+	var q := Vector2(spitze.x, spitze.z)
+	_finger_bild.greifen(spitze, q * 0.35 + Finger.ARM * (maxf(0.0, spitze.y + welt.schichtwelt.thema.tiefe - 6.0) * 0.4 - 3.0 * aus), Finger.ARM)
+	_finger_bild.arm_zur(Vector3(Finger.ARM.x * 75.0, 42.0, Finger.ARM.y * 75.0), dt)
 	if vorher < kommt and _fingert >= kommt:
 		Klang.spiele("finger_akkord", o)
 		welt.ich.wackeln(0.9)

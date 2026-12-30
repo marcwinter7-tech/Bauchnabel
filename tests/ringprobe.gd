@@ -49,12 +49,19 @@ func _alles() -> void:
 	var da := p.rost.erreichbare().size()
 	wahr(da == 70, "70 Platten erreichbar: %d" % da)
 	wahr(p.rost.felsen().size() == 51, "51 Felsen am Boden: %d" % p.rost.felsen().size())
+	if OS.get_cmdline_user_args().has("nur=runde") or OS.get_cmdline_user_args().has("nur=laeuten"): # Teile einzeln, laufen auch nebeneinander
+		if OS.get_cmdline_user_args().has("nur=runde"):
+			await _naechste_runde()
+		else:
+			await _laeuten()
+			await _turm()
+		_ende()
+		return
 	if OS.get_cmdline_user_args().has("kurz=1"):
 		await _herantreten()
+		await _prisma()
 		await _rad()
 		await _laden()
-		await _laeuten()
-		await _turm()
 		_ende()
 		return
 	await _herantreten()
@@ -80,6 +87,44 @@ func _alles() -> void:
 	_ende()
 
 ## Der Glockenturm im Lager: läutet beim neuen Knopf, und dreimal fallen die Milben darauf herein.
+## Das Klangprisma trifft vier Platten nacheinander, die erste teilt in einem Bauch mit zwei Nachbarn
+func _prisma() -> void:
+	var p := welt.schichtwelt.piercing
+	Spiel.stand.umbauten.append("klangprisma")
+	var stand := func() -> Array: return p.rost.liste.map(func(b: Brocken.Berg) -> float: return b.arbeit + b.rest * -1e-9)
+	var vor: Array = stand.call()
+	p.gabel_melden(p.rost.erreichbare()[20], Spiel.wert("loesekraft") * 0.5, true, 0.0, false)
+	await bild(4)
+	var nach: Array = stand.call()
+	var getroffen := range(vor.size()).filter(func(k: int) -> bool: return vor[k] != nach[k]).size()
+	wahr(getroffen >= 2 and getroffen <= 6, "das Klangprisma springt weiter: %d Platten" % getroffen)
+	Spiel.stand.umbauten.erase("klangprisma")
+
+## Nach dem Läuten liegt in späteren Runden nur dünner Flugrost auf dem Ring, ein einziger Glockenschlag nimmt ihn ab
+func _naechste_runde() -> void:
+	remove_child(welt.get_parent())
+	welt.get_parent().queue_free()
+	await bild(3)
+	Spiel.neues_spiel(97)
+	Ausgangsstand.setzen(13)
+	Spiel.stand.stufen["stimmgabel"] = 1
+	Spiel._werte_puffer.clear()
+	Spiel.rocko_merken("ring_gelaeutet", true)
+	_welt_auf()
+	await bild(60)
+	var p := welt.schichtwelt.piercing
+	wahr(p.rost.schoen and p.rost.sauber() < 1.0, "spätere Runde: es liegt noch Flugrost darauf (%.2f blank)" % p.rost.sauber())
+	var offen := p.rost.erreichbare().size()
+	p.anschlagen(Piercing.punkt(Spiel.bal, 0.0, 0.0), 1.0)
+	await bild(60 * 4)
+	wahr(offen > 0 and p.rost.erreichbare().is_empty(), "ein Schlag, und alle %d erreichbaren Platten sind ab, was später auftaucht, auch: noch %s" % [offen, p.rost.erreichbare()])
+	var frei := 0
+	var lesbar := 0
+	for q in p._schrift.size():
+		frei += int(not p.rost.sitzt(p._schrift[q]))
+		lesbar += p._gelesen >> q & 1
+	wahr(frei >= 8 and lesbar == frei, "darunter ist die Gravur zu lesen: %d von %d freien Buchstaben" % [lesbar, frei])
+
 func _turm() -> void:
 	Spiel.stand.geschafft = maxi(Spiel.stand.geschafft, 13)
 	welt.lager_wachsen()
@@ -301,6 +346,8 @@ func _laeuten() -> void:
 	ich.ort = Vector3(-4.0, 0, 1.0)
 	ich.ort.y = welt.gelaende.hoehe(-4.0, 1.0) + 0.1
 	var l := p.laeuten
+	p.rost.dreh = TAU / 3.0 # so steht er nach dem Riesenrad
+	p.rost.stellen()
 	l._beginnt()
 	var stoss := 0
 	for k in 60 * 60:
@@ -314,6 +361,7 @@ func _laeuten() -> void:
 			break
 	wahr(stoss == 5, "fünf Stöße im richtigen Moment: %d" % stoss)
 	var gelandet := false
+	var gedreht := p.rost.dreh
 	for k in 60 * 40:
 		_steht(st)
 		await bild()
@@ -322,6 +370,7 @@ func _laeuten() -> void:
 			break
 	wahr(p.rost.sauber() == 1.0, "der ganze Ring ist blank: %.2f" % p.rost.sauber())
 	wahr(gelandet, "der Boden ist hinabgefahren")
+	wahr(gedreht > 1.0 and absf(p.rost.dreh) < 0.001, "die Gravur steht wieder waagerecht (vorher %.2f, jetzt %.3f)" % [gedreht, p.rost.dreh])
 	wahr(Spiel.stand.rocko.get("ring_gelaeutet", false), "der Ring bleibt für immer sauber")
 	wahr(Piercingring.buchstaben_frei().size() == 12, "alle zwölf Buchstaben frei")
 	wahr(ich.ort.is_finite() and ich.ort.y < -60.0, "man ist mitgefahren (%.1f m)" % ich.ort.y)

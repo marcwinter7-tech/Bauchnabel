@@ -251,7 +251,7 @@ func _process(dt: float) -> void:
 		_hinweis_kasten.visible = false
 	_ziel.position.y = maxf(174.0, _geld_kasten.position.y + _geld_kasten.size.y + 8.0) # die Milben machen den Kasten eine Zeile höher
 	_ziel.visible = not _hinweis_kasten.visible # lange Hinweise lägen sonst darüber
-	_wunsch.zeigen(welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
+	_wunsch.zeigen(welt.schnuppen if not welt.schnuppen.wahl.is_empty() else welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
 	if _wunsch.visible:
 		_mittig(_wunsch, 0.0)
 		_wunsch.position.y = _wurzel.size.y * 0.5 - 40.0
@@ -270,7 +270,7 @@ var _ruhig_uhr := 0.0
 ## Was sich nicht jedes Bild ändert: Dafür werden alle Upgrades durchgesehen, das reicht achtmal je Sekunde.
 func _ruhiges_zeigen() -> void:
 	var st := Spiel.stand
-	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
+	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute" + ("\n" + Himmelslager.regenzeile() if Spiel.frei("regenmuehle") else "")
 	_volk.visible = st.milben > 0.0
 	if _volk.visible:
 		var stadt := welt.schichtwelt.stadt if welt.schichtwelt else null
@@ -301,10 +301,10 @@ func _ziel_zeigen() -> void:
 	if Spiel.ist_bereit():
 		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
-			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(),
+			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(), 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else "",
 			14: "Dreht den Regler auf zehn!" if welt.schichtwelt and welt.schichtwelt.graben and not welt.schichtwelt.graben.aufelf.still() else ""}.get(st.schicht_nr, "")
 		return
-	if welt.anfall.laeuft:
+	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.text = ""
 		return
 	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
@@ -355,8 +355,12 @@ func _aufforderung_zeigen() -> void:
 		t = welt.lager.zuwachs.friseur.aufforderung()
 	elif welt.lager.zuwachs.turm and welt.lager.zuwachs.turm.nah(welt.ich.ort):
 		t = welt.lager.zuwachs.turm.aufforderung()
+	elif welt.himmelslager.aufforderung() != "":
+		t = welt.himmelslager.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
+	elif welt.lager.nachttisch and welt.lager.nachttisch.nah(welt.ich.ort):
+		t = welt.lager.nachttisch.aufforderung()
 	elif welt.leine.aufforderung() != "":
 		t = welt.leine.aufforderung()
 	elif welt.bank.nah(welt.ich.ort):
@@ -388,12 +392,20 @@ func _aufforderung_zeigen() -> void:
 			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
 		elif welt.ich.presse.fortschritt > 0.02:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
+		elif sw.wolken and sw.wolken.aufforderung(welt.ich) != "":
+			t = sw.wolken.aufforderung(welt.ich)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
 			t = sw.moor.aufforderung(welt.ich)
 		elif sw.piercing and sw.piercing.aufforderung(welt.ich) != "":
 			t = sw.piercing.aufforderung(welt.ich)
 		elif sw.graben and sw.graben.aufforderung(welt.ich) != "":
 			t = sw.graben.aufforderung(welt.ich)
+		elif sw.zimmer and sw.zimmer.aufforderung() != "":
+			t = sw.zimmer.aufforderung()
+		elif welt.ich.beutel.aussen and welt.ich.beutel.ziel >= 0:
+			t = "Falten …  %d %%" % int(sw.brocken.liste[welt.ich.beutel.ziel].arbeit * 100.0)
+		elif sw.festplatz and sw.festplatz.aufforderung(welt.ich) != "":
+			t = sw.festplatz.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
@@ -447,6 +459,8 @@ func _aufforderung_zeigen() -> void:
 			t = wagen.anrede() if wagen else "" # der Blick ist einen Moment älter als der Ort
 		elif welt.blickwahl.ist("schlitten"):
 			t = "E: In den Chips-Schlitten steigen"
+		elif welt.blickwahl.ist("feuerwerk"):
+			t = "E: Rakete anzünden"
 		elif welt.blickwahl.ist("halm"):
 			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
 	if t == "" and welt.seilbahn.aufforderung() != "":
@@ -476,8 +490,6 @@ var _wurf_benutzt := false
 var _geklettert := false
 var _brause_benutzt := false
 var _pumpe_benutzt := false
-var _feder_benutzt := false
-var _angel_benutzt := false
 var _umbau_benutzt := false
 var _spuelung_benutzt := false
 var _rutsche_benutzt := false
@@ -623,8 +635,24 @@ func _lehre_stadt(s: Spieler) -> String:
 	return ""
 
 var _lehre_text := ""
-const NEBENBEI_S := 25.0
-var _neben_uhr := 0.0
+## Nebensachen wie Kitzelfeder und Angel: einmal zeigen, dann nie wieder, auch nicht nach dem nächsten Start.
+const NEBENBEI_S := 12.0
+var _neben_uhr: Dictionary = {}
+
+func _nebenbei(was: String, text: String) -> String:
+	if (Einstellungen.hole("gelernt") as Dictionary).has(was):
+		return ""
+	_neben_uhr[was] = float(_neben_uhr.get(was, 0.0)) + get_process_delta_time()
+	if _neben_uhr[was] > NEBENBEI_S:
+		_gelernt(was)
+	return text
+
+func _gelernt(was: String) -> void:
+	var alles: Dictionary = Einstellungen.hole("gelernt")
+	if not alles.has(was):
+		alles = alles.duplicate()
+		alles[was] = true
+		Einstellungen.merken("gelernt", alles)
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
@@ -634,6 +662,8 @@ func _lehre_zeigen() -> void:
 	var s := welt.ich
 	var t := ""
 	if st.stufen.is_empty() and st.verdient < 40.0:
+		if st.hatschi_gesamt == 0 and not (Einstellungen.hole("gelernt") as Dictionary).is_empty(): # ganz neues Spiel: alles wieder erklären
+			Einstellungen.merken("gelernt", {})
 		if st.geld >= Kaeufe.preis(Spiel.bal, st, "handsauger"):
 			t = "Tab drücken und den Handsauger kaufen"
 		elif s.tank.menge >= Spiel.wert("hand_tragen") or (s.tank.menge > 0.0 and st.verdient > 0.0 and s.saugen.fuellung() > 0.7):
@@ -688,16 +718,13 @@ func _lehre_zeigen() -> void:
 		t = _lehre_salz(s)
 	elif st.schicht_nr == 14 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_graben(s)
-	if _neben_uhr > NEBENBEI_S or Spiel.ist_bereit(): # Nebensachen nicht ewig anpreisen und nie am Ende einer Schicht
-		pass
-	elif t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
-		t = "3 drücken: Kitzelfeder nehmen"
-		_neben_uhr += get_process_delta_time()
-	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:
-		t = "4 drücken: Fusselangel nehmen"
-		_neben_uhr += get_process_delta_time()
-	_feder_benutzt = _feder_benutzt or s.werkzeug == "feder"
-	_angel_benutzt = _angel_benutzt or s.werkzeug == "angel"
+	if t == "" and not Spiel.ist_bereit() and not s.sitzt: # nie am Ende einer Schicht
+		if Spiel.frei("kitzelrausch"):
+			t = _nebenbei("feder", "3 drücken: Kitzelfeder nehmen")
+		if t == "" and Spiel.frei("angel") and s.im_nabel():
+			t = _nebenbei("angel", "4 drücken: Fusselangel nehmen")
+	if s.werkzeug in ["feder", "angel"]:
+		_gelernt(s.werkzeug)
 	_pumpe_benutzt = _pumpe_benutzt or s.steuerung.pumpe_neu
 	_schaum_benutzt = _schaum_benutzt or (s.schaum.an and s.schaum.ziel >= 0)
 	_frost_benutzt = _frost_benutzt or (s.frost.an and s.frost.gemerkt > 0.3)

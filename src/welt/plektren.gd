@@ -6,7 +6,7 @@ extends Node3D
 const FLUG_S := 0.95
 const GLEICHZEITIG := 24
 
-class Flug:
+class Wurf:
 	var wer: Spieler
 	var von: Vector3
 	var hin: Vector3
@@ -15,7 +15,7 @@ class Flug:
 	var zack := false
 
 var welt: Welt
-var _fliegt: Array[Flug] = []
+var _fliegt: Array[Wurf] = []
 var _mm := MultiMesh.new()
 
 func _ready() -> void:
@@ -37,7 +37,7 @@ func werfen(wer: Spieler, hin: Vector3) -> void:
 	for k in int(Boxengraben.zahlen(Spiel.bal)["plektrum"]["anzahl"]):
 		if _fliegt.size() >= GLEICHZEITIG:
 			return
-		var f := Flug.new()
+		var f := Wurf.new()
 		f.wer = wer
 		f.von = _hand(wer)
 		f.hin = hin
@@ -49,7 +49,7 @@ func _hand(s: Spieler) -> Vector3:
 	return s.ort + Vector3.UP * (1.15 + s.hub()) + s.blick() * 0.7
 
 ## Hinaus, vorn herum und zurück zur Hand, auch wenn die inzwischen woanders ist
-func _ort(f: Flug, t: float) -> Vector3:
+func _ort(f: Wurf, t: float) -> Vector3:
 	var weit := float(Boxengraben.zahlen(Spiel.bal)["plektrum"]["reichweite_m"])
 	var quer := f.hin.cross(Vector3.UP)
 	var vor := sin(PI * t) * weit * 0.72
@@ -59,7 +59,7 @@ func _ort(f: Flug, t: float) -> Vector3:
 
 func _process(dt: float) -> void:
 	var n := 0
-	for f: Flug in _fliegt.duplicate():
+	for f: Wurf in _fliegt.duplicate():
 		f.uhr += dt
 		if f.uhr < 0.0:
 			continue

@@ -154,7 +154,7 @@ func als_daten() -> Dictionary:
 # ---------- Bahnen ----------
 
 func geht() -> bool:
-	return Spiel.frei("glattrasur") and not Riese.bei_rocko()
+	return Spiel.frei("glattrasur") and not Riese.glatt()
 
 ## Schaum auf der Haut: eine Bahn mit runden Enden, von und bis in Meter (x, z)
 func einschaeumen(von: Vector2, bis: Vector2, radius: float) -> void:

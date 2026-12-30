@@ -39,15 +39,15 @@ static func in_haenden(datei: String, fremd := false) -> Node3D:
 	var d := w.find_child("Duese", true, false) as MeshInstance3D
 	for n: String in ["Ente", "Ballon", "Zeiger", "Seifenhaut", "Hebel"]:
 		(w.find_child(n, true, false) as Node3D).visible = false
-	k.mesh = _griffig(RingPlatzhalter._liegend(0.105, 0.60, -0.02))
+	k.mesh = _griffig(_liegend(0.105, 0.60, -0.02))
 	_stoffen(k, "Overall")
-	var kolben := _hand(k, RingPlatzhalter._liegend(0.122, 0.055, 0.0), "Petrol", Vector3(0, 0, -0.10), Vector3.ZERO, "Kolben") # hängt an der Membran
+	var kolben := _hand(k, _liegend(0.122, 0.055, 0.0), "Petrol", Vector3(0, 0, -0.10), Vector3.ZERO, "Kolben") # hängt an der Membran
 	_hand(kolben, kasten(0.030, 0.022, 0.13), "Messing", Vector3(0, 0.128, 0.0))
 	for i in 4: # je Schlag eine
 		_hand(k, kugel(0.017), "Kohle", Vector3(-0.045 + 0.03 * i, 0.098, 0.265))
 		_hand(k, kugel(0.019), "BSenf" if i < 3 else "BKoralle", Vector3(-0.045 + 0.03 * i, 0.099, 0.265), Vector3.ZERO, "Lampe_%d" % i)
-	_hand(k, RingPlatzhalter._liegend(0.112, 0.035, -0.16), "Creme")
-	_hand(k, RingPlatzhalter._liegend(0.085, 0.08, 0.32), "Gummi")
+	_hand(k, _liegend(0.112, 0.035, -0.16), "Creme")
+	_hand(k, _liegend(0.085, 0.08, 0.32), "Gummi")
 	_hand(k, kasten(0.05, 0.05, 0.30), "Leder", Vector3(0.077, -0.09, 0.20), Vector3(0.35, 0, 0))
 	_hand(k, kasten(0.07, 0.035, 0.12), "Leder", Vector3(-0.148, -0.052, -0.116))
 	for s: float in [-0.135, 0.135]: # Räder von einem Kinderwagen
@@ -70,7 +70,7 @@ static func in_haenden(datei: String, fremd := false) -> Node3D:
 	_hand(m, _trichter(0.07, 0.205, 0.055), "Gummi", Vector3(0, 0, 0.035))
 	_hand(m, kugel(0.075), "Koralle", Vector3(0, 0, 0.02))
 	if datei == "donnerwolke":
-		_hand(k, RingPlatzhalter._liegend(0.04, 0.10, 0.0), "Gruen", Vector3(0, 0.13, -0.05), Vector3(PI * 0.5, 0, 0))
+		_hand(k, _liegend(0.04, 0.10, 0.0), "Gruen", Vector3(0, 0.13, -0.05), Vector3(PI * 0.5, 0, 0))
 		var z := RandomNumberGenerator.new()
 		z.seed = 5
 		for i in 7:
@@ -428,3 +428,9 @@ func _lagerbuehne() -> Node3D:
 			teil(bank, reif(0.17, 0.025), "Messing", Vector3(s, 0.27, 0.30), Vector3(PI * 0.5, 0, 0))
 			teil(bank, kugel(0.11), "Gummi", Vector3(s, 0.27, 0.27), Vector3.ZERO, Vector3(1, 1, 0.5))
 	return n
+
+## Rolle, die entlang der Blickrichtung liegt. mitte = Verschiebung nach hinten
+static func _liegend(r: float, lang: float, mitte: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.append_from(RockoPlatzhalter.rolle(r, r, lang, 24), 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, mitte)))
+	return st.commit()

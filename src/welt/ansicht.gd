@@ -39,7 +39,7 @@ func _modell(name: String) -> Node3D:
 		return _modelle[name]
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	m = RingPlatzhalter.in_haenden(datei) if name in ["stimmgabel", "klangprisma"] else GrabenPlatzhalter.in_haenden(datei) if name in ["basskanone", "donnerwolke"] else RockoPlatzhalter.werkzeug(datei) if name in ["discokugel"] else Look.werkzeug_laden(datei)
+	m = WolkenPlatzhalter.gabel_in_haenden() if name == "blitzgabel" else FestivalPlatzhalter.lampe_in_der_hand(name == "mottenschwarm") if name in Mottenzug.LAMPEN else Beutelwerk.werkzeug(datei) if name in Lochbeutel.NAMEN else GrabenPlatzhalter.in_haenden(datei) if name in ["basskanone", "donnerwolke"] else RockoPlatzhalter.werkzeug(datei) if name in ["discokugel"] else Look.werkzeug_laden(datei)
 	_halter.add_child(m)
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein
@@ -67,6 +67,14 @@ func _modell(name: String) -> Node3D:
 		if name == "sauger":
 			_lupe_anbauen(mp)
 	return m
+
+## Steckt etwas vorn an den Rüssel des Saugers (Wolkenbausch).
+func vorn_anstecken(was: Node3D) -> void:
+	var mp := _muendung.get("sauger") as Node3D
+	if mp and was.get_parent() != mp:
+		if was.get_parent():
+			was.get_parent().remove_child(was)
+		mp.add_child(was)
 
 ## Tröpfchenlupe: ein Niestropfen hängt vor dem Rüssel
 func _lupe_anbauen(an: Node3D) -> void:
@@ -323,20 +331,31 @@ func _animieren(dt: float) -> void:
 		_gabeln()
 	elif aktuell in ["basskanone", "donnerwolke"]:
 		_kanone_zeigen()
+	elif aktuell == "blitzgabel":
+		for k in 3:
+			var b := _modelle["blitzgabel"].find_child("Blitz_%d" % (k + 1), true, false) as MeshInstance3D
+			b.visible = k < spieler.blitzgabel.glas.size() or k == spieler.blitzgabel.glas.size() and spieler.blitzgabel.fang > 0.05
+			(b.material_override as ShaderMaterial).set_shader_parameter("waechst", 1.1 if k < spieler.blitzgabel.glas.size() else spieler.blitzgabel.fang)
+			b.rotation.y = _uhr * (2.2 + k) + k
+			b.position.y = 0.012 * sin(_uhr * 5.0 + k * 2.0)
+	elif aktuell in Lochbeutel.NAMEN: # hängt er draußen, halten die Hände nur noch die Schnur
+		var bt := _modelle[aktuell].find_child("Beutel", true, false) as Node3D
+		if bt:
+			bt.visible = not spieler.beutel.aussen
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	elif aktuell == "hobel":
 		_hobeln(dt)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "stimmgabel": spieler.gabel.an, "klangprisma": spieler.gabel.an, "basskanone": false, "donnerwolke": false}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "blitzgabel": spieler.blitzgabel.an, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "stimmgabel": spieler.gabel.an, "klangprisma": spieler.gabel.an, "basskanone": false, "donnerwolke": false, "beutel": spieler.beutel.aussen, "zuckerwattenmaschine": spieler.beutel.aussen, "mottenlampe": spieler.mottenlampe.an, "mottenschwarm": spieler.mottenlampe.an}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel", "sprayfackel", "stimmgabel", "klangprisma"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel", "sprayfackel", "stimmgabel", "klangprisma", "blitzgabel", "beutel", "zuckerwattenmaschine"]:
 		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):

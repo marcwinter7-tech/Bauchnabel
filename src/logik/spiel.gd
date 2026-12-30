@@ -41,9 +41,9 @@ var glatt_abfragen: Callable        # glatte Haut, Schaum und liegende Röllchen
 var _werte_puffer: Dictionary = {}
 var _wuensche: Array = []          # [Werte und Faktoren, Restzeit]
 var _seit_speichern := 0.0
-var _einnahmen: Array[Vector2] = [] # (Zeit, Betrag) der letzten 60 s
-var _sekunden: Array[Vector2] = []  # dasselbe je Sekunde zusammengezählt, für die letzten Minuten
-var _ruhige: Array[Vector2] = []    # dasselbe ohne Kitzelrausch und Geldwunsch, misst die besten Einnahmen für die Glattrasur
+var _einnahmen: Array = []         # [Zeit, Betrag] der letzten 60 s. Nie als Vector2: Der rechnet nur bis 10 hoch 38
+var _sekunden: Array = []  # dasselbe je Sekunde zusammengezählt, für die letzten Minuten
+var _ruhige: Array = []    # dasselbe ohne Kitzelrausch und Geldwunsch, misst die besten Einnahmen für die Glattrasur
 var _gemessen_ab := 0.0
 var _war_kaufbar: Dictionary = {}
 var _bereit_gemeldet := false
@@ -198,7 +198,7 @@ func frei(name: String) -> bool:
 func euro_pro_minute() -> float:
 	var summe := 0.0
 	for e in _einnahmen:
-		summe += e.y
+		summe += e[1]
 	return summe * 60.0 / clampf(stand.spielzeit, 10.0, 60.0)
 
 ## Euro je Sekunde, nach denen sich ein Fund richtet: das Mittel der letzten Minute, aber eine kurze Spitze
@@ -208,30 +208,30 @@ func fund_einnahmen() -> float:
 	var fenster := clampf(minf(stand.schichtzeit(), stand.spielzeit - _gemessen_ab), 60.0, float(f["spitze_fenster_s"]))
 	var summe := 0.0
 	for e in _sekunden:
-		if e.x >= stand.spielzeit - fenster:
-			summe += e.y
+		if e[0] >= stand.spielzeit - fenster:
+			summe += e[1]
 	return minf(euro_pro_minute() / 60.0, summe / fenster * float(f["spitze_mal"]))
 
 func _einnahme_merken(betrag: float) -> void:
-	_einnahmen.append(Vector2(stand.spielzeit, betrag))
-	if not _sekunden.is_empty() and stand.spielzeit - _sekunden[-1].x < 1.0:
-		_sekunden[-1].y += betrag
+	_einnahmen.append([stand.spielzeit, betrag])
+	if not _sekunden.is_empty() and stand.spielzeit - _sekunden[-1][0] < 1.0:
+		_sekunden[-1][1] += betrag
 	else:
-		_sekunden.append(Vector2(stand.spielzeit, betrag))
-		while _sekunden[0].x < stand.spielzeit - float(bal.roh["funde"]["spitze_fenster_s"]):
+		_sekunden.append([stand.spielzeit, betrag])
+		while _sekunden[0][0] < stand.spielzeit - float(bal.roh["funde"]["spitze_fenster_s"]):
 			_sekunden.pop_front()
 	if not _wuensche.any(func(w: Array) -> bool: return w[0].has("preis")):
 		_ruhige.append(_einnahmen[-1])
 
 ## Das beste Mittel über 60 s, das es je gab, auch in früheren Runden. Der Gastgeber misst.
 func _beste_messen() -> void:
-	while not _ruhige.is_empty() and _ruhige[0].x < stand.spielzeit - 60.0:
+	while not _ruhige.is_empty() and _ruhige[0][0] < stand.spielzeit - 60.0:
 		_ruhige.pop_front()
 	if _ruhige.is_empty() or stand.spielzeit - _gemessen_ab < 60.0:
 		return
 	var summe := 0.0
 	for e in _ruhige:
-		summe += e.y
+		summe += e[1]
 	if summe / 60.0 > float(stand.glattrasur.get("beste", 0.0)):
 		stand.glattrasur["beste"] = summe / 60.0
 
@@ -260,7 +260,7 @@ func _process(dt: float) -> void:
 		stand.lage()["zeit"] += dt
 	else:
 		stand.zeit_oben += dt
-	while not _einnahmen.is_empty() and _einnahmen[0].x < stand.spielzeit - 60.0:
+	while not _einnahmen.is_empty() and _einnahmen[0][0] < stand.spielzeit - 60.0:
 		_einnahmen.pop_front()
 	_treffer_senden(dt)
 	if not bin_gastgeber():
@@ -302,7 +302,10 @@ func _nachrieseln(anzahl: int) -> void:
 # ---------- Mühle ----------
 
 ## Ein Fussel dieses Spielers ist in der Mühle gelandet. schicht = woher er stammt
-func treffer_melden(menge: float, wert_roh: float, schicht := 1) -> void:
+## seit = so viele Sekunden war es in der Luft: Für den Regen über der Mühle zählt der Augenblick des Schusses.
+func treffer_melden(menge: float, wert_roh: float, schicht := 1, seit := 0.0) -> void:
+	if frei("regenmuehle"):
+		wert_roh *= Wolken.regen_mal(bal, stand.spielzeit - seit)
 	if bin_gastgeber():
 		_treffer_buchen(menge, wert_roh, schicht)
 	else:
@@ -325,7 +328,8 @@ func _treffer_anfragen(menge: float, wert_roh: float, schicht: int) -> void:
 func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh, stand.schicht_nr)
 	if schicht == stand.schicht_nr:
-		_selbst.append([stand.spielzeit, menge, wert_roh])
+		# ohne den Regen über der Mühle, sonst zählte er bei den Helfern zweimal
+		_selbst.append([stand.spielzeit, menge, wert_roh / (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0)])
 	if Nachwirkung.hat(stand, "echo"):
 		_echo_dazu(betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
@@ -340,7 +344,7 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 	if stand.schicht_nr >= 2:
 		stand.lage()["verdient"] += betrag
 	stand.geraeumt_buchen(schicht, zaehlt)
-	stand.fussel_gesamt += int(roundf(menge))
+	stand.fussel_gesamt += roundf(menge)
 	muehlenwerk.schwung = schwung
 	muehlenwerk.seit_treffer = 0.0
 	_einnahme_merken(betrag)
@@ -371,18 +375,19 @@ func _glattgeld(betrag: float) -> void:
 var _selbst: Array = []               # [Zeit, Fusseln, Wert] der eigenen Treffer der letzten Minute, alle Spieler zusammen
 
 ## Was die Spieler selbst schaffen: Fusseln und roher Wert je Sekunde, Mittel der letzten Minute. Nur beim Gastgeber.
-func eigene_leistung() -> Vector2:
+func eigene_leistung() -> Array[float]:
 	while not _selbst.is_empty() and _selbst[0][0] < stand.spielzeit - 60.0:
 		_selbst.pop_front()
-	var s := Vector2.ZERO
+	var s: Array[float] = [0.0, 0.0]
 	for e: Array in _selbst:
-		s += Vector2(e[1], e[2])
-	return s / 60.0
+		s[0] += e[1] / 60.0
+		s[1] += e[2] / 60.0
+	return s
 
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	if bin_gastgeber() and menge > 0.0:
-		var betrag := wert_roh * float(werte("gastgeber")["preis"])
+		var betrag := wert_roh * float(werte("gastgeber")["preis"]) * (Wolken.regen_mal(bal, stand.spielzeit) if frei("regenmuehle") else 1.0)
 		_gutschrift.rpc(betrag, menge, menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0), schicht, muehlenwerk.schwung, stand.geld + betrag, stand.feder)
 
 ## Schwungspeicher: Alles, was in der Feder steckt, kommt auf einmal.
@@ -572,6 +577,78 @@ func _rocko_merken(was: String, wert: Variant) -> void:
 	if was == "gravur": # jeder freie Buchstabe bringt Geld
 		_werte_puffer.clear()
 		werte_geaendert.emit()
+
+## Schicht 19 (Spielstand.himmel): Was dort einmal geschafft ist, bleibt für immer. Nur der Gastgeber ruft das.
+func himmel_merken(was: String, wert: Variant) -> void:
+	_himmel_merken.rpc(was, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _himmel_merken(was: String, wert: Variant) -> void:
+	stand.himmel[was] = wert
+
+## Nach einer gefangenen Sternschnuppe ist Gold bei allen öfter.
+func werte_neu_alle() -> void:
+	_werte_neu_alle.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _werte_neu_alle() -> void:
+	werte_neu()
+
+## Wünsche der Spieler: "wetter" (welches), "geflogen", "wunsch" (Zettel einer Sternschnuppe für die eigene Figur)
+func himmel_wunsch(was: String, wert: Variant) -> void:
+	if bin_gastgeber():
+		_himmel_wunsch(was, wert, profil)
+	else:
+		_himmel_wunsch_anfragen.rpc_id(1, was, wert)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _himmel_wunsch_anfragen(was: String, wert: Variant) -> void:
+	if bin_gastgeber():
+		_himmel_wunsch(was, wert, profil_von(multiplayer.get_remote_sender_id()))
+
+func _himmel_wunsch(was: String, wert: Variant, wer: String) -> void:
+	match was:
+		"wetter":
+			if wert is String and wert in Wolken.WETTER:
+				himmel_merken(was, wert)
+		"geflogen":
+			himmel_merken(was, true)
+		"wunsch":
+			var alle: Dictionary = (stand.himmel.get("wuensche", {}) as Dictionary).duplicate(true)
+			var l: Array = alle.get(wer, [])
+			if wert is String and Wolken.WUENSCHE.has(wert) and wert not in l:
+				alle[wer] = l + [wert]
+				himmel_merken("wuensche", alle)
+
+## Blitze im eigenen Glas, nur zum Speichern
+func himmel_glas(wer: String, glas: Array) -> void:
+	if bin_gastgeber():
+		_glas_merken(wer, glas)
+	else:
+		_glas_anfragen.rpc_id(1, glas)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _glas_anfragen(glas: Array) -> void:
+	if bin_gastgeber() and glas.size() <= int(Wolken.zahlen(bal)["blitz"]["ladungen"]):
+		_glas_merken(profil_von(multiplayer.get_remote_sender_id()), glas)
+
+func _glas_merken(wer: String, glas: Array) -> void:
+	var alle: Dictionary = stand.himmel.get("glas", {})
+	alle[wer] = glas.map(func(w: Variant) -> int: return int(w))
+	stand.himmel["glas"] = alle
+
+## Dasselbe beim dritten Riesen (Spielstand.groesster)
+func groesster_merken(was: String, wert: Variant) -> void:
+	_groesster_merken.rpc(was, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _groesster_merken(was: String, wert: Variant) -> void:
+	stand.groesster[was] = wert
+
+## In den ersten drei Schichten ist ein Schuss neben der Mühle gelandet. Viel später liegt das alles unter Brunos Bett.
+func daneben_zaehlen(menge: float) -> void:
+	if bin_gastgeber() and laeuft and stand.schicht_nr <= 3 and stand.daneben >= 0.0:
+		stand.daneben += roundf(menge)
 
 ## Friseursalon: Frisur auf dem eigenen Helm, -1 = keine
 func frisur_setzen(nr: int) -> void:
@@ -932,9 +1009,7 @@ func _rueckkauf_anfragen() -> void:
 	if not bin_gastgeber():
 		return
 	var n := 0
-	for r: Array in Nieser.rueckkaeufe(bal, stand):
-		if stand.geld < float(r[1]):
-			break
+	for r: Array in Nieser.bezahlbar(bal, stand):
 		stand.geld -= float(r[1])
 		stand.stufen[r[0]] = Kaeufe.stufe(stand, r[0]) + 1
 		n += 1

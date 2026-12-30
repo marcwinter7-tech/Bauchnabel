@@ -3,12 +3,14 @@ extends Node3D
 ## Alle losen Teile: liegen, rollen, eingesaugt werden, zur Mühle fliegen.
 ## Liegende Teile kosten nichts, nur bewegte werden gerechnet. Haare haben ihre eigene Datei (haarfeld.gd).
 
+var flug_s := 0.0                     # so lange war das Teil unterwegs, das gerade trifft
 signal getroffen(spieler: int, teil: Dictionary, ort: Vector3, trichter_nr: int)
 signal angekommen(spieler: int, teil: Dictionary, ort: Vector3)
 signal angesaugt(kennung: int, spieler: int)
 signal geroestet(ort: Vector3, ring: int)
 signal aufgekommen(ort: Vector3, wucht: float)
 signal danebengefallen(kennung: int, spieler: int, teil: Dictionary, ort: Vector3)
+signal daneben(menge: float, spieler: int)
 
 const KOERPER_R := 1.15      # so viel Platz schafft sich ein Putzer in einem Haufen
 enum Z { FREI, LIEGT, ROLLT, SOG, SCHUSS, DECKE, SCHWARM } # DECKE gehört zur Oberfläche einer Schicht, siehe decke.gd. SCHWARM folgt einem Magneten, siehe schwarm.gd
@@ -46,8 +48,8 @@ var _tempo := PackedVector3Array()
 var _dreh: Array[Basis] = []
 var _groesse := PackedFloat32Array()
 var _farbe := PackedColorArray()
-var _menge := PackedFloat32Array()
-var _wert := PackedFloat32Array()
+var _menge := PackedFloat64Array()
+var _wert := PackedFloat64Array()
 var _art := PackedInt32Array()     # Form, Schicht und Fusionsstufe, siehe tank.gd
 var _wer := PackedInt32Array()
 var _uhr := PackedFloat32Array()
@@ -448,7 +450,7 @@ func liegende() -> Array:
 
 func packen() -> Dictionary:
 	var o := PackedVector3Array(); var w := PackedFloat32Array(); var f := PackedColorArray(); var k := PackedInt64Array()
-	var m := PackedFloat32Array(); var a := PackedInt32Array()
+	var m := PackedFloat64Array(); var a := PackedInt32Array()
 	for i in MAX:
 		if _z[i] in [Z.LIEGT, Z.ROLLT, Z.SCHWARM]:
 			o.append(_ort[i]); w.append(_wert[i]); f.append(_farbe[i]); k.append(_schl[i]); m.append(_menge[i]); a.append(_art[i])
@@ -991,6 +993,7 @@ func _fliegen(i: int, dt: float) -> bool:
 				continue
 			var s := p.lerp(q, (p.y - tr.y) / maxf(p.y - q.y, 0.0001))
 			if Vector2(s.x - tr.x, s.z - tr.z).length() <= trichter_radius:
+				flug_s = _uhr[i]
 				getroffen.emit(_wer[i], teil(i), s, k)
 				_entfernen(i)
 				return false
@@ -1009,6 +1012,7 @@ func _fliegen(i: int, dt: float) -> bool:
 		_uhr[i] = 0.0
 		if _kugel.erase(i): # daneben: zerplatzt wieder zu Schlamm
 			_einblenden(i, 1)
+		daneben.emit(_menge[i], _wer[i])
 		if _glut[i] > 0.0: # daneben: abgekühlt, sonst könnte man endlos rösten
 			_glut[i] = 0.0
 			_wert[i] /= RINGBONUS

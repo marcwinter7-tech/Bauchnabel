@@ -147,14 +147,16 @@ static func prisma_teil(bal: Balancing, arbeit: float) -> float:
 
 # ---------- Gravur ----------
 
-## Platten, unter denen ein Buchstabe liegt, der Reihe nach gelesen. Sie sitzen genau innen.
+## Zu jedem Buchstaben die Platte, die über seiner Mitte liegt. Wo sie stehen, sagt der Stoff des Rings.
 static func buchstabenplatten(bal: Balancing) -> PackedInt32Array:
-	var innen := []
 	var p := platten()
-	for k in p.size():
-		if absf(absf(p[k].y) - PI) < 0.1:
-			innen.append(k)
-	return PackedInt32Array(innen.slice(0, int(zahlen(bal)["gravur"]["buchstaben"])))
+	var orte := PackedVector3Array()
+	for q in p:
+		orte.append(punkt(bal, q.x, q.y))
+	var aus := PackedInt32Array()
+	for u: float in Look.LAUT_ORTE:
+		aus.append(naechste(punkt(bal, u * TAU, Look.LAUT_V * TAU), orte, 1)[0])
+	return aus
 
 ## Buchstabe nr ohne die Wortlücken
 static func buchstabe(bal: Balancing, nr: int) -> String:

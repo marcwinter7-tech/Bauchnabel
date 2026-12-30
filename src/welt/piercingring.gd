@@ -6,6 +6,10 @@ extends Node3D
 const KNABBERN := 0.4                 # so viel von dem, was Helfer schaffen, holen sie vom Ring statt vom Boden
 const KNABBERN_SEIL := 0.7            # mit der Kletterseilschaft
 const HAELT_S := 0.5                  # so lange gilt eine Gabel nach ihrer letzten Meldung
+const WELLE_TEMPO := 26.0 / 12.0      # rad/s, so läuft ein Schlag nach beiden Seiten durch das Metall, wie in ringmetall.gdshader
+const WELLE_AUS := 4.0
+const KARTE := Vector2i(256, 64)      # wo der Ring blank ist: rundherum, rund um das Rohr
+const BLANK_S := 0.5                  # so schnell kommt unter einer abgefallenen Platte das Silber heraus
 const FEGEN_S := 0.2
 const REGEN_S := 0.5                  # so oft bekommt der übrige Ring seinen Teil
 const REGEN_AB_S := 20.0              # so lange muss der Ring am Stück klingen
@@ -26,6 +30,7 @@ var rost: Rostplatten
 var ereignisse := Ringereignisse.new()
 var laeuten := Laeuten.new()
 var baeuche := PackedInt32Array()     # Platten, auf denen die Bäuche gerade sitzen
+var _im_bauch: Array[PackedInt32Array] = [] # und alle Platten darin
 var gabeln: Dictionary = {}           # Spieler -> Gabel
 var nachregen := 0.0                  # so lange rieselt es noch von selbst
 var _uhr := 0.0
@@ -38,15 +43,20 @@ var _knabbert := -1                   # von dieser Platte
 var _fegen := 0.0
 var _saat := 0
 var _bild: Node3D                     # dreht sich mit dem Riesenrad
-var _metall: MeshInstance3D
-var _gehoert := PackedInt32Array()    # Eckpunkt -> Platte darüber
-var _netz: Array = []
-var _muster: Array[MeshInstance3D] = []
+var _metall: ShaderMaterial
+var _boden: ShaderMaterial
+var _punkte: Array[PackedInt32Array] = [] # Platte -> Bildpunkte der Karte darunter
+var _karte := PackedByteArray()
+var _textur: ImageTexture
+var _sauber := PackedFloat32Array()   # Platte -> so blank ist es darunter schon
+var _silber := -1.0                   # so hell leuchtet der Ring gerade
+var _leuchtet := 0.0                  # die Gravur, wenn ein Buchstabe frei wird
 var _blass := 0.0
-var _buchstaben: Array[Label3D] = []
-var _schein: Array[OmniLight3D] = []
+var _schrift := PackedInt32Array()    # Buchstabe -> Platte darüber
+var _gelesen := 0                     # Buchstaben, die gerade zu sehen sind
 var _welle := -1.0
 var _welle_ab := 0.0
+var _flugrost_los := false             # nur beim Gastgeber
 var _kette: Array[Node3D] = []
 var _hepp := 0.0
 var _schweif: GPUParticles3D
@@ -84,95 +94,62 @@ func laeuft() -> bool:
 
 # ---------- Der Ring ----------
 
-## Eine Karte aus Eckpunkten: Unter jeder Platte ist er braun, fällt sie ab, wird er silbern.
+## Der Stoff des Rings malt Rost, Silber und Gravur selbst. Wo er blank ist, sagt ihm eine kleine Karte.
 func _bauen() -> void:
-	_bild = Node3D.new()
-	add_child(_bild)
-	var r := RingPlatzhalter.RUND
-	var u := RingPlatzhalter.UMS_ROHR
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var ix := PackedInt32Array()
+	_bild = Look.ring_bauen(self, Vector3.ZERO)
+	_metall = Look.material("ringmetall")
+	_boden = Look.material("rost_boden")
+	Look.ring_schein_bauen(self)
 	var platten := Piercing.platten()
-	var m := Piercing.mitte(Spiel.bal)
-	for i in r + 1:
-		var w := i * TAU / r
-		for j in u + 1:
-			var a := j * TAU / u
-			v.append(Piercing.punkt(Spiel.bal, w, a) - m)
-			n.append(Piercing.normale(w, a))
+	_punkte.resize(platten.size())
+	for y in KARTE.y:
+		var a := (y + 0.5) * TAU / KARTE.y
+		var nah: Array[Vector2] = [] # je Platte: Winkel um den Ring und Abstand um das Rohr zum Quadrat
+		for p: Vector2 in platten:
+			nah.append(Vector2(p.x, pow(angle_difference(p.y, a) * Piercing.rohr(Spiel.bal), 2.0)))
+		var weit := Piercing.gross(Spiel.bal) + Piercing.rohr(Spiel.bal) * cos(a)
+		for x in KARTE.x:
+			var w := (x + 0.5) * TAU / KARTE.x
 			var best := INF
 			var wer := 0
-			for k in platten.size():
-				var p: Vector2 = platten[k]
-				var dw := angle_difference(p.x, w) * (Piercing.gross(Spiel.bal) + Piercing.rohr(Spiel.bal) * cos(a))
-				var da := angle_difference(p.y, a) * Piercing.rohr(Spiel.bal)
-				if dw * dw + da * da < best:
-					best = dw * dw + da * da
-					wer = k
-			_gehoert.append(wer)
-	for i in r:
-		for j in u:
-			var a := i * (u + 1) + j
-			for e: int in [a, a + 1, a + u + 1, a + 1, a + u + 2, a + u + 1]:
-				ix.append(e)
-	_netz.resize(Mesh.ARRAY_MAX)
-	_netz[Mesh.ARRAY_VERTEX] = v
-	_netz[Mesh.ARRAY_NORMAL] = n
-	_netz[Mesh.ARRAY_INDEX] = ix
-	_metall = MeshInstance3D.new()
-	_metall.material_override = RingPlatzhalter.ringstoff()
-	_bild.add_child(_metall)
-	_faerben()
-	var b := Piercing.buchstabenplatten(Spiel.bal)
-	for q in b.size():
-		var l := Label3D.new()
-		l.text = Piercing.buchstabe(Spiel.bal, q)
-		l.font_size = 220
-		l.pixel_size = 0.0085
-		l.modulate = Color("2c2a2e")
-		l.outline_size = 0
-		l.shaded = false
-		l.double_sided = false
-		var p := rost.ring[b[q]]
-		var norm := Piercing.normale(p.x, p.y)
-		l.position = Piercing.punkt(Spiel.bal, p.x, p.y, 0.06) - m
-		l.basis = Basis(norm.cross(Vector3.FORWARD).normalized() * -1.0, Vector3.BACK, norm).orthonormalized() # von innen zu lesen, wenn man vom Trichter her schaut
-		l.visible = not rost.sitzt(b[q])
-		_bild.add_child(l)
-		_buchstaben.append(l)
-	var flicken := RingPlatzhalter.auflage(1.9)
-	for k in 8:
-		var mi := MeshInstance3D.new()
-		mi.mesh = flicken
-		var s := RingPlatzhalter.musterstoff().duplicate() as StandardMaterial3D
-		mi.material_override = s
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		_bild.add_child(mi)
-		_muster.append(mi)
-	for k in 3: # der Ring wird nach und nach die Lampe der Schicht
-		var l := OmniLight3D.new()
-		l.light_color = Color("e8f0ff")
-		l.omni_range = 20.0
-		l.light_energy = 0.0
-		var w := k * TAU / 3.0
-		l.position = Piercing.aussen(w) * 6.5 + Vector3.BACK * (3.0 if k % 2 else -3.0)
-		_bild.add_child(l)
-		_schein.append(l)
+			var i := floori(float(x) * Piercing.ABSCHNITTE / KARTE.x)
+			for e: int in [i, (i + 1) % Piercing.ABSCHNITTE]: # nur die beiden Abschnitte links und rechts
+				for r in Piercing.REIHEN:
+					var k := e * Piercing.REIHEN + r
+					var d := pow(angle_difference(nah[k].x, w) * weit, 2.0) + nah[k].y
+					if d < best:
+						best = d
+						wer = k
+			_punkte[wer].append(y * KARTE.x + x)
+	_karte.resize(KARTE.x * KARTE.y)
+	_sauber.resize(platten.size())
+	for k in platten.size():
+		if not rost.sitzt(k):
+			_sauber[k] = 0.999 # der Rest kommt im ersten Bild
+	_textur = ImageTexture.create_from_image(Image.create_from_data(KARTE.x, KARTE.y, false, Image.FORMAT_R8, _karte))
+	Look.ring_karte_setzen(_textur)
+	Look.ring_muster(PackedVector4Array())
+	Look.boden_figuren(PackedVector4Array())
+	_boden.set_shader_parameter("stern", 0.0)
+	_blank_werden(1.0)
 	_drehen_zeigen()
 
-func _faerben() -> void:
-	var f := PackedColorArray()
-	var z := 0
-	for i in _gehoert.size():
-		z = (z * 1103515245 + 12345) & 0x7fffffff
-		var hell := 0.85 + 0.3 * float(z % 1000) / 1000.0
-		f.append((Color("5a2a16") * hell).lerp(Color("8a4a22"), 0.3 * hell) if rost.sitzt(_gehoert[i]) else Color("d5dbe4") * (0.92 + 0.08 * hell))
-	_netz[Mesh.ARRAY_COLOR] = f
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _netz)
-	_metall.mesh = m
+## Unter jeder abgefallenen Platte kommt das Silber heraus, und der Ring wird Stück für Stück die Lampe der Schicht.
+func _blank_werden(dt: float) -> void:
+	var neu := false
+	for k in _sauber.size():
+		if _sauber[k] < 1.0 and not rost.sitzt(k):
+			_sauber[k] = minf(1.0, _sauber[k] + dt / BLANK_S)
+			var wert := roundi(_sauber[k] * 255.0)
+			for q in _punkte[k]:
+				_karte[q] = wert
+			neu = true
+	if neu:
+		_textur.update(Image.create_from_data(KARTE.x, KARTE.y, false, Image.FORMAT_R8, _karte))
+	var soll := rost.sauber()
+	if absf(soll - _silber) > 0.004 or _silber < 0.0:
+		_silber = lerpf(_silber, soll, minf(1.0, dt)) if _silber >= 0.0 else soll
+		Look.ring_silber(_silber)
 
 func _drehen_zeigen() -> void:
 	_bild.position = Piercing.mitte(Spiel.bal) + Vector3.UP * welt.gelaende.luft
@@ -332,25 +309,36 @@ func _baeuche_setzen(ks: PackedInt32Array, saat: int) -> void:
 	_blass = 0.0
 	for g: Gabel in gabeln.values():
 		g.bauch = -1
-	for q in _muster.size():
-		_muster[q].visible = q < baeuche.size()
-		if q < baeuche.size():
-			var p := rost.ring[baeuche[q]]
-			var n := Piercing.normale(p.x, p.y)
-			var lang := Piercing.entlang(p.x)
-			_muster[q].transform = Transform3D(Basis(lang, n, lang.cross(n)), Piercing.punkt(Spiel.bal, p.x, p.y, 0.42) - Piercing.mitte(Spiel.bal))
-			(_muster[q].material_override as StandardMaterial3D).albedo_texture = RingPlatzhalter.muster(q + saat)
+	_im_bauch.clear()
+	for k in baeuche:
+		var drin := PackedInt32Array()
+		for q in rost.ring.size():
+			if rost.ort_metall(q).distance_to(rost.ort_metall(k)) < Piercing.BAUCH_M:
+				drin.append(q)
+		_im_bauch.append(drin)
 
+## Loser Rost ordnet sich in jedem Bauch zu einer Klangfigur, und die Platten darin zittern. Klingt dort eine Gabel, springt alles an.
 func _muster_zeigen(dt: float) -> void:
 	_blass = minf(1.0, _blass + dt / 0.8)
 	var klingt := {}
+	var unten := PackedVector4Array()
 	for g: Gabel in gabeln.values():
-		if _uhr <= g.bis and g.bauch >= 0:
+		if _uhr <= g.bis:
 			klingt[g.bauch] = true
+			if g.k >= 0 and (g.tief or not rost.am_ring(g.k)): # auch der Staub am Boden tanzt mit
+				var o := rost.ort(g.k)
+				unten.append(Vector4(o.x, o.z, (g.k + _saat) % 8, minf(1.0, g.seit * 0.8)))
 	var schlag := exp(-Klang.takt.phase() * 2.5)
-	for q in mini(baeuche.size(), _muster.size()):
-		var hell := (0.85 + 0.6 * schlag if klingt.has(q) else 0.30 + 0.22 * schlag) * _blass
-		(_muster[q].material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.72, 0.42) * hell
+	var figuren := PackedVector4Array()
+	for q in baeuche.size():
+		var p := rost.ring[baeuche[q]]
+		var an := klingt.has(q)
+		figuren.append(Vector4(fposmod(p.x / TAU, 1.0), fposmod(p.y / TAU, 1.0), (q + _saat) % 8, (1.0 if an else 0.55 + 0.15 * schlag) * _blass))
+		for k: int in _im_bauch[q]:
+			if rost.sitzt(k):
+				rost.surren(k, (0.75 if an else 0.22 + 0.2 * schlag) * _blass)
+	Look.ring_muster(figuren)
+	Look.boden_figuren(unten)
 
 # ---------- Jedes Bild ----------
 
@@ -366,8 +354,8 @@ func _process(dt: float) -> void:
 	_uhr += dt
 	if rost.geaendert:
 		rost.geaendert = false
-		_faerben()
 		_gravur_pruefen()
+	_blank_werden(dt)
 	_drehen_zeigen()
 	_muster_zeigen(dt)
 	_toenen(dt)
@@ -376,6 +364,8 @@ func _process(dt: float) -> void:
 	if _fegen <= 0.0:
 		_fegen = FEGEN_S
 		_boden_wandert()
+	if _flugrost_los:
+		_flugrost_fallen()
 	_seilschaft(dt)
 	_wieder_da()
 	if not Spiel.bin_gastgeber() or Spiel.stand.unten_offen() or laeuten.laeuft():
@@ -393,8 +383,6 @@ func _toenen(dt: float) -> void:
 	var nah := clampf(1.0 - absf(float(Piercing.lage(Spiel.bal, welt.ich.auge())[2])) / 12.0, 0.0, 1.0) if welt.ich.im_nabel() else 0.0
 	Klang.schleife("rost_rieselt", 0.6 * nah if nachregen > 0.0 or _regen > 0.0 else 0.0)
 	Klang.schleife("fresser_brummt", 0.5 * welt.ich.saugen.anlauf * (0.3 + 0.7 * welt.ich.saugen.fuellung()) if Spiel.frei("rostfresser") else 0.0, 1.25 - 0.55 * welt.ich.saugen.fuellung())
-	for l in _schein:
-		l.light_energy = lerpf(l.light_energy, 2.6 * s, minf(1.0, dt))
 
 ## Rostregen: Der verteilte Teil kommt am übrigen Ring an, auch noch eine Minute, nachdem ihr aufgehört habt.
 func _regnen(dt: float) -> void:
@@ -474,16 +462,18 @@ static func buchstaben_frei() -> Array:
 	return Piercing.freie(int(Spiel.stand.rocko.get("gravur", 0)))
 
 func _gravur_pruefen() -> void:
-	var b := Piercing.buchstabenplatten(Spiel.bal)
+	if _schrift.is_empty():
+		_schrift = Piercing.buchstabenplatten(Spiel.bal)
 	var maske := int(Spiel.stand.rocko.get("gravur", 0))
 	var neu := maske
-	for q in b.size():
-		if not rost.sitzt(b[q]):
+	for q in _schrift.size():
+		if not rost.sitzt(_schrift[q]):
 			neu |= 1 << q
-			if not _buchstaben.is_empty() and not _buchstaben[q].visible:
-				_buchstaben[q].visible = true
+			if _gelesen & 1 << q == 0:
+				_gelesen |= 1 << q
 				if _uhr > 1.0:
-					Klang.spiele("buchstabe_%d" % q, rost.ort(b[q]))
+					_leuchtet = 1.0
+					Klang.spiele("buchstabe_%d" % q, rost.ort(_schrift[q]))
 					if Spiel.frei("gravur"):
 						welt.hinweis.emit("Ein Buchstabe ist frei:  %s" % Piercing.spruch(Spiel.bal, Piercing.freie(neu)))
 	if neu != maske and Spiel.bin_gastgeber():
@@ -498,21 +488,36 @@ func anschlagen(o: Vector3, _staerke: float) -> void:
 	for k in rost.ring.size():
 		if rost.sitzt(k):
 			rost.surren(k, 0.8)
-	if Spiel.bin_gastgeber() and rost.schoen: # nach dem Läuten genügt ein Schlag, dann ist er wieder blank
-		for k in rost.erreichbare():
-			rost.arbeiten(k, rost.noetig(k), 0.0, o)
+	if Spiel.bin_gastgeber() and rost.schoen:
+		_flugrost_los = true
+		rost.alles_faellt = true
+
+## Hat der Ring schon einmal geläutet, genügt ein Schlag: Der Rost fällt dort, wo die Welle gerade ankommt. Was noch im Boden steckt, fällt ab, sobald es auftaucht.
+func _flugrost_fallen() -> void:
+	for k in rost.erreichbare():
+		if _welle < 0.0 or _welle * WELLE_TEMPO > PI or absf(angle_difference(_welle_ab, rost.ring[k].x + rost.dreh)) < _welle * WELLE_TEMPO:
+			rost.arbeiten(k, rost.noetig(k), 0.0, Vector3.ZERO)
 
 func _wellen(dt: float) -> void:
+	_leuchtet = maxf(0.0, _leuchtet - dt / 3.0)
+	_metall.set_shader_parameter("gravur_licht", _leuchtet)
+	_metall.set_shader_parameter("welle", _welle)
+	_metall.set_shader_parameter("welle_ort", fposmod((_welle_ab - rost.dreh) / TAU, 1.0))
+	_metall.set_shader_parameter("beben", exp(-_welle * 0.8) if _welle >= 0.0 else 0.0)
+	Look.ring_schwung(0.5 * sin(_welle * 5.0) * exp(-_welle) if _welle >= 0.0 else 0.0)
 	if _welle < 0.0:
+		return
+	if _welle > WELLE_AUS:
+		_welle = -1.0
 		return
 	var vor := _welle
 	_welle += dt
+	if vor * WELLE_TEMPO > PI:
+		return
 	for s: float in [-1.0, 1.0]:
-		var w := _welle_ab + s * _welle * 2.4
+		var w := _welle_ab + s * _welle * WELLE_TEMPO
 		if int(vor * 14.0) != int(_welle * 14.0):
 			welt.effekte.zeigen("glitzer", Piercing.punkt(Spiel.bal, w, randf() * TAU, 0.3))
-	if _welle > 1.4:
-		_welle = -1.0
 
 ## Kletterseilschaft: eine Kette aus Milben vom Ring zum ersten Trichter
 func _seilschaft(dt: float) -> void:
@@ -526,7 +531,13 @@ func _seilschaft(dt: float) -> void:
 			for n: String in ["Hut_*", "Koffer", "Klammer", "Zunge"]:
 				for h: Node3D in m.find_children(n, "Node3D", true, false):
 					h.visible = false
-			RockoPlatzhalter.teil(m, RockoPlatzhalter.reif(0.30, 0.04), "Koralle", Vector3(0, 0.42, 0))
+			var seilzeug := Modelle.laden("kletterseil").find_child("Koerper", true, false) as Node3D
+			for t: Node3D in seilzeug.get_children():
+				t.owner = null
+				t.reparent(m.find_child("Koerper", true, false), false)
+			var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			ap.play("haengen_reichen")
+			ap.speed_scale = 0.0 # läuft im Takt der Musik, siehe unten
 			add_child(m)
 			_kette.append(m)
 		_seil = Seil.new()
@@ -545,7 +556,8 @@ func _seilschaft(dt: float) -> void:
 		var hieb := exp(-fposmod(schlag - k * 0.15, 1.0) * 5.0)
 		_kette[k].visible = true
 		_kette[k].position = p + Vector3.UP * (welt.gelaende.luft - 0.55 + 0.12 * hieb)
-		_kette[k].rotation = Vector3(0, atan2(-t.x, -t.z) + (0.7 if k % 2 else -0.7) * hieb, 0.25 * hieb)
+		_kette[k].rotation = Vector3(0, atan2(-t.x, -t.z), 0.1 * hieb)
+		(_kette[k].find_child("AnimationPlayer", true, false) as AnimationPlayer).seek(fposmod((schlag - k * 0.15) * 0.5, 1.0), true)
 	_hepp -= dt
 	if _hepp <= 0.0:
 		_hepp = 3.0
@@ -588,6 +600,7 @@ func aufforderung(s: Spieler) -> String:
 	return ""
 
 func _exit_tree() -> void:
+	_metall.set_shader_parameter("welle", -1.0) # die nächste Welt fängt mit einem ruhigen Ring an
 	Klang.takt.ring(0.0)
 	Klang.takt.buchstaben = 0
 	for n: String in ["rost_rieselt", "rost_surrt", "gabel_ton", "gabel_tief", "gabel_hoch", "fresser_brummt"]:

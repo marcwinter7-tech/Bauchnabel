@@ -142,6 +142,8 @@ static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictiona
 		w["preis"] *= 1.0 + float(bal.roh["funde"].get("album_je_art", 0.02)) * stand.funde.size()
 	if float(w.get("gravur", 0.0)) > 0.0: # jeder freie Buchstabe auf dem Piercingring zählt für immer
 		w["preis"] *= Piercing.gravur_mal(bal, Piercing.freie(int(stand.rocko.get("gravur", 0))).size())
+	if float(w.get("sternschnuppe", 0.0)) > 0.0: # jede gefangene bringt ihren Teil, alle acht zusammen den ganzen Knopf
+		w["gold_bonus"] = maxf(0.0, float(w["gold_bonus"]) - Wolken.gold_fehlt(bal, int(stand.himmel.get("schnuppen", 0))))
 	w["preis"] *= Nieser.geldbonus(bal, stand)
 	if stand.knopf_rot:
 		w["preis"] *= 1.0 + float(bal.start()["knopf_rot"]["bonus_preis"])

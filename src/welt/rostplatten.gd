@@ -12,12 +12,13 @@ const FREI_VOM_RING := 3.2            # Felsen lassen Platz, damit man an den Ri
 
 var ring := PackedVector2Array()      # [w, v] der Platten, danach kommen die Felsen
 var dreh := 0.0                       # so weit hat das Riesenrad gedreht
+var alles_faellt := false             # vom ganzen Ring auf einmal: wenige, dafür schwere Schuppen, sonst ruckelt es
 var schoen := false                   # der Ring hat schon einmal geläutet: nur noch dünner Flugrost
 var geaendert := true                 # eine Platte ist weg oder der Ring hat sich gedreht
 var surrt := PackedFloat32Array()     # zittert gerade, 0 bis 1
 var im_boden := PackedByteArray()
 var _grenze := 0.0
-var _echt := RockoPlatzhalter.gibt_es("gestein_rostplatte")
+var _sieht := PackedInt32Array()       # was gerade an Rissen, Zittern und Abtrag gezeigt wird
 var _neu: Dictionary = {}
 var _melde_uhr := 0.0
 
@@ -35,6 +36,8 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 		ring.append(p)
 	surrt.resize(zahl)
 	im_boden.resize(ring.size())
+	_sieht.resize(zahl)
+	_sieht.fill(-1)
 	var z := RandomNumberGenerator.new()
 	z.seed = 900 + t.nr
 	for k in zahl:
@@ -79,19 +82,44 @@ func frei_halten(x: float, z: float) -> bool:
 func am_ring(k: int) -> bool:
 	return k >= 0 and k < ring.size()
 
+const WEIT := [0.0, 11.0, 26.0, 0.0]   # ab hier mittel, ab hier grob
+
 func _bild_fuer(k: int, z: RandomNumberGenerator) -> Node3D:
-	if _echt:
-		return _bild_bauen(k, z)
 	var n := Node3D.new()
-	var mi := MeshInstance3D.new()
-	mi.mesh = RingPlatzhalter.platte(k % 5) if am_ring(k) else RingPlatzhalter.fels(k % 3)
-	mi.material_override = RingPlatzhalter.rost()
-	if am_ring(k): # in echter Größe gebaut, das Spiel rechnet mit 1 m Durchmesser
-		mi.scale = Vector3.ONE / (2.0 * HALB)
-	n.add_child(mi)
-	if not am_ring(k):
-		n.rotation = Vector3(z.randf_range(-0.3, 0.3), z.randf() * TAU, z.randf_range(-0.3, 0.3))
+	var platte := am_ring(k)
+	var lage := Transform3D(Basis(Vector3.UP, z.randf_range(-0.3, 0.3) + (PI if z.randf() < 0.5 else 0.0)).scaled(Vector3.ONE * z.randf_range(1.02, 1.16)))
+	if not platte: # der Fuß des Netzes liegt auf Null, gerechnet wird ab der Mitte. 2,7 m sind hier 1 m
+		lage = Transform3D(Basis.from_scale(Vector3.ONE / 2.7), Vector3.DOWN * 0.2)
+		n.rotation = Vector3(z.randf_range(-0.16, 0.16), z.randf() * TAU, z.randf_range(-0.16, 0.16))
+	var zufall := z.randf()
+	for stufe in 3:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = Look.netz("gestein_rostplatte", ("Rostplatte%s%d" if platte else "Rostfels%s%d") % [["Nah", "Mittel", "Fern"][stufe], k % (5 if platte else 3)])
+		mm.instance_count = 1
+		mm.set_instance_transform(0, lage)
+		mm.set_instance_custom_data(0, Color(0, 0, 0, zufall))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Look.material("rostplatte" if platte else "rostfels")
+		mi.visibility_range_begin = WEIT[stufe]
+		mi.visibility_range_end = WEIT[stufe + 1]
+		n.add_child(mi)
 	return n
+
+## Risse nach der Arbeit, der Rand zittert unter der Gabel, und mit jedem Schub blättert mehr ab.
+func _werte_zeigen(k: int) -> void:
+	var b := liste[k]
+	var surren := roundi(surrt[k] * 12.0)
+	var ab := roundi((1.0 - b.rest / voll) * 10.0) if am_ring(k) else 0 # Felsen werden stattdessen kleiner
+	var st := roundi(b.arbeit * 12.0) * 10000 + surren * 100 + ab
+	if st == _sieht[k]:
+		return
+	_sieht[k] = st
+	for mi: MultiMeshInstance3D in b.bild.get_children():
+		var c := mi.multimesh.get_instance_custom_data(0)
+		mi.multimesh.set_instance_custom_data(0, Color(clampf(b.arbeit * 1.15, 0.0, 1.0), surren / 12.0, ab / 10.0, c.a))
 
 # ---------- Fragen ----------
 
@@ -204,7 +232,7 @@ func arbeiten(k: int, geleistet: float, _kraft_je_s: float, von: Vector3) -> voi
 	_neu[k] = true
 	var soll := voll * (1.0 - Piercing.geloest(b.arbeit))
 	if b.rest - soll > 0.5 or (b.arbeit >= 1.0 and b.rest > 0.0):
-		welt.schichtwelt.schub_senden(k, b.rest - soll, b.arbeit >= 1.0, von)
+		welt.schichtwelt.schub_senden(k, b.rest - soll, b.arbeit >= 1.0, von, 6 if alles_faellt and am_ring(k) else 26)
 
 ## Helfer tragen einen Schub ab, ohne dass etwas herunterfällt. Reichen die Flocken noch nicht, bleibt alles, wie es ist.
 func abknabbern(k: int, flocken: float) -> bool:
@@ -284,7 +312,7 @@ func stellen() -> void:
 		if am_ring(k):
 			_ring_stellen(k)
 		else:
-			_fels_stellen(liste[k])
+			_stellen(liste[k])
 
 func _ring_stellen(k: int) -> void:
 	var b := liste[k]
@@ -298,9 +326,8 @@ func _ring_stellen(k: int) -> void:
 		return
 	var n := norm(k)
 	var lang := Piercing.entlang(ring[k].x + dreh)
-	var g := groesse(b)
-	var zittert := n * absf(sin(_uhr * 74.0 + k)) * 0.06 * surrt[k]
-	b.bild.transform = Transform3D(Basis(lang, n, lang.cross(n)).scaled_local(Vector3.ONE * g * 2.0), p + n * AUF_METALL + zittert + b.neig.x * 0.3 + Vector3.UP * welt.gelaende.luft)
+	b.bild.transform = Transform3D(Basis(lang, n, lang.cross(n)), p + n * AUF_METALL + b.neig.x * 0.3 + Vector3.UP * welt.gelaende.luft)
+	_werte_zeigen(k)
 
 func _process(dt: float) -> void:
 	_uhr += dt
@@ -334,14 +361,9 @@ func _process(dt: float) -> void:
 		b.neig.ziel = Vector3(sin(_uhr * 61.0), absf(sin(_uhr * 74.0)), cos(_uhr * 57.0)) * 0.05 * surrt[k]
 		if surrt[k] > 0.0 or b.neig.v.length_squared() + b.neig.x.length_squared() > 0.00001:
 			b.neig.schritt(dt)
-		_fels_stellen(b)
+		_stellen(b)
+		_werte_zeigen(k)
 	_melden(dt)
-
-## Die echten Modelle lässt der Shader atmen, den Nachbau muss man mitnehmen.
-func _fels_stellen(b: Berg) -> void:
-	_stellen(b)
-	if not _echt:
-		b.bild.position.y += welt.gelaende.versatz(b.x, b.z)
 
 func _melden(dt: float) -> void:
 	_melde_uhr -= dt
@@ -358,7 +380,7 @@ func _melden(dt: float) -> void:
 	_neu.clear()
 
 func _risse_zeigen(_b: Berg) -> void:
-	pass # die Platzhalter haben keine Risse
+	pass # siehe _werte_zeigen
 
 ## Der Boden sinkt: Die Felsen gehen mit. Was am Ring sitzt, bleibt am Ring.
 func abstuerzen() -> void:

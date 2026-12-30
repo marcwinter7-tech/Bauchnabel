@@ -49,6 +49,12 @@ var piercing: Piercingring        # Schicht 13
 var graben: Graben                # Schicht 14
 var band: Trichterband             # Trommlermilben und Backgroundchor, ab Schicht 14 überall
 var druck: Druckwelle             # Basskanone und Umbau Donnerwolke, ab Schicht 14 überall
+var wolken: Wolkenwolle            # Schicht 19
+var zimmer: Zimmer                # Schicht 17
+var beutelwerk: Beutelwerk        # ab Schicht 17: alle Teebeutel, die draußen hängen
+var festplatz: Festplatz          # Schicht 15
+var rakete := Feuerwerk.new()
+var stand := Essensstand.new()
 var brett: Brett                  # Wünsche der Milben
 var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
 var gas: Gas                      # Ballons, Funken, Knalle
@@ -99,6 +105,12 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Rostplatten.new()
 	elif thema.boxen:
 		brocken = Boxentuerme.new()
+	elif thema.himmel:
+		brocken = Gewitterberge.new()
+	elif thema.zimmer:
+		brocken = Moebel.new()
+	elif thema.festival:
+		brocken = Mottennester.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -167,7 +179,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, muehlen, roadies, nebel]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, muehlen, roadies, nebel, rakete, stand]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -257,6 +269,23 @@ func aufbauen(w: Welt, nr: int) -> void:
 		druck.welt = w
 		add_child(druck)
 		druck.boxen.auspacken(d.get("monitorboxen", []))
+	if thema.himmel:
+		wolken = Wolkenwolle.new()
+		add_child(wolken)
+		wolken.aufbauen(w, d.get("wolken", {}))
+	if nr >= 17:
+		beutelwerk = Beutelwerk.new()
+		add_child(beutelwerk)
+		beutelwerk.aufbauen(w)
+	if thema.zimmer:
+		zimmer = Zimmer.new()
+		add_child(zimmer)
+		zimmer.aufbauen(w, d.get("zimmer", {}))
+	if thema.festival:
+		festplatz = Festplatz.new()
+		add_child(festplatz)
+		schwarm = festplatz.zug
+		festplatz.aufbauen(w, d.get("festplatz", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -357,6 +386,12 @@ func packen() -> Dictionary:
 		d["graben"] = graben.packen()
 	if druck:
 		d["monitorboxen"] = druck.boxen.packen()
+	if wolken:
+		d["wolken"] = wolken.packen()
+	if zimmer:
+		d["zimmer"] = zimmer.packen()
+	if festplatz:
+		d["festplatz"] = festplatz.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -373,7 +408,7 @@ func sogquelle(id: int) -> Dictionary:
 		return laeufer.quelle(id)
 	if pumpen.bereit(id):
 		return {"ort": pumpen.quelle(id), "richtung": Vector3.UP, "weite": Tauchpumpe.SOG, "cos": -1.0}
-	return {}
+	return beutelwerk.quelle(id) if beutelwerk else {}
 
 ## Beim Orgelakkord gehen Korken und Zündschnur vor: Dann steigt E nirgends ein.
 func e_vergeben(p: Vector3) -> bool:
@@ -421,7 +456,7 @@ func laeufer_rufbar() -> bool:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt or thema.salz or haarspray or graben: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or thema.salz or haarspray or graben or wolken or zimmer: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	p = muehlen.hindernis_weg(p, r)
@@ -441,6 +476,11 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = graben.hindernis_weg(p, r)
 	if druck:
 		p = band.hindernis_weg(druck.boxen.hindernis_weg(p, r), r)
+	if zimmer:
+		p = zimmer.hindernis_weg(p, r)
+	if festplatz:
+		p = festplatz.hindernis_weg(p, r)
+	p = stand.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -492,7 +532,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or graben and graben.laeuft() or welt.takt.droppt())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or graben and graben.laeuft() or wolken and wolken.laeuft() or festplatz and festplatz.laeuft() or welt.takt.droppt() or zimmer and zimmer.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -609,13 +649,16 @@ func _zieht_an(k: int) -> void:
 	if s and k >= 0 and k < brocken.liste.size():
 		brocken.zieht_an(k, s.ort)
 
-func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3) -> void:
+func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3, hoechstens := 26) -> void:
 	var mittel := 3.0 if Spiel.frei("lawinenspalter") else 12.0
 	var teile := clampi(roundi(flocken * 0.45 / mittel), 1, 26 if Spiel.frei("lawinenspalter") else 12)
 	if thema.schlamm: # das meiste läuft als Bach davon
 		teile = clampi(roundi(flocken * 0.08), 1, 5)
+	elif thema.festival: # jede Motte trägt ein Stück
+		teile = clampi(roundi(flocken / 3.0), 2, mini(40, welt.fusselfeld.plaetze_frei() - 300))
 	elif thema.stein: # Fels zerfällt ganz in Stücke
 		teile = clampi(roundi(flocken / 4.5), 2, mini(26, welt.fusselfeld.plaetze_frei() - 300))
+	teile = mini(teile, hoechstens)
 	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(maxi(teile, 0)), maxi(teile, 0))
 
 @rpc("authority", "call_local", "reliable")
@@ -1044,7 +1087,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}, "graben": graben.welt_packen() if graben else {}, "monitorboxen": druck.boxen.welt_packen() if druck else []}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}, "wolken": wolken.welt_packen() if wolken else {}, "zimmer": zimmer.packen() if zimmer else {}, "festplatz": festplatz.welt_packen() if festplatz else {}, "graben": graben.welt_packen() if graben else {}, "monitorboxen": druck.boxen.welt_packen() if druck else []}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -1068,5 +1111,11 @@ func welt_auspacken(d: Dictionary) -> void:
 		graben.welt_auspacken(d["graben"])
 	if druck:
 		druck.boxen.welt_auspacken(d["monitorboxen"])
+	if wolken:
+		wolken.welt_auspacken(d["wolken"])
+	if zimmer:
+		zimmer.auspacken(d["zimmer"])
+	if festplatz:
+		festplatz.welt_auspacken(d["festplatz"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])
