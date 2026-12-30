@@ -2,7 +2,14 @@ class_name Muehle
 extends Node3D
 ## Die Fusselmühle: Trichter, Räder, Münzen und die Spieluhr. Rechnet kein Geld, zeigt nur, was Spiel bucht.
 
-const HOEHE := 3.3       # Trichteröffnung über dem Boden
+const HOEHE := 4.93      # Trichteröffnung über dem Boden
+const EINSINKEN := 0.12
+# Teil: [Achse, Tempo im Verhältnis zum ersten Rad]
+const RAEDER := {
+	"Rad_1": [Vector3.BACK, 1.0], "Rad_2": [Vector3.BACK, -1.83], "Rad_3": [Vector3.BACK, -2.44], "kauf_mahlwerk_1": [Vector3.BACK, -1.29],
+	"Kurbel": [Vector3.BACK, 1.0], "kauf_schwung": [Vector3.BACK, 1.0],
+	"Walze_1": [Vector3.RIGHT, 1.6], "Walze_2": [Vector3.RIGHT, -1.6], "Spieluhr": [Vector3.RIGHT, 0.5],
+}
 # Eigene kleine Melodie in Halbtönen über dem Grundton, zwei Teile zu 16 Tönen
 const MELODIE: PackedInt32Array = [0, 7, 4, 7, 9, 7, 4, 2, 0, 4, 7, 12, 11, 7, 9, 7, 5, 9, 12, 9, 7, 4, 7, 2, 4, 5, 2, -1, 0, 4, 2, 0]
 const ZWEITE: PackedInt32Array = [-12, -5, -12, -5, -7, -3, -8, -5, -12, -8, -5, 0, -5, -8, -7, -5]
@@ -10,11 +17,11 @@ const ZWEITE: PackedInt32Array = [-12, -5, -12, -5, -7, -3, -8, -5, -12, -8, -5,
 var welt: Welt
 var ruhe := Vector3.ZERO
 var _modell: Node3D
-var _raeder: Array[Node3D] = []
-
-var _trichter: Node3D
+var _teile: Dictionary = {}
+var _ap: AnimationPlayer
+var _schild: Label3D
 var _tempo := 0.6
-var _quetsch := Feder.new(320.0, 13.0)
+var _zeiger := Feder.new(60.0, 6.0)
 var _ton := 0
 var _summe := 0.0
 var _summe_uhr := 0.0
@@ -26,18 +33,21 @@ var _warteschlange := 0
 
 func _ready() -> void:
 	_modell = Modelle.laden("muehle")
-	if _modell:
-		for n in _modell.find_children("*", "Node3D", true, false):
-			var name := (n as Node).name.to_lower()
-			if name.begins_with("rad") or name.begins_with("schwungrad") or name.begins_with("zahnrad"):
-				_raeder.append(n)
-			elif name.begins_with("trichter") and _trichter == null:
-				_trichter = n
-	else:
-		_platzhalter()
+	_modell.position.y = -EINSINKEN
 	add_child(_modell)
+	for name: String in RAEDER.keys() + ["Zeiger", "Muenzauswurf", "Anzeige"]:
+		_teile[name] = _modell.find_child(name, true, false)
+	_ap = _modell.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_schild = Label3D.new()
+	_schild.font = Stil.anzeige()
+	_schild.font_size = 96
+	_schild.pixel_size = 0.0052
+	_schild.modulate = Color("2a1710")
+	_schild.outline_size = 0
+	_schild.position = Vector3(0, 0, 0.03)
+	(_teile["Anzeige"] as Node3D).add_child(_schild)
 	_zahl = Label3D.new()
-	_zahl.font = load("res://assets/schriften/anzeige.tres") if ResourceLoader.exists("res://assets/schriften/anzeige.tres") else null
+	_zahl.font = Stil.anzeige()
 	_zahl.font_size = 150
 	_zahl.outline_size = 36
 	_zahl.modulate = Color("ffd98a")
@@ -45,30 +55,25 @@ func _ready() -> void:
 	_zahl.pixel_size = 0.008
 	_zahl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_zahl.no_depth_test = true
-	_zahl.position = Vector3(0, HOEHE + 2.6, 0)
+	_zahl.position = Vector3(0, HOEHE + 1.9, 0)
 	_zahl.visible = false
 	add_child(_zahl)
 	Spiel.gutgeschrieben.connect(_gutschrift)
 
-func _platzhalter() -> void:
-	_modell = Node3D.new()
-	Platzhalter.teil(_modell, Platzhalter.zylinder(1.3, 1.7, 2.0), Platzhalter.mat(Color("efe3cc")), Vector3(0, 1.0, 0))
-	_trichter = Platzhalter.teil(_modell, Platzhalter.zylinder(2.5, 0.8, 1.4, 20), Platzhalter.mat(Color("c8913f"), 1.0, 0.3), Vector3(0, 2.6, 0))
-	for s: float in [-1.0, 1.0]:
-		var r := Platzhalter.teil(_modell, Platzhalter.zylinder(1.0, 1.0, 0.25, 10), Platzhalter.mat(Color("0f5c63")), Vector3(1.75 * s, 1.2, 0), Vector3(0, 0, PI / 2))
-		_raeder.append(r)
-
-func _gutschrift(betrag: float, menge: float, schwung: float) -> void:
+func _gutschrift(betrag: float, _menge_neu: float, schwung: float) -> void:
 	_summe = (_summe if _summe_uhr > 0.0 else 0.0) + betrag
 	_summe_uhr = 1.1
 	_zahl.text = "+" + Zahlen.geld(_summe)
 	_zahl.visible = true
 	_zahl_feder.stoss(Vector3(0, 2.4, 0))
-	_quetsch.stoss(Vector3(0, -minf(1.2 + menge * 0.4, 3.0), 0))
+	# Der Trichter staucht sich; bei schnellen Treffern nur so oft, dass man jeden Hüpfer sieht
+	if _ap and (not _ap.is_playing() or _ap.current_animation_position > 0.22):
+		_ap.stop()
+		_ap.play("treffer")
 	_warteschlange = mini(_warteschlange + 1, 3)
 	if _muenz_uhr <= 0.0:
 		_muenz_uhr = lerpf(0.16, 0.07, schwung)
-		welt.effekte.zeigen("muenzen", ruhe + Vector3(0, 1.3, 1.5))
+		welt.effekte.zeigen("muenzen", ruhe + (_teile["Muenzauswurf"] as Node3D).position)
 		Klang.spiele("muenze", global_position, randf_range(0.95, 1.1), 0.7)
 
 func _spieluhr(schwung: float) -> void:
@@ -89,12 +94,16 @@ func _process(dt: float) -> void:
 		_spieluhr(schwung)
 	var treffer := 1.0 if Spiel.muehlenwerk.seit_treffer < 0.4 else 0.0
 	_tempo = lerpf(_tempo, 0.6 + 2.4 * treffer + 11.0 * schwung, 1.0 - exp(-dt * 2.5))
-	for k in _raeder.size():
-		_raeder[k].rotate_object_local(Vector3.UP, _tempo * dt * (1.0 if k % 2 == 0 else -1.6))
-	var q := _quetsch.schritt(dt).y
-	if _trichter:
-		_trichter.scale = Vector3(1.0 - q * 0.35, 1.0 + q * 0.8, 1.0 - q * 0.35)
-	_modell.position.y = sin(Time.get_ticks_msec() * 0.03) * 0.012 * schwung
+	var hat_rad := Kaeufe.stufe(Spiel.stand, "schwung") > 0
+	for name: String in RAEDER:
+		var n: Node3D = _teile[name]
+		if n:
+			n.rotate_object_local(RAEDER[name][0], _tempo * dt * float(RAEDER[name][1]))
+	(_teile["Kurbel"] as Node3D).visible = not hat_rad
+	_zeiger.ziel = Vector3(lerpf(2.2, -2.1, schwung), 0, 0)
+	(_teile["Zeiger"] as Node3D).rotation.z = _zeiger.schritt(dt).x
+	_schild.text = Zahlen.geld(Spiel.stand.geld)
+	_modell.position.y = -EINSINKEN + sin(Time.get_ticks_msec() * 0.03) * 0.012 * schwung
 	Klang.schleife("muehle", 0.25 + 0.6 * schwung if global_position.distance_to(welt.ich.position) < 30.0 else 0.0, 0.8 + 0.5 * schwung)
 	_summe_uhr -= dt
 	var g := 1.0 + _zahl_feder.schritt(dt).y

@@ -144,7 +144,7 @@ func szene_schiessen() -> void:
 	kaufen(["handsauger", "schwung"])
 	stelle(3.0, 35.0, welt.muehle.ruhe + Vector3.UP * 3)
 	var wuerfel := RandomNumberGenerator.new()
-	for i in 200:
+	for i in 38:
 		welt.ich.tank.fuellen({"menge": 1.0, "wert": 1.5, "farbe": Look.fussel_farbe(wuerfel), "art": 0})
 	welt.ich.werkzeug_waehlen(1)
 	await warte(0.5)
