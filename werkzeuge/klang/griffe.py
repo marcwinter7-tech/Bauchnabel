@@ -35,7 +35,7 @@ def lauf(noten, abstand, laut=0.4, lang=1.0):
 
 def anmelden(klang):
     # ---------- Haare ----------
-    @klang("schere", 5, -18, 0.025, bus="Hand")
+    @klang("schere", 5, -20.5, 0.025, bus="Hand")
     def _(i):
         # Schnnn-ZACK: Klingen gleiten aneinander, der Biss sitzt trocken, das Haar reißt knackig, Stahl singt nach
         a = 0.075; na = int(a * SR)
@@ -112,7 +112,7 @@ def anmelden(klang):
         kr = koernig(0.22, 130, lambda u: bruch(zf(0.4, 0.9)) * zf(0.15, 0.8), lambda u: (1 - u) ** 2)
         return schlauch(mische((0, stahl, 0.75), (0, hohl, 1.0), (0, druck(260, 82, 0.16, 0.014), 1.4), (0, schnalz(1500, 8500, 0.006), 0.9), (0.012, mono(kr), 0.55)), 0.22, 1.4)
 
-    @klang("keks_bricht", 5, -15, 0.05)
+    @klang("keks_bricht", 5, -18, 0.05)
     def _(i):
         # KNUSP: großer Biss, der Riss läuft weiter, Krümel rieseln
         riss = [(0.018 * k + zf(0, 0.012), bruch(2.6 - 0.28 * k), 1.0 - 0.13 * k) for k in range(6)]
@@ -124,7 +124,7 @@ def anmelden(klang):
         kr = koernig(0.8, 60, lambda u: bruch(zf(0.7, 1.9)) * zf(0.2, 1), lambda u: (1 - u) ** 1.4)
         return raum2(mische((0, bruch(3.0), 1.0), (0.02, bruch(2.2), 0.7), (0, druck(190, 66, 0.26, 0.02), 1.3), (0.03, kr, 0.7)), 0.6, 0.15, 3800)
 
-    @klang("geroell", 3, -12, 0.02, duckt=0.55)
+    @klang("geroell", 3, -14, 0.02, duckt=0.55)
     def _(i):
         # der ganze Hang kommt: Knacken, ein Atemzug Stille, dann Bass und tausend Kekse, zum Schluss kullern einzelne nach
         s = 3.2; n = int(s * SR)
@@ -209,14 +209,14 @@ def anmelden(klang):
         return raum2(mische(*[(w + 0.09, x, g) for w, x, g in t], (0.09, kalimba(hz(-12), 1.0, 0.5), 0.35), (0.26, glitzer, 0.10)), 0.9, 0.18, 5200)
 
     # ---------- Verdientes ----------
-    @klang("presse_fertig", 3, -16, 0.015, bus="Hand")
+    @klang("presse_fertig", 3, -17, 0.015, bus="Hand")
     def _(i):
         # knirsch, knirsch, knirsch, PFUMP, und der fertige Knödel glöckelt
         knirsch = [(0.075 * k, faser(0.09, 42, 700, 4200), 0.55 + 0.15 * k) for k in range(4)]
         pf = mische((0, druck(290, 62, 0.3, 0.022), 1.5), (0, blase(196, 0.22, 0.02, 0.45, 0.2, 0.16, 0.8, 0.6, 0.6), 0.9), (0, schnalz(900, 6000, 0.012), 0.8))
         return raum2(mische(*knirsch, (0.31, pf, 1.0), *[(w + 0.37, x, g) for w, x, g in lauf((12, 16, 19), 0.05, 0.2, 0.6)]), 0.5, 0.14, 4600)
 
-    @klang("presse_super", 2, -12, 0.0, bus="Hand", duckt=0.6)
+    @klang("presse_super", 2, -13.5, 0.0, bus="Hand", duckt=0.6)
     def _(i):
         knirsch = [(0.06 * k, faser(0.09, 60, 600, 5000), 0.5 + 0.12 * k) for k in range(6)]
         n = int(0.4 * SR); lad = wandernd(rausch(0.4), np.linspace(300, 2600, n), 3) * bogen(n, [(0, 0), (0.95, 1), (1, 0)])

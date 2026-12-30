@@ -56,15 +56,15 @@ def zinke(f, s=1.5, hart=1.0):
     y = moden(s, [(f, 1.0, 0.42 * (C5 / f) ** 0.4), (f * 2.003, 0.16, 0.25), (f * 5.4, 0.13 * hart, 0.05), (f * 6.27, 0.10 * hart, 0.07), (f * 9.1, 0.04 * hart, 0.02)], 0.0012)
     z = band(rausch(0.02), 1500, 6000) * huelle(int(0.02 * SR), 0.0004, 0.006) * 0.12 * hart
     y[:len(z)] += z
-    return y
+    return y * (0.34 + 0.66 * np.exp(-zeit(s)[:len(y)] / 0.05)) # klarer Anschlag, leiser Ausklang: so bleiben Melodie und Plopps nebeneinander hörbar
 
 @klang("spieluhr", 3, -23, 0.0015)
-def _(i): return raum(zinke(C5, 1.5, 0.8 + 0.2 * i), 0.9, 0.16, 4200)
+def _(i): return raum2(zinke(C5, 1.5, 0.8 + 0.2 * i), 0.9, 0.11, 6500)
 
 @klang("klingel", 1, -22, 0.0)
 def _(i):
     d = lambda f: moden(1.4, [(f, 1, 0.45), (f * 2.76, 0.4, 0.2), (f * 5.4, 0.18, 0.08)])
-    return raum(mische((0, d(C5 * 2), 1), (0.13, d(C5 * 2 * 2 ** (4 / 12)), 0.8)), 0.8, 0.14, 5000)
+    return raum2(mische((0, d(C5 * 2), 1), (0.13, d(C5 * 2 * 2 ** (4 / 12)), 0.8)), 0.8, 0.1, 6500)
 
 # ---------- Körper ----------
 
@@ -89,7 +89,7 @@ def _(i):
     for k in range(34):
         p = K["fussel_faellt"][0](0)
         teile.append((0.7 + 1.9 * rng.random() ** 1.3, p, rng.uniform(0.05, 0.25)))
-    return raum(mische(*teile), 2.6, 0.5, 1300, 9)
+    return raum2(mische(*teile), 2.6, 0.35, 3800)
 
 @klang("magenknurren", 1, -14, 0.0)
 def _(i):
@@ -106,7 +106,7 @@ def _(i):
         w += d * rng.uniform(0.25, 0.9)
     y = y[:n] * bogen(n, [(0, 0.2), (0.35, 1), (0.6, 0.8), (1, 0)])
     grund = tief(rausch(s), 95) * bogen(n, [(0, 0), (0.3, 1), (0.7, 0.6), (1, 0)]) * 5
-    return raum(saettigen(y + grund * 0.5, 1.3), 1.4, 0.3, 700, 9)
+    return raum2(saettigen(y + grund * 0.5, 1.3), 1.4, 0.21, 3800)
 
 @klang("schnarchen", 1, -15, 0.0)
 def _(i):
@@ -122,7 +122,7 @@ def _(i):
     wind = wandernd(rausch(b), bogen(m, [(0, 350), (0.2, 1100), (1, 280)]), 1.5) * bogen(m, [(0, 0), (0.12, 1), (0.5, 0.6), (1, 0)])
     pfeif = ton(bogen(m, [(0, 880), (0.3, 1046), (0.7, 784), (1, 660)]) * (1 + 0.008 * np.sin(2 * np.pi * 5.5 * np.arange(m) / SR))) * bogen(m, [(0, 0), (0.25, 0), (0.4, 1), (0.8, 0.7), (1, 0)])
     lippen = tief(rausch(b), 500) * (0.5 + 0.5 * np.sign(ton(bogen(m, [(0, 30), (1, 17)])))) * bogen(m, [(0, 0), (0.6, 0), (0.75, 1), (1, 0)])
-    return raum(mische((0, ein, 1.0), (a + 0.45, wind, 2.0), (a + 0.45, pfeif, 0.10), (a + 0.45, lippen, 1.2)), 1.6, 0.25, 1800, 9)
+    return raum2(mische((0, ein, 1.0), (a + 0.45, wind, 2.0), (a + 0.45, pfeif, 0.10), (a + 0.45, lippen, 1.2)), 1.6, 0.17, 3800)
 
 # ---------- Dauerklänge ----------
 
@@ -218,7 +218,7 @@ def _(i):
 
 # ---------- Schichten im Nabel ----------
 
-import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe
+import schichten, nieser, schlamm, kitzel, kaugummi, fundgrube, saugen, griffe, glatt
 schichten.anmelden(klang)
 nieser.anmelden(klang)
 schlamm.anmelden(klang)
@@ -227,6 +227,7 @@ kaugummi.anmelden(klang)
 fundgrube.anmelden(klang)
 saugen.anmelden(klang)
 griffe.anmelden(klang)
+glatt.anmelden(klang)
 
 # Weiche, tiefe Klänge bekommen hier einen helleren Anschlag, sonst verschwinden sie auf kleinen Lautsprechern
 FRISCHE = {"schlamm_eintauchen": 0.5, "insel_sackt": 0.4, "spiegel_sinkt": 0.4, "klumpen_faellt": 0.6, "faden_boing": 0.35, "faden_dehnt": 0.3, "knaeuel_trifft": 0.6,
@@ -265,12 +266,17 @@ if __name__ == "__main__":
         for i in range(n):
             saat(sum(map(ord, name)) * 7 + i)
             x = np.asarray(fn(i), float)
+            if schl and x.ndim == 1: x = zwei(x, fn(i)) # zweimal gewürfelt: Töne stehen in der Mitte, Rauschen und Körnchen rundherum
             if name in FRISCHE: x = anknipsen(x, FRISCHE[name])
             # Gleichanteil weg: bei Schleifen als Ganzes, sonst mit einem Tiefschnitt, damit am Rand kein Knacks entsteht
             roh.append(x - np.mean(x, axis=0) if schl else kuerzen(sg.sosfilt(sg.butter(2, 24, "high", fs=SR, output="sos"), x, axis=0)))
         # Alle Fassungen gleich laut, die lauteste Spitze voll ausgesteuert. Die eigentliche Lautstärke steht als db in der Tabelle
         l0 = [lautheit(x) for x in roh]
         roh = [x * 10 ** (-l / 20) for x, l in zip(roh, l0)]
+        if not schl: # was wegen einzelner Spitzen nicht laut genug würde, wird begrenzt, höchstens um 8 dB
+            for _ in range(3):
+                grenze = 1.25 * 10 ** (-pegel / 20); roh = [begrenzen(x, max(grenze, np.max(np.abs(x)) * 0.4)) for x in roh]
+                roh = [x * 10 ** (-lautheit(x) / 20) for x in roh]
         sp = max(np.max(np.abs(x)) for x in roh); db = min(pegel - 20 * np.log10(0.89 / sp), 0.0 if schl else 3.0)
         dateien = []
         for i, x in enumerate(roh):

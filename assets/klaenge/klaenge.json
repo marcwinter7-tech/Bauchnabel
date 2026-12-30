@@ -82,7 +82,7 @@
    "haar_schluerfen_4.wav",
    "haar_schluerfen_5.wav"
   ],
-  "db": -7.9,
+  "db": -7.8,
   "streuung": 0.07,
   "bus": "Welt"
  },
@@ -161,7 +161,7 @@
    "spieluhr_1.wav",
    "spieluhr_2.wav"
   ],
-  "db": -7.6,
+  "db": -6.8,
   "streuung": 0.0015,
   "bus": "Welt"
  },
@@ -182,7 +182,7 @@
   "dateien": [
    "klingel.wav"
   ],
-  "db": -12.1,
+  "db": -11.9,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -339,7 +339,7 @@
   "dateien": [
    "plopp.wav"
   ],
-  "db": 2.0,
+  "db": 0.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -347,7 +347,7 @@
   "dateien": [
    "magenknurren.wav"
   ],
-  "db": -0.2,
+  "db": 0.3,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -355,7 +355,7 @@
   "dateien": [
    "schnarchen.wav"
   ],
-  "db": -3.9,
+  "db": -3.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -381,7 +381,7 @@
   "dateien": [
    "muehle.wav"
   ],
-  "db": -14.0,
+  "db": -13.8,
   "streuung": 0,
   "bus": "Welt",
   "schleife": true
@@ -390,7 +390,7 @@
   "dateien": [
    "feuer.wav"
   ],
-  "db": -8.4,
+  "db": -8.0,
   "streuung": 0,
   "bus": "Welt",
   "schleife": true
@@ -399,7 +399,7 @@
   "dateien": [
    "wind.wav"
   ],
-  "db": -21.5,
+  "db": -21.2,
   "streuung": 0,
   "bus": "Welt",
   "schleife": true
@@ -566,7 +566,7 @@
    "knaeuel_trifft_2.wav",
    "knaeuel_trifft_3.wav"
   ],
-  "db": 1.4,
+  "db": 0.8,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -574,7 +574,7 @@
   "dateien": [
    "halmfahrt.wav"
   ],
-  "db": -2.2,
+  "db": -1.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -583,7 +583,7 @@
    "trichter_stellen_0.wav",
    "trichter_stellen_1.wav"
   ],
-  "db": -1.1,
+  "db": -4.9,
   "streuung": 0.02,
   "bus": "Welt"
  },
@@ -593,7 +593,7 @@
    "faden_los_1.wav",
    "faden_los_2.wav"
   ],
-  "db": -2.2,
+  "db": -1.8,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -601,7 +601,7 @@
   "dateien": [
    "knoten_rollt.wav"
   ],
-  "db": -0.3,
+  "db": 0.3,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -609,7 +609,7 @@
   "dateien": [
    "knoten_wand.wav"
   ],
-  "db": 3.0,
+  "db": 2.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -617,7 +617,7 @@
   "dateien": [
    "knoten_bricht.wav"
   ],
-  "db": 1.7,
+  "db": 1.5,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -625,7 +625,7 @@
   "dateien": [
    "finger_kommt.wav"
   ],
-  "db": -0.0,
+  "db": 0.9,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -633,7 +633,7 @@
   "dateien": [
    "finger_kratzt.wav"
   ],
-  "db": 1.7,
+  "db": 3.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -641,7 +641,7 @@
   "dateien": [
    "rutschen.wav"
   ],
-  "db": -12.0,
+  "db": -11.8,
   "streuung": 0,
   "bus": "Welt",
   "schleife": true
@@ -688,7 +688,7 @@
    "chip_gong_1.wav",
    "chip_gong_2.wav"
   ],
-  "db": -1.8,
+  "db": -1.5,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -696,7 +696,7 @@
   "dateien": [
    "chip_knacks.wav"
   ],
-  "db": 1.1,
+  "db": 3.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -714,7 +714,7 @@
    "glomp_1.wav",
    "glomp_2.wav"
   ],
-  "db": 1.2,
+  "db": 2.1,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -723,7 +723,7 @@
    "brause_knistert_0.wav",
    "brause_knistert_1.wav"
   ],
-  "db": -4.1,
+  "db": -2.3,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -740,7 +740,7 @@
   "dateien": [
    "mampfen.wav"
   ],
-  "db": -3.9,
+  "db": -3.1,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -752,7 +752,7 @@
    "popcorn_3.wav",
    "popcorn_4.wav"
   ],
-  "db": 2.4,
+  "db": 2.1,
   "streuung": 0.12,
   "bus": "Welt"
  },
@@ -772,7 +772,7 @@
    "federsprung_1.wav",
    "federsprung_2.wav"
   ],
-  "db": -0.4,
+  "db": 0.0,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -780,7 +780,7 @@
   "dateien": [
    "keks_glueck.wav"
   ],
-  "db": -5.1,
+  "db": -4.8,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -788,7 +788,7 @@
   "dateien": [
    "kanone_laden.wav"
   ],
-  "db": -3.6,
+  "db": 0.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -804,7 +804,7 @@
   "dateien": [
    "pfeffer_flug.wav"
   ],
-  "db": -9.0,
+  "db": -6.0,
   "streuung": 0.0,
   "bus": "Nieser"
  },
@@ -812,7 +812,7 @@
   "dateien": [
    "pfeffer_pff.wav"
   ],
-  "db": 1.5,
+  "db": 3.0,
   "streuung": 0.0,
   "bus": "Nieser"
  },
@@ -822,7 +822,7 @@
    "nase_schnieft_1.wav",
    "nase_schnieft_2.wav"
   ],
-  "db": -3.0,
+  "db": -0.0,
   "streuung": 0.03,
   "bus": "Nieser"
  },
@@ -830,7 +830,7 @@
   "dateien": [
    "bruno_ha1.wav"
   ],
-  "db": -1.2,
+  "db": -2.7,
   "streuung": 0.0,
   "bus": "Nieser"
  },
@@ -838,7 +838,7 @@
   "dateien": [
    "bruno_ha2.wav"
   ],
-  "db": -0.5,
+  "db": -0.9,
   "streuung": 0.0,
   "bus": "Nieser"
  },
@@ -846,7 +846,7 @@
   "dateien": [
    "bruno_ha3.wav"
   ],
-  "db": 0.3,
+  "db": 0.5,
   "streuung": 0.0,
   "bus": "Nieser"
  },
@@ -862,7 +862,7 @@
   "dateien": [
    "sturm.wav"
   ],
-  "db": -4.3,
+  "db": -3.6,
   "streuung": 0,
   "bus": "Nieser",
   "schleife": true
@@ -871,7 +871,7 @@
   "dateien": [
    "schnief.wav"
   ],
-  "db": -9.0,
+  "db": -6.6,
   "streuung": 0.0,
   "bus": "Nieser"
  },
@@ -879,7 +879,7 @@
   "dateien": [
    "rieseln.wav"
   ],
-  "db": -20.9,
+  "db": -18.4,
   "streuung": 0,
   "bus": "Welt",
   "schleife": true
@@ -888,9 +888,10 @@
   "dateien": [
    "hatschi_nehmen.wav"
   ],
-  "db": -3.7,
+  "db": -1.7,
   "streuung": 0.0,
-  "bus": "Welt"
+  "bus": "Welt",
+  "duckt": 0.25
  },
  "rueckkauf": {
   "dateien": [
@@ -899,7 +900,7 @@
    "rueckkauf_2.wav",
    "rueckkauf_3.wav"
   ],
-  "db": -2.1,
+  "db": -4.4,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -907,15 +908,16 @@
   "dateien": [
    "motor_auf.wav"
   ],
-  "db": 0.1,
+  "db": 1.7,
   "streuung": 0.0,
-  "bus": "Welt"
+  "bus": "Welt",
+  "duckt": 0.4
  },
  "wurzel_waechst": {
   "dateien": [
    "wurzel_waechst.wav"
   ],
-  "db": -6.8,
+  "db": -3.0,
   "streuung": 0.02,
   "bus": "Welt"
  },
@@ -923,7 +925,7 @@
   "dateien": [
    "rakete_spannt.wav"
   ],
-  "db": -4.2,
+  "db": -0.2,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -932,7 +934,7 @@
    "rakete_flitscht_0.wav",
    "rakete_flitscht_1.wav"
   ],
-  "db": 3.0,
+  "db": 2.8,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -941,7 +943,7 @@
    "rakete_klebt_0.wav",
    "rakete_klebt_1.wav"
   ],
-  "db": 3.0,
+  "db": 2.6,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -955,7 +957,7 @@
    "schlamm_blase_5.wav",
    "schlamm_blase_6.wav"
   ],
-  "db": -9.3,
+  "db": -6.6,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -967,7 +969,7 @@
    "schlamm_schritt_3.wav",
    "schlamm_schritt_4.wav"
   ],
-  "db": -10.6,
+  "db": -9.1,
   "streuung": 0.07,
   "bus": "Welt"
  },
@@ -975,7 +977,7 @@
   "dateien": [
    "schlamm_eintauchen.wav"
   ],
-  "db": 1.4,
+  "db": 1.2,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -983,7 +985,7 @@
   "dateien": [
    "schlamm_bach.wav"
   ],
-  "db": -11.1,
+  "db": -10.4,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -994,7 +996,7 @@
    "insel_sackt_1.wav",
    "insel_sackt_2.wav"
   ],
-  "db": -4.5,
+  "db": -0.6,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1003,7 +1005,7 @@
    "spiegel_sinkt_0.wav",
    "spiegel_sinkt_1.wav"
   ],
-  "db": -11.4,
+  "db": -9.7,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1011,7 +1013,7 @@
   "dateien": [
    "schaum_lauf.wav"
   ],
-  "db": -10.7,
+  "db": -9.7,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1020,7 +1022,7 @@
   "dateien": [
    "schaum_frisst.wav"
   ],
-  "db": -19.0,
+  "db": -18.2,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1029,7 +1031,7 @@
   "dateien": [
    "flutwelle.wav"
   ],
-  "db": -2.8,
+  "db": -2.1,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1039,7 +1041,7 @@
    "ente_quietscht_1.wav",
    "ente_quietscht_2.wav"
   ],
-  "db": -2.7,
+  "db": -4.0,
   "streuung": 0.02,
   "bus": "Welt"
  },
@@ -1049,7 +1051,7 @@
    "stoepsel_ruck_1.wav",
    "stoepsel_ruck_2.wav"
   ],
-  "db": -2.3,
+  "db": -2.8,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1059,13 +1061,14 @@
   ],
   "db": 3.0,
   "streuung": 0.0,
-  "bus": "Welt"
+  "bus": "Welt",
+  "duckt": 0.6
  },
  "strudel": {
   "dateien": [
    "strudel.wav"
   ],
-  "db": -0.5,
+  "db": 0.5,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1073,7 +1076,7 @@
   "dateien": [
    "abfluss_ruelps.wav"
   ],
-  "db": 2.5,
+  "db": 3.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1081,7 +1084,7 @@
   "dateien": [
    "pumpe_wurf.wav"
   ],
-  "db": 2.1,
+  "db": 3.0,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1089,7 +1092,7 @@
   "dateien": [
    "pumpe_lauf.wav"
   ],
-  "db": -4.7,
+  "db": -5.8,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1100,7 +1103,7 @@
    "pumpe_hustet_1.wav",
    "pumpe_hustet_2.wav"
   ],
-  "db": 0.5,
+  "db": 0.6,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1115,7 +1118,7 @@
    "schrubbi_piep_6.wav",
    "schrubbi_piep_7.wav"
   ],
-  "db": -11.2,
+  "db": -11.4,
   "streuung": 0.02,
   "bus": "Welt"
  },
@@ -1125,7 +1128,7 @@
    "schrubbi_freut_1.wav",
    "schrubbi_freut_2.wav"
   ],
-  "db": -9.5,
+  "db": -10.1,
   "streuung": 0.02,
   "bus": "Welt"
  },
@@ -1134,7 +1137,7 @@
    "schrubbi_hilfe_0.wav",
    "schrubbi_hilfe_1.wav"
   ],
-  "db": -8.9,
+  "db": -9.0,
   "streuung": 0.02,
   "bus": "Welt"
  },
@@ -1142,7 +1145,7 @@
   "dateien": [
    "schrubbi_start.wav"
   ],
-  "db": -6.6,
+  "db": -8.4,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1150,7 +1153,7 @@
   "dateien": [
    "buersten.wav"
   ],
-  "db": -13.7,
+  "db": -13.2,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1169,7 +1172,7 @@
   "dateien": [
    "boot_schub.wav"
   ],
-  "db": -2.6,
+  "db": -2.4,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1196,7 +1199,7 @@
   "dateien": [
    "mobil_hupe.wav"
   ],
-  "db": -3.5,
+  "db": -2.9,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1204,7 +1207,7 @@
   "dateien": [
    "reifen_auf.wav"
   ],
-  "db": -7.5,
+  "db": -7.4,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1212,7 +1215,7 @@
   "dateien": [
    "reifen_ab.wav"
   ],
-  "db": -7.4,
+  "db": -8.3,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1234,7 +1237,7 @@
    "bruno_kichert_2.wav",
    "bruno_kichert_3.wav"
   ],
-  "db": -3.6,
+  "db": -2.1,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1250,7 +1253,7 @@
   "dateien": [
    "bruno_erschoepft.wav"
   ],
-  "db": -1.3,
+  "db": -1.8,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1258,7 +1261,7 @@
   "dateien": [
    "angel_wurf.wav"
   ],
-  "db": -3.7,
+  "db": -3.4,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1266,7 +1269,7 @@
   "dateien": [
    "angel_biss.wav"
   ],
-  "db": -2.8,
+  "db": -3.4,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1274,7 +1277,7 @@
   "dateien": [
    "angel_schnur.wav"
   ],
-  "db": -12.5,
+  "db": -12.2,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1283,7 +1286,7 @@
   "dateien": [
    "angel_fang.wav"
   ],
-  "db": -1.4,
+  "db": -0.2,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1301,7 +1304,7 @@
    "blase_steigt_1.wav",
    "blase_steigt_2.wav"
   ],
-  "db": -10.7,
+  "db": -12.0,
   "streuung": 0.08,
   "bus": "Welt"
  },
@@ -1320,7 +1323,7 @@
   "dateien": [
    "schweiss_kommt.wav"
   ],
-  "db": -0.2,
+  "db": -0.9,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1328,7 +1331,7 @@
   "dateien": [
    "schweiss_regen.wav"
   ],
-  "db": -4.0,
+  "db": 0.0,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1341,7 +1344,7 @@
    "tropfen_klatscht_3.wav",
    "tropfen_klatscht_4.wav"
   ],
-  "db": 1.1,
+  "db": 2.1,
   "streuung": 0.12,
   "bus": "Welt"
  },
@@ -1360,7 +1363,7 @@
    "kugel_schlaegt_2.wav",
    "kugel_schlaegt_3.wav"
   ],
-  "db": 3.0,
+  "db": 1.8,
   "streuung": 0.06,
   "bus": "Welt"
  },
@@ -1370,7 +1373,7 @@
    "sauger_verschluckt_1.wav",
    "sauger_verschluckt_2.wav"
   ],
-  "db": 1.0,
+  "db": 1.5,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1378,7 +1381,7 @@
   "dateien": [
    "frost_lauf.wav"
   ],
-  "db": -12.4,
+  "db": -12.3,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1387,7 +1390,7 @@
   "dateien": [
    "frost_knistert.wav"
   ],
-  "db": -9.9,
+  "db": -8.3,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1398,7 +1401,7 @@
    "frost_voll_1.wav",
    "frost_voll_2.wav"
   ],
-  "db": -3.3,
+  "db": -3.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1408,7 +1411,7 @@
    "frost_taut_1.wav",
    "frost_taut_2.wav"
   ],
-  "db": -3.3,
+  "db": -2.1,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1437,7 +1440,7 @@
   "dateien": [
    "splitter_kette.wav"
   ],
-  "db": 0.0,
+  "db": -2.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1459,7 +1462,7 @@
    "faden_boing_3.wav",
    "faden_boing_4.wav"
   ],
-  "db": 2.9,
+  "db": 3.0,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1469,7 +1472,7 @@
    "faden_dehnt_1.wav",
    "faden_dehnt_2.wav"
   ],
-  "db": -8.7,
+  "db": -7.6,
   "streuung": 0.06,
   "bus": "Welt"
  },
@@ -1477,7 +1480,7 @@
   "dateien": [
    "faden_dehnt_sich.wav"
   ],
-  "db": -4.9,
+  "db": -3.5,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1499,7 +1502,7 @@
    "kau_schritt_3.wav",
    "kau_schritt_4.wav"
   ],
-  "db": -3.6,
+  "db": -3.7,
   "streuung": 0.08,
   "bus": "Welt"
  },
@@ -1508,7 +1511,7 @@
    "kau_klebt_0.wav",
    "kau_klebt_1.wav"
   ],
-  "db": 1.1,
+  "db": -0.2,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1527,7 +1530,7 @@
    "kugel_kullert_1.wav",
    "kugel_kullert_2.wav"
   ],
-  "db": -5.0,
+  "db": -4.8,
   "streuung": 0.1,
   "bus": "Welt"
  },
@@ -1535,7 +1538,7 @@
   "dateien": [
    "blase_pustet.wav"
   ],
-  "db": -3.6,
+  "db": -5.2,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1555,7 +1558,7 @@
    "blase_hub_1.wav",
    "blase_hub_2.wav"
   ],
-  "db": -0.9,
+  "db": -0.7,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1563,7 +1566,7 @@
   "dateien": [
    "blase_waechst.wav"
   ],
-  "db": -5.1,
+  "db": -4.9,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1572,7 +1575,7 @@
   "dateien": [
    "blase_zittert.wav"
   ],
-  "db": -1.7,
+  "db": -1.5,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1588,7 +1591,7 @@
   "dateien": [
    "verstopft.wav"
   ],
-  "db": -4.4,
+  "db": -2.8,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1614,7 +1617,7 @@
    "freund_fliegt_0.wav",
    "freund_fliegt_1.wav"
   ],
-  "db": -4.3,
+  "db": -4.6,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1631,7 +1634,7 @@
   "dateien": [
    "kugel_auf.wav"
   ],
-  "db": -1.0,
+  "db": -0.8,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1647,7 +1650,7 @@
   "dateien": [
    "umbau_fertig.wav"
   ],
-  "db": -5.4,
+  "db": -5.9,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1655,7 +1658,7 @@
   "dateien": [
    "eislawine_start.wav"
   ],
-  "db": 0.0,
+  "db": 0.2,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1663,7 +1666,7 @@
   "dateien": [
    "eislawine_lauf.wav"
   ],
-  "db": -6.1,
+  "db": -5.1,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1672,7 +1675,7 @@
   "dateien": [
    "eislawine_stopp.wav"
   ],
-  "db": -5.8,
+  "db": -5.1,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1690,7 +1693,7 @@
   "dateien": [
    "bruno_kaut.wav"
   ],
-  "db": -2.6,
+  "db": -3.2,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1707,7 +1710,7 @@
   "dateien": [
    "shirt_geht.wav"
   ],
-  "db": 2.2,
+  "db": 3.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1717,7 +1720,7 @@
    "taschentuch_1.wav",
    "taschentuch_2.wav"
   ],
-  "db": -0.4,
+  "db": -0.1,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1725,7 +1728,7 @@
   "dateien": [
    "stoppuhr.wav"
   ],
-  "db": -4.5,
+  "db": -3.9,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1735,7 +1738,7 @@
    "rutsche_0.wav",
    "rutsche_1.wav"
   ],
-  "db": -5.4,
+  "db": -5.9,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1744,7 +1747,7 @@
    "muenzlawine_0.wav",
    "muenzlawine_1.wav"
   ],
-  "db": -1.5,
+  "db": 1.2,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1754,7 +1757,7 @@
    "muenzlawine_klein_1.wav",
    "muenzlawine_klein_2.wav"
   ],
-  "db": -5.6,
+  "db": -5.9,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1765,7 +1768,7 @@
    "haufen_bricht_2.wav",
    "haufen_bricht_3.wav"
   ],
-  "db": -1.0,
+  "db": -0.9,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1777,7 +1780,7 @@
    "schritt_muenzen_3.wav",
    "schritt_muenzen_4.wav"
   ],
-  "db": -9.5,
+  "db": -8.9,
   "streuung": 0.06,
   "bus": "Welt"
  },
@@ -1794,7 +1797,7 @@
   "dateien": [
    "magnet_summt.wav"
   ],
-  "db": -18.2,
+  "db": -17.9,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1803,7 +1806,7 @@
   "dateien": [
    "schwarm_klirrt.wav"
   ],
-  "db": -13.8,
+  "db": -10.5,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1815,7 +1818,7 @@
    "schwarm_pling_2.wav",
    "schwarm_pling_3.wav"
   ],
-  "db": -7.4,
+  "db": -7.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1824,7 +1827,7 @@
    "schwarm_wurf_0.wav",
    "schwarm_wurf_1.wav"
   ],
-  "db": -3.0,
+  "db": -0.9,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1833,7 +1836,7 @@
    "springfeder_0.wav",
    "springfeder_1.wav"
   ],
-  "db": -0.0,
+  "db": 1.8,
   "streuung": 0.02,
   "bus": "Welt"
  },
@@ -1841,7 +1844,7 @@
   "dateien": [
    "roentgen_auf.wav"
   ],
-  "db": -8.8,
+  "db": -9.8,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1849,7 +1852,7 @@
   "dateien": [
    "roentgen_ab.wav"
   ],
-  "db": -9.5,
+  "db": -10.5,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1868,7 +1871,7 @@
    "haken_trifft_1.wav",
    "haken_trifft_2.wav"
   ],
-  "db": 1.9,
+  "db": 1.7,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1876,7 +1879,7 @@
   "dateien": [
    "haken_zieht.wav"
   ],
-  "db": -10.6,
+  "db": -10.4,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1893,7 +1896,7 @@
   "dateien": [
    "rakete_schub.wav"
   ],
-  "db": -8.0,
+  "db": -7.9,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1913,7 +1916,7 @@
    "trommel_schlag_1.wav",
    "trommel_schlag_2.wav"
   ],
-  "db": 2.7,
+  "db": 3.0,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -1922,7 +1925,7 @@
    "hauruck_0.wav",
    "hauruck_1.wav"
   ],
-  "db": -0.9,
+  "db": 2.2,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -1930,7 +1933,7 @@
   "dateien": [
    "grossfund_da.wav"
   ],
-  "db": 2.9,
+  "db": 3.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1938,7 +1941,7 @@
   "dateien": [
    "uhr_schlaegt.wav"
   ],
-  "db": -3.0,
+  "db": -1.8,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1946,7 +1949,7 @@
   "dateien": [
    "ritter_salut.wav"
   ],
-  "db": 2.5,
+  "db": 2.9,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1954,7 +1957,7 @@
   "dateien": [
    "kreisel_singt.wav"
   ],
-  "db": -11.1,
+  "db": -10.9,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -1964,7 +1967,7 @@
    "karte_teil_0.wav",
    "karte_teil_1.wav"
   ],
-  "db": -6.5,
+  "db": -6.3,
   "streuung": 0.04,
   "bus": "Welt"
  },
@@ -1974,7 +1977,7 @@
    "graben_1.wav",
    "graben_2.wav"
   ],
-  "db": -4.5,
+  "db": -4.0,
   "streuung": 0.06,
   "bus": "Welt"
  },
@@ -1984,7 +1987,7 @@
    "trommel_fell_1.wav",
    "trommel_fell_2.wav"
   ],
-  "db": 2.8,
+  "db": 3.0,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -1992,7 +1995,7 @@
   "dateien": [
    "trommel_daneben.wav"
   ],
-  "db": -8.2,
+  "db": -7.2,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -2000,7 +2003,7 @@
   "dateien": [
    "uhrfeder_los.wav"
   ],
-  "db": 2.2,
+  "db": 2.1,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -2019,7 +2022,7 @@
    "gebot_1.wav",
    "gebot_2.wav"
   ],
-  "db": -3.9,
+  "db": -3.8,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -2035,7 +2038,7 @@
   "dateien": [
    "geldregen.wav"
   ],
-  "db": -1.4,
+  "db": 0.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -2043,7 +2046,7 @@
   "dateien": [
    "maus_schnurrt.wav"
   ],
-  "db": -6.2,
+  "db": -5.5,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -2053,7 +2056,7 @@
    "maus_quiekt_0.wav",
    "maus_quiekt_1.wav"
   ],
-  "db": -7.1,
+  "db": -8.2,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -2061,7 +2064,7 @@
   "dateien": [
    "matroschka.wav"
   ],
-  "db": -3.6,
+  "db": -2.9,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -2069,7 +2072,7 @@
   "dateien": [
    "muenze_kreiselt.wav"
   ],
-  "db": -4.4,
+  "db": -3.6,
   "streuung": 0.0,
   "bus": "Welt"
  },
@@ -2077,7 +2080,7 @@
   "dateien": [
    "murmel_rollt.wav"
   ],
-  "db": -3.2,
+  "db": -3.5,
   "streuung": 0.0,
   "bus": "Welt",
   "schleife": true
@@ -2086,7 +2089,7 @@
   "dateien": [
    "murmel_schaukelt.wav"
   ],
-  "db": -1.2,
+  "db": -3.2,
   "streuung": 0.03,
   "bus": "Welt"
  },
@@ -2114,7 +2117,7 @@
    "riegel_faehrt_1.wav",
    "riegel_faehrt_2.wav"
   ],
-  "db": -0.3,
+  "db": -0.4,
   "streuung": 0.05,
   "bus": "Welt"
  },
@@ -2288,7 +2291,7 @@
   "dateien": [
    "muenz_strom.wav"
   ],
-  "db": -22.4,
+  "db": -21.2,
   "streuung": 0,
   "bus": "Welt",
   "schleife": true
@@ -2328,6 +2331,94 @@
   ],
   "db": 0.3,
   "streuung": 0.04,
+  "bus": "Welt"
+ },
+ "splitterschlag": {
+  "dateien": [
+   "splitterschlag_0.wav",
+   "splitterschlag_1.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.02,
+  "bus": "Welt",
+  "duckt": 0.6
+ },
+ "greif_kracht": {
+  "dateien": [
+   "greif_kracht_0.wav",
+   "greif_kracht_1.wav",
+   "greif_kracht_2.wav"
+  ],
+  "db": 1.8,
+  "streuung": 0.04,
+  "bus": "Welt",
+  "duckt": 0.35
+ },
+ "sturm_schmirgelt": {
+  "dateien": [
+   "sturm_schmirgelt.wav"
+  ],
+  "db": -8.5,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "schleife": true
+ },
+ "hobel": {
+  "dateien": [
+   "hobel.wav"
+  ],
+  "db": -9.1,
+  "streuung": 0,
+  "bus": "Hand",
+  "schleife": true
+ },
+ "hobel_trocken": {
+  "dateien": [
+   "hobel_trocken.wav"
+  ],
+  "db": -4.3,
+  "streuung": 0,
+  "bus": "Hand",
+  "schleife": true
+ },
+ "roellchen": {
+  "dateien": [
+   "roellchen_0.wav",
+   "roellchen_1.wav",
+   "roellchen_2.wav"
+  ],
+  "db": 1.0,
+  "streuung": 0.0,
+  "bus": "Hand",
+  "leiter": [
+   0,
+   2,
+   4,
+   7,
+   9,
+   12,
+   14,
+   16,
+   19,
+   21,
+   24
+  ]
+ },
+ "glatt_ping": {
+  "dateien": [
+   "glatt_ping.wav"
+  ],
+  "db": -0.2,
+  "streuung": 0.0,
+  "bus": "Welt",
+  "duckt": 0.7
+ },
+ "bruno_seufzt": {
+  "dateien": [
+   "bruno_seufzt.wav"
+  ],
+  "db": -4.9,
+  "streuung": 0.0,
   "bus": "Welt"
  }
 }

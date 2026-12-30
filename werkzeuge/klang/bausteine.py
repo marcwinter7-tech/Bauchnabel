@@ -1,6 +1,7 @@
 """Bausteine zum Erzeugen aller Klänge. Alles wird gerechnet, es gibt keine fremden Aufnahmen."""
 import numpy as np
 from scipy import signal as sg
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 try: from numba import njit           # nur Tempo, das Ergebnis ist dasselbe
 except ImportError: njit = lambda **_: (lambda f: f)
 
@@ -88,6 +89,24 @@ def saite(f, s, hell=0.5, daempf=0.996, weich=0.0):
 
 def saettigen(x, k=1.5): return np.tanh(x * k) / np.tanh(k)
 
+def dicht(x, k=2.0):
+    """Drückt einzelne Spitzen weich herunter, damit ein Knall groß statt nur spitz ist. k = wie viel."""
+    return np.tanh(x / (np.max(np.abs(x)) + 1e-12) * k)
+
+def begrenzen(x, grenze):
+    """Drückt nur die Spitzen über der Grenze herunter, ohne den Klang zu färben (2 ms Vorschau, 50 ms Erholung)."""
+    m = np.abs(x) if x.ndim == 1 else np.max(np.abs(x), axis=1); w = int(0.002 * SR)
+    g = minimum_filter1d(np.minimum(1.0, grenze / np.maximum(m, 1e-12)), 2 * w + 1)
+    d = np.exp(-1 / (0.05 * SR)); r = _erholen(1 - g, d); r = uniform_filter1d(r, w)
+    return x * ((1 - r) if x.ndim == 1 else (1 - r)[:, None])
+
+@njit(cache=True)
+def _erholen(r, d):
+    y = np.empty_like(r); h = 0.0
+    for i in range(len(r)):
+        h = max(r[i], h * d); y[i] = h
+    return y
+
 _hall = {}
 def raum(x, nach=0.6, anteil=0.18, dumpf=3500, saat_nr=5):
     """Weicher Raum: warme Hauthöhle statt Badezimmer. Gibt mono zurück."""
@@ -161,12 +180,20 @@ def zwei(links, rechts):
     y[:len(links), 0] = links; y[:len(rechts), 1] = rechts
     return y
 
+def seite(x, p=0.0):
+    """Einen Einspurklang zwischen links (-1) und rechts (1) stellen; p darf auch eine Kurve sein."""
+    p = np.clip(p, -1, 1); return np.stack([x * np.sqrt(1 - p), x * np.sqrt(1 + p)], 1)
+
+def weit(fn):
+    """Zweimal gewürfelt, links und rechts: Rauschen klingt so wie ein Raum statt wie ein Punkt."""
+    return zwei(fn(), fn())
+
 def mono(x): return x if x.ndim == 1 else x.mean(axis=1)
 
 def schlauch(x, anteil=0.28, lang=1.0):
     """Frühe Rückwürfe wie in einem kurzen Schlauch, links und rechts verschieden. Macht Mono breit, ohne zu verwaschen."""
-    n = len(x); aus = np.zeros((n + int(0.03 * SR), 2)); aus[:n, 0] = x; aus[:n, 1] = x
-    dumpf = tief(x, 3800, 1)
+    n = len(x); aus = np.zeros((n + int(0.03 * SR), 2)); aus[:n] = x if x.ndim == 2 else x[:, None]
+    dumpf = tief(mono(x), 3800, 1)
     for ms, l, r in ((3.1, 1.0, -0.2), (4.7, -0.2, 0.9), (7.9, 0.55, 0.15), (11.3, 0.1, 0.5)):
         k = int(ms * lang * SR / 1000)
         aus[k:k + n, 0] += dumpf * anteil * l; aus[k:k + n, 1] += dumpf * anteil * r
