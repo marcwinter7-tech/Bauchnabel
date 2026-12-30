@@ -149,4 +149,5 @@ func _zeiten() -> String:
 	var t: Array[String] = []
 	for m: Variant in auto.zeiten:
 		t.append("%s %d" % [(Autospieler.M.keys()[m] as String).to_lower() if m is int else str(m), auto.zeiten[m]])
+	t.append("Runden %d, je %s" % [auto.runden, Zahlen.kurz(auto.getragen / maxi(1, auto.runden))])
 	return ", ".join(t)

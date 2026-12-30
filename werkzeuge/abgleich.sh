@@ -7,11 +7,15 @@ case "$1" in
  holen)
   for d in modelle texturen shader; do [ -d $P/assets/$d ] && mkdir -p $H/assets/$d && rsync -rt $P/assets/$d/ $H/assets/$d/; done
   cp -p $P/assets/LIESMICH.md $P/look.gd $H/assets/
-  # Werte kommen vom Plan. Schlüssel, die es nur hier gibt, bleiben stehen (nieswurz.startgeld_anteil).
+  # Werte kommen vom Plan. Schlüssel, die es nur hier gibt, bleiben stehen (zum Beispiel nieswurz.startgeld_anteil).
   python3 - $P/daten/balancing.json $H/daten/balancing.json <<'PY'
 import json,sys
 neu,hier=(json.load(open(p)) for p in sys.argv[1:3])
-neu["nieswurz"].setdefault("startgeld_anteil",hier["nieswurz"]["startgeld_anteil"])
+def ergaenzen(a,b):
+    for k,v in b.items():
+        if k not in a: a[k]=v
+        elif isinstance(v,dict) and isinstance(a[k],dict): ergaenzen(a[k],v)
+ergaenzen(neu,hier)
 json.dump(neu,open(sys.argv[2],"w"),ensure_ascii=False,indent=1)
 PY
   rsync -rt --exclude IDEEN.md --exclude ENTSCHEIDUNGEN.md $P/docs/ $H/docs/; cp $P/tests/*.py $H/tests/ ;;

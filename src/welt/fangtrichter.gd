@@ -103,7 +103,12 @@ func _halm_legen(s: Stelle) -> void:
 	c.add_point(unten, Vector3.ZERO, zur * 0.9)
 	c.add_point(seite, -zur * 1.2 + Vector3.DOWN * 0.5, zur * 0.4 + Vector3.UP * 1.6)
 	var oben := Vector3(lerpf(s.x, 0.0, 0.5), maxf(4.2, s.y + 5.0), 19.0)
-	c.add_point(seite.lerp(oben, 0.55) + Vector3(0, 1.2, -1.2), (seite - oben) * 0.18, (oben - seite) * 0.18)
+	if s.y < Hoehle.DECKE: # der Halm muss durch das Abflussloch in der Decke
+		var rand := Vector3(s.x, 0, s.z).normalized() * 1.4
+		c.add_point(Vector3(rand.x * 1.5, Hoehle.DECKE - 5.5, rand.z * 1.5), Vector3(rand.x * 1.8, -3.0, rand.z * 1.8), Vector3(0, 2.6, 0))
+		c.add_point(Vector3(rand.x, Hoehle.DECKE + 2.0, rand.z), Vector3(0, -3.0, 0), Vector3(0, 6.0, 0))
+	else:
+		c.add_point(seite.lerp(oben, 0.55) + Vector3(0, 1.2, -1.2), (seite - oben) * 0.18, (oben - seite) * 0.18)
 	c.add_point(oben, Vector3(0, -2.4, -1.6), Vector3(0, 1.6, 2.0))
 	c.add_point(Vector3(1.6, 6.9, 25.6), Vector3(0.6, 1.2, -2.0), Vector3(-0.4, -0.6, 0.8))
 	s.bahn = c

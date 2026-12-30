@@ -40,6 +40,8 @@ class Robo:
 	var takt := 0.0
 	var renntempo := 1.0
 	var jubel := 0.0
+	var kratzt_in := 5.0              # Eiskratzer: bis zum nächsten Klumpen
+	var klumpen := -1
 	# nur Bild
 	var bild: Node3D
 	var ap: AnimationPlayer
@@ -183,6 +185,9 @@ func _wechsel(r: Robo, z: Z) -> void:
 ## Er putzt gern in eurer Nähe, aber nicht vor euren Füßen.
 func _ziel_suchen(r: Robo) -> void:
 	r.stueck = 0
+	r.klumpen = _klumpen_suchen(r)
+	if r.klumpen >= 0:
+		return
 	var beste := -INF
 	r.ziel = r.ort
 	for k in 10:
@@ -203,12 +208,46 @@ func _ziel_suchen(r: Robo) -> void:
 			beste = punkte
 			r.ziel = p
 
+## Mit dem Eiskratzer geht er an Klumpen, die am Boden liegen: anfrieren, kratzen, ein Stück fällt ab.
+func _klumpen_suchen(r: Robo) -> int:
+	var kl := welt.schichtwelt.brocken as Klumpen if welt.schichtwelt else null
+	if kl == null or r.kratzt_in > 0.0 or not Spiel.frei("roboter_loesen"):
+		return -1
+	var beste := 16.0
+	var k := -1
+	for i in kl.liste.size():
+		var b := kl.liste[i]
+		if b.rest > 0.0 and b.hart <= 0.0 and b.wo in [Klumpen.BODEN, Klumpen.GEFALLEN] and kl.ort(i).distance_to(r.ort) < beste:
+			beste = kl.ort(i).distance_to(r.ort)
+			k = i
+	if k >= 0:
+		var o := kl.ort(k)
+		r.ziel = o + (r.ort - o).normalized() * (kl.groesse(kl.liste[k]) + 0.9)
+	return k
+
+@rpc("authority", "call_local", "reliable")
+func _kratzen(nr: int, k: int) -> void:
+	var kl := welt.schichtwelt.brocken as Klumpen if welt.schichtwelt else null
+	if kl == null or nr >= liste.size() or k < 0 or k >= kl.liste.size():
+		return
+	var o := kl.ort(k)
+	Klang.spiele("frost_start", liste[nr].ort, 1.5, 0.6)
+	for i in 3:
+		await get_tree().create_timer(0.45, false).timeout
+		if not is_instance_valid(kl) or not kl.is_inside_tree():
+			return
+		Klang.spiele("splitter", o, randf_range(1.5, 1.8), 0.3)
+		welt.effekte.zeigen("eisstaub", o + (liste[nr].ort - o).normalized() * kl.groesse(kl.liste[k]) if nr < liste.size() else o)
+	if Spiel.bin_gastgeber() and kl.liste[k].rest > 0.0:
+		kl._arbeit_dazu(k, float(Kaugummi.zahlen(Spiel.bal)["eiskratzer"]["arbeit_anteil"]), liste[nr].ort if nr < liste.size() else o)
+
 # ---------- Gastgeber: was er tut ----------
 
 func _rechnen(r: Robo, dt: float) -> void:
 	r.uhr += dt
 	r.schub = maxf(0.0, r.schub - dt)
 	r.jubel = maxf(0.0, r.jubel - dt)
+	r.kratzt_in -= dt
 	var arbeitet := not Spiel.stand.unten_offen() and not welt.anfall.laeuft
 	if arbeitet:
 		var je_s := Helfer.rate(Spiel.werte(), welt.spieler.size()) / liste.size() * (float(_zahlen()["schubs_tempo_mal"]) if r.schub > 0.0 else 1.0)
@@ -224,6 +263,9 @@ func _rechnen(r: Robo, dt: float) -> void:
 	match r.zustand:
 		Z.SUCHT:
 			if _gehe(r, r.ziel, dt, 0.6) or r.uhr > 9.0:
+				if r.klumpen >= 0:
+					_kratzen.rpc(r.nr, r.klumpen)
+					r.kratzt_in = float(Kaugummi.zahlen(Spiel.bal)["eiskratzer"]["alle_s"])
 				_wechsel(r, Z.PUTZT)
 		Z.PUTZT:
 			_putzen(r, dt)

@@ -20,14 +20,14 @@ func voll(z: Dictionary) -> bool:
 	return anzeige >= float(z["voll"]) and pause <= 0.0 and rausch <= 0.0
 
 ## feder, punkt = Sekunden, die in diesem Schritt auf Haut oder auf einem Kicherpunkt gestrichen wurde (alle Spieler zusammen)
-func schritt(z: Dictionary, dt: float, feder: float, punkt: float, schwung_voll: bool) -> void:
+func schritt(z: Dictionary, dt: float, feder: float, punkt: float, schwung_voll: bool, mal := 1.0) -> void:
 	if rausch > 0.0:
 		rausch = maxf(0.0, rausch - dt)
 		return
 	if pause > 0.0:
 		pause = maxf(0.0, pause - dt)
 		return
-	anzeige = minf(float(z["voll"]), anzeige + feder * float(z["feder_je_s"]) + punkt * float(z["kicherpunkt_je_s"]) + (float(z["serie_je_s"]) * dt if schwung_voll else 0.0))
+	anzeige = minf(float(z["voll"]), anzeige + mal * (feder * float(z["feder_je_s"]) + punkt * float(z["kicherpunkt_je_s"]) + (float(z["serie_je_s"]) * dt if schwung_voll else 0.0)))
 
 func starten(z: Dictionary, mit_punkten: bool) -> bool:
 	if not voll(z):

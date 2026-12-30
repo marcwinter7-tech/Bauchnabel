@@ -10576,7 +10576,8 @@
   "rueckspuelung": {
    "reichweite_m": 7,
    "blase_aufpusten_s": 3,
-   "schub_m_s": 9
+   "schub_m_s": 9,
+   "platzt_arbeit_anteil": 0.25
   },
   "blasenflug": {
    "steigt_m_s": 2.5,
@@ -10586,13 +10587,17 @@
   "ueberraschung": {
    "alle_s": 180,
    "bleibt_s": 90,
-   "dauer_s": 60
+   "dauer_s": 60,
+   "goldnase_mal": 10,
+   "zwilling_saug_mal": 2,
+   "flummi_hoehe_m": 3.0
   },
   "umbau": {
    "kraft_mal": 1.4,
    "bahn_breite_m": 4,
    "bahn_laenge_m": 16,
-   "eisbahn_bleibt_s": 20
+   "eisbahn_bleibt_s": 20,
+   "kosten_hinweis": "Preise der Umbauten stehen in umbauten[].knoepfe"
   },
   "schleimrutsche": {
    "hoechstens": 3,
@@ -10607,6 +10612,10 @@
    "pumpen_s": 25,
    "handpumpe_huebe": 12,
    "durchmesser_m": 24
+  },
+  "eiskratzer": {
+   "alle_s": 20,
+   "arbeit_anteil": 0.2
   }
  },
  "fundgrube": {

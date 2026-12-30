@@ -20,7 +20,7 @@ signal runde_neu(hatschis: int)                               # neuer Stand nach
 signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 4           # so weit ist das Spiel gebaut
+const LETZTE_SCHICHT := 5           # so weit ist das Spiel gebaut
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -71,6 +71,9 @@ func spiel_laden(platz_nr: int) -> bool:
 		return false
 	platz = platz_nr
 	stand = s
+	if stand.schicht_nr > 1 and stand.schicht_nr < LETZTE_SCHICHT and stand.unten_offen(): # früher war hier Schluss, jetzt geht es weiter hinunter
+		stand.schicht_nr += 1
+		stand.lage_beginnen(bal, stand.schicht_nr)
 	_zuruecksetzen()
 	return true
 
@@ -166,11 +169,14 @@ func _process(dt: float) -> void:
 	muehlenwerk.vergehen(bal, werte("gastgeber"), dt)
 	if stand.schicht_nr >= 2:
 		stand.lage()["zeit"] += dt
+	else:
+		stand.zeit_oben += dt
 	while not _einnahmen.is_empty() and _einnahmen[0].x < stand.spielzeit - 60.0:
 		_einnahmen.pop_front()
 	_treffer_senden(dt)
 	if not bin_gastgeber():
 		return
+	_nachwirkungen_altern(dt)
 	_ereignisse_pruefen(dt)
 	_seit_speichern += dt
 	if _seit_speichern >= SPEICHERN_ALLE_S:
@@ -226,6 +232,8 @@ func _treffer_anfragen(menge: float, wert_roh: float, schicht: int) -> void:
 
 func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh, stand.schicht_nr)
+	if Nachwirkung.hat(stand, "echo"):
+		_echo_dazu(betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
 	var zaehlt := menge * (Kaeufe.muerbe(bal, stand) if schicht == stand.schicht_nr else 1.0)
 	_gutschrift.rpc(betrag, menge, zaehlt, schicht, muehlenwerk.schwung, stand.geld + betrag)
@@ -326,6 +334,104 @@ func _wahl(wer: String, gruppe: String, id: String) -> void:
 	_werte_puffer.clear()
 	werte_geaendert.emit()
 
+# ---------- Nachwirkung ----------
+
+signal nachwirkung_gewaehlt(id: String)
+const STIMMEN_WARTEN_S := 45.0         # so lange warten alle auf den Letzten, der noch nicht gewählt hat
+
+var stimmen: Dictionary = {}           # Spieler -> Kennung
+var _stimmen_uhr := 0.0
+
+func nachwirkung_stimmen(id: String) -> void:
+	_stimme.rpc(id)
+
+@rpc("any_peer", "call_local", "reliable")
+func _stimme(id: String) -> void:
+	if not stand.nachwirkung_wahl.has(id):
+		return
+	var wer := multiplayer.get_remote_sender_id()
+	stimmen[wer if wer != 0 else Netz.eigene_id()] = id
+	_stimmen_uhr = STIMMEN_WARTEN_S
+	werte_geaendert.emit()
+	if bin_gastgeber() and stimmen.size() >= Netz.mitspieler.size():
+		_auszaehlen()
+
+func _auszaehlen() -> void:
+	var z := RandomNumberGenerator.new()
+	z.randomize()
+	_nachwirkung.rpc(Nachwirkung.gewinner(stimmen, z))
+	sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _nachwirkung(id: String) -> void:
+	stimmen.clear()
+	stand.nachwirkung = [id] as Array[String]
+	stand.nachwirkung_wahl.clear()
+	_werte_puffer.clear()
+	werte_geaendert.emit()
+	nachwirkung_gewaehlt.emit(id)
+
+## Wird der Knoten gerade erst gekauft und die Runde ist noch frisch, hängen die Tücher sofort da.
+@rpc("authority", "call_local", "reliable")
+func _nachwirkung_gezogen(wahl: Array) -> void:
+	stand.nachwirkung_wahl.assign(wahl)
+
+signal echo_zahlt(betrag: float)
+var _echos: Array = []                 # [Spielzeit, Betrag] beim Gastgeber
+
+func _echo_dazu(betrag: float) -> void:
+	var t := snappedf(stand.spielzeit + Nachwirkung.ECHO_S, 0.25)
+	if not _echos.is_empty() and _echos[-1][0] == t:
+		_echos[-1][1] += betrag * Nachwirkung.ECHO_ANTEIL
+	else:
+		_echos.append([t, betrag * Nachwirkung.ECHO_ANTEIL])
+
+func _nachwirkungen_altern(dt: float) -> void:
+	if not stimmen.is_empty():
+		_stimmen_uhr -= dt
+		if _stimmen_uhr <= 0.0:
+			_auszaehlen()
+	while not _echos.is_empty() and _echos[0][0] <= stand.spielzeit:
+		_echo.rpc(roundf(_echos.pop_front()[1]))
+
+@rpc("authority", "call_local", "reliable")
+func _echo(betrag: float) -> void:
+	_bonus(betrag, "")
+	_einnahmen.append(Vector2(stand.spielzeit, betrag))
+	echo_zahlt.emit(betrag)
+
+# ---------- Umbaubank ----------
+
+signal schneller_geschafft(nr: int, zeit: float, vorher: float)
+signal umgebaut(id: String)
+
+func umbauen(id: String) -> void:
+	_umbau_anfragen.rpc_id(1, id)
+
+@rpc("any_peer", "call_local", "reliable")
+func _umbau_anfragen(id: String) -> void:
+	if bin_gastgeber() and Umbau.bauen(bal, stand, id):
+		_umbau_gebucht.rpc(id, stand.perlmutt)
+		sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _umbau_gebucht(id: String, perlmutt: int) -> void:
+	stand.perlmutt = perlmutt
+	if not stand.umbauten.has(id):
+		stand.umbauten.append(id)
+	umgebaut.emit(id)
+	werte_geaendert.emit()
+
+## Jeder Spieler sucht sich selbst aus, welchen Umbau er trägt.
+func umbau_waehlen(id: String) -> void:
+	_umbau_wahl.rpc(profil, id)
+
+@rpc("any_peer", "call_local", "reliable")
+func _umbau_wahl(wer: String, id: String) -> void:
+	if stand.umbauten.has(id):
+		stand.spieler_daten(wer)["umbau"] = id
+		werte_geaendert.emit()
+
 # ---------- Fundstücke und Durchbruch ----------
 
 func knopf_aufheben() -> void:
@@ -351,17 +457,20 @@ func durchbruch_ausloesen() -> void:
 	# Nach der Schicht, auf die der Nieser folgt, reicht es immer für die Pfefferkanone
 	if stand.schicht_nr >= Nieser.noetige_schicht(bal, stand) and Kaeufe.stufe(stand, "pfefferkanone") == 0:
 		lohn = maxf(lohn, Kaeufe.preis(bal, stand, "pfefferkanone") - stand.geld)
-	_durchbruch.rpc(stand.schicht_nr, roundf(lohn))
+	_durchbruch.rpc(stand.schicht_nr, roundf(lohn), stand.schichtzeit())
 	sichern()
 
 @rpc("authority", "call_local", "reliable")
-func _durchbruch(nr: int, belohnung: float) -> void:
+func _durchbruch(nr: int, belohnung: float, zeit: float) -> void:
+	var vorher := float(stand.bestzeit.get(nr, 0.0))
+	var schneller := frei("zweiter_anlauf") and Nieser.ist_alt(stand, nr) and vorher > 0.0 and zeit < vorher
+	stand.bestzeit[nr] = minf(zeit, vorher) if vorher > 0.0 else zeit
 	if nr == 1:
 		stand.durchbruch = true
 	else:
 		stand.lagen[nr]["durchbruch"] = true
 		if nr > stand.geschafft:
-			stand.perlmutt += int(bal.roh["knoepfe_waehrung"]["je_schicht_erstmals"])
+			stand.perlmutt += int(bal.roh["knoepfe_waehrung"]["je_schicht_erstmals"]) * (2 if Nachwirkung.hat(stand, "knopfregen") else 1)
 	stand.geschafft = maxi(stand.geschafft, nr)
 	stand.geld += belohnung
 	stand.verdient += belohnung
@@ -373,6 +482,8 @@ func _durchbruch(nr: int, belohnung: float) -> void:
 	geld_geaendert.emit(stand.geld, belohnung)
 	werte_geaendert.emit()
 	durchbruch_geschafft.emit(belohnung, nr)
+	if schneller:
+		schneller_geschafft.emit(nr, zeit, vorher)
 
 # ---------- Der Große Nieser ----------
 
@@ -436,6 +547,11 @@ func _nieswurz_anfragen(id: String) -> void:
 	if stand.nieser > 0:
 		Nieser.stufen_schenken(bal, stand, Nieser.startstufen(bal, stand))
 	_nieswurz_gebucht.rpc(id, stand.hatschi_frei, stand.nieswurz, stand.stufen)
+	if id == "nachwirkung" and stand.schicht_nr == 1 and stand.nieser > 0 and stand.nachwirkung.is_empty():
+		var z := RandomNumberGenerator.new()
+		z.randomize()
+		Nachwirkung.ziehen(stand, z)
+		_nachwirkung_gezogen.rpc(stand.nachwirkung_wahl)
 	sichern()
 
 @rpc("authority", "call_local", "reliable")

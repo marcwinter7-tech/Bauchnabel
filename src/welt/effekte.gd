@@ -17,6 +17,9 @@ const ARTEN := {
 	"seife": {"n": 14, "zeit": 0.7, "tempo": 3.4, "streu": 180.0, "schwere": 5.0, "gross": 0.12, "farbe": Color("d8f0f5"), "vorrat": 10, "form": "klecks"},
 	"schweiss": {"n": 7, "zeit": 0.45, "tempo": 3.6, "streu": 55.0, "schwere": 12.0, "gross": 0.11, "farbe": Color("cfe6ea"), "vorrat": 24, "form": "klecks"},
 	"schaumwolke": {"n": 12, "zeit": 0.9, "tempo": 2.4, "streu": 70.0, "schwere": 1.5, "gross": 0.5, "farbe": Color("f3ece0"), "vorrat": 10, "form": "schaum"},
+	"kaugummi": {"n": 12, "zeit": 0.8, "tempo": 4.0, "streu": 110.0, "schwere": 9.0, "gross": 0.26, "farbe": Color("ef7fb8"), "vorrat": 10, "form": "klecks"},
+	"frost": {"n": 18, "zeit": 0.9, "tempo": 3.0, "streu": 180.0, "schwere": 0.4, "gross": 0.7, "farbe": Color(0.86, 0.95, 1.0, 0.5), "vorrat": 12, "form": "wolke"},
+	"eisstaub": {"n": 26, "zeit": 1.1, "tempo": 6.5, "streu": 180.0, "schwere": 8.0, "gross": 0.09, "farbe": Color("dff4ff"), "vorrat": 12, "form": "funke"},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 

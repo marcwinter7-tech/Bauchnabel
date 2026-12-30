@@ -21,6 +21,12 @@ var nieswurz: Array[String] = []    # blühende Knoten
 var hoechst: Dictionary = {}        # Stufenknopf -> höchste je erreichte Stufe
 var letzter_knopf := 0.0            # Spielzeit, als zuletzt etwas Neues angenäht wurde
 var perlmutt := 0                   # Perlmuttknöpfe, Währung für Umbauten
+var umbauten: Array[String] = []    # gebaute Umbauten, bleiben für immer
+var zeit_oben := 0.0                # so lange läuft Schicht 1 in dieser Runde schon
+var bestzeit: Dictionary = {}       # Schicht -> schnellste Zeit in Sekunden (Zweiter Anlauf)
+var nachwirkung: Array[String] = [] # Regeln dieser Runde
+var nachwirkung_wahl: Array[String] = [] # drei gezogene, aus denen noch gewählt wird
+var nacht_in := 600.0               # Sekunden bis zur nächsten T-Shirt-Nacht
 var funde: Dictionary = {}          # Fundstück -> Anzahl
 var kitzel: Dictionary = {}         # Anzeige und Pause des Kitzelrauschs, siehe kitzel.gd
 var lagen: Dictionary = {}          # Schicht ab 2 -> Zustand, siehe lage_beginnen()
@@ -57,6 +63,7 @@ func schicht_beginnen(bal: Balancing, anzahl_spieler: int) -> void:
 	nester = _voll(bal, "fusselnest", "fussel", f)
 	ereignisse = {}
 	zeit_seit_sauger = -1.0
+	zeit_oben = 0.0
 	durchbruch = false
 
 func _voll(bal: Balancing, name: String, feld: String, f: float) -> PackedFloat32Array:
@@ -104,6 +111,9 @@ func uebernehmen_fuer_preise(s: Spielstand) -> void:
 	spielzeit = s.spielzeit
 	letzter_knopf = s.letzter_knopf
 
+func schichtzeit() -> float:
+	return zeit_oben if schicht_nr == 1 else float(lage()["zeit"])
+
 func lage() -> Dictionary:
 	return lagen.get(schicht_nr, {})
 
@@ -135,7 +145,7 @@ func als_daten() -> Dictionary:
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
 		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei,
 		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
-		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "kitzel": kitzel.duplicate(), "funde": funde.duplicate(), "lagen": _lagen_text(),
+		"nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "funde": funde.duplicate(), "lagen": _lagen_text(),
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
 			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
@@ -144,6 +154,12 @@ func als_daten() -> Dictionary:
 			"flaum": flaum,
 		},
 	}
+
+func _bestzeit_text() -> Dictionary:
+	var aus := {}
+	for nr: int in bestzeit:
+		aus[str(nr)] = snappedf(bestzeit[nr], 0.1)
+	return aus
 
 func _lagen_text() -> Dictionary:
 	var aus := {}
@@ -173,6 +189,13 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.nieser = int(d.get("nieser", 0))
 	s.letzter_knopf = float(d.get("letzter_knopf", 0.0))
 	s.perlmutt = int(d.get("perlmutt", 0))
+	s.umbauten.assign(d.get("umbauten", []))
+	s.nachwirkung.assign(d.get("nachwirkung", []))
+	s.nachwirkung_wahl.assign(d.get("nachwirkung_wahl", []))
+	for nr: String in d.get("bestzeit", {}):
+		s.bestzeit[int(nr)] = float(d["bestzeit"][nr])
+	s.zeit_oben = float(d.get("zeit_oben", d.get("spielzeit", 0.0)))
+	s.nacht_in = float(d.get("nacht_in", 600.0))
 	s.kitzel = (d.get("kitzel", {}) as Dictionary).duplicate()
 	for id: String in d.get("funde", {}):
 		s.funde[id] = int(d["funde"][id])

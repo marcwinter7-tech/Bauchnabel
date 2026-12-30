@@ -66,7 +66,24 @@ func leeren() -> void:
 
 func _gold_lesen() -> void:
 	var g: Dictionary = Spiel.bal.roh["goldfussel"]
-	_gold = Spiel.wert("gold_bonus") / (float(g["wert_mal"]) - 1.0) if Spiel.frei("goldfussel") else 0.0
+	_gold = Spiel.wert("gold_bonus") / (float(g["wert_mal"]) - 1.0) * maxf(1.0, Spiel.wert("gold_haeufig")) if Spiel.frei("goldfussel") else 0.0
+
+## Gold kommt gerade öfter oder wieder normal oft (Goldnase, T-Shirt-Nacht): Die betroffenen Teile tauschen sofort die Farbe.
+func gold_neu() -> void:
+	var war := _gold
+	_gold_lesen()
+	for p in teil.size():
+		if teil[p] < 0:
+			continue
+		_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
+		_wuerfel.randf()
+		var x := _wuerfel.randf()
+		if (x < war) != (x < _gold):
+			_platz_von.erase(teil[p])
+			_bewegt.erase(teil[p])
+			_feld._entfernen(teil[p])
+			teil[p] = -1
+			_setzen(p, true)
 
 static func gehoert(kennung: int) -> bool:
 	return kennung >= KENNUNG and kennung < 10_000_000
@@ -78,10 +95,14 @@ func _setzen(p: int, wachsen: bool) -> bool:
 	if dick < 0.35 or o.length() < _kahl:
 		return false
 	_wuerfel.seed = p * 7919 + zaehler[p] * 104729 + thema.nr
-	var mittel := _wuerfel.randf() < _anteil_mittel and dick > 1.4
+	var klumpt := Nachwirkung.hat(Spiel.stand, "zuckerguss")
+	var mittel := _wuerfel.randf() < (Nachwirkung.KLUMPT if klumpt else _anteil_mittel) and dick > 1.4
 	var gold := _wuerfel.randf() < _gold
 	var g := _wuerfel.randf_range(thema.groesse_mittel.x, thema.groesse_mittel.y) if mittel else _wuerfel.randf_range(thema.groesse.x, thema.groesse.y)
 	var menge := _flocke * (float(Spiel.bal.schicht(thema.nr)["brocken"][1]["flocken"]) if mittel else 1.0)
+	if klumpt and mittel:
+		menge *= Nachwirkung.KLUMPT_MAL
+		g *= 1.26
 	var wert := menge * _wert * (float(Spiel.bal.roh["goldfussel"]["wert_mal"]) if gold else 1.0)
 	var farbe := Color(1.0, 0.62, 0.1) if gold else thema.farbe(_wuerfel)
 	var i := _feld.decke_anlegen(Vector3(o.x, masse.hoehe(o.x, o.y) + g * 0.12, o.y), g, menge, wert, farbe, Tank.art_fuer(4 if gold else (5 if mittel else 0), thema.nr), KENNUNG + p * 1000 + zaehler[p] % 1000)

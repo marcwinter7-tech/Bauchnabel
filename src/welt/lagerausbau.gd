@@ -7,9 +7,15 @@ const TEILE := {
 	"garage": [Vector2(18.8, 33.0), 6.0, 4, 3.4],
 	"hundehuette": [Vector2(15.4, 37.4), 2.6, 4, 1.5],
 	"badeteich": [Vector2(8.0, 41.5), 5.6, 4, 3.6],
+	"lampions": [Vector2(-15.6, 33.4), 4.4, 5, 0.0],
+	"trampolin": [Vector2(-10.2, 38.4), 3.0, 5, 0.0],
 }
+const TUCH_HOCH := 0.92                # Sprungtuch des Trampolins
+const TUCH_R := 1.65
+const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens und höchstens hoch
 
 var welt: Welt
+var _matte: Node3D
 var _da: Dictionary = {}               # Name -> [Node3D, Ruheort, Feder]
 
 static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
@@ -17,12 +23,17 @@ static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
 	for name: String in TEILE:
 		if geschafft >= int(TEILE[name][2]):
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][1], TEILE[name][0].y))
+	if Spiel.stand.nieser > 0:
+		l.append(Vector3(Waescheleine.ORT.x, 2.9, Waescheleine.ORT.y))
+	if geschafft >= 4: # hier kommt die Umbaubank hin, sobald sie gekauft ist
+		l.append(Vector3(Umbaubank.ORT.x, 3.0, Umbaubank.ORT.y))
 	return l
 
 func hindernisse() -> Array[Vector3]:
 	var l: Array[Vector3] = []
 	for name: String in _da:
-		l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
+		if float(TEILE[name][3]) > 0.0:
+			l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
 	return l
 
 func aufbauen() -> void:
@@ -33,15 +44,37 @@ func aufbauen() -> void:
 ## Mitten im Spiel: Neues ploppt auf, Haare an der Stelle machen Platz.
 func wachsen() -> bool:
 	var neu := false
+	if Spiel.stand.geschafft == 4:
+		_platz_machen(Umbaubank.ORT, 3.0)
 	for name: String in TEILE:
 		if not _da.has(name) and Spiel.stand.geschafft >= int(TEILE[name][2]):
 			neu = true
 			var o: Vector2 = TEILE[name][0]
-			welt.haarfeld.raeumen(Vector3(o.x, 0, o.y), TEILE[name][1])
-			welt.flaum.maehen(Vector3(o.x, welt.gelaende.hoehe(o.x, o.y), o.y), TEILE[name][1])
+			_platz_machen(o, TEILE[name][1])
 			_stellen(name)
 			(_da[name][2] as Feder).x = Vector3.ONE * -1.0
 	return neu
+
+func _platz_machen(o: Vector2, r: float) -> void:
+	welt.haarfeld.raeumen(Vector3(o.x, 0, o.y), r)
+	welt.flaum.maehen(Vector3(o.x, welt.gelaende.hoehe(o.x, o.y), o.y), r)
+
+## Höhe des Sprungtuchs an dieser Stelle, -INF daneben
+func tuch(p: Vector3) -> float:
+	if _matte == null or Vector2(p.x, p.z).distance_to(TEILE["trampolin"][0]) > TUCH_R:
+		return -INF
+	return (_da["trampolin"][1] as Vector3).y + TUCH_HOCH
+
+## Jemand landet auf dem Tuch: Es gibt nach und wirft ihn wieder hoch, mit gehaltener Leertaste jedes Mal höher.
+func abwerfen(wucht: float, will_hoch: bool) -> float:
+	federn.rpc(clampf(wucht / 14.0, 0.25, 1.0))
+	return clampf(wucht * (1.12 if will_hoch else 0.78), WURF.x if will_hoch else 0.0, WURF.y)
+
+@rpc("any_peer", "call_local", "unreliable")
+func federn(staerke: float) -> void:
+	if _matte and is_finite(staerke):
+		Look.trampolin_federn(_matte, clampf(staerke, 0.1, 1.0))
+		Klang.spiele("faden_boing", _matte.global_position, 1.25 - 0.4 * staerke, 0.4 + 0.6 * staerke)
 
 func _stellen(name: String) -> void:
 	var o: Vector2 = TEILE[name][0]
@@ -58,6 +91,8 @@ func _stellen(name: String) -> void:
 		"garage":
 			if Kaeufe.stufe(Spiel.stand, "saugmobil") > 0 and Spiel.stand.schicht_nr != 4:
 				_bewohner(n, "Stellplatz", "saugmobil", 1.0)
+		"trampolin":
+			_matte = n.find_child("Matte", true, false)
 		"badeteich":
 			_bewohner(n, "Ente", "badeente", 0.0)
 
@@ -76,6 +111,8 @@ func _bewohner(haus: Node3D, marker: String, datei: String, mass: float) -> void
 	m.add_child(n)
 
 func _process(dt: float) -> void:
+	if _da.has("lampions"):
+		Look.lampions_wiegen(_da["lampions"][0], Time.get_ticks_msec() * 0.001)
 	for name: String in _da:
 		var d: Array = _da[name]
 		var o: Vector2 = TEILE[name][0]

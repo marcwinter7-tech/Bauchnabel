@@ -30,6 +30,9 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	for l: OmniLight3D in _licht["laternen"]:
 		_laternen_ruhe.append(l.position.y)
 
+func lichter() -> Dictionary:
+	return _licht
+
 func _process(_dt: float) -> void:
 	var g := welt.gelaende
 	position.y = g.luft # sonst klafft beim Niesen ein Spalt unter der Hautlippe
@@ -44,7 +47,7 @@ func tiefer(bis: float) -> void:
 	while _unten > bis:
 		Look.wand_bauen(self, _unten, _unten - 14.0, _nr, 3 + roundi(-_unten))
 		_unten -= 14.0
-	if bis < -60.0:
+	if bis < -60.0 and _nr == 3:
 		var see := MeshInstance3D.new()
 		var p := PlaneMesh.new()
 		p.size = Vector2(40, 40)

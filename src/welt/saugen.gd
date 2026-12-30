@@ -24,9 +24,11 @@ var _nest_nr := -1
 var _fels_uhr := 0.0
 var _nest_uhr := 0.0
 var _voll_gemeldet := false
+var stopfen: Verstopfung
 
 func _init(s: Spieler) -> void:
 	sp = s
+	stopfen = Verstopfung.new(s)
 
 func tankgroesse() -> float:
 	return Spiel.wert("tank") if sp.werkzeug != "hand" and Spiel.frei("handsauger") else Spiel.wert("hand_tragen")
@@ -40,10 +42,14 @@ func schritt(dt: float) -> void:
 		_angefragt[k] -= dt
 		if _angefragt[k] <= 0.0:
 			_angefragt.erase(k)
-	an = st.saugen and sp.werkzeug == "sauger"
+	an = st.saugen and sp.werkzeug == "sauger" and not sp.spuelung.an
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
+	stopfen.schritt(dt, an and anlauf > 0.35 and _platz())
 	_schiessen(dt)
 	_schweif(dt)
+	if stopfen.klemmt():
+		_nest_loslassen()
+		return
 	if schiesst and not Spiel.frei("gegenstrom"):
 		_nest_loslassen()
 		return
@@ -171,7 +177,7 @@ func _verschlucken(dt: float, weite: float) -> void:
 ## Hamsterbacken: Ein angeknackster Felsen im Blick zittert, dann verschwindet er am Stück.
 func _fels_schlucken(dt: float, weite: float) -> void:
 	var sw := sp.welt.schichtwelt
-	var k := sw.brocken.im_blick(sp.auge(), sp.blick(), weite) if sw and Spiel.wert("schluckgroesse") >= 3.0 and _platz() else -1
+	var k := sw.brocken.im_blick(sp.auge(), sp.blick(), weite) if sw and (Spiel.wert("schluckgroesse") >= 3.0 or Ueberraschung.hat("maul")) and _platz() else -1
 	if k < 0 or not sw.brocken.schluckbar(k):
 		_fels_uhr = 0.0
 		return
@@ -244,6 +250,11 @@ func abgelehnt(menge: float) -> void:
 	_unterwegs = maxf(0.0, _unterwegs - menge)
 
 func _schiessen(dt: float) -> void:
+	if sp.werkzeug == "frost" and sp.frost.klumpen() and sp.frost.glas_im_blick(sp.frost.klumpen()) >= 0:
+		return # die rechte Taste schnippt jetzt einen Eiswürfel
+	if stopfen.sperrt():
+		schiesst = false
+		return
 	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
@@ -267,6 +278,12 @@ func flugbahn(ort: Vector3) -> Vector3:
 	var weite := Spiel.wert("schussweite")
 	var feld := sp.welt.fusselfeld
 	var b := sp.blick()
+	var kl := sp.welt.schichtwelt.brocken as Klumpen if sp.welt.schichtwelt else null
+	var glas := sp.frost.glas_im_blick(kl) if kl else -1
+	if glas >= 0 and (kl.ort(glas) - sp.auge()).angle_to(b) < 0.2: # auf Gefrorenes fliegt es geradeaus
+		var hin := kl.ort(glas) - ort
+		var zeit := maxf(0.12, hin.length() / 24.0)
+		return hin / zeit + Vector3.UP * g * zeit * 0.5
 	for tr in feld.trichter:
 		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()

@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "feder": "kitzelfeder", "angel": "fusselangel"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -139,6 +139,23 @@ func schuss() -> void:
 			ap.play(a, 0.04)
 			ap.queue("ruhe")
 
+var _beule: AnimationPlayer
+
+## Kaugummi steckt im Schlauch: Die Beule sitzt am Rohr und bläht sich ("verstopfen"), dann schießt sie heraus ("frei").
+func beule(anim: String) -> void:
+	var m: Node3D = _modelle.get("sauger")
+	var d := m.find_child("Duese", true, false) as Node3D if m else null
+	if d == null:
+		return
+	if not is_instance_valid(_beule):
+		var n := Modelle.laden("sauger_verstopft")
+		d.add_child(n)
+		_beule = n.find_child("AnimationPlayer", true, false)
+		_beule.animation_finished.connect(func(a: StringName) -> void: n.visible = a != &"frei")
+	(_beule.get_parent() as Node3D).visible = true
+	_beule.stop()
+	_beule.play(anim)
+
 func rueckstoss(v: Vector3, dreh := Vector3.ZERO) -> void:
 	_rueck.stoss(v)
 	_dreh.stoss(dreh)
@@ -194,17 +211,21 @@ func _animieren(dt: float) -> void:
 			var teil := _modelle["schaum"].find_child(n, true, false) as Node3D
 			if teil:
 				teil.visible = n == {"dicker_schaum": "Schaum_dick", "flutschaum": "Schaum_flut"}.get(art, "Schaum") or n == "kauf_" + art
+	elif aktuell == "frost":
+		_reif(dt)
+	elif aktuell == "eislawine":
+		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
 	elif aktuell == "hand":
 		_hand_fuellen(_animationen.get("hand"))
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "feder": spieler.feder.an}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "feder"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "eislawine"]:
 		if laeuft and jetzt not in ["start", "benutzen"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -215,6 +236,26 @@ func _animieren(dt: float) -> void:
 				ap.queue("ruhe")
 	if _naechstes == "" and (not ap.is_playing() or jetzt in ["ruhe", "halten"]):
 		_spiele("halten" if aktuell == "hand" and spieler.tank.menge > 0.0 and ap.has_animation("halten") else "ruhe", 0.2)
+
+## Frostsprüher: Düse nach Wahl, und je länger man sprüht, desto mehr Reif sitzt auf Dose und Handschuhen.
+var _reif_dick := 0.15
+
+func _reif(dt: float) -> void:
+	var m: Node3D = _modelle["frost"]
+	var art := spieler.frost.art()
+	(m.find_child("Duese", true, false) as Node3D).visible = art == ""
+	for n: String in ["eisnebel", "eislanze"]:
+		(m.find_child("kauf_" + n, true, false) as Node3D).visible = art == n
+	_muendung["frost"] = m.find_child({"eisnebel": "Muendung_nebel", "eislanze": "Muendung_lanze"}.get(art, "Muendung"), true, false)
+	_reif_zeigen(m, spieler.frost.an, dt)
+
+## Rauhreif auf Dose und Handschuhen, wächst beim Sprühen
+func _reif_zeigen(m: Node3D, kalt: bool, dt: float) -> void:
+	_reif_dick = move_toward(_reif_dick, 1.0 if kalt else 0.15, dt * (0.16 if kalt else 0.07))
+	for n: MeshInstance3D in m.find_children("Reif*", "MeshInstance3D", true, false):
+		var s := n.get_active_material(0) as ShaderMaterial
+		if s:
+			s.set_shader_parameter("staerke", _reif_dick)
 
 func jetzt_benutzt(ap: AnimationPlayer) -> bool:
 	return ap.current_animation == "benutzen"

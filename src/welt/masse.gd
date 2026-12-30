@@ -115,6 +115,18 @@ func _wecken(k: int) -> void:
 			_dran.append(q)
 
 ## Lawine: hier hält der Hang für kurze Zeit fast nichts mehr.
+## Drückt die Masse in der Mitte weg. tiefer < 0 senkt auch den Grund darunter bis auf diese Höhe.
+func mulde(r: float, tiefer: float) -> void:
+	for k in hoch.size():
+		var l := Vector2((k % N) * M - HALB, (k / N) * M - HALB).length()
+		if l > r + 1.5:
+			continue
+		var t := 1.0 - smoothstep(r - 1.0, r + 1.5, l)
+		if tiefer < 0.0:
+			boden[k] = lerpf(boden[k], tiefer, t)
+		hoch[k] = maxf(boden[k], lerpf(hoch[k], boden[k], t))
+		geaendert[k] = true
+
 func lockern(x: float, z: float, radius: float, sekunden: float) -> void:
 	var r := ceili(radius / M)
 	var ci := roundi((x + HALB) / M)

@@ -1,6 +1,7 @@
 class_name Finger
 extends Node3D
 ## Einmal je Schicht kratzt sich Bruno: Es wird dunkel, ein riesiger Finger kommt und zieht eine Furche durchs Tal.
+## In der Kaugummihöhle kommt er durchs Abflussloch, bleibt kleben, zieht einen langen Strang nach oben und schüttelt ihn ab.
 ## Im Schlammsee rührt er stattdessen um wie in einer Tasse Kakao: Alles dreht sich mit, drei Inseln brechen auf.
 
 const KOMMT_S := 6.0
@@ -10,10 +11,13 @@ const DICK := 3.0
 const RUEHRT_S := 9.0             # im See
 const RUNDEN := 2.5
 const AUFBRECHEN := 3
+const KLEBT_S := 7.0              # in der Höhle: kleben, ziehen, schütteln
+const FALLEN := 3                 # so viele Klumpen reißt er dabei los
 const LOSE := 60                  # so viele Teile liegen danach in der Furche
 
 var welt: Welt
 var vorbei := false
+var zweimal := false
 var _t := -1.0
 var _bild: Node3D
 var _letzte := -99.0
@@ -24,7 +28,7 @@ func laeuft() -> bool:
 	return _t >= 0.0
 
 func starten() -> void:
-	if vorbei:
+	if vorbei and not Nachwirkung.hat(Spiel.stand, "kribbeln"): # beim Mitspieler steht vorbei noch vom ersten Mal
 		return
 	vorbei = true
 	_t = 0.0
@@ -38,13 +42,18 @@ func starten() -> void:
 	_bild.visible = true
 	_licht_alt = welt.kulisse.sonne().light_energy
 	Klang.spiele_flach("finger_kommt")
-	welt.hinweis.emit("Bruno rührt um. Festhalten!" if _see() else "Achtung, Bruno kratzt sich!")
+	var schmal := 0.62 if _hoehle() else 1.0 # er muss durchs Abflussloch
+	_bild.scale = Vector3(schmal, 1.0, schmal)
+	welt.hinweis.emit("Bruno rührt um. Festhalten!" if _see() else "Etwas kommt durch das Abflussloch …" if _hoehle() else "Achtung, Bruno kratzt sich!")
 
 func _see() -> Schlammsee:
 	return welt.schichtwelt.see
 
+func _hoehle() -> Hoehle:
+	return welt.schichtwelt.hoehle
+
 func _dauer() -> float:
-	return RUEHRT_S if _see() else KRATZT_S
+	return RUEHRT_S if _see() else KLEBT_S if _hoehle() else KRATZT_S
 
 func _formen() -> Node3D:
 	var n := Node3D.new()
@@ -65,6 +74,8 @@ func _formen() -> Node3D:
 
 ## Bahn der Fingerspitze quer durchs Tal, neben dem Knoten vorbei
 func _bahn(f: float) -> Vector2:
+	if _hoehle():
+		return Vector2.ZERO
 	if _see():
 		return Vector2(8.0, 0).rotated(_winkel + f * RUNDEN * TAU)
 	return Vector2(lerpf(-15.0, 15.0, f), 9.0 - 3.0 * sin(f * PI)).rotated(_winkel)
@@ -85,8 +96,11 @@ func _process(dt: float) -> void:
 	_bild.position = Vector3(p.x, h + hoch, p.y)
 	var richtung := (_bahn(minf(1.0, f + 0.02)) - _bahn(maxf(0.0, f - 0.02))).normalized()
 	_bild.rotation = Vector3(0, atan2(-richtung.x, -richtung.y), 0)
-	_bild.rotate_object_local(Vector3.RIGHT, 0.45 * smoothstep(0.0, 1.0, _t / KOMMT_S))
-	if _see():
+	if not _hoehle():
+		_bild.rotate_object_local(Vector3.RIGHT, 0.45 * smoothstep(0.0, 1.0, _t / KOMMT_S))
+	if _hoehle():
+		_kleben(f, h)
+	elif _see():
 		_ruehren(f, p, dt)
 	elif f > 0.0 and f < 1.0:
 		welt.ich.wackeln(0.55)
@@ -109,12 +123,59 @@ func _process(dt: float) -> void:
 	if _t >= KOMMT_S + _dauer() and _t - dt < KOMMT_S + _dauer() and Spiel.bin_gastgeber():
 		if _see():
 			_aufbrechen()
+		elif _hoehle():
+			pass # die Klumpen fallen schon beim Schütteln
 		else:
 			_furche_fuellen()
 	if _t > KOMMT_S + _dauer() + GEHT_S:
 		_t = -1.0
 		_bild.visible = false
 		welt.kulisse.sonne().light_energy = _licht_alt
+
+## Er tippt auf, klebt fest, zieht und wackelt. Der Strang wird länger und dünner, bis er reißt.
+var _strang: MeshInstance3D
+var _geschuettelt := false
+
+func _kleben(f: float, unten: float) -> void:
+	if f <= 0.0:
+		_geschuettelt = false
+		return
+	var zieht := smoothstep(0.18, 0.62, f)
+	var ruettelt := smoothstep(0.62, 0.7, f) * (1.0 - smoothstep(0.95, 1.0, f))
+	var hoch := 7.5 * zieht + sin(f * 130.0) * 0.35 * ruettelt
+	if f < 1.0:
+		_bild.position.y = unten + hoch
+		_bild.position.x = sin(f * 97.0) * 0.5 * ruettelt
+	if _strang == null:
+		_strang = MeshInstance3D.new()
+		_strang.material_override = Look.material("kaugummi_faden")
+		add_child(_strang)
+	_strang.visible = f < 0.94 and zieht > 0.02
+	if _strang.visible and Engine.get_process_frames() % 2 == 0:
+		_strang.mesh = Look.faden_netz(Vector3(0, unten + 0.6, 0), Vector3(_bild.position.x, unten + hoch + 0.9, 0), lerpf(2.6, 1.1, zieht), 0.0, lerpf(0.8, 0.22, zieht), 7)
+		_strang.set_instance_shader_parameter("schwingen", ruettelt)
+	welt.ich.wackeln(0.25 + 0.45 * ruettelt)
+	var weg := Vector2(welt.ich.ort.x, welt.ich.ort.z)
+	if f < 0.3 and weg.length() < 3.4 and welt.ich.am_boden:
+		welt.ich.schleudern(Vector3(weg.normalized().x * 7.0, 5.0, weg.normalized().y * 7.0))
+	if f > 0.68 and not _geschuettelt:
+		_geschuettelt = true
+		Klang.spiele("faden_dehnt", Vector3(0, unten + 5.0, 0), 0.5)
+		if Spiel.bin_gastgeber():
+			welt.schichtwelt.klumpen_fallen.rpc(_wackelige())
+	if f >= 0.94 and f < 0.96:
+		Klang.spiele("faden_reisst", Vector3(0, unten + 5.0, 0), 0.7)
+		welt.effekte.zeigen("kaugummi", Vector3(0, unten + 4.0, 0))
+
+## Die hängenden Klumpen, die dem Loch am nächsten sind.
+func _wackelige() -> PackedInt32Array:
+	var kl := welt.schichtwelt.brocken as Klumpen
+	var reihe: Array[int] = []
+	for k in kl.liste.size():
+		if kl.liste[k].rest > 0.0 and kl.liste[k].wo == Klumpen.HAENGT:
+			reihe.append(k)
+	reihe.sort_custom(func(a: int, b: int) -> bool: return Vector2(kl.liste[a].x, kl.liste[a].z).length() < Vector2(kl.liste[b].x, kl.liste[b].z).length())
+	return PackedInt32Array(reihe.slice(0, FALLEN))
 
 ## Der ganze See dreht sich, und wer drin steht, dreht sich mit.
 var _spritzt := 0.0

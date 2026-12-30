@@ -16,9 +16,10 @@ const MAX := 6000
 const FORMEN := 5
 const RASTER := 128
 const ZELLE := 1.0
-const SCHWERKRAFT := 13.0
+static var SCHWERKRAFT := 13.0        # Nachwirkung "Federleicht" senkt sie
 const RINGBONUS := 1.3              # geröstet durch den Feuerring
-const HAARFARBE := Color("a5441a")
+const HAAR_NORMAL := Color("a5441a")
+static var HAARFARBE := HAAR_NORMAL   # Nachwirkung "Goldstaub" vergoldet sie
 
 var gelaende: Gelaende
 var trichter: Array[Vector3] = []   # Mitten der Öffnungen in Ruhelage: 0 = Mühle, danach die Fangtrichter
@@ -137,7 +138,7 @@ func _nachfaerben(i: int) -> void:
 	var m := _mm[_in[i]]
 	m.set_instance_color(_platz[i], _toenung(i).lerp(Color(2.4, 0.9, 0.25), 0.55 * _glut[i]))
 	if m.use_custom_data:
-		m.set_instance_custom_data(_platz[i], Color(0, _glut[i], 0, fmod(i * 0.618, 1.0)))
+		m.set_instance_custom_data(_platz[i], Color(0, 0.0 if Tank.schicht_von(_art[i]) == 5 else _glut[i], 0, fmod(i * 0.618, 1.0)))
 
 func _einblenden(i: int, stufe: int) -> void:
 	var k: int = _sorte[Tank.schicht_von(_art[i])] + i % FORMEN * STUFEN + stufe
@@ -294,6 +295,14 @@ func losmachen(i: int, tempo: Vector3) -> void:
 	_aktiv.append(i)
 	lose += 1
 
+## Wo die Schüsse eines Spielers gerade sind.
+func schuesse_von(wer: int) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for i in _aktiv:
+		if _z[i] == Z.SCHUSS and _wer[i] == wer:
+			o.append(_ort[i])
+	return o
+
 func plaetze_frei() -> int:
 	return _frei.size()
 
@@ -430,6 +439,9 @@ func ort_von(i: int) -> Vector3:
 func ort_zu(kennung_nr: int) -> Vector3:
 	var i: int = _nach_schl.get(kennung_nr, -1)
 	return _ort[i] if i >= 0 else Vector3.INF
+
+func tempo_von(i: int) -> Vector3:
+	return _tempo[i]
 
 func kennung(i: int) -> int:
 	return _schl[i]

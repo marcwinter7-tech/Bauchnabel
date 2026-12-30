@@ -35,6 +35,10 @@ func aufbauen() -> void:
 func zahlen() -> Dictionary:
 	return Spiel.bal.roh["kitzelrausch"]
 
+## Mit "Längeres Lachen" dauert es zehn Sekunden länger.
+func dauer() -> float:
+	return maxf(float(zahlen()["dauer_s"]), Spiel.wert("rausch_dauer_s"))
+
 func lacht() -> bool:
 	return _t >= 0.0
 
@@ -60,7 +64,7 @@ func _process(dt: float) -> void:
 		_feder_s += _puffer.x
 		_punkt_s += _puffer.y
 		_puffer = Vector2.ZERO
-		regel.schritt(zahlen(), dt, _feder_s, _punkt_s, Spiel.muehlenwerk.schwung >= 0.99)
+		regel.schritt(zahlen(), dt, _feder_s, _punkt_s, Spiel.muehlenwerk.schwung >= 0.99, 2.0 if Nachwirkung.hat(Spiel.stand, "kribbeln") else 1.0)
 		_feder_s = 0.0
 		_punkt_s = 0.0
 		Spiel.stand.kitzel = regel.als_daten()
@@ -103,7 +107,7 @@ func _stand(anzeige: float, pause: float, saat: int) -> void:
 ## Nicht mitten in Nieser, Finger oder Durchbruch: dann bleibt die Anzeige voll.
 func _verhindert() -> bool:
 	var sw := welt.schichtwelt
-	return welt.anfall.laeuft or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt())))
+	return welt.anfall.laeuft or welt.nacht.laeuft() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt())))
 
 @rpc("any_peer", "call_local", "reliable")
 func _ausloesen() -> void:
@@ -117,7 +121,7 @@ func _los(pause: float, saat: int) -> void:
 	regel.saat = saat
 	_t = 0.0
 	var z := zahlen()
-	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, float(z["dauer_s"]), "Bruno lacht! Alles zählt dreifach, noch")
+	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, dauer(), "Bruno lacht! Alles zählt dreifach, noch")
 	Klang.spiele_flach("bruno_lacht")
 	welt.gelacht.emit()
 	welt.einblendung.emit("Bruno lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
@@ -129,12 +133,12 @@ func _los(pause: float, saat: int) -> void:
 func _lachen(dt: float) -> void:
 	var vorher := _t
 	_t += dt
-	var dauer := float(zahlen()["dauer_s"])
-	schweben = minf(1.0, schweben + dt * 1.2) if _t < dauer - 0.8 else maxf(0.0, schweben - dt * 1.3)
-	welt._knurr_soll = 0.5 if _t < dauer - 1.0 else 0.0
+	var lang := dauer()
+	schweben = minf(1.0, schweben + dt * 1.2) if _t < lang - 0.8 else maxf(0.0, schweben - dt * 1.3)
+	welt._knurr_soll = 0.5 if _t < lang - 1.0 else 0.0
 	# Jedes "Ha" ist ein Stoß in den Bauch
 	var takt := fmod(_t, ZUG_S)
-	if _t < dauer - 1.0 and takt < HA_JE_ZUG * HA_S and int(fmod(vorher, ZUG_S) / HA_S) != int(takt / HA_S) or vorher == 0.0:
+	if _t < lang - 1.0 and takt < HA_JE_ZUG * HA_S and int(fmod(vorher, ZUG_S) / HA_S) != int(takt / HA_S) or vorher == 0.0:
 		_hub.stoss(Vector3(0, 3.4, 0))
 		var ich := welt.ich
 		ich.kopfstoss(Vector3(randf_range(-0.6, 0.6), 1.5, 0))
@@ -158,7 +162,7 @@ func _lachen(dt: float) -> void:
 			var r := randf_range(4.0, 15.0)
 			_fontaene_los(Vector3(sin(a) * r, see.masse.spiegel, cos(a) * r), see)
 	_schweben_zeigen(dt)
-	if _t >= dauer:
+	if _t >= lang:
 		_t = -1.0
 		welt._knurr_soll = 0.0
 		_schnauft = SCHWER_S

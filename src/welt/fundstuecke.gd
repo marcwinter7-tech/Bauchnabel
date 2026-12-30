@@ -5,6 +5,7 @@ extends Node3D
 const ARTEN := {
 	2: [["sockenfaden", "Sockenfaden", "sockenfaden"], ["hemdknopf", "Hemdknopf", "hemdknopf"], ["pflasterrest", "Pflasterrest", "pflaster"], ["baustein", "Bunter Baustein", "noppenstein"], ["wattestaebchen", "Wattestäbchen", "wattestaebchen"]],
 	3: [["bueroklammer", "Büroklammer", "bueroklammer"], ["kaugummipapier", "Kaugummipapier", "kaugummipapier"], ["wuerfel", "Würfel", "wuerfel"], ["haarspange", "Haarspange", "haarspange"], ["spielfigur", "Spielfigur", "spielfigur"], ["muenze_alt", "Alte Münze", "muenze"]],
+	5: [["papierwitz", "Kaugummipapier mit Witz", "papier"], ["milchzahn", "Milchzahn", "milchzahn"], ["automatenring", "Spielzeugring aus dem Automaten", "ring"], ["dino", "Plastikdino", "dino"], ["murmel", "Murmel", "murmel"], ["zahnspange", "Brunos Zahnspange", "zahnspange"]],
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 }
 

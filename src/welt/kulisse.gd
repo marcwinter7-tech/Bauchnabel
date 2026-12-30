@@ -79,6 +79,9 @@ func nabel_oeffnen(offen: bool) -> void:
 			neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, n.mesh.surface_get_format(f) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		n.mesh = neu
 
+func umgebung() -> Environment:
+	return _licht["umgebung"]
+
 func sonne() -> DirectionalLight3D:
 	return get_node("Sonne")
 

@@ -9,7 +9,6 @@ const AESTE := {"wurzel": -1.0, "bluete": 0.0, "samen": 1.0}
 const TITEL := {"wurzel": "Starthilfe", "bluete": "Können", "samen": "Überraschungen"}
 const R := 38.0
 
-const HELL := 1.75
 const STIEL := Color("4d8a4a")
 const STIEL_HELL := Color("8fc46a")
 const BLATT := Color("3c7a45")
@@ -197,34 +196,7 @@ func _malen() -> void:
 		_text(TITEL[ast], o, 30 if ast != "bluete" else 26, Color(Stil.GARN, 0.95), true)
 
 func _filzform(p: PackedVector2Array, farbe: Color, naht := Color.TRANSPARENT, dick := 6.0) -> void:
-	var tr := PackedVector2Array()
-	for q in p:
-		tr.append(q + Vector2(3, 7))
-	_bild.draw_colored_polygon(tr, Color(0.02, 0.05, 0.05, 0.35))
-	var uv := PackedVector2Array()
-	for q in p:
-		uv.append(q / 420.0)
-	_bild.draw_colored_polygon(p, Color(farbe.r * HELL, farbe.g * HELL, farbe.b * HELL, farbe.a), uv, _filz) # der Filz selbst ist mittelgrau
-	_bild.draw_polyline(p + PackedVector2Array([p[0]]), farbe.darkened(0.35), 1.6, true)
-	if naht.a > 0.0:
-		var m := Vector2.ZERO
-		for q in p: m += q
-		m /= p.size()
-		var innen := PackedVector2Array()
-		for q in p: innen.append(m + (q - m) * (1.0 - dick / maxf(1.0, (q - m).length())))
-		_stiche(innen, naht)
-
-func _stiche(form: PackedVector2Array, farbe: Color) -> void:
-	var zu := form + PackedVector2Array([form[0]])
-	var rest := 0.0
-	for i in zu.size() - 1:
-		var l := zu[i].distance_to(zu[i + 1])
-		var r := (zu[i + 1] - zu[i]) / maxf(l, 0.001)
-		var s := rest
-		while s < l:
-			_bild.draw_line(zu[i] + r * s, zu[i] + r * minf(l, s + 7.0), farbe, 2.6, true)
-			s += 12.0
-		rest = s - l
+	Filzmaler.form(_bild, _filz, p, farbe, naht, dick)
 
 ## Heller runder Filzfleck hinter der Pflanze, wie eine Lampe von oben
 func _schein() -> void:
@@ -339,10 +311,5 @@ func _scheibe(o: Vector2, r: float, farbe: Color, naht: Color) -> void:
 		form.append(o + Vector2.from_angle(i / 26.0 * TAU) * r)
 	_filzform(form, farbe, naht, 6.5)
 
-## seite: -1 rechtsbündig links daneben, 0 mittig, 1 linksbündig
 func _text(t: String, o: Vector2, gr: int, farbe: Color, dick: bool, seite := 0.0) -> void:
-	var s := Stil.anzeige() if dick else Stil.text()
-	var b := s.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
-	var x := o.x - b * 0.5 if seite == 0.0 else (o.x - b if seite < 0.0 else o.x)
-	_bild.draw_string_outline(s, Vector2(x, o.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, 7, Color(0.03, 0.12, 0.13, 0.8 * farbe.a))
-	_bild.draw_string(s, Vector2(x, o.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, farbe)
+	Filzmaler.text(_bild, t, o, gr, farbe, dick, seite)

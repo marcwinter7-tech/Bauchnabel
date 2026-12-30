@@ -1336,5 +1336,369 @@
   "db": 1.2,
   "streuung": 0.05,
   "bus": "Effekte"
+ },
+ "frost_lauf": {
+  "dateien": [
+   "frost_lauf.wav"
+  ],
+  "db": -12.4,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "frost_knistert": {
+  "dateien": [
+   "frost_knistert.wav"
+  ],
+  "db": -9.9,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "frost_voll": {
+  "dateien": [
+   "frost_voll_0.wav",
+   "frost_voll_1.wav",
+   "frost_voll_2.wav"
+  ],
+  "db": -3.4,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "frost_taut": {
+  "dateien": [
+   "frost_taut_0.wav",
+   "frost_taut_1.wav",
+   "frost_taut_2.wav"
+  ],
+  "db": -4.3,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "eis_wurf": {
+  "dateien": [
+   "eis_wurf_0.wav",
+   "eis_wurf_1.wav"
+  ],
+  "db": -7.3,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "splitter": {
+  "dateien": [
+   "splitter_0.wav",
+   "splitter_1.wav",
+   "splitter_2.wav",
+   "splitter_3.wav",
+   "splitter_4.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "splitter_kette": {
+  "dateien": [
+   "splitter_kette.wav"
+  ],
+  "db": 0.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "klumpen_faellt": {
+  "dateien": [
+   "klumpen_faellt_0.wav",
+   "klumpen_faellt_1.wav",
+   "klumpen_faellt_2.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "faden_boing": {
+  "dateien": [
+   "faden_boing_0.wav",
+   "faden_boing_1.wav",
+   "faden_boing_2.wav",
+   "faden_boing_3.wav",
+   "faden_boing_4.wav"
+  ],
+  "db": 2.3,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ },
+ "faden_dehnt": {
+  "dateien": [
+   "faden_dehnt_0.wav",
+   "faden_dehnt_1.wav",
+   "faden_dehnt_2.wav"
+  ],
+  "db": -9.8,
+  "streuung": 0.06,
+  "bus": "Effekte"
+ },
+ "faden_dehnt_sich": {
+  "dateien": [
+   "faden_dehnt_sich.wav"
+  ],
+  "db": -5.0,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "faden_reisst": {
+  "dateien": [
+   "faden_reisst_0.wav",
+   "faden_reisst_1.wav",
+   "faden_reisst_2.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.06,
+  "bus": "Effekte"
+ },
+ "kau_schritt": {
+  "dateien": [
+   "kau_schritt_0.wav",
+   "kau_schritt_1.wav",
+   "kau_schritt_2.wav",
+   "kau_schritt_3.wav",
+   "kau_schritt_4.wav"
+  ],
+  "db": -4.6,
+  "streuung": 0.08,
+  "bus": "Effekte"
+ },
+ "kau_klebt": {
+  "dateien": [
+   "kau_klebt_0.wav",
+   "kau_klebt_1.wav"
+  ],
+  "db": 1.4,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "kau_loest": {
+  "dateien": [
+   "kau_loest_0.wav",
+   "kau_loest_1.wav"
+  ],
+  "db": 2.6,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "kugel_kullert": {
+  "dateien": [
+   "kugel_kullert_0.wav",
+   "kugel_kullert_1.wav",
+   "kugel_kullert_2.wav"
+  ],
+  "db": -5.6,
+  "streuung": 0.1,
+  "bus": "Effekte"
+ },
+ "blase_pustet": {
+  "dateien": [
+   "blase_pustet.wav"
+  ],
+  "db": -3.6,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ },
+ "blase_plopp": {
+  "dateien": [
+   "blase_plopp_0.wav",
+   "blase_plopp_1.wav",
+   "blase_plopp_2.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.08,
+  "bus": "Effekte"
+ },
+ "blase_hub": {
+  "dateien": [
+   "blase_hub_0.wav",
+   "blase_hub_1.wav",
+   "blase_hub_2.wav"
+  ],
+  "db": -1.6,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "blase_waechst": {
+  "dateien": [
+   "blase_waechst.wav"
+  ],
+  "db": -5.1,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "blase_zittert": {
+  "dateien": [
+   "blase_zittert.wav"
+  ],
+  "db": -1.9,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "riesenblase_platzt": {
+  "dateien": [
+   "riesenblase_platzt.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "verstopft": {
+  "dateien": [
+   "verstopft.wav"
+  ],
+  "db": -5.5,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "verstopft_frei": {
+  "dateien": [
+   "verstopft_frei.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.03,
+  "bus": "Effekte"
+ },
+ "blasen": {
+  "dateien": [
+   "blasen.wav"
+  ],
+  "db": -8.9,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "freund_fliegt": {
+  "dateien": [
+   "freund_fliegt_0.wav",
+   "freund_fliegt_1.wav"
+  ],
+  "db": -4.3,
+  "streuung": 0.05,
+  "bus": "Effekte"
+ },
+ "kugel_klack": {
+  "dateien": [
+   "kugel_klack_0.wav",
+   "kugel_klack_1.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ },
+ "kugel_auf": {
+  "dateien": [
+   "kugel_auf.wav"
+  ],
+  "db": -1.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "umbau": {
+  "dateien": [
+   "umbau.wav"
+  ],
+  "db": 3.0,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "umbau_fertig": {
+  "dateien": [
+   "umbau_fertig.wav"
+  ],
+  "db": -5.5,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "eislawine_start": {
+  "dateien": [
+   "eislawine_start.wav"
+  ],
+  "db": -0.2,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "eislawine_lauf": {
+  "dateien": [
+   "eislawine_lauf.wav"
+  ],
+  "db": -6.1,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "eislawine_stopp": {
+  "dateien": [
+   "eislawine_stopp.wav"
+  ],
+  "db": -5.8,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "presse_super": {
+  "dateien": [
+   "presse_super_0.wav",
+   "presse_super_1.wav"
+  ],
+  "db": 1.4,
+  "streuung": 0.02,
+  "bus": "Effekte"
+ },
+ "bruno_kaut": {
+  "dateien": [
+   "bruno_kaut.wav"
+  ],
+  "db": -2.6,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "shirt_kommt": {
+  "dateien": [
+   "shirt_kommt.wav"
+  ],
+  "db": 2.7,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "shirt_geht": {
+  "dateien": [
+   "shirt_geht.wav"
+  ],
+  "db": 2.1,
+  "streuung": 0.0,
+  "bus": "Effekte"
+ },
+ "taschentuch": {
+  "dateien": [
+   "taschentuch_0.wav",
+   "taschentuch_1.wav",
+   "taschentuch_2.wav"
+  ],
+  "db": -1.1,
+  "streuung": 0.04,
+  "bus": "Effekte"
+ },
+ "stoppuhr": {
+  "dateien": [
+   "stoppuhr.wav"
+  ],
+  "db": -4.5,
+  "streuung": 0.0,
+  "bus": "Effekte",
+  "schleife": true
+ },
+ "rutsche": {
+  "dateien": [
+   "rutsche_0.wav",
+   "rutsche_1.wav"
+  ],
+  "db": -5.0,
+  "streuung": 0.04,
+  "bus": "Effekte"
  }
 }

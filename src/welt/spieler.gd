@@ -8,7 +8,7 @@ signal gesprungen
 
 const AUGE := 1.7
 const KLETTERN := 3.4             # m/s an Bergballen hinauf
-const FALL := 15.0
+static var FALL := 15.0               # Nachwirkung "Federleicht" senkt sie
 const SPRUNG := 6.2
 
 var welt: Welt
@@ -32,7 +32,11 @@ var hammer: Hammer
 var schaum: Schaum
 var feder: Kitzelfeder
 var angel: Angel
+var frost: Frost
+var kleben: Kleben
+var lawine: Eislawine
 var presse: Presse
+var spuelung: Rueckspuelung
 var tank := Tank.new()
 var werkzeug := "hand"
 var figur: Mitspieler
@@ -64,7 +68,11 @@ func _ready() -> void:
 	schaum = Schaum.new(self)
 	feder = Kitzelfeder.new(self)
 	angel = Angel.new(self)
+	frost = Frost.new(self)
+	kleben = Kleben.new(self)
+	lawine = Eislawine.new(self)
 	presse = Presse.new(self)
+	spuelung = Rueckspuelung.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -81,6 +89,9 @@ func _ready() -> void:
 		figur = Mitspieler.new()
 		figur.spieler = self
 		add_child(figur)
+	var bl := Rucksackblase.new()
+	bl.sp = self
+	add_child(bl)
 	_hoehe_weich = ort.y
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -103,7 +114,8 @@ func werkzeug_waehlen(platz: int) -> void:
 		var reihe := [1, 2]
 		if Spiel.frei("kitzelrausch"): reihe.append(5)
 		if Spiel.frei("angel"): reihe.append(6)
-		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6}.get(werkzeug, 2))
+		if not Spiel.stand.umbauten.is_empty(): reihe.append(7)
+		var jetzt := 0 if werkzeug in ["hand", "sauger"] else reihe.find({"feder": 5, "angel": 6}.get(werkzeug, 7 if werkzeug in Umbau.GEBAUT else 2))
 		platz = reihe[posmod(jetzt + (1 if platz == 3 else -1), reihe.size())]
 	var neu := werkzeug
 	if platz == 1:
@@ -112,6 +124,8 @@ func werkzeug_waehlen(platz: int) -> void:
 		neu = "feder"
 	elif platz == 6 and Spiel.frei("angel"):
 		neu = "angel"
+	elif platz == 7 and Umbau.getragen(Spiel.stand, Spiel.profil) != "":
+		neu = Umbau.getragen(Spiel.stand, Spiel.profil)
 	elif platz == 2:
 		neu = "rasierer" if Spiel.frei("rasierer") else "schere"
 		if Spiel.frei("harke") and im_nabel(): # im Nabel wachsen keine Haare, da hilft nur die Harke
@@ -120,6 +134,8 @@ func werkzeug_waehlen(platz: int) -> void:
 				neu = "hammer"
 				if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
 					neu = "schaum"
+				elif welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
+					neu = "frost"
 	if neu != werkzeug or (ansicht and ansicht.aktuell == ""):
 		werkzeug = neu
 		if ansicht:
@@ -146,11 +162,14 @@ func _process(dt: float) -> void:
 			harke.schritt(dt)
 			hammer.schritt(dt)
 			schaum.schritt(dt)
+			frost.schritt(dt)
+			lawine.schritt(dt)
 			feder.schritt(dt)
 			angel.schritt(dt)
 			if steuerung.werfen_neu and welt.schichtwelt:
 				welt.schichtwelt.brause.eigene_werfen()
 			presse.schritt(dt)
+		spuelung.schritt(dt)
 		if gefuehrt.is_valid():
 			gefuehrt.call(dt, kamera)
 		else:
@@ -158,6 +177,7 @@ func _process(dt: float) -> void:
 		RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(ort.x, ort.y, ort.z, 1.0))
 	else:
 		position = ort + Vector3.UP * welt.gelaende.versatz(ort.x, ort.z)
+		spuelung.schritt(dt)
 
 func _schauen(_dt: float) -> void:
 	gier = wrapf(gier + steuerung.dreh.x, -PI, PI)
@@ -166,6 +186,10 @@ func _schauen(_dt: float) -> void:
 func _laufen(dt: float) -> void:
 	if gebunden or sitzt:
 		tempo = Vector3.ZERO
+		return
+	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
+		return
+	if kleben.schritt(dt):
 		return
 	var g := welt.gelaende
 	var vorn := Vector3(-sin(gier), 0, -cos(gier))
@@ -178,7 +202,7 @@ func _laufen(dt: float) -> void:
 		_dickicht_uhr = 0.12
 		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
-	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt)
+	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal()
 	var flach := Vector3(tempo.x, 0, tempo.z)
 	if rutscht:
 		pass # die Wollsocken bestimmen das Tempo
@@ -197,6 +221,12 @@ func _laufen(dt: float) -> void:
 		_kopf.stoss(Vector3(0, -0.5, 0))
 		Klang.spiele_flach("federsprung")
 		welt.effekte.zeigen("staub", ort)
+	if am_boden and Ueberraschung.hat("flummi") and wunsch.length_squared() > 1.0 and not rutscht and im_nabel():
+		tempo.y = sqrt(2.0 * FALL * float(Kaugummi.zahlen(Spiel.bal)["ueberraschung"]["flummi_hoehe_m"]))
+		am_boden = false
+		_luftzeit = 0.2
+		Klang.spiele("faden_boing", ort, randf_range(1.2, 1.5), 0.5)
+		gesprungen.emit()
 	# Springen verzeiht: kurz nach der Kante und kurz vor dem Aufkommen zählt es auch
 	_sprungwunsch = 0.13 if steuerung.springen else maxf(0.0, _sprungwunsch - dt)
 	if _sprungwunsch > 0.0 and _luftzeit < 0.12:
@@ -209,6 +239,11 @@ func _laufen(dt: float) -> void:
 	tempo = Vector3(flach.x, tempo.y - FALL * dt, flach.z)
 	var neu := ort + tempo * dt
 	neu = g.begrenzen(neu, 0.7)
+	if kleben.hoehle():
+		var oben := neu.y
+		neu = kleben.hoehle().schranke(neu, ort)
+		if neu.y < oben:
+			tempo.y = minf(tempo.y, 0.0)
 	var frei := welt.hindernisse_weg(neu, 0.4)
 	# Wer gegen einen weichen Ballen läuft, klettert daran hoch. So ist man nie eingesperrt.
 	if im_nabel() and wunsch.length_squared() > 4.0 and welt.schichtwelt.brocken.im_weg(neu, 0.4):
@@ -216,11 +251,28 @@ func _laufen(dt: float) -> void:
 		frei.y = maxf(neu.y, ort.y + KLETTERN * dt)
 		am_boden = false
 	neu = frei
-	var boden := welt.standhoehe(neu.x, neu.z)
+	var boden := kleben.boden(neu, welt.standhoehe(neu.x, neu.z))
+	var tuch := welt.lager.zuwachs.tuch(neu)
+	if tuch > boden and neu.y < tuch - 0.3: # unter dem Tuch: am Rand hochklettern
+		tempo.y = maxf(tempo.y, KLETTERN)
+		neu.y += KLETTERN * dt
+		am_boden = false
+	elif tuch > boden:
+		boden = tuch
 	var war_am_boden := am_boden
 	if neu.y <= boden or (war_am_boden and tempo.y <= 0.0 and neu.y - boden < 0.45):
 		if not war_am_boden:
 			var wucht := -tempo.y
+			if Ueberraschung.hat("flummi"):
+				kleben.trampeln(3.2)
+			if tuch == boden and (wucht > 2.5 or steuerung.springen_halten):
+				ort = Vector3(neu.x, tuch, neu.z)
+				tempo.y = welt.lager.zuwachs.abwerfen(wucht, steuerung.springen_halten)
+				_kopf.stoss(Vector3(0, -clampf(wucht * 0.2, 0.4, 2.4), 0))
+				return
+			if kleben.aufgekommen(wucht):
+				ort = neu
+				return
 			if wucht > 1.5:
 				_kopf.stoss(Vector3(0, -clampf(wucht * 0.28, 0.4, 3.2), 0))
 				gelandet.emit(wucht)
@@ -230,7 +282,10 @@ func _laufen(dt: float) -> void:
 		geschleudert = false
 		_luftzeit = 0.0
 		var n := g.normale(neu.x, neu.z)
-		if steuerung.rutschen and Spiel.frei("rutschen") and im_nabel():
+		var eis := welt.schichtwelt.bahnen.unter(neu) if welt.schichtwelt else Vector3.ZERO
+		if eis != Vector3.ZERO and (steuerung.laufen.y > 0.0 or rutscht):
+			_rutschen((n + eis * 0.5).normalized(), dt) # auf der Eisbahn rutscht jeder, auch ohne Wollsocken
+		elif steuerung.rutschen and Spiel.frei("rutschen") and im_nabel():
 			_rutschen(n, dt)
 		else:
 			rutscht = false
@@ -244,6 +299,8 @@ func _laufen(dt: float) -> void:
 		_luftzeit += dt
 	var weg := Vector2(neu.x - ort.x, neu.z - ort.z).length()
 	ort = neu
+	if am_boden and kleben.steht_auf_faden():
+		_stoss_uhr = 0.2
 	if am_boden and weg > 0.001:
 		_schrittweg += weg
 		if _schrittweg > 2.1:

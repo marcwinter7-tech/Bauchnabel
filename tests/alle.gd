@@ -355,6 +355,82 @@ func test_grosser_nieser() -> void:
 	for f: String in ["nieser", "hatschi_gesamt", "hatschi_frei", "nieswurz", "hoechst", "tiefste", "geschafft", "runde_ab"]:
 		gleich(str(t.get(f)), str(s.get(f)), "übersteht Speichern und Laden: " + f)
 
+func test_kaugummi() -> void:
+	for ziel_voll in [false, true]:
+		for nachbarn in [0, 1, 4]:
+			var v := Kaugummi.frost_teilen(100.0, true, ziel_voll, nachbarn)
+			gleich(v.x + v.y, 100.0, "Frost geht nie verloren und wird nie mehr")
+	gleich(Kaugummi.frost_teilen(170.0, true, false, 2).x, 100.0, "das Ziel spürt die Kette nicht")
+	gleich(Kaugummi.frost_teilen(50.0, false, false, 3), Vector2(50, 0), "ohne Knopf wandert nichts")
+	var n := {0: [1, 2], 1: [0, 3], 2: [0], 3: [1, 4], 4: [3]}
+	gleich(Kaugummi.kette(0, n, func(_k: int) -> bool: return true, 2).size(), 4, "zwei Schritte weit")
+	gleich(Kaugummi.kette(0, n, func(k: int) -> bool: return k != 1, 9).size(), 2, "Weiches hält die Kette auf")
+	gleich(Kaugummi.geloest(0.49), 0.06, "ein Viertel abgeknackt")
+	gleich(Kaugummi.geloest(1.0), 0.18, "höchstens drei Stücke vorab")
+
+func test_umbaubank() -> void:
+	var b := Spiel.bal
+	var s := _frisch()
+	s.tiefste = 5
+	s.perlmutt = 3
+	wahr(Umbau.fehlt(b, s, "eislawine") != "", "ohne Bank geht nichts")
+	s.stufen = {"umbaubank": 1, "schaumkanone": 1}
+	wahr(not Umbau.bauen(b, s, "eislawine"), "ein Elternteil fehlt")
+	s.stufen["frostsprueher"] = 1
+	s.perlmutt = 2
+	wahr(not Umbau.bauen(b, s, "eislawine"), "zwei Knöpfe reichen nicht")
+	s.perlmutt = 5
+	wahr(Umbau.bauen(b, s, "eislawine"), "gebaut")
+	gleich(s.perlmutt, 2, "kostet genau drei Perlmuttknöpfe")
+	gleich(Kaeufe.stufe(s, "schaumkanone") + Kaeufe.stufe(s, "frostsprueher"), 2, "beide Eltern bleiben")
+	wahr(not Umbau.bauen(b, s, "eislawine"), "nur einmal")
+	gleich(Umbau.getragen(s, "gastgeber"), "eislawine", "liegt gleich auf Taste 5")
+	for u: Dictionary in Umbau.liste(b):
+		wahr(u["aus"].size() == 2 and int(u["knoepfe"]) >= 3, "Bauplan vollständig: " + str(u["id"]))
+		for e: String in u["aus"]:
+			wahr(b.nach_id.has(e) or not Umbau.eintrag(b, e).is_empty(), "%s braucht %s" % [u["id"], e])
+	Nieser.neue_runde(b, s)
+	gleich(s.umbauten.size(), 1, "Umbauten überstehen den Nieser")
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich(t.umbauten, s.umbauten, "und das Speichern")
+
+func test_nachwirkung() -> void:
+	var b := Spiel.bal
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	for id: String in Nachwirkung.GEBAUT:
+		wahr(not Nachwirkung.eintrag(b, id).is_empty(), "steht im Balancing: " + id)
+	var s := _frisch()
+	s.nachwirkung.assign(["echo"])
+	for k in 20:
+		Nachwirkung.ziehen(s, z)
+		wahr(s.nachwirkung_wahl.size() == 3 and s.nachwirkung_wahl[0] != s.nachwirkung_wahl[1] and s.nachwirkung_wahl[1] != s.nachwirkung_wahl[2] and s.nachwirkung_wahl[0] != s.nachwirkung_wahl[2], "drei verschiedene")
+		wahr(k > 0 or not s.nachwirkung_wahl.has("echo"), "nicht zweimal dieselbe")
+	gleich(Nachwirkung.gewinner({1: "echo", 2: "goldstaub", 3: "echo"}, z), "echo", "Mehrheit")
+	wahr(Nachwirkung.gewinner({1: "echo", 2: "goldstaub"}, z) in ["echo", "goldstaub"], "Gleichstand: das Los")
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich(t.nachwirkung_wahl, s.nachwirkung_wahl, "die drei Tücher überstehen das Laden")
+	s.nieswurz.assign(["warm_angezogen"])
+	Nieser.neue_runde(b, s)
+	wahr(s.nachwirkung_wahl.is_empty(), "ohne den Knoten hängt nichts auf der Leine")
+	s.nieswurz.append("nachwirkung")
+	s.nachwirkung.assign(["federleicht"])
+	Nieser.neue_runde(b, s)
+	wahr(s.nachwirkung.is_empty() and s.nachwirkung_wahl.size() == 3, "neue Runde: die alte Regel ist weg, drei neue hängen da")
+
+func test_zweiter_anlauf() -> void:
+	var s := _frisch()
+	s.zeit_oben = 80.0
+	gleich(s.schichtzeit(), 80.0, "Schicht 1 zählt eigene Zeit")
+	s.bestzeit = {1: 95.0, 3: 612.4}
+	s.schicht_nr = 3
+	s.lage_beginnen(Spiel.bal, 3)
+	s.lage()["zeit"] = 12.0
+	gleich(s.schichtzeit(), 12.0, "sonst die Zeit der Schicht")
+	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	gleich(t.bestzeit, s.bestzeit, "Bestzeiten überstehen das Laden")
+	gleich(Stoppuhr.uhr(75.9), "1:15", "Uhr")
+
 func _knopf(id: String) -> TafelKnopf:
 	var k := TafelKnopf.new()
 	k.einrichten(Spiel.bal.nach_id[id], Color.WHITE)

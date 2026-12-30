@@ -32,7 +32,8 @@ static func alles(baum: SceneTree) -> void:
 	var stoffe: Array[Material] = [Formen.mat(Color.WHITE)]
 	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
 			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern",
-			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf"]:
+			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf",
+			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter"]:
 		stoffe.append(Look.material(name))
 	for d in ResourceLoader.list_directory("res://src/welt/"):
 		if d.ends_with(".gdshader"):
@@ -62,6 +63,10 @@ static func alles(baum: SceneTree) -> void:
 	schlamm.set_process(false)
 	bild.add_child(schlamm)
 	stoffe.append(Schaumstrahl.stoff())
+	stoffe.append(Froststrahl.stoff())
+	var gummi := Kaugummiblende.new()
+	gummi.set_process(false)
+	bild.add_child(gummi)
 	var zettel := Zettel.new()
 	bild.add_child(zettel)
 	zettel.sagen("Hallo")

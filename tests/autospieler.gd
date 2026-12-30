@@ -32,7 +32,7 @@ func schritt(dt: float) -> void:
 	var sp := welt.ich
 	var st := sp.steuerung
 	st.laufen = Vector2.ZERO; st.dreh = Vector2.ZERO
-	st.springen = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false
+	st.springen = false; st.springen_halten = false; st.saugen = false; st.schiessen = false; st.benutzen = false; st.werkzeug = 0; st.pressen = false; st.werfen_neu = false; st.pumpe_neu = false; st.benutzen_neu = false
 	zeiten[modus] = float(zeiten.get(modus, 0.0)) + dt
 	_uhr += dt
 	if _pause > 0.0:
@@ -77,7 +77,13 @@ func schritt(dt: float) -> void:
 		st.laufen = Vector2(_seite, 0.3)
 	_alt = sp.ort
 
+var runden := 0                       # geleerte Tanks, und wie viel darin war
+var getragen := 0.0
+
 func _wechsel(m: M) -> void:
+	if m == M.LEEREN and modus != M.LEEREN:
+		runden += 1
+		getragen += welt.ich.tank.menge
 	modus = m
 	_uhr = 0.0
 	_hat_ziel = false
@@ -89,6 +95,8 @@ func _einkaufen(dt: float) -> bool:
 	if _kauf_uhr < 1.0:
 		return false
 	_kauf_uhr = 0.0
+	if not Spiel.stand.nachwirkung_wahl.is_empty():
+		Spiel.nachwirkung_stimmen(Spiel.stand.nachwirkung_wahl[0])
 	if Spiel.stand.nieser > 0: # der Knopf "Alles zurückkaufen"
 		var r := Nieser.rueckkaeufe(Spiel.bal, Spiel.stand)
 		if not r.is_empty() and Spiel.stand.geld >= float(r[mini(2, r.size() - 1)][1]):
@@ -97,11 +105,18 @@ func _einkaufen(dt: float) -> bool:
 			return true
 	var beste := ""
 	var bp := INF
-	for u in Spiel.bal.upgrades:
-		if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
-			var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
-			if p < bp:
-				bp = p; beste = u["id"]
+	# Ab Schicht 5 überlegt er wie im Rechenmodell: Stufen, die sich bald bezahlt machen, sonst sparen auf neue Knöpfe
+	var ueberlegt := Spiel.stand.schicht_nr >= 5
+	if ueberlegt:
+		beste = Kaufmodell.beste_stufe(Spiel.bal, Spiel.stand, Spiel.euro_pro_minute() / 60.0)
+	if beste == "":
+		for u in Spiel.bal.upgrades:
+			if ueberlegt and not Kaeufe.ist_einmalig(u):
+				continue
+			if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
+				var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
+				if p < bp:
+					bp = p; beste = u["id"]
 	if beste == "":
 		return false
 	Spiel.kaufen(beste)
@@ -237,7 +252,8 @@ func _denken_im_nabel() -> void:
 		_wechsel(M.ANGELN)
 		return
 	# abwechselnd saugen und lösen, wie es jemand mit neuer Harke tut
-	if Spiel.frei(_loeser()) and _runde % 3 == 2:
+	# Ab Schicht 5 liegt oft noch viel herum: Dann räumt man erst das weg
+	if Spiel.frei(_loeser()) and _runde % 3 == 2 and (Spiel.stand.schicht_nr < 5 or welt.fusselfeld.lose < 160):
 		_brocken = _naechster_brocken()
 		if _brocken >= 0:
 			_wechsel(M.HARKEN)
@@ -263,9 +279,43 @@ func _naechster_brocken() -> int:
 func _loeser() -> String:
 	if welt.schichtwelt.thema.schlamm and Spiel.frei("schaum"):
 		return "schaum"
+	if welt.schichtwelt.thema.kaugummi and Spiel.frei("frost"):
+		return "frost"
 	return "hammer" if welt.schichtwelt.thema.stein else "harke"
 
+## Einfrieren und zerschlagen. Mit der Splitterkette wartet ein Mensch gern, bis noch ein Nachbar Glas ist.
+var _wartet := 0.0
+
+func _frieren(dt: float) -> void:
+	var sp := welt.ich
+	var kl := welt.schichtwelt.brocken as Klumpen
+	if sp.werkzeug != "frost":
+		sp.steuerung.werkzeug = 2
+		return
+	if _brocken < 0 or kl.liste[_brocken].rest <= 0.0 or _uhr > 70.0:
+		_runde += 1
+		_wechsel(M.DENKEN)
+		return
+	var o := kl.ort(_brocken)
+	if o.distance_to(sp.auge()) - kl.groesse(kl.liste[_brocken]) > sp.frost.weite() - 1.0:
+		_geradeaus(o, dt)
+		return
+	var ab := _schau(o, dt)
+	if not kl.gefroren(_brocken):
+		_wartet = 0.0
+		sp.steuerung.saugen = true
+		return
+	_wartet += dt
+	var glas := Kaugummi.kette(_brocken, kl.faeden.nachbarn, kl.gefroren, 4).size()
+	if Spiel.frei("splitterkette") and glas < 3 and _wartet < 7.0:
+		sp.steuerung.saugen = true
+	elif ab < 0.15:
+		sp.steuerung.schiessen = true
+
 func _harken(dt: float) -> void:
+	if _loeser() == "frost":
+		_frieren(dt)
+		return
 	var sp := welt.ich
 	var b := welt.schichtwelt.brocken
 	var ding := _loeser()
@@ -309,6 +359,10 @@ func _suchen_im_nabel() -> void:
 func _faden(dt: float) -> void:
 	if welt.schichtwelt.chip:
 		_risse(dt)
+		return
+	if welt.schichtwelt.blase:
+		if _geradeaus(Vector3(0, 0, 0), dt, 2.6):
+			welt.ich.steuerung.benutzen = true
 		return
 	if welt.schichtwelt.stoepsel:
 		if _geradeaus(Vector3(0, 0, 0), dt, 4.5):
@@ -420,7 +474,7 @@ func _pumpen(dt: float) -> bool:
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "feder", "angel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel"]:
 		sp.steuerung.werkzeug = 1
 	if _voll() >= 0.97:
 		_wechsel(M.LEEREN); return
@@ -460,7 +514,7 @@ func _sammeln(dt: float) -> void:
 
 func _leeren(dt: float) -> void:
 	var sp := welt.ich
-	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "feder", "angel"]:
+	if sp.werkzeug in ["schere", "rasierer", "harke", "hammer", "schaum", "frost", "feder", "angel"]:
 		sp.steuerung.werkzeug = 1
 	if sp.tank.menge <= 0.0:
 		_runde += 1

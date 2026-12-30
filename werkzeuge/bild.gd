@@ -46,7 +46,22 @@ func _ready() -> void:
 	# Zwischen den Bildern die 3D-Ansicht abschalten: spart hier Minuten (kein Grafikchip)
 	get_viewport().disable_3d = true
 	await get_tree().process_frame
-	await call("szene_" + _arg["szene"])
+	if _arg.has("geld"):
+		Spiel.stand.geld = float(_arg["geld"])
+	if _arg.has("ohne_hinweis"): # was man längst kann, muss nicht im Bild stehen
+		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt"]:
+			sz.get("anzeige").set(e, true)
+	if _arg.has("folge"): # mehrere Szenen in einem Lauf: folge=see+anteil:0.4+zeiten:1.0|fahrt+was:boot
+		var fest := _arg.duplicate()
+		for teil: String in str(_arg["folge"]).split("|"):
+			_arg = fest.duplicate()
+			var worte := teil.split("+")
+			for w in worte.slice(1):
+				_arg[w.get_slice(":", 0)] = w.get_slice(":", 1)
+			welt.ich.steuerung = Steuerung.new()
+			await call("szene_" + worte[0])
+	else:
+		await call("szene_" + _arg["szene"])
 	get_tree().quit()
 
 func warte(sek: float) -> void:

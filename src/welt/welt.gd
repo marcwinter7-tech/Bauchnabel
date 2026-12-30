@@ -6,6 +6,7 @@ extends Node3D
 signal hinweis(text: String)
 signal einblendung(titel: String, unter: String)
 signal eingetaucht                 # das Bild versinkt kurz im Schlamm
+signal geplatzt                    # die Riesenblase klebt am Visier
 signal gelacht                     # der Kitzelrausch beginnt
 signal knopf_da
 
@@ -28,9 +29,13 @@ var kulisse := Kulisse.new()
 var kanone := Pfefferkanone.new()
 var anfall := Niesanfall.new()
 var nieswurz := Nieswurzbeet.new()
+var bank := Umbaubank.new()
+var stoppuhr := Stoppuhr.new()
+var leine := Waescheleine.new()
 var rakete := Rotzrakete.new()
 var schrubbi := Schrubbi.new()
 var kitzel := Kitzelrausch.new()
+var nacht := Shirtnacht.new()
 var hatschis: Hatschis             # nur kurz nach einem Nieser da
 var schichtwelt: Schichtwelt       # ab Schicht 2: alles im offenen Nabel
 var vorwarnung := 0.0              # Sekunden, in denen die Zielanzeige vor dem Knurren zittert
@@ -57,12 +62,15 @@ var haare_gefaellt := 0            # zählt nur diese Sitzung, für die Erklärt
 var haare_gesaugt := 0
 
 func _ready() -> void:
+	_nachwirkung_anwenden()
+	Spiel.nachwirkung_gewaehlt.connect(func(_id: String) -> void: _nachwirkung_anwenden())
+	Spiel.echo_zahlt.connect(_echo_klingt)
 	fusselfeld.gelaende = gelaende
 	haarfeld.gelaende = gelaende
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete, schrubbi, kitzel]:
+	for n: Node in [muehle, lager, pfropf, katapulte, kulisse, kanone, anfall, nieswurz, rakete, schrubbi, kitzel, nacht, bank, stoppuhr, leine]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -74,7 +82,7 @@ func _ready() -> void:
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
 	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete, schrubbi, kitzel]:
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, katapulte, kanone, anfall, nieswurz, rakete, schrubbi, kitzel, nacht, bank, stoppuhr, leine]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -85,6 +93,10 @@ func _ready() -> void:
 	anfall.aufbauen()
 	nieswurz.aufbauen()
 	kitzel.aufbauen()
+	nacht.aufbauen()
+	bank.aufbauen()
+	stoppuhr.aufbauen()
+	leine.aufbauen()
 	kanone.getroffen.connect(Spiel.nieser_starten)
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
@@ -178,6 +190,9 @@ func _frei(p: Vector3, abstand: float, andere: Array[Vector3], je: float) -> boo
 		if Vector2(p.x - a.x, p.z - a.z).length() < je:
 			return false
 	return true
+
+func hindernis_dazu(h: Vector3) -> void:
+	_hindernisse.append(h)
 
 func _im_hindernis(p: Vector3) -> bool:
 	for h in _hindernisse:
@@ -322,6 +337,36 @@ func _goldfussel(wo: Vector3, kennung: int) -> void:
 	fusselfeld.anlegen(_auf_boden(wo, 13.0), Vector3(randf_range(-1, 1), -1.0, randf_range(-1, 1)), 1.0, float(Spiel.bal.roh["goldfussel"]["wert_mal"]), Color(1.0, 0.62, 0.1), 0, kennung)
 	Klang.spiele("knistern_gold", _auf_boden(wo, 4.0), randf_range(0.9, 1.4), 0.35)
 
+## T-Shirt-Nacht im Lager: Eine leuchtende Goldfussel schwebt irgendwo in der Nähe der Mühle herunter.
+func gold_fallen() -> void:
+	var a := randf() * TAU
+	var r := randf_range(4.0, 13.0)
+	_goldfussel.rpc(Vector3(Gelaende.LAGER.x + cos(a) * r, 0, Gelaende.LAGER.y + sin(a) * r), fusselfeld.kennungen_holen(1))
+
+const HAAR_GOLD := {"haar_wurzel": Color(0.42, 0.19, 0.02), "haar_mitte": Color(1.0, 0.62, 0.10), "haar_spitze": Color(1.0, 0.90, 0.48)}
+
+func _nachwirkung_anwenden() -> void:
+	var leicht := Nachwirkung.SCHWERE if Nachwirkung.hat(Spiel.stand, "federleicht") else 1.0
+	Fusselfeld.SCHWERKRAFT = 13.0 * leicht
+	Spieler.FALL = 15.0 * leicht
+	var gold := Nachwirkung.hat(Spiel.stand, "goldstaub")
+	for teil: String in HAAR_GOLD:
+		RenderingServer.global_shader_parameter_set(teil, HAAR_GOLD[teil] if gold else ProjectSettings.get_setting("shader_globals/" + teil)["value"])
+	Fusselfeld.HAARFARBE = Color(1.0, 0.62, 0.1) if gold else Fusselfeld.HAAR_NORMAL
+
+## Nachwirkung "Echo": Zwei Sekunden nach dem Treffer klimpert es noch einmal, leiser und tiefer.
+func _echo_klingt(_betrag: float) -> void:
+	var o := fusselfeld.trichter[0]
+	for t in fusselfeld.trichter:
+		if t.distance_to(ich.ort) < o.distance_to(ich.ort):
+			o = t
+	Klang.spiele("muenze", o, 0.72, 0.45)
+	effekte.zeigen("flusen", o + Vector3.UP * 0.6)
+
+## Goldregen des Zweiten Anlaufs: fällt von oben genau dorthin.
+func gold_an(wo: Vector3) -> void:
+	_goldfussel.rpc(wo, fusselfeld.kennungen_holen(1))
+
 func _spieler_anlegen(id: int, lokal: bool) -> void:
 	if spieler.has(id):
 		return
@@ -341,7 +386,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("schlamm_schritt" if s.im_schlamm() else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -380,7 +425,8 @@ func standhoehe(x: float, z: float) -> float:
 		return gelaende.hoehe(x, z)
 	if schichtwelt.see and Masse.liegt_drin(x, z): # im Schlamm sinkt man ein
 		return schichtwelt.see.ente.standhoehe(x, z, schichtwelt.brocken.standhoehe(x, z, schichtwelt.see.masse.tritt(x, z)), ich.ort.y if ich else 0.0)
-	return schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
+	var h := schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
+	return schichtwelt.blase.standhoehe(x, z, h) if schichtwelt.blase else h
 
 ## Öffnet den Nabel für eine Schicht ab Nummer 2 und baut auf, was darin liegt.
 func schicht_oeffnen(nr: int) -> void:
@@ -394,6 +440,7 @@ func schicht_oeffnen(nr: int) -> void:
 	schichtwelt.name = "Schichtwelt"
 	add_child(schichtwelt)
 	schichtwelt.aufbauen(self, nr)
+	bank.aufstellen()
 	schichtwelt.lose_zurueck()
 
 func knurren(dauer: float) -> void:
@@ -445,7 +492,7 @@ func _process(dt: float) -> void:
 		_lage_uhr += dt
 		if _lage_uhr > 0.06:
 			_lage_uhr = 0.0
-			_lage.rpc(ich.ort, ich.gier, ich.nick, ich.steuerung.saugen)
+			_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an))
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -470,6 +517,11 @@ func _dauerklang() -> void:
 	Klang.schleife("harke_zug", 1.0 if ich.harke.an else 0.0, 0.9 + 0.12 * sin(Time.get_ticks_msec() * 0.004))
 	Klang.schleife("schaum_lauf", 1.0 if ich.schaum.an else 0.7 * ich.schaum.ladung, 1.0 + 0.5 * ich.schaum.ladung + 0.03 * sin(Time.get_ticks_msec() * 0.007))
 	Klang.schleife("schaum_frisst", minf(1.0, 0.4 + 0.1 * ich.schaum.frisst_noch()) if ich.schaum.frisst_noch() > 0 else 0.0)
+	Klang.schleife("frost_lauf", 1.0 if ich.frost.an else 0.0, {"eisnebel": 0.8, "eislanze": 1.35}.get(ich.frost.art(), 1.0))
+	Klang.schleife("rutsche", 1.0 if schichtwelt and schichtwelt.rutschen.faehrt() else 0.0, 1.0)
+	Klang.schleife("eislawine_lauf", 1.0 if ich.lawine.an else 0.0, 1.0)
+	Klang.schleife("frost_knistert", 0.35 + 0.65 * ich.frost.gemerkt if ich.frost.an and ich.frost.ziel >= 0 else 0.0, 0.85 + 0.4 * ich.frost.gemerkt)
+	Klang.schleife("blasen", 1.0 if ich.spuelung.an else 0.0, 0.9 + 0.5 * ich.spuelung.fuellt)
 	if not lianen.haengt():
 		Klang.schleife("rutschen", clampf(ich.tempo.length() / 12.0, 0.0, 1.0) if ich.rutscht else 0.0, 0.8 + ich.tempo.length() * 0.03)
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
@@ -509,13 +561,19 @@ func _benutzen_im_nabel() -> void:
 		_am_faden = true
 		ich.gebunden = true
 		schichtwelt.kette_zieht.rpc()
+	elif schichtwelt.blase and schichtwelt.blase.nah(ich.ort) and (st.benutzen or ich.spuelung.an):
+		_am_faden = true
+		ich.gebunden = false # man steht auf der Blase und wird mit ihr gehoben
+		schichtwelt.blase_pusten.rpc()
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
 	elif st.benutzen_neu and not ich.gebunden and not ich.sitzt and schichtwelt.fahrzeug_nah(ich.ort) == null:
 		var nr := schichtwelt.trichter.in_der_naehe(ich.ort)
 		if nr >= 0:
 			schichtwelt.fahren(nr)
-	if st.trichter_neu:
+	if st.trichter_neu and st.rutschen and Spiel.frei("schleimrutsche"):
+		schichtwelt.rutschen.ziehen(ich)
+	elif st.trichter_neu:
 		if Spiel.wert("fangtrichter") < 2.0:
 			if Spiel.stand.schicht_nr >= 2: hinweis.emit("Dafür braucht ihr den zweiten Fangtrichter.")
 		else:
@@ -756,7 +814,7 @@ func _haar_verschluckt(nr: int, wer: int) -> void:
 	haare_gesaugt += 1
 	var h := haarfeld.haare[nr]
 	var o := Spiel.bal.objekt("haar_dick" if h.dick else "haar_duenn")
-	ich.saugen.angekommen({"menge": float(o["fussel"]), "wert": float(o["wert"]), "farbe": Fusselfeld.HAARFARBE, "art": 2 if h.dick else 1})
+	ich.saugen.angekommen({"menge": float(o["fussel"]), "wert": float(o["wert"]) * (Nachwirkung.HAAR_MAL if Nachwirkung.hat(Spiel.stand, "goldstaub") else 1.0), "farbe": Fusselfeld.HAARFARBE, "art": 2 if h.dick else 1})
 	ich.ansicht.rueckstoss(Vector3(0, 0.5, 1.6) if h.dick else Vector3(0, 0.08, 0.3), Vector3(1.2, 0, 0.6) * (1.0 if h.dick else 0.2))
 	if h.dick:
 		Klang.spiele_flach("haar_weg", 0.8)
@@ -899,6 +957,15 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "schaumkanone" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Schaumkanone: Insel einschäumen und kurz warten. Der Schlamm läuft von selbst los.")
+	elif id == "frostsprueher" and ich.im_nabel():
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Frostsprüher: Klumpen einfrieren, bis er klirrt. Dann genügt ein Stoß.")
+	elif id == "kaugummi_trampolin":
+		hinweis.emit("Lass dich auf einen weichen Faden fallen. Wer genau beim Aufkommen springt, kommt bis zur Decke!")
+	elif id == "splitterkette":
+		hinweis.emit("Friere mehrere Klumpen, die zusammenhängen. Ein Schlag läuft durch alle.")
+	elif id == "blasenflug":
+		hinweis.emit("In der Luft Leertaste halten: Die Kaugummiblase trägt dich.")
 	elif id == "handpresse":
 		hinweis.emit("F halten: Je 100 Fusseln im Tank werden ein Knäuel, 2,5-mal so viel wert.")
 	elif id == "wollsocken":
@@ -939,6 +1006,7 @@ func _durchbruch_zeigen(nr: int) -> void:
 	elif nr < Spiel.LETZTE_SCHICHT:
 		schicht_oeffnen(nr + 1)
 	if lager.zuwachs.wachsen():
+		bank.wachsen()
 		_hindernisse.append_array(lager.zuwachs.hindernisse())
 		get_tree().create_timer(9.0, false).timeout.connect(func() -> void: hinweis.emit("Oben im Lager steht etwas Neues."))
 	effekte.zeigen("funken", muehle.ruhe + Vector3.UP * 4.0)
@@ -978,6 +1046,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.knoten.rollen()
 	elif nr == 4 and schichtwelt.stoepsel:
 		schichtwelt.stoepsel.ziehen_fertig()
+	elif nr == 5 and schichtwelt.blase:
+		schichtwelt.blase.von_selbst = true
 
 # ---------- Mitspieler ----------
 
@@ -992,11 +1062,13 @@ func _werkzeug(name: String) -> void:
 		s.werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _lage(ort: Vector3, gier: float, nick: float, arbeitet: bool) -> void:
+func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst
 	var id := multiplayer.get_remote_sender_id()
 	if not spieler.has(id):
 		_spieler_anlegen(id, false)
-	(spieler[id] as Spieler).figur.empfangen(ort, gier, nick, arbeitet)
+	(spieler[id] as Spieler).figur.empfangen(ort, gier, nick, tut & 1 != 0)
+	(spieler[id] as Spieler).figur.blase = tut & 2 != 0
+	(spieler[id] as Spieler).figur.blaest = tut & 4 != 0
 
 func katapult_melden(k: int) -> void:
 	if Netz.verbunden:

@@ -9,6 +9,7 @@ var tafel: Tafel
 var pause: Pausenmenue
 var ende: Endtafel
 var wurz: Nieswurztafel
+var umbau: Umbautafel
 var _ende_gezeigt := false
 var _ende_uhr := 0.0
 
@@ -18,6 +19,7 @@ func _ready() -> void:
 	anzeige.welt = welt
 	add_child(anzeige)
 	welt.eingetaucht.connect(func() -> void: add_child(Schlammblende.new()))
+	welt.geplatzt.connect(func() -> void: add_child(Kaugummiblende.new()))
 	tafel = Tafel.new()
 	add_child(tafel)
 	var rueck := Rueckkauf.new()
@@ -26,6 +28,8 @@ func _ready() -> void:
 	add_child(rueck)
 	wurz = Nieswurztafel.new()
 	add_child(wurz)
+	umbau = Umbautafel.new()
+	add_child(umbau)
 	pause = Pausenmenue.new()
 	add_child(pause)
 	ende = Endtafel.new()
@@ -102,11 +106,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if welt.anfall.kino():
 		return
-	if wurz.visible:
-		if e.is_action_pressed("tafel") or e.is_action_pressed("menue") or e.is_action_pressed("benutzen"):
-			wurz.schliessen()
-			get_viewport().set_input_as_handled()
-		return
+	for t: CanvasLayer in [wurz, umbau]:
+		if t.visible:
+			if e.is_action_pressed("tafel") or e.is_action_pressed("menue") or e.is_action_pressed("benutzen"):
+				t.call("schliessen")
+				get_viewport().set_input_as_handled()
+			return
 	if e.is_action_pressed("tafel") and not pause.visible:
 		tafel.umschalten()
 		get_viewport().set_input_as_handled()
@@ -121,9 +126,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			tafel.schliessen()
 		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:
 			wurz.oeffnen()
+		elif not pause.visible and not welt.ich.gebunden and welt.leine.nummer() >= 0:
+			welt.leine.benutzen()
+		elif not pause.visible and not welt.ich.gebunden and not welt.ich.sitzt and welt.bank.nah(welt.ich.ort) and not welt.anfall.laeuft:
+			umbau.oeffnen()
 		elif not pause.visible and welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 			tafel.oeffnen()
 
 func _notification(was: int) -> void:
-	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not ende.visible:
+	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not umbau.visible and not ende.visible:
 		pause.oeffnen()

@@ -1,8 +1,9 @@
 #!/bin/bash
 # Baut das Windows-Programm aus dem jetzigen Stand und legt es mit Startanleitung in den Projektordner (export/).
+# Mit ZIEL=/ein/ordner landet es erst woanders, zum Prüfen vor dem Ausliefern.
 # Nur nach bestandenen Tests aufrufen: dort liegt immer der letzte geprüfte Stand.
 set -e
-cd "$(dirname "$0")/.."; Z=/mnt/project-files/bauchnabel/export; mkdir -p bau/Nabelschau $Z
+cd "$(dirname "$0")/.."; Z=${ZIEL:-/mnt/project-files/bauchnabel/export}; mkdir -p bau/Nabelschau $Z
 godot --headless --path . --export-release Windows bau/Nabelschau/Nabelschau.exe 2>&1 | grep -E "ERROR|SCRIPT" || true
 cat > bau/Nabelschau/LIES-MICH.txt <<T
 NABELSCHAU  -  Stand $(date +%d.%m.%Y), $(git rev-parse --short HEAD)
@@ -22,6 +23,7 @@ Rechte Maustaste: in die Mühle werfen oder schießen
 Tab Werkstatt (oder zur Tafel im Lager laufen), Esc Pause
 R alles zurückkaufen (nach dem Großen Nieser), Q halten und loslassen: klebriges Seil (Rotzrakete)
 F Fusseln pressen, T Fangtrichter versetzen, G Sprengbrause werfen, Umschalt auf Wollsocken rutschen
+V Tauchpumpe setzen, C kitzeln, 3 Kitzelfeder, 4 Fusselangel (alles ab dem Schlammsee)
 Alles nach und nach: Das Spiel sagt dir, wenn etwas Neues dazukommt.
 DEN GROSSEN NIESER GLEICH ANSEHEN
 Grosser-Nieser-ausprobieren.bat doppelklicken. Das Spiel startet kurz davor, dein eigener Spielstand bleibt unberührt.

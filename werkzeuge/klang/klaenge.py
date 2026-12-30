@@ -469,11 +469,12 @@ def _(i):
 
 # ---------- Schichten im Nabel ----------
 
-import schichten, nieser, schlamm, kitzel
+import schichten, nieser, schlamm, kitzel, kaugummi
 schichten.anmelden(klang)
 nieser.anmelden(klang)
 schlamm.anmelden(klang)
 kitzel.anmelden(klang)
+kaugummi.anmelden(klang)
 
 # ---------- Schreiben ----------
 

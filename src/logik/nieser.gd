@@ -55,7 +55,7 @@ static func oeffnet_bei(bal: Balancing, stand: Spielstand) -> float:
 # ---------- Nieswurz ----------
 
 ## Diese Knoten blühen schon. Die anderen wachsen mit den Schichten, die noch gebaut werden.
-const BLUEHT := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis"]
+const BLUEHT := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis", "nachwirkung"]
 
 static func hat(stand: Spielstand, id: String) -> bool:
 	return stand.nieswurz.has(id)
@@ -125,6 +125,13 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	stand.flaum = ""
 	stand.letzter_knopf = stand.spielzeit
 	stand.geld = startgeld(bal, stand)
+	if hat(stand, "nachwirkung"):
+		var z := RandomNumberGenerator.new()
+		z.randomize()
+		Nachwirkung.ziehen(stand, z)
+	else:
+		stand.nachwirkung.clear()
+		stand.nachwirkung_wahl.clear()
 	return plus
 
 ## Damit man sofort spürt, dass man stärker ist: Die Hatschis bezahlen gleich einen Teil des Rückkaufs.

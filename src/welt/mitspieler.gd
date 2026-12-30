@@ -10,6 +10,8 @@ var ziel_ort := Vector3.ZERO
 var ziel_gier := 0.0
 var ziel_nick := 0.0
 var arbeitet := false
+var blaest := false                   # hält die Rückspülung
+var blase := false
 var _modell: Node3D
 var _ap: AnimationPlayer
 var _tempo := 0.0

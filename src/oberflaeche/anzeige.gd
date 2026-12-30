@@ -16,6 +16,7 @@ var _aufforderung_text: Label
 var _tank: Tankglas
 var _kreuz: Fadenkreuz
 var _band: Fortschrittsband
+var _bestzeit: Label
 var _titel: Label
 var _knopf_ecke: PanelContainer
 var _wackeln := 0.0
@@ -84,6 +85,9 @@ func _oben_mitte() -> void:
 	v.add_child(_titel)
 	_band = Fortschrittsband.new()
 	v.add_child(_band)
+	_bestzeit = Stil.schrift("", 25, Stil.GARN, true, 9)
+	_bestzeit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_bestzeit)
 	_setzen(v, Control.PRESET_CENTER_TOP, Vector2(0, 26))
 
 func _unten_rechts() -> void:
@@ -190,6 +194,11 @@ func _process(dt: float) -> void:
 	_je_minute.text = Zahlen.geld(Spiel.euro_pro_minute()) + " pro Minute"
 	_titel.text = "Schicht %d: %s" % [st.schicht_nr, Spiel.bal.schicht(st.schicht_nr)["name"]]
 	_band.setzen(st.anteil(Spiel.bal))
+	_bestzeit.visible = Stoppuhr.laeuft()
+	if _bestzeit.visible:
+		var noch := Stoppuhr.rest()
+		_bestzeit.text = "Bestzeit %s, noch %s" % [Stoppuhr.uhr(st.bestzeit[st.schicht_nr]), Stoppuhr.uhr(noch)] if noch > 0.0 else "Bestzeit %s ist vorbei" % Stoppuhr.uhr(st.bestzeit[st.schicht_nr])
+		_bestzeit.modulate = Color.WHITE if noch > 0.0 else Color(1, 1, 1, 0.55)
 	_titel.rotation = sin(_uhr * 47.0) * 0.012 if welt.vorwarnung > 0.0 else 0.0
 	# Erst zeigen, wenn es etwas bedeutet: Tempo ab dem ersten Kauf, Fortschritt ab der ersten sichtbaren Lücke
 	_je_minute.visible = not st.stufen.is_empty() and Spiel.euro_pro_minute() >= 1.0
@@ -248,6 +257,10 @@ func _aufforderung_zeigen() -> void:
 		t = welt.kanone.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
+	elif welt.leine.aufforderung() != "":
+		t = welt.leine.aufforderung()
+	elif welt.bank.nah(welt.ich.ort):
+		t = welt.bank.aufforderung()
 	elif Spiel.frei("kitzelrausch") and welt.kitzel.regel.voll(welt.kitzel.zahlen()):
 		t = "C: Bruno kitzeln!"
 	elif welt.ich.werkzeug == "angel" and welt.ich.im_nabel() and not welt.ich.sitzt and welt.ich.angel.aufforderung() != "":
@@ -267,6 +280,14 @@ func _aufforderung_zeigen() -> void:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
+		elif sw.blase and sw.blase.nah(welt.ich.ort):
+			t = sw.blase.aufforderung()
+		elif welt.ich.frost.ziel >= 0 and sw.hoehle:
+			var kl := sw.brocken as Klumpen
+			if kl.gefroren(welt.ich.frost.ziel):
+				t = "Glas! Rechte Maustaste: zerschlagen"
+			elif welt.ich.frost.an or welt.ich.frost.gemerkt > 0.0:
+				t = "Einfrieren …  %d %%" % int(welt.ich.frost.gemerkt * 100.0)
 		elif sw.see and sw.see.ente.schatz_nah(welt.ich.ort):
 			t = "E: In die Ente greifen"
 		elif welt.ich.schaum.ziel >= 0 and (welt.ich.schaum.an or sw.brocken.liste[welt.ich.schaum.ziel].arbeit > 0.0):
@@ -298,6 +319,9 @@ func _aufforderung_zeigen() -> void:
 var _harke_benutzt := false
 var _hammer_benutzt := false
 var _schaum_benutzt := false
+var _frost_benutzt := false
+var _wurf_benutzt := false
+var _geklettert := false
 var _brause_benutzt := false
 var _pumpe_benutzt := false
 var _feder_benutzt := false
@@ -339,6 +363,13 @@ func _lehre_zeigen() -> void:
 			t = "2 drücken: Schaumkanone nehmen" if s.werkzeug != "schaum" else "Eine Schlamminsel einschäumen: linke Maustaste halten"
 		elif Spiel.frei("pumpe") and not _pumpe_benutzt:
 			t = "V drücken: Tauchpumpe in den Schlamm werfen"
+	elif st.schicht_nr == 5 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
+		if Spiel.frei("frost") and not _frost_benutzt:
+			t = "2 drücken: Frostsprüher nehmen" if s.werkzeug != "frost" else "Einen Klumpen einfrieren: linke Maustaste halten"
+		elif Spiel.frei("frost") and s.werkzeug == "frost" and not _wurf_benutzt and s.frost.klumpen() and s.frost.glas_im_blick(s.frost.klumpen()) >= 0:
+			t = "Voll gefroren! Rechte Maustaste: Eiswürfel hinschnippen"
+		elif not _geklettert and float(st.lage()["zeit"]) > 60.0:
+			t = "Umschalt halten: an Fäden und Klumpen kleben und klettern"
 	if t == "" and Spiel.frei("kitzelrausch") and not _feder_benutzt and not s.sitzt:
 		t = "3 drücken: Kitzelfeder nehmen"
 	elif t == "" and Spiel.frei("angel") and not _angel_benutzt and s.im_nabel() and not s.sitzt:
@@ -347,6 +378,9 @@ func _lehre_zeigen() -> void:
 	_angel_benutzt = _angel_benutzt or s.werkzeug == "angel"
 	_pumpe_benutzt = _pumpe_benutzt or s.steuerung.pumpe_neu
 	_schaum_benutzt = _schaum_benutzt or (s.schaum.an and s.schaum.ziel >= 0)
+	_frost_benutzt = _frost_benutzt or (s.frost.an and s.frost.gemerkt > 0.3)
+	_wurf_benutzt = _wurf_benutzt or (s.steuerung.schiessen and s.werkzeug == "frost")
+	_geklettert = _geklettert or s.kleben.haelt
 	_harke_benutzt = _harke_benutzt or s.harke.an
 	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)
 	_brause_benutzt = _brause_benutzt or s.steuerung.werfen_neu

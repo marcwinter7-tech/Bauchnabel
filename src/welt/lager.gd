@@ -20,6 +20,7 @@ var zuwachs := Lagerausbau.new()
 func aufbauen() -> void:
 	add_child(ausbau)
 	zuwachs.welt = welt
+	zuwachs.name = "Zuwachs"
 	add_child(zuwachs)
 	zuwachs.aufbauen()
 	var huette := _stellen("huette", HUETTE)

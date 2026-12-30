@@ -33,6 +33,14 @@ class Berg:
 	var ader := -1
 	var schaum := 0.0             # 0 bis 1: so dick liegt Schaum darauf
 	var weich := 0.0              # gezeigter Wert: so weit zusammengesackt
+	# nur in der Kaugummihöhle, siehe klumpen.gd
+	var wo := 0                   # 0 Boden, 1 Wand, 2 hängt an Fäden, 3 heruntergefallen
+	var frost := 0.0              # gezeigter Wert
+	var hart := 0.0               # so viele Sekunden ist er noch Glas
+	var nach := 0.0               # Nachsprühen, wenn er angetaut ist
+	var luft := 0.0               # aufgepumpt: 0 bis 1
+	var luft_soll := 0.0
+	var gepumpt := false          # jeder nur einmal
 
 var welt: Welt
 var masse: Masse
@@ -199,7 +207,7 @@ func _haerte(b: Berg) -> float:
 
 ## Hamsterbacken: Angeknackste Felsen passen am Stück in den Sauger.
 func schluckbar(k: int) -> bool:
-	return liste[k].frei and liste[k].arbeit >= SCHLUCK_AB and Spiel.wert("schluckgroesse") >= 3.0
+	return liste[k].frei and (Ueberraschung.hat("maul") or (liste[k].arbeit >= SCHLUCK_AB and Spiel.wert("schluckgroesse") >= 3.0))
 
 func verschlucken(k: int, wer: int, kennung: int) -> void:
 	var b := liste[k]

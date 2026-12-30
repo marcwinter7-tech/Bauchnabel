@@ -23,6 +23,7 @@ var sorten: Array[Sorte] = []      # fünf Formen für die losen Teile
 var grosse: Array[Sorte] = []      # die festen Brocken
 var stein := false                 # hart: Risse, eigene Farbe des Netzes, kein Fussel
 var schlamm := false               # zäh: löst sich mit Schaum und fließt davon
+var kaugummi := false              # klebt und friert: Klumpen hängen auch an Wand und Fäden, siehe klumpen.gd
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
 var groesse := Vector2(0.85, 1.3)  # Meter
@@ -74,6 +75,24 @@ static func fuer(nr_: int) -> Thema:
 			t.tiefe = 56.0
 			t.rand = 17.0
 			t.frisch = -38.0
+		5:
+			t.titel = "Schicht 5: Die Kaugummihöhle"
+			t.unter = "Alles klebt, alles federt. Und gefroren ist es wie Glas."
+			t.stein = true
+			t.kaugummi = true
+			for k in 5:
+				t.sorten.append(_stein("kugel", k % 4))
+			for k in 4:
+				t.grosse.append(_stein("klumpen", k))
+			t.stoff_boden = "kaugummi_boden"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.4, 0.8)
+			t.groesse_mittel = Vector2(1.2, 1.7)
+			t.klang_weg = "kugel_kullert"
+			t.klang_rutsch = "faden_dehnt_sich"
+			t.tiefe = 70.0
+			t.rand = 17.0
+			t.frisch = -67.6
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -97,7 +116,7 @@ static func _sorte(datei: String, namen: Array, stoff: String, stoff_fern: Strin
 static func _stein(art: String, k: int) -> Sorte:
 	var gross := art.capitalize()
 	var s := _sorte("gestein_" + art, [gross + "Nah%d" % k, gross + "Mittel%d" % k, gross + "Fern%d" % k], art, art + "_fern", 2.0)
-	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.6}[art]
+	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.6, "kugel": 1.0, "klumpen": 0.85}[art]
 	return s
 
 ## Netz auf 1 m Größe gebracht. "Knubbel" sind grobe Kugeln für ferne Fusseln.
@@ -126,14 +145,18 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 func farbe(z: RandomNumberGenerator) -> Color:
 	if schlamm:
 		return Color("6b4527").lerp(Color("8a5c34"), z.randf())
+	if kaugummi:
+		return Look.kaugummi_farbe(z)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
+	if nr == 5:
+		return _hoehle(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -162,6 +185,10 @@ func _bruch(x: float, z: float) -> float:
 	for q: Vector3 in [Vector3(11.5, -8.5, 3.4), Vector3(-13.0, 3.0, 2.8), Vector3(-3.0, -13.0, 2.2)]:
 		h += q.z * exp(-Vector2(x - q.x, z - q.y).length_squared() / 11.0)
 	return h + 0.18 * sin(x * 1.9) * cos(z * 1.7)
+
+## Kaugummihöhle: weiche Wellen, zum Rand hin etwas höher.
+func _hoehle(x: float, z: float) -> float:
+	return -68.8 + 1.1 * sin(x * 0.27 + 1.0) * sin(z * 0.23 + 0.4) + 0.5 * sin(x * 0.6) * cos(z * 0.5) + (x * x + z * z) * 0.010
 
 const ENTE := Vector2(-6.0, -4.6)
 const RAMPEN := [0.3, 2.3]             # Richtungen, in denen man bequem hinauf- und hinunterläuft
