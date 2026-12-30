@@ -165,7 +165,7 @@ func _fang_melden(id: String, klein: bool) -> void:
 
 var _schlag_nr := 0
 
-func _hammer_schlag(ort: Vector3, trifft: bool) -> void:
+func _hammer_schlag(_ort: Vector3, trifft: bool) -> void:
 	_schlag_nr += 1
 	Klang.spiele_flach("hammer_schlag", 0.85 + 0.25 * ich.hammer.lauf if trifft else 1.5, 1.0 if trifft else 0.35)
 	if not trifft:
@@ -177,10 +177,21 @@ func _hammer_schlag(ort: Vector3, trifft: bool) -> void:
 		if _schlag_nr % 24 == 0:
 			Klang.spiele("schlot_piep", Vector3(ort.x, gelaende.hoehe(ort.x, ort.z), ort.z), 0.55, 0.7)
 			effekte.zeigen("gaswoelkchen", ort)
-	if _schlag_nr % 3 == 0:
-		effekte.zeigen("kruemel", ort)
-	if _schlag_nr % 7 == 0:
-		effekte.zeigen("staub", ort)
+	# Nur ein paar Krümel und ein Hauch Staub, genau an der Spitze: Die Wucht kommt aus Bewegung und Ton, die Sicht bleibt frei
+	var spitze := ich.muendung()["ort"] as Vector3
+	if _schlag_nr % 4 == 0:
+		effekte.zeigen("meisselkruemel", spitze, KRUEMELTON.get(_gehaemmert(), KRUEMELTON["keks"]))
+	if _schlag_nr % 11 == 0:
+		effekte.zeigen("meisselstaub", spitze)
+
+const KRUEMELTON := {"keks": Color("e3b87c"), "zwieback": Color("dba862"), "chips": Color("f0c65a"), "kristall": Color("f7f4ee"), "kruste": Color("8a766a")}
+
+## Woraus das ist, was der Hammer gerade trifft
+func _gehaemmert() -> String:
+	var h := ich.hammer
+	if schichtwelt.thema.schlote:
+		return "kruste"
+	return "chips" if h.riss >= 0 else schichtwelt.brocken.liste[h.ziel].sorte.art if h.ziel >= 0 else "keks"
 
 # ---------- Bepflanzen ----------
 
