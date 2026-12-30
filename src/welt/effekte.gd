@@ -31,6 +31,7 @@ const ARTEN := {
 	"feuerball": {"n": 24, "zeit": 0.5, "tempo": 8.5, "streu": 90.0, "schwere": -4.0, "gross": 1.7, "farbe": Color(1.0, 0.90, 0.80, 0.95), "vorrat": 10, "form": "glut"},
 	"feuerball_gross": {"n": 40, "zeit": 0.75, "tempo": 14.0, "streu": 90.0, "schwere": -5.0, "gross": 2.7, "farbe": Color(1.0, 0.90, 0.80, 0.95), "vorrat": 2, "form": "glut"},
 	"knallring": {"n": 30, "zeit": 0.8, "tempo": 13.0, "streu": 6.0, "schwere": -0.4, "gross": 1.5, "farbe": Color(0.80, 0.70, 0.60, 0.6), "vorrat": 8, "form": "wolke", "flach": true},
+	"glitzer": {"n": 26, "zeit": 1.6, "tempo": 5.5, "streu": 85.0, "schwere": 4.5, "gross": 0.11, "farbe": Color("ffffff"), "vorrat": 14, "form": "span", "bunt": true},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
@@ -145,7 +146,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			netz = k
 			mat.emission_enabled = true
 			mat.emission = a["farbe"]
-			mat.emission_energy_multiplier = 3.0
+			mat.emission_energy_multiplier = 1.4 if Riese.bei_rocko() else 3.0 # vor dunklem Lack würden sie sonst reinweiß
 		_:
 			var s := BoxMesh.new()
 			s.size = Vector3(g * 0.14, g, g * 0.14)
@@ -206,7 +207,11 @@ func zeigen(art: String, ort: Vector3, farbe := Color.TRANSPARENT) -> void:
 	_dran[art] = (int(_dran[art]) + 1) % liste.size()
 	p.position = ort + Vector3.UP * gelaende.versatz(ort.x, ort.z)
 	if farbe.a > 0.0:
-		(p.material_override as StandardMaterial3D).albedo_color = farbe
+		var m := (p.material_override if p.material_override else (p.draw_pass_1 as PrimitiveMesh).material) as StandardMaterial3D
+		if m:
+			m.albedo_color = farbe
+			m.emission = farbe
+			m.emission_energy_multiplier = 1.3 # sonst überstrahlt es, und jede Farbe wird weiß
 	p.restart()
 
 ## Eine Säule aus Luft oder Wasser, die senkrecht aus dem Boden schießt. Läuft, bis man sie wegnimmt.

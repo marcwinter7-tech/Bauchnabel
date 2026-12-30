@@ -21,7 +21,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 22)
 	_kasten.add_child(v)
 	v.add_child(_mitte(Stil.schrift("Hier geht es bald weiter", 66, Stil.GARN, true, 16)))
-	v.add_child(_mitte(Stil.schrift("Unter euch geht es noch tiefer hinunter. Bruno träumt noch von der Torte.", 26, Stil.CREME)))
+	v.add_child(_mitte(Stil.schrift("Die nächste Schicht wird noch gebaut. Bis dahin gibt es hier noch genug wegzuräumen.", 26, Stil.CREME)))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 26)

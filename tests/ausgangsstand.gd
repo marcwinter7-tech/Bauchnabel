@@ -23,8 +23,16 @@ const MIT_6 := {"angelhaken": 1, "bauchtrommel": 1, "deo_rakete": 1, "doppelter_
 ## nach dem dritten Großen Nieser und noch einmal hinunter bis durch die Milbenstadt (Stufen aus tests/simulation.py)
 const MIT_7 := {"auftraege": 1, "basar": 1, "druckkessel": 15, "flugpost": 1, "kitzelchor": 1, "klinge": 23, "laufrad_motor": 1, "mahlwerk": 19, "milbenarche": 1, "milbenbahn": 1, "milbenhaeuser": 2, "milbenkinder": 1, "milbenmuehle": 1, "milbenpfeife": 1, "motor": 11, "nachtschicht": 1, "reitmilbe": 1, "robotertakt": 4, "saugerklasse": 40, "tank": 11, "zunft_der_graeber": 1, "zunft_der_haendler": 1, "zunft_der_traeger": 1}
 
+## nach den Pupsschloten, wie der automatische Spieler zwischen die Salzkristalle fällt (Stufen aus tests/simulation.py)
+const MIT_8 := {"bohnenkanone": 1, "der_grosse_rums": 1, "druckkessel": 18, "gasballon": 1, "gasmasken": 1, "glutpresse": 1, "kettenreaktion": 1, "klinge": 28, "lachgas": 1, "laufsauger": 1, "mahlwerk": 21, "milbenhaeuser": 4, "motor": 13, "nachbrenner": 1, "robotertakt": 6, "russdiamanten": 1, "saugerklasse": 47, "schlotsurfen": 1, "tank": 13, "zuender": 1}
+
 static func setzen(nr: int, geld := -1.0) -> void:
 	var st := Spiel.stand
+	if nr >= 11:
+		rocko()
+		if nr >= 12:
+			moor(geld)
+		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
 	if nr >= 3:
@@ -52,11 +60,70 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		st.nieswurz.assign(["nachwirkung", "offene_falten", "taschentuch", "warm_angezogen"])
 		st.milben = 765.0
 		st.haus_licht.assign(range(60))
+	if nr >= 9:
+		for id: String in MIT_8:
+			st.stufen[id] = MIT_8[id]
 	st.durchbruch = true
 	st.schicht_nr = nr
 	st.geschafft = nr - 1
 	st.tiefste = nr
-	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8, 6: 3.73e10, 7: 1.57e11, 8: 4.65e13}.get(nr, 0.0)
+	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8, 6: 3.73e10, 7: 1.57e11, 8: 4.65e13, 9: 5.56e15}.get(nr, 0.0)
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr
+
+## Stufenknöpfe vor dem fünften Nieser, wie sie tests/simulation.py nach Schicht 10 rechnet
+const VOR_ROCKO := {"motor": 15, "tank": 15, "mahlwerk": 26, "schuhe": 2, "klinge": 35, "schwungmasse": 2, "saugerklasse": 60, "druckkessel": 23, "robotertakt": 8, "milbenhaeuser": 8}
+const NICHT_GEKAUFT := ["duese_lang", "spitzmeissel", "flutschaum", "eislanze", "magnetsturm", "knallfroesche", "brennglas", "riesenruessel", "brunos_dank", "umzugskiste"]
+const NIESWURZ := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis", "nachwirkung", "zweite_tasche", "goldener_staub"]
+
+## Schicht 10 ist geschafft, der fünfte Nieser bringt alle zu Rocko. geht über die echten Regeln der neuen Runde.
+static func rocko(mit_nieswurz := true) -> void:
+	var st := Spiel.stand
+	st.stufen.clear()
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) <= 10 and Kaeufe.ist_einmalig(u) and u["id"] not in NICHT_GEKAUFT:
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_ROCKO)
+	st.nieser = 4
+	st.geschafft = 10
+	st.tiefste = 10
+	st.schicht_nr = 10
+	st.lage_beginnen(Spiel.bal, 10)
+	st.hatschi_gesamt = 222
+	st.milben = 34855.0
+	for k in int(Spiel.bal.schicht(7)["brocken"][2]["anzahl"]):
+		st.haus_licht.append(k)
+	if mit_nieswurz:
+		st.nieswurz.assign(NIESWURZ)
+	for nr: int in Fundstuecke.ARTEN: # nach sechseinhalb Stunden ist das Album fast voll
+		if nr <= 10:
+			for a: Array in Fundstuecke.ARTEN[nr]:
+				st.funde[a[0]] = 1
+	st.umbauten.assign(["eislawine", "splitterschlag", "milben_mineure"])
+	st.spielzeit = 6.53 * 3600.0
+	Nieser.neue_runde(Spiel.bal, st)
+	st.rocko["angekommen"] = true
+	st.nachwirkung_wahl.clear() # die Wäscheleine wartet sonst auf eine Wahl
+
+const VOR_MOOR := {"motor": 16, "tank": 16, "klinge": 38, "mahlwerk": 29, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 67, "druckkessel": 25, "robotertakt": 9, "milbenhaeuser": 11}
+
+## Was der automatische Spieler in Schicht 11 kauft, dann der Durchbruch ins Glitzermoor
+static func moor(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) == 11 and Kaeufe.ist_einmalig(u) and not u.has("nach_nieser"):
+			st.stufen[u["id"]] = 1
+	for id: String in ["brunos_dank", "umzugskiste"]: # die beiden Knöpfe nach dem fünften Nieser
+		st.stufen[id] = 1
+	st.stufen.merge(VOR_MOOR, true)
+	st.lagen[11]["durchbruch"] = true
+	st.schicht_nr = 12
+	st.geschafft = 11
+	st.tiefste = 12
+	st.lage_beginnen(Spiel.bal, 12)
+	st.geld = geld if geld >= 0.0 else 2.3e20
+	st.milben = 118000.0
+	st.spielzeit = 7.03 * 3600.0
+	st.letzter_knopf = st.spielzeit
+	st.umschlag = 0.0

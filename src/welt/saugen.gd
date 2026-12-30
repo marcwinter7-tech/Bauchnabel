@@ -152,8 +152,8 @@ func _platz_rest() -> float:
 func _sog(dt: float) -> void:
 	var m := sp.muendung()
 	var weite := Spiel.wert("saug_reichweite")
-	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad"), 85.0)))
 	var kraft := kraft_jetzt()
+	var c := cos(deg_to_rad(minf(Spiel.wert("saug_winkel_grad") * (float(Haarspray.zahlen(Spiel.bal)["schlucker"]["kegel_mal"]) if Spiel.frei("stachelschlucker") else 1.0), 85.0)))
 	var feld := sp.welt.fusselfeld
 	# Der Kegel beginnt am Auge, damit genau das kommt, was man ansieht
 	var von: Vector3 = sp.auge() + sp.blick() * 0.3
@@ -339,6 +339,8 @@ func _schiessen(dt: float) -> void:
 		return # die rechte Taste wirft jetzt den Schwarm
 	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
+	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
+		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
 	if sp.werkzeug == "pfeife":
 		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:

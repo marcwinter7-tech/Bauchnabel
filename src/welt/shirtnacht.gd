@@ -31,9 +31,9 @@ func aufbauen() -> void:
 	name = "Shirtnacht"
 	bis = float(Spiel.stand.nacht_in)
 
-func _verhindert() -> bool:
+func _verhindert(auch_bereit := true) -> bool:
 	var sw := welt.schichtwelt
-	return welt.anfall.laeuft or welt.kitzel.lacht() or Spiel.ist_bereit() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft())))
+	return welt.anfall.laeuft or welt.kitzel.lacht() or (auch_bereit and Spiel.ist_bereit()) or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft())))
 
 ## Nachwirkung "Stille Nacht": Es bleibt die ganze Runde dunkel, dafür leuchtet jeder Fund.
 func _immer(dt: float) -> bool:
@@ -68,7 +68,7 @@ func _process(dt: float) -> void:
 		_abdunkeln()
 	_stoff_ziehen(dauer)
 	if _t - dt < WARNT_S and _t >= WARNT_S:
-		Spiel.wunsch_setzen({"gold_haeufig": float(_zahlen()["goldfussel_mal"])}, dauer, "T-Shirt-Nacht, Gold kommt dreimal so oft. Noch")
+		Spiel.wunsch_setzen({"gold_haeufig": float(_zahlen()["goldfussel_mal"])}, dauer, "%s, Gold kommt dreimal so oft. Noch" % ("Ledernacht" if Riese.bei_rocko() else "T-Shirt-Nacht"))
 		if welt.schichtwelt:
 			welt.schichtwelt.decke.gold_neu()
 	if _t - dt < WARNT_S + dauer and _t >= WARNT_S + dauer:
@@ -91,9 +91,16 @@ func _los() -> void:
 	if _stoff == null:
 		_stoff = _stoff_bauen()
 		add_child(_stoff)
-	Klang.spiele_flach("shirt_kommt")
-	welt.hinweis.emit("Bruno zieht sein Shirt herunter. Gleich wird es dunkel …")
+	Klang.spiele_flach("reissverschluss" if Riese.bei_rocko() else "shirt_kommt")
+	welt.hinweis.emit("Rocko zieht im Schlaf seine Jacke zu. Gleich wird es dunkel …" if Riese.bei_rocko() else "Bruno zieht sein Shirt herunter. Gleich wird es dunkel …")
 	welt.ich.wackeln(0.4)
+
+## Bei Rockos Ankunft ist es auch ohne Nacht dunkel, solange die Jacke zu ist.
+func verdunkeln(n: float) -> void:
+	if _n <= 0.0 and n > 0.0:
+		_merken()
+	_n = n
+	_abdunkeln()
 
 func _merken() -> void:
 	_sonne = welt.kulisse.sonne().light_energy
@@ -134,6 +141,10 @@ static func stoff() -> ShaderMaterial:
 func _stoff_ziehen(dauer: float) -> void:
 	var kommt := smoothstep(1.5, WARNT_S + WEICH_S, _t)
 	var geht := smoothstep(WARNT_S + dauer - 0.5, WARNT_S + dauer + WEICH_S + 0.5, _t)
+	if welt.kulisse.buehne: # bei Rocko fällt die Lederjacke zu
+		_stoff.visible = false
+		welt.kulisse.buehne.jacke(1.0 - kommt * (1.0 - geht))
+		return
 	_stoff.visible = kommt > 0.0 and geht < 1.0 and not (welt.schichtwelt and welt.ich.ort.y < -40.0)
 	_stoff.position = Vector3(0, STOFF_HOCH, lerpf(-330.0, 10.0, kommt) - 340.0 * geht)
 	stoff().set_shader_parameter("weht", 1.0 - kommt * (1.0 - geht) * 0.75)

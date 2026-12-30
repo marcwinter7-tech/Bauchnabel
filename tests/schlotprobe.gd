@@ -298,7 +298,9 @@ func _process(dt: float) -> void:
 		20: # Akkord, Fahrt, Weiß
 			_o.y = maxf(_o.y if _n else -INF, ich.ort.y)
 			_n = 1
-			if sw.orgel.phase == Orgel.P.VORBEI and _seit > 34.0:
+			if sw.orgel == null: # der Akkord hat alle schon in die nächste Schicht getragen
+				_wahr(_o.y > 5.0 and Spiel.stand.schicht_nr == 9 and sw.thema.nr == 9, "Akkord: höchster Punkt %.1f, danach in Schicht %d" % [_o.y, sw.thema.nr])
+			elif sw.orgel.phase == Orgel.P.VORBEI and _seit > 34.0:
 				_wahr(_o.y > 5.0 and Spiel.stand.unten_offen() and not ich.gebunden, "Akkord: höchster Punkt %.1f, danach bei %s, gebunden %s, offen %s, Weißblende noch %s" % [_o.y, ich.ort.snappedf(0.1), [ich.gebunden, welt._am_faden, sw.trichter.faehrt(ich.id), welt.lianen.haengt(), welt.anfall.haelt, welt.kanone.zielt(), sw.orgel.phase, sw.orgel.kino()], Spiel.stand.unten_offen(), get_tree().root.find_children("*", "Weissblende", true, false).size()])
 			elif _seit > 60.0:
 				_wahr(false, "Akkord hängt in Phase %d bei %.1f" % [sw.orgel.phase, sw.orgel.uhr])
