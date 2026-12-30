@@ -6596,7 +6596,7 @@
    "art": "neu",
    "text": "Spielt die Melodie des Ohrwurms rückwärts, dann kriecht er rückwärts.",
    "schicht": 16,
-   "preis": 1200000000000000000000000000,
+   "preis": 1.5e+27,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6628,7 +6628,7 @@
    "art": "neu",
    "text": "Die Töne des Wurms werden sichtbar. Eingesaugte Noten laden den nächsten Schuss auf.",
    "schicht": 16,
-   "preis": 2300000000000000000000000000,
+   "preis": 4e+27,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6660,7 +6660,7 @@
    "art": "verhalten",
    "text": "Ein Spieler glänzt fünf Sekunden lang: Seine Treffer zählen fünffach. Dann wandert die Rolle weiter.",
    "schicht": 16,
-   "preis": 1200000000000000000000000000,
+   "preis": 8e+27,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6695,7 +6695,7 @@
    "art": "verhalten",
    "text": "Jeder Treffer bekommt eine zweite Stimme, einen halben Schlag später und halb so stark.",
    "schicht": 16,
-   "preis": 1200000000000000000000000000,
+   "preis": 8e+27,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6730,7 +6730,7 @@
    "art": "verhalten",
    "text": "Milben singen absichtlich falsch. Der Wurm verliert den Faden und liegt still.",
    "schicht": 16,
-   "preis": 5700000000000000000000000000,
+   "preis": 1.2e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6762,7 +6762,7 @@
    "art": "neu",
    "text": "Rocko bekommt Gänsehaut: Der Boden wirft lauter Hügel auf und schleudert alles hoch.",
    "schicht": 16,
-   "preis": 6000000000000000000000000000,
+   "preis": 1.4e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6794,7 +6794,7 @@
    "art": "neu",
    "text": "Pfeift, und ein Scheinwerfer zieht euch an seinem Strahl quer durch die Höhle.",
    "schicht": 16,
-   "preis": 6300000000000000000000000000,
+   "preis": 1.6e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6828,7 +6828,7 @@
    "art": "neu",
    "text": "Spielt eure beste Mühlenmelodie im Lager ab, solange sie läuft, gibt es +50 % Geld.",
    "schicht": 16,
-   "preis": 6600000000000000000000000000,
+   "preis": 2e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6862,7 +6862,7 @@
    "art": "verhalten",
    "text": "Was in die Mühle fällt, kommt zehn Sekunden später noch einmal, leiser und für ein knappes Drittel.",
    "schicht": 16,
-   "preis": 11000000000000000000000000000,
+   "preis": 2.6e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6896,7 +6896,7 @@
    "art": "neu",
    "text": "Summt ihm ein anderes Lied vor. Rocko wippt mit dem Fuß, und die ganze Höhle schaukelt.",
    "schicht": 16,
-   "preis": 14000000000000000000000000000,
+   "preis": 3.2e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6928,7 +6928,7 @@
    "art": "neu",
    "text": "Rockos Milben packen die Koffer und bringen ihre Instrumente zum größten Riesen mit.",
    "schicht": 16,
-   "preis": 54000000000000000000000000000,
+   "preis": 5e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9851,14 +9851,14 @@
    "id": "hoehle_des_ohrwurms",
    "name": "Höhle des Ohrwurms",
    "riese": 2,
-   "masse": 2.8e+19,
+   "masse": 7.5e+19,
    "wert": 9.67,
    "fest_anteil": 0.7,
-   "haerte": 5300000000.0,
+   "haerte": 13000000000.0,
    "weg_m": 40,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 49.1,
-   "flocke_fussel": 2550000000000000.0,
+   "flocke_fussel": 6830000000000000.0,
    "brocken": [
     {
      "art": "klein",
@@ -9883,9 +9883,9 @@
     }
    ],
    "modell_tempo": 0.4,
-   "modell_leistung": 0.4,
-   "modell_geld": 0.2,
-   "gemessen": "30.12.2026, nach dem ersten Lauf von Schicht 17 neu gerechnet (neukal.py), selbst noch nicht gemessen"
+   "modell_leistung": 1.0,
+   "modell_geld": 0.25,
+   "gemessen": "30.12.2026, automatischer Spieler 16:38 min mit 28 Trio., danach Menge mal 2,7 und spaete Preise hoeher"
   },
   {
    "nr": 17,
