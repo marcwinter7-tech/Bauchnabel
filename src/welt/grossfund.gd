@@ -3,9 +3,10 @@ extends Node3D
 ## Taschenuhr, Blechritter, Kreisel und der Schatz der Karte: hausgroß, halb verschüttet, mit vier Seilen dran.
 ## E im Takt der Trommel drücken: Hau ruck! Freie Seile übernehmen Schrubbi und Schrubbine. Der Gastgeber zählt mit.
 
-const SEIL_WEIT := 5.0                # so weit vom Fund liegt das lose Seilende
+const GROSS := 1.45                   # die Modelle sind 5 bis 7 m groß, hier sollen sie alles überragen
+const SEIL_WEIT := 6.6                # so weit vom Fund liegt das lose Seilende
 const NAH := 2.6
-const TIEF := {"uhr": 3.4, "ritter": 4.2, "kreisel": 3.2, "schatz": 3.0}
+const TIEF := {"uhr": 4.0, "ritter": 1.9, "kreisel": 3.6, "schatz": 2.4}
 const SCHIEF := {"uhr": Vector3(-0.5, 0, 0.35), "ritter": Vector3(-0.7, 0, 0.3), "kreisel": Vector3(0.45, 0, -0.5), "schatz": Vector3(0.4, 0, 0.45)}
 const NACHHER_S := {"uhr": 9.0, "ritter": 7.0, "kreisel": 20.0, "schatz": 6.0}
 const SCHATZ_GROSS := 4.6
@@ -80,6 +81,7 @@ func legen(was: String, x: float, z: float, leise := false) -> void:
 		(_bild.get_child(0) as Node3D).position.y = 0.62
 	else:
 		_bild = Modelle.laden("grossfund_" + art)
+		_bild.scale = Vector3.ONE * GROSS
 		(_bild.find_child("Kollision", true, false) as Node3D).visible = false
 	_halter.add_child(_bild)
 	_halter.rotation.y = atan2(-x, -z)
@@ -181,7 +183,7 @@ func stand_setzen(z: float) -> void:
 	zug = z
 
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
-	return welt._raus(p, _halter.position.x, _halter.position.z, 1.9 + r) if art != "" and p.y < ort.y + 4.0 else p
+	return welt._raus(p, _halter.position.x, _halter.position.z, 2.7 + r) if art != "" and p.y < ort.y + 4.0 else p
 
 func _process(dt: float) -> void:
 	if art == "":

@@ -1101,12 +1101,15 @@ func szene_grube() -> void:
 		elif was == "tasche":
 			sw.tasche._starten(int(_arg.get("saat", "5")), welt.fusselfeld.kennungen_holen(54))
 			var o := sw.tasche._orte[0]
-			stelle(-o.x * 0.35, -o.z * 0.35, o + Vector3.UP * 3.0)
+			o.y = welt.gelaende.hoehe(o.x, o.z)
+			stelle(-o.x * 0.5, -o.z * 0.5, o + Vector3.UP * 2.0)
 		elif was == "trommel":
 			kaufen(["bauchtrommel"])
+			sw.trommel._aufstellen()
 			await warte(0.5)
 			var o := sw.trommel._ort
 			stelle(o.x * 0.68, o.z * 0.68, o + Vector3.UP * 0.8)
+			o.y = sw.trommel._ort.y
 			sw.trommel.wartet = 0.0
 			if not _arg.has("ruht"):
 				sw.trommel.beginnen()
@@ -1140,6 +1143,7 @@ func szene_grube() -> void:
 			await warte(0.9)
 			ich.steuerung.saugen = true
 	if was == "karte":
+		sw.gross._wegnehmen()
 		kaufen(["schatzkarte"])
 		sw.karte.besitz = [1, 1, 1] as Array[int]
 		var p := Vector2(ich.ort.x, ich.ort.z) + Vector2(ich.blick().x, ich.blick().z).normalized() * 5.0
