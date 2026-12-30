@@ -1308,7 +1308,7 @@ func szene_rasur() -> void:
 	await warte(float(_arg.get("vorher", "1.0")))
 	if teil == "schaum": # Teilchen laufen nur auf gezeichneten Bildern, also den Strahl vorspulen
 		await get_tree().process_frame
-		for strahl: Schaumstrahl in haut._strahlen.values():
+		for strahl: Schaumstrahl in haut._strahlen.values() + ([welt.schichtwelt.see.strahl] if welt.schichtwelt and welt.schichtwelt.see else []):
 			strahl.preprocess = 0.7
 			strahl.restart()
 	if teil == "suche": # woher kommt ein Fehler im Bild? Ein Teil nach dem anderen weglassen
