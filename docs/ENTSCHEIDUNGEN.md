@@ -66,10 +66,14 @@
 - 30.12.2026 Fliegen gilt überall, die Leertaste zweimal. In engen Schichten ist es unten langsamer. Beim allerersten Flug schweigt die Zielanzeige, danach beginnt die Musik von Schicht 19.
 - 30.12.2026 Sternschnuppen erfüllen Wünsche, die man nur sieht. Jeder Spieler hat eigene, sie hängen am Spieler und bleiben für immer.
 - 30.12.2026 Ein Sturm gibt dem nächsten Büschel 65 % seiner Kraft, den beiden dahinter den Rest. Gleich verteilt fiel zehn Minuten lang keines ab.
-- 30.12.2026 Rocko öffnet mit dem Paket 1 bis 13. Wer unter einer noch nicht gebauten Schicht ankommt, wird hinausgehustet und behält alles. Beim Laden im nächsten Paket geht es genau dort weiter (`Spiel.spiel_laden`).
+- 30.12.2026 Marc: Erst Schicht 1 bis 10 als fertiges Spiel, dann Halt. Rocko und alles danach ist über `Riese.offen_bis` zu, im Spiel ist davon nichts zu sehen. Zum Öffnen reicht diese eine Zahl.
 - 30.12.2026 Schicht 13: In späteren Runden liegt nur dünner Flugrost auf dem Ring. Ein Glockenschlag nimmt ihn mit der Welle ab, was danach auftaucht, fällt von selbst.
 - 30.12.2026 Schicht 13: Beim großen Schlag fallen höchstens 6 Stücke je Platte. Mit allen 2500 gab es Hänger, zu sehen war kein Unterschied.
 - 30.12.2026 Schicht 13: Nach dem großen Schlag dreht sich der Ring in seine Ausgangslage zurück, sonst stünde die Gravur schräg.
 - 30.12.2026 Taste E am Chips-Schlitten erscheint nur, wenn man ihn wirklich ansieht. Er steht oft im Weg, und der Hinweis stand mitten im Bild.
 - 30.12.2026 Klang: Ein Dauergeräusch, das nur einmal angestoßen wird, spielt eine Fassung ohne Schleife und klingt nach höchstens 3 Sekunden aus. Vorher liefen zwölf davon endlos.
 - 30.12.2026 Milben in der Nähe: Die 40 nächsten zeichnet ein Sammelnetz aus milbe_mittel (milbennaehe.gd), die 12 allernächsten bleiben Figuren mit Knochen. Mehr Figuren hätten je Stück rund 25 Aufrufe gekostet, das Sammelnetz braucht für alle zusammen einen je Teil.
+- 30.12.2026 Solange Rocko zu ist, endet das Finale mit Schlussbild und Endtafel. Die neue Runde beginnt wieder bei Bruno, die Zahl der Nieser bleibt stehen und `bruno_fertig` wird gemerkt. Derselbe Stand springt später nach dem nächsten Finale zu Rocko.
+- 30.12.2026 Für die Runden danach gibt es drei weitere Nieswurz-Blüten (zweite Tasche, goldener Staub, Kitzelgedächtnis), sonst wären die Hatschis schnell nichts mehr wert.
+- 30.12.2026 Ist der Große Nieser möglich, nennt ihn die Zielzeile vor dem Sprung in die nächste Schicht. Wer ihn übersah, hing in Schicht 4 rund 20 Minuten fest.
+- 30.12.2026 In Bild 1 und 2 des Finales kullern Milben zur Seite, die zwischen Spieler und dem Kleinen stehen.
