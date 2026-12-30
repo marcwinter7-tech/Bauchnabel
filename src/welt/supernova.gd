@@ -170,7 +170,7 @@ func knallen(o: Vector3) -> void:
 	_pause = 7.0
 	_knall = 0.0
 	_knall_ort = o
-	Klang.spiele("zuender_funke" if Klang.gibt_es("zuender_funke") else "planet_kern_aus", o)
+	Klang.spiele("funke", o)
 
 func _zusammenziehen(dt: float) -> void:
 	if _knall < 0.0:

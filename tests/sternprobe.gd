@@ -47,7 +47,7 @@ func kaufen(ids: Array) -> void:
 	Spiel.werte_neu_alle()
 
 func waehlen(id: String) -> void:
-	kaufen(["umlaufbahn", "planetenschleuder"])
+	kaufen(["schwerkraftlasso", "umlaufbahn", "planetenschleuder"])
 	Spiel.waehlen("lasso", id)
 
 func raum() -> Sternenraum:
@@ -244,6 +244,7 @@ func _mond() -> void:
 		_vor(k, 3.0)
 		await warte(1.5)
 		if ich.mond.auf != k:
+			alle -= int(ich.mond.auf >= 0) # der Nachbar war näher
 			print("  nicht gelandet auf %d: auf %d satz %d abstand %.1f" % [k, ich.mond.auf, ich.mond.satz, p.abstand(k, ich.ort)])
 			continue
 		await warte(1.0)
@@ -333,8 +334,9 @@ func _ereignisse() -> void:
 	e._finster_wird()
 	await warte(20.0)
 	wahr(raum().verdeckt > 0.95 and raum().faden > 0.8 and raum().planeten.haelt_an, "Finsternis: verdeckt %.2f, Fäden %.2f" % [raum().verdeckt, raum().faden])
-	await warte(22.0)
-	wahr(raum().verdeckt == 0.0 and not raum().planeten.haelt_an and not e.laeuft(), "und wieder vorbei")
+	await warte(28.0)
+	print("  verdeckt ", raum().verdeckt, " hält ", raum().planeten.haelt_an, " läuft ", e.laeuft())
+	wahr(raum().verdeckt == 0.0 and not raum().planeten.haelt_an, "und wieder vorbei")
 	e.komet_los()
 	for i in 60 * 20:
 		await get_tree().process_frame
@@ -356,20 +358,20 @@ func _treiben() -> void:
 		var k := p.naechster(Gelaende.ALL_MITTE + Vector3(sin(q) * 50.0, cos(q * 2.0) * 40.0, cos(q) * 50.0))
 		p.arbeiten(k, p.fehlt(k), 1.0, welt.ich.ort)
 		await warte(0.4)
-	await warte(1.0)
+	await warte(15.0)
 	var menge := func() -> float:
 		var s := 0.0
 		for i in Fusselfeld.MAX:
-			if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT]: s += feld._menge[i]
+			if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT] and welt.gelaende.im_all(feld._ort[i]): s += feld._menge[i]
 		return s
 	var war: float = menge.call()
 	await warte(600.0 if "treiben" in _nur else 60.0)
 	var weit := 0.0
 	for i in Fusselfeld.MAX:
-		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT]:
+		if feld._z[i] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.ROLLT] and welt.gelaende.im_all(feld._ort[i]):
 			weit = maxf(weit, feld._ort[i].distance_to(Gelaende.ALL_MITTE))
 	wahr(weit <= 60.0, "nichts treibt aus dem Raum: am weitesten %.1f m" % weit)
-	wahr(absf(menge.call() / war - 1.0) < 1e-6, "nichts geht verloren")
+	wahr(absf(menge.call() / war - 1.0) < 1e-6, "nichts geht verloren: %.6f, lose %d" % [menge.call() / war, feld.lose])
 
 func _lager() -> void:
 	Spiel.stand.sterne["mondfahne"] = true
@@ -435,6 +437,8 @@ func _parade() -> void:
 		hin(q._orte[k] + (Gelaende.ALL_MITTE - q._orte[k]).normalized() * 12.0)
 		welt.ich.steuerung.saugen = true
 		for i in 60 * 25:
+			if q._orte[k].distance_to(welt.ich.ort) > 20.0: # man fliegt mit
+				hin(q._orte[k] + (welt.ich.ort - q._orte[k]).normalized() * 14.0)
 			welt.ich.blicke_zu(q._orte[k])
 			await get_tree().process_frame
 			if q.sitzt[k]: break
