@@ -21,6 +21,7 @@ const ARTEN := {
 	"frost": {"n": 18, "zeit": 0.9, "tempo": 3.0, "streu": 180.0, "schwere": 0.4, "gross": 0.7, "farbe": Color(0.86, 0.95, 1.0, 0.5), "vorrat": 12, "form": "wolke"},
 	"eisstaub": {"n": 26, "zeit": 1.1, "tempo": 6.5, "streu": 180.0, "schwere": 8.0, "gross": 0.09, "farbe": Color("dff4ff"), "vorrat": 12, "form": "funke"},
 	"bluete": {"n": 9, "zeit": 1.3, "tempo": 2.2, "streu": 60.0, "schwere": 0.8, "gross": 0.15, "farbe": Color("ffbfd8"), "vorrat": 16, "form": "span"},
+	"konfetti": {"n": 30, "zeit": 2.6, "tempo": 5.5, "streu": 70.0, "schwere": 3.2, "gross": 0.13, "farbe": Color("e8563a"), "vorrat": 8, "form": "span", "bunt": true},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 
@@ -114,12 +115,26 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 		_:
 			var s := BoxMesh.new()
 			s.size = Vector3(g * 0.14, g, g * 0.14)
+			if a.has("bunt"): # flache Schnipsel in sechs Farben
+				s.size = Vector3(g * 0.7, g, g * 0.06)
+				mat.albedo_color = Color.WHITE
+				mat.vertex_color_use_as_albedo = true
+				m.color_initial_ramp = _bunt()
 			netz = s
 			m.particle_flag_align_y = true
 	p.material_override = fertig if fertig else mat
 	p.draw_pass_1 = netz
 	add_child(p)
 	return p
+
+static func _bunt() -> Texture2D:
+	var g := Gradient.new()
+	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	g.offsets = PackedFloat32Array([0.0, 0.17, 0.33, 0.5, 0.67, 0.83])
+	g.colors = PackedColorArray([Color("e8563a"), Color("f5b83c"), Color("4fa3a5"), Color("e88fa8"), Color("7fb05a"), Color("f7ecd2")])
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	return t
 
 static func _weich() -> Texture2D:
 	var g := Gradient.new()

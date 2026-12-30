@@ -96,6 +96,11 @@ func hindernis_weg(p: Vector3, r: float) -> Vector3:
 		var s := o.basis.get_scale().x
 		if p.y < o.origin.y + (HOCH - 0.5) * s and p.y + Spieler.AUGE > o.origin.y:
 			p = welt._raus(p, o.origin.x, o.origin.z, (LEIB + (0.35 if platten(nr) > 1 else 0.0)) * s + r)
+	for k in Stadt.FESTES.size():
+		var f: Array = Stadt.FESTES[k]
+		var weg := stadt.brunnen if k == 0 else Vector3.ZERO
+		if p.y < -98.0 + f[3] - 0.4:
+			p = welt._raus(p, f[0] + weg.x, f[1] + weg.z, f[2] + r)
 	return p
 
 func im_weg(p: Vector3, r: float) -> bool:
@@ -112,7 +117,13 @@ func standhoehe(x: float, z: float, h: float) -> float:
 			var oben := o.origin.y + (HOCH - 0.35 * d) * s
 			if oben < fuss + 0.75:
 				h = maxf(h, oben)
-	return h
+	for k in Stadt.FESTES.size():
+		var f: Array = Stadt.FESTES[k]
+		var weg := stadt.brunnen if k == 0 else Vector3.ZERO
+		var oben: float = -98.0 + f[3]
+		if oben < fuss + 0.75 and Vector2(x - f[0] - weg.x, z - f[1] - weg.z).length() < f[2]:
+			h = maxf(h, oben)
+	return h - 30.0 if stadt.loch > 0.0 and Vector2(x, z).length() < stadt.loch else h
 
 # ---------- Lösen ----------
 

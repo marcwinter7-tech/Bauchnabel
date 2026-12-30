@@ -39,6 +39,8 @@ var kugel := Ueberraschung.new()
 var bahnen := Eisbahn.new()
 var rutschen := Schleimrutsche.new()
 var stadt: Stadt                  # Schicht 7
+var ereignisse: Stadtereignisse
+var fest: Strassenfest            # Ende von Schicht 7
 var schwarm: Schwarm              # Schicht 6
 var gross: Grossfund              # Uhr, Ritter, Kreisel und der Schatz der Karte
 var karte: Schatzkarte
@@ -182,6 +184,13 @@ func aufbauen(w: Welt, nr: int) -> void:
 		blase = Riesenblase.new()
 		add_child(blase)
 		blase.aufbauen(w, float(d.get("blase", 0.0)))
+	if stadt:
+		fest = Strassenfest.new()
+		add_child(fest)
+		ereignisse = Stadtereignisse.new()
+		add_child(ereignisse)
+		ereignisse.aufbauen(w, stadt, d.get("ereignisse", {}))
+		fest.aufbauen(w, d.get("fest", {}))
 	trommel.wartet = float(d.get("trommel", trommel.wartet))
 	kugel.auspacken(d.get("kugel", {}))
 	rutschen.aufbauen(w, d.get("rutschen", []))
@@ -220,6 +229,9 @@ func packen() -> Dictionary:
 		d["karte"] = karte.packen()
 		d["maus"] = snappedf(maus.uhr, 1.0)
 		d["tasche"] = tasche.vorbei
+	if stadt:
+		d["ereignisse"] = ereignisse.packen()
+		d["fest"] = fest.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -303,7 +315,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:

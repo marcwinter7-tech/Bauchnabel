@@ -229,6 +229,9 @@ func _geradeaus(ziel: Vector3, dt: float, bis := 0.5) -> bool:
 		sp.steuerung.springen = _steht > 0.2
 	return false
 
+func _rand() -> float:
+	return 18.0 if welt.gelaende.stadt or not welt.gelaende.tief else 15.5
+
 ## Wegsuche im Nabel: um Bergballen und Knoten herum.
 var _tal: AStarGrid2D
 var _tal_uhr := 0.0
@@ -253,12 +256,16 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 		for k in b.liste.size():
 			if b.liste[k].frei and b.ort(k).y + b.groesse(b.liste[k]) * 0.5 > welt.ich.ort.y:
 				h.append(Vector3(b.liste[k].x, b.groesse(b.liste[k]) * 0.88 + 0.5, b.liste[k].z))
+		if welt.schichtwelt.stadt: # auch fertige Häuser stehen im Weg
+			for s: Array in welt.schichtwelt.stadt.sperren:
+				if absf(s[0].y - welt.ich.ort.y) < 2.4:
+					h.append(Vector3(s[0].x, s[1] + 0.35, s[0].z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
 		for x in range(-20, 21):
 			for y in range(-20, 21):
 				var p := Vector2(x, y)
-				var zu := p.length() > (15.8 if welt.gelaende.tief else 18.5)
+				var zu := p.length() > _rand() + 0.3
 				for q in h:
 					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
 				_tal.set_point_solid(Vector2i(x, y), zu and p.distance_to(o) > 0.8)
@@ -387,7 +394,7 @@ func _suchen_im_nabel() -> void:
 		var w := k * 2.4 + _runde
 		var r := 1.5 + 0.42 * k
 		var p := Vector2(sp.ort.x + sin(w) * r, sp.ort.z + cos(w) * r)
-		if p.length() > (15.5 if welt.gelaende.tief else 18.0):
+		if p.length() > _rand():
 			continue
 		var s := m.dicke(p.x, p.y) * 0.5 - r * 0.7 + minf(2.0, m.hoehe(p.x, p.y) - sp.ort.y) * 0.4
 		if s > best:
@@ -405,6 +412,9 @@ func _faden(dt: float) -> void:
 	if welt.schichtwelt.murmel:
 		_murmeln(dt)
 		return
+	if welt.schichtwelt.fest:
+		_feiern(dt)
+		return
 	if welt.schichtwelt.stoepsel:
 		if _geradeaus(Vector3(0, 0, 0), dt, 4.5):
 			welt.ich.steuerung.benutzen = true
@@ -415,6 +425,21 @@ func _faden(dt: float) -> void:
 			if _geradeaus(kn.ende_ort(k), dt, 3.4):
 				welt.ich.steuerung.benutzen = true
 			return
+
+## Straßenfest: alle acht Gruppen abholen, zum Balkon, dann den Schlüssel drehen
+func _feiern(dt: float) -> void:
+	var f := welt.schichtwelt.fest
+	match f.phase:
+		Strassenfest.P.TANZ:
+			for k in Strassenfest.GRUPPEN:
+				if not f.maske & (1 << k):
+					_geradeaus(f.orte[k], dt, 1.5)
+					return
+		Strassenfest.P.BALKON:
+			_geradeaus(Strassenfest.BALKON + Vector3(2.5, 0, 3.5), dt, 1.0)
+		Strassenfest.P.DREHEN:
+			if _geradeaus(Vector3.ZERO, dt, 3.2):
+				welt.ich.steuerung.benutzen = true
 
 ## Außen herum hinter die Riesenmurmel und dagegenlaufen
 func _murmeln(dt: float) -> void:
@@ -662,7 +687,7 @@ func _kitzeln(dt: float) -> void:
 		return
 	if sp.werkzeug != "feder":
 		sp.steuerung.werkzeug = 5
-	var ziel := Vector3(sp.ort.x, 0, sp.ort.z).normalized() * Gelaende.WAND + Vector3.UP * (sp.ort.y + 2.4)
+	var ziel := Vector3(sp.ort.x, 0, sp.ort.z).normalized() * (Gelaende.WAND if not welt.gelaende.stadt else 9.7) + Vector3.UP * (sp.ort.y + 2.4)
 	if Spiel.frei("kicherpunkte"):
 		var best := INF
 		for o in k._orte:

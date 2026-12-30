@@ -129,9 +129,13 @@ func _sorte_bauen(schicht: int) -> void:
 			_knoten.append(mi)
 			_belegt.append(PackedInt32Array())
 
+const PERLEN: Array[Color] = [Color(0.10, 0.42, 0.44), Color(0.86, 0.22, 0.16), Color(0.16, 0.34, 0.70), Color(0.95, 0.55, 0.16), Color(0.86, 0.42, 0.50), Color(0.96, 0.90, 0.78), Color(0.42, 0.24, 0.50)]
+
 func _toenung(i: int) -> Color:
 	var a := _art[i]
 	if Tank.schicht_von(a) == 6 and Tank.stufe_von(a) == 0:
+		if i % FORMEN == 2: # Glasperlen von einer gerissenen Kette
+			return PERLEN[i / FORMEN % PERLEN.size()]
 		return (Color(1.7, 1.25, 0.5) if Tank.form_von(a) == 4 else Thema.muenzton(_farbe[i])) if i % FORMEN == 0 else Color.WHITE
 	return _farbe[i] if not Tank.schicht_von(a) in [3, 4] or Tank.stufe_von(a) > 0 else (Color(2.2, 1.35, 0.3) if Tank.form_von(a) == 4 else Color.WHITE)
 
