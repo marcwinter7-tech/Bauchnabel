@@ -175,7 +175,7 @@ func _process(dt: float) -> void:
 	var z := Spiel.stand.spielzeit
 	if z >= _naechste_zeile:
 		_naechste_zeile += 60.0
-		print("%s  -- geräumt %d von %d nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), (Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), (Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
+		print("%s  -- geräumt %s von %s nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), Zahlen.kurz(Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), Zahlen.kurz(Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
 	if z - _haenger_zeit > (float(_arg.get("geduld", "45")) if Spiel.stand.schicht_nr == 1 else 100.0) and Spiel.stand.fussel_gesamt == _haenger_menge:
 		var i := welt.ich
 		print("HÄNGER bei %s: Modus %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
@@ -219,7 +219,7 @@ func _zeiten() -> String:
 	var alles := float(Spiel.stand.fussel_gesamt) - _alles_alt
 	_getragen_alt = auto.getragen
 	_alles_alt = float(Spiel.stand.fussel_gesamt)
-	t.append("je Sekunde selbst %d (Modell %d), Rest %d (Modell %d), Tank %s, Modell je Füllung saugen %.1f lösen %.1f schießen %.1f Runde %.1f pressen %.1f" % [selbst / 60.0, r[0], (alles - selbst) / 60.0, r[1], Zahlen.kurz(r[2]), r[3], r[4], r[5], r[6], r[7]])
+	t.append("je Sekunde selbst %s (Modell %s), Rest %s (Modell %s), Tank %s, Modell je Füllung saugen %.1f lösen %.1f schießen %.1f Runde %.1f pressen %.1f" % [Zahlen.kurz(selbst / 60.0), Zahlen.kurz(r[0]), Zahlen.kurz((alles - selbst) / 60.0), Zahlen.kurz(r[1]), Zahlen.kurz(r[2]), r[3], r[4], r[5], r[6], r[7]])
 	t.append("Geld " + ", ".join(_geld.keys().map(func(k: String) -> String: return k + " " + Zahlen.geld(_geld[k]))))
 	for k: String in _geld:
 		_geld[k] = 0.0
@@ -249,6 +249,10 @@ func _zeiten() -> String:
 		var flocke := Spiel.bal.flocke(17)
 		t.append("Möbel weg %d von %d, eines allein %.0f s, Beutel draußen %.0f s, Tank %.0f Teile, lose %.0f" % [mb.liste.filter(func(b: Brocken.Berg) -> bool: return not b.frei).size(), mb.liste.size(), mb.voll * flocke * mb.haerte / Schlafzimmer.beutel_kraft(Spiel.bal, Spiel.wert("loesekraft")), welt.ich.beutel.draussen_s, welt.ich.saugen.tankgroesse() / flocke, welt.schichtwelt.masse.flocken()])
 		welt.ich.beutel.draussen_s = 0.0
+	if welt.schichtwelt and welt.schichtwelt.kleinstadt:
+		var hb := welt.schichtwelt.brocken as Haeuser
+		var fl := Spiel.bal.flocke(18)
+		t.append("Häuser weg %d von %d, eines allein %.0f s, Tank %.1f Teile, lose %.0f, Straßen %d" % [hb.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), hb.liste.size(), hb.voll * fl * hb.haerte / (float(Spiel.wert("loesekraft")) * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"])), welt.ich.saugen.tankgroesse() / fl, welt.schichtwelt.masse.flocken(), hb.strassen_zahl()])
 	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
 	if mo:
 		var kn := mo.kugeln

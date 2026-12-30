@@ -312,7 +312,7 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	var m: Mesh
 	if datei == "stadtnetz":
 		m = Stadtnetz.netz(name)
-	if datei == "moebelform": # Platzhalter aus dem Programm statt aus Blender
+	elif datei == "moebelform": # Platzhalter aus dem Programm statt aus Blender
 		m = Moebelform.netz(name.get_slice("|", 0), not name.contains("|"))
 	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
