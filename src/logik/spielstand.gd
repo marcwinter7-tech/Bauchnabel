@@ -51,12 +51,14 @@ var zeit_seit_sauger := -1.0
 var durchbruch := false
 var seit_nachrieseln := 0.0
 var flaum := ""                     # gemähte Stellen, klein gepackt
+var pflanzplan: Dictionary = {}     # wo beim Pflanzen etwas im Weg stand. Bleibt für die Runde gleich, sonst stünden die Haare nach dem Laden woanders
 
 func schicht_beginnen(bal: Balancing, anzahl_spieler: int) -> void:
 	spielerzahl_menge = anzahl_spieler
 	spielerzahl_preis = anzahl_spieler
 	var f := bal.koop_menge(anzahl_spieler) * Nieser.menge(bal, self, 1)
 	var fest := bal.koop_menge(anzahl_spieler) * Nieser.festes(bal, self, 1)
+	pflanzplan = {}
 	geraeumt = 0.0
 	gesamt = 0.0
 	for name: String in bal.start()["objekte"]:
@@ -155,7 +157,7 @@ func als_daten() -> Dictionary:
 			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
 			"knopf_rot": knopf_rot, "ereignisse": ereignisse.duplicate(), "zeit_seit_sauger": zeit_seit_sauger,
 			"durchbruch": durchbruch, "seit_nachrieseln": seit_nachrieseln,
-			"flaum": flaum,
+			"flaum": flaum, "pflanzplan": pflanzplan.duplicate(true),
 		},
 	}
 
@@ -224,4 +226,5 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.durchbruch = bool(a.get("durchbruch", false))
 	s.seit_nachrieseln = float(a.get("seit_nachrieseln", 0.0))
 	s.flaum = str(a.get("flaum", ""))
+	s.pflanzplan = (a.get("pflanzplan", {}) as Dictionary).duplicate(true)
 	return s
