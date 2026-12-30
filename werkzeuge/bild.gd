@@ -108,6 +108,10 @@ func knips(name := "") -> void:
 	get_viewport().disable_3d = false
 	for i in int(_arg.get("vorlauf", "2")):
 		await RenderingServer.frame_post_draw
+	if _arg.has("messen"): # Rechenzeit je Bild ohne Grafikkarte, zum Vergleichen
+		var m := Time.get_ticks_msec()
+		for i in 4: await RenderingServer.frame_post_draw
+		print("Bild %s rechnet %d ms" % [name, (Time.get_ticks_msec() - m) / 4])
 	var b := get_viewport().get_texture().get_image()
 	var pfad := "%s/%s.png" % [_arg["aus"], _arg["szene"] if name == "" else name]
 	get_viewport().disable_3d = true
