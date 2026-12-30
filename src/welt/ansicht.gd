@@ -365,7 +365,11 @@ func _kanone_zeigen() -> void:
 	var stufen := floorf(voll * 4.0) / 4.0 + 0.25 * smoothstep(0.0, 0.35, fmod(voll * 4.0, 1.0)) if voll < 1.0 else 1.0
 	var soll := 0.055 * stufen + 0.004 * sin(_uhr * 70.0) * voll if spieler.kanone.an else -0.05 * exp(-ap.current_animation_position * 9.0) * cos(ap.current_animation_position * 40.0) if ap.current_animation == "los" else 0.004 * sin(_uhr * 1.7)
 	_membran = lerpf(_membran, soll, 0.5)
-	(_modelle[aktuell].find_child("Membran", true, false) as Node3D).position.z = -0.13 + _membran
+	var m: Node3D = _modelle[aktuell]
+	(m.find_child("Membran", true, false) as Node3D).position.z = -0.13 + _membran
+	(m.find_child("Kolben", true, false) as Node3D).position.z = -0.10 + _membran * 4.2
+	for i in 4:
+		(m.find_child("Lampe_%d" % i, true, false) as Node3D).visible = spieler.kanone.an and voll * 4.0 > i + 0.08
 
 ## Stimmgabel: Die Zinken beben, je länger man hält, desto mehr. Der gewählte Aufsatz sitzt daran.
 func _gabeln() -> void:

@@ -7,6 +7,27 @@ const ALLE := ["funde_14", "monitorbox", "lautstaerkeregler", "riesenstecker", "
 const KOFFER := ["Koralle", "Petrol"]
 const REGLER_R := 3.0
 
+## Der Stoff liest aus den Eckpunkten, wie frei (r) und wie abgegriffen (g) eine Stelle ist. Ohne Farbe gälte alles als blank gescheuert.
+static func _griffig(netz: Mesh) -> Mesh:
+	if not netz is PrimitiveMesh:
+		var alt := netz as ArrayMesh
+		if alt == null or alt.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR:
+			return netz
+	var a := netz.surface_get_arrays(0)
+	var c := PackedColorArray()
+	c.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	c.fill(Color(1.0, 0.52, 0.5, 1.0))
+	a[Mesh.ARRAY_COLOR] = c
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+static func teil(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO, dreh := Vector3.ZERO, mass := Vector3.ONE, name := "") -> MeshInstance3D:
+	return RockoPlatzhalter.teil(eltern, _griffig(netz), stoff, ort, dreh, mass, name)
+
+static func _hand(eltern: Node3D, netz: Mesh, stoff: String, ort := Vector3.ZERO, dreh := Vector3.ZERO, name := "") -> MeshInstance3D:
+	return RockoPlatzhalter._hand(eltern, _griffig(netz), stoff, ort, dreh, name)
+
 # ---------- In den Händen ----------
 
 ## Basskanone und Donnerwolke auf den Händen der Blubberbombe: Ohrstöpsel als Rohr, vorn die große Membran
@@ -18,9 +39,13 @@ static func in_haenden(datei: String, fremd := false) -> Node3D:
 	var d := w.find_child("Duese", true, false) as MeshInstance3D
 	for n: String in ["Ente", "Ballon", "Zeiger", "Seifenhaut", "Hebel"]:
 		(w.find_child(n, true, false) as Node3D).visible = false
-	k.mesh = RingPlatzhalter._liegend(0.105, 0.60, -0.02)
-	_stoffen(k, "Gelb")
-	_hand(k, RingPlatzhalter._liegend(0.112, 0.05, 0.16), "Petrol")
+	k.mesh = _griffig(RingPlatzhalter._liegend(0.105, 0.60, -0.02))
+	_stoffen(k, "Overall")
+	var kolben := _hand(k, RingPlatzhalter._liegend(0.122, 0.055, 0.0), "Petrol", Vector3(0, 0, -0.10), Vector3.ZERO, "Kolben") # hängt an der Membran
+	_hand(kolben, kasten(0.030, 0.022, 0.13), "Messing", Vector3(0, 0.128, 0.0))
+	for i in 4: # je Schlag eine
+		_hand(k, kugel(0.017), "Kohle", Vector3(-0.045 + 0.03 * i, 0.098, 0.265))
+		_hand(k, kugel(0.019), "BSenf" if i < 3 else "BKoralle", Vector3(-0.045 + 0.03 * i, 0.099, 0.265), Vector3.ZERO, "Lampe_%d" % i)
 	_hand(k, RingPlatzhalter._liegend(0.112, 0.035, -0.16), "Creme")
 	_hand(k, RingPlatzhalter._liegend(0.085, 0.08, 0.32), "Gummi")
 	_hand(k, kasten(0.05, 0.05, 0.30), "Leder", Vector3(0.077, -0.09, 0.20), Vector3(0.35, 0, 0))
@@ -32,7 +57,7 @@ static func in_haenden(datei: String, fremd := false) -> Node3D:
 			_hand(k, kasten(0.008, 0.012, 0.10), "Stahl", Vector3(s, -0.13, z), Vector3(0.6 + z, 0, 0))
 	for z: float in [-0.26, 0.10]:
 		_hand(k, rolle(0.008, 0.008, 0.27), "Stahl", Vector3(0, -0.13, z), Vector3(0, 0, PI * 0.5))
-	d.mesh = _trichter(0.105, 0.225, 0.16)
+	d.mesh = _griffig(_trichter(0.105, 0.225, 0.16))
 	_stoffen(d, "DoseSchwarz")
 	_hand(d, reif(0.225, 0.016), "Messing", Vector3(0, 0, -0.16), Vector3(PI * 0.5, 0, 0))
 	for a in 6:

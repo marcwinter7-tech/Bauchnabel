@@ -3,7 +3,7 @@ extends Node3D
 ## Alles, was die Basskanone und ihre Verwandten auslösen, in jeder Schicht: die sichtbare Welle, Loses im Bogen, Arbeit an allem,
 ## was im Weg steht, und die Gewitterwolken des Umbaus. Der Gastgeber rechnet einmal, jeder Rechner zeichnet selbst.
 
-const LAUF_S := 0.42                  # so lange läuft die Welle bis ans Ende des Kegels
+const LAUF_S := 0.48                  # so lange läuft die Welle bis ans Ende des Kegels
 const WELLEN := 6
 const VIEL_LOSES := 1500              # ab hier hebt die Welle immer weniger neuen Staub vom Boden
 const WOLKE_WEITER_M := 2.2
@@ -280,14 +280,14 @@ func _welle_stellen(w: Welle) -> void:
 	var t := w.uhr / LAUF_S
 	var weit := 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 1.7)
 	w.bild.set_instance_shader_parameter("radius", 0.9 + (w.weit - 0.9) * weit)
-	w.bild.set_instance_shader_parameter("hoch", (1.3 + 1.9 * weit) * (0.7 + 0.3 * w.staerke))
-	w.bild.set_instance_shader_parameter("kraft", w.staerke * (1.0 - smoothstep(0.55, 1.45, t)))
+	w.bild.set_instance_shader_parameter("hoch", (1.5 + 2.7 * weit) * (0.7 + 0.3 * w.staerke))
+	w.bild.set_instance_shader_parameter("kraft", w.staerke * (1.0 - smoothstep(0.75, 1.5, t)))
 
 func _process(dt: float) -> void:
 	for w in _wellen:
 		if w.bild.visible:
 			w.uhr += dt
-			w.bild.visible = w.uhr < LAUF_S * 1.45
+			w.bild.visible = w.uhr < LAUF_S * 1.5
 			_welle_stellen(w)
 	for w in _wolken:
 		_wolke_zeigen(w, dt)

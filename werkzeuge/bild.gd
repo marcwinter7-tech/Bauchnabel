@@ -2256,6 +2256,12 @@ func szene_graben() -> void:
 				ich.ort = Vector3(float(von[0]), float(von[1]), float(von[2]))
 				ich.tempo = Vector3.ZERO
 			ich.blicke_zu(Vector3(float(a[0]), float(a[1]), float(a[2])))
+			if _arg.has("welle") and vorher > 1.0 and vorher <= 1.051: # jemand anders schießt: Ort x, z und Richtung x, z
+				var w := str(_arg["welle"]).split_floats(",")
+				sw.druck.schiessen(Vector3(w[0], welt.standhoehe(w[0], w[1]) + 1.4, w[1]), Vector3(w[2], 0, w[3]), 1.0, 1.0, true, _arg.has("donner"))
+			if _arg.has("schuss"): # laden, bis es so weit ist, dann los
+				var wann := float(_arg["schuss"])
+				ich.steuerung.saugen = vorher < wann and vorher > wann - 1.8
 		await knips("graben_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 
 
