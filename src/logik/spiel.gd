@@ -71,6 +71,9 @@ func spiel_laden(platz_nr: int) -> bool:
 		return false
 	platz = platz_nr
 	stand = s
+	if stand.schicht_nr > 1 and stand.schicht_nr < LETZTE_SCHICHT and stand.unten_offen(): # früher war hier Schluss, jetzt geht es weiter hinunter
+		stand.schicht_nr += 1
+		stand.lage_beginnen(bal, stand.schicht_nr)
 	_zuruecksetzen()
 	return true
 

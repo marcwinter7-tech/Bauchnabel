@@ -254,7 +254,7 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	_groesse[i] = _groesse_fuer(menge, art)
 	if not _sorte.has(Tank.schicht_von(art)):
 		_sorte_bauen(Tank.schicht_von(art))
-	_dreh[i] = Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
+	_dreh[i] = Basis(Vector3.UP, randf() * TAU) if _klatscht(art) else Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU))
 	_uhr[i] = 0.0
 	_glut[i] = 0.0
 	_schl[i] = kennung
@@ -265,6 +265,10 @@ func anlegen(ort: Vector3, tempo: Vector3, menge := 1.0, wert := 1.0, farbe := C
 	lose += 1
 	_einsortieren(i)
 	return i
+
+## Schlamm rollt nicht: Er klatscht flach hin und bleibt mit dem Bauch nach unten liegen.
+static func _klatscht(art: int) -> bool:
+	return Tank.schicht_von(art) == 4 and Tank.stufe_von(art) == 0
 
 static func _groesse_fuer(menge: float, art: int) -> float:
 	var stufe := Tank.stufe_von(art)
@@ -618,7 +622,9 @@ func _rollen(i: int, dt: float) -> bool:
 	if frei != p: # prallt an der Wand ab
 		v = v.bounce(Vector3(-p.x, 0, -p.z).normalized()) * 0.45
 		p = frei
-	var boden := gelaende.hoehe(p.x, p.z) + r
+	var platt := _klatscht(_art[i])
+	var luft := _groesse[i] * 0.18 if platt else r
+	var boden := gelaende.hoehe(p.x, p.z) + luft
 	var am_boden := false
 	if p.y <= boden:
 		var nrm := gelaende.normale(p.x, p.z)
@@ -655,14 +661,14 @@ func _rollen(i: int, dt: float) -> bool:
 								am_boden = true
 					j = _naechst[j]
 	p = gelaende.begrenzen(p, 0.5)
-	p.y = maxf(p.y, gelaende.hoehe(p.x, p.z) + r)
+	p.y = maxf(p.y, gelaende.hoehe(p.x, p.z) + luft)
 	var weg := p - _ort[i]
 	_ort[i] = p
 	_tempo[i] = v
 	_einsortieren(i)
 	var flach := Vector3(weg.z, 0.0, -weg.x)
 	var l3 := flach.length()
-	if l3 > 0.0005:
+	if l3 > 0.0005 and not platt:
 		_dreh[i] = _dreh[i].rotated(flach / l3, l3 / r * 0.8)
 	if am_boden and v.length_squared() < 0.12:
 		_uhr[i] += dt

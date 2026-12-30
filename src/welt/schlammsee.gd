@@ -161,6 +161,7 @@ func _spiegel_zeigen(dt: float) -> void:
 	var orte := []
 	for i in _laternen.size():
 		var l: Node3D = _laternen[i]
+		_laterne_weicht(i, dt)
 		var h := masse.grund(l.position.x, l.position.z) + 0.28
 		var schwimmt := y > h
 		l.position.y = maxf(y, h) + g.versatz(l.position.x, l.position.z) - g.luft + (0.06 * sin(_uhr * 1.3 + i * 2.0) if schwimmt else 0.0)
@@ -170,6 +171,43 @@ func _spiegel_zeigen(dt: float) -> void:
 	if absf(_lampen_bei - y) > 0.1:
 		_lampen_bei = y
 		Look.dampf_lampen(orte)
+
+## Laternen treiben weg, wenn jemand nah kommt oder hinschaut, und kehren danach langsam heim. Nur Anzeige, jeder rechnet selbst.
+const LATERNE_NAH := 5.0
+const LATERNE_BLICK := 9.0            # so weit räumen sie die Blickrichtung
+var _heimat: Array[Vector2] = []
+var _treibt: Array[Vector2] = []
+
+func _laterne_weicht(i: int, dt: float) -> void:
+	var l: Node3D = _laternen[i]
+	var p := Vector2(l.position.x, l.position.z)
+	if _heimat.size() <= i:
+		_heimat.append(p)
+		_treibt.append(Vector2.ZERO)
+	var schub := (_heimat[i] - p).limit_length(1.0) * 0.5
+	for sp: Spieler in welt.spieler.values():
+		var d := p - Vector2(sp.ort.x, sp.ort.z)
+		var weit := maxf(d.length(), 0.01)
+		if absf(sp.ort.y - l.position.y) > 6.0:
+			continue
+		if weit < LATERNE_NAH:
+			schub += d / weit * (LATERNE_NAH - weit) * 1.6
+		var vorn := Vector2(sp.blick().x, sp.blick().z).normalized()
+		var laengs := d.dot(vorn)
+		if sp.lokal and laengs > 0.0 and laengs < LATERNE_BLICK: # zur Seite, aus dem Bild
+			var quer := d - vorn * laengs
+			var seite := quer.normalized() if quer.length() > 0.05 else vorn.orthogonal()
+			schub += seite * maxf(0.0, laengs * 0.55 + 0.8 - quer.length()) * (1.0 - laengs / LATERNE_BLICK) * 1.8
+	_treibt[i] = _treibt[i].lerp(schub.limit_length(3.2), 1.0 - exp(-dt * 1.8))
+	var neu := (p + _treibt[i] * dt).limit_length(Gelaende.WAND - 1.6)
+	# auf dem Trockenen steht sie fest, und den Hang hinauf treibt nichts
+	if masse.im_schlamm(p.x, p.y) and not masse.im_schlamm(neu.x, neu.y):
+		_treibt[i] = Vector2.ZERO
+		return
+	if not masse.im_schlamm(p.x, p.y):
+		neu = p.lerp(neu, 0.35) # rutscht nur langsam
+	l.position.x = neu.x
+	l.position.z = neu.y
 
 var _uhr := 0.0
 var _lampen_bei := INF

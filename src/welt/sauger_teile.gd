@@ -69,4 +69,4 @@ func _umfuellen(sorte: int) -> void:
 			var neu := t.sorten[i % 5].netz(1)
 			f.mesh = neu
 			f.scale = Vector3.ONE * (_fussel[i][2] as Vector3).x * 0.95 * maxf(alt.x, alt.z) / maxf(neu.get_aabb().size.x, neu.get_aabb().size.z)
-			f.material_override = Look.stoff({"gestein_kristall": "Weiss", "gestein_chips": "Gelb", "gestein_batzen": "Schlamm"}.get(t.sorten[i % 5].datei, "Glueckskeks"), true)
+			f.material_override = Look.stoff({"gestein_kristall": "Weiss", "gestein_chips": "Gelb", "gestein_batzen": "Schokolade", "gestein_kugel": "Kaugummi"}.get(t.sorten[i % 5].datei, "Glueckskeks"), true)

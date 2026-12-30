@@ -11,6 +11,7 @@ const INSELN_OBEN := 24            # so viele Schlamminseln ragen von Anfang an 
 const FREIE_MITTE := 6.5          # dort liegt der Große Knoten
 
 class Berg:
+	var gier := 0.0               # Schlamminsel: Drehung um die Hochachse
 	var x := 0.0
 	var z := 0.0
 	var y0 := 0.0                 # hier steckt er, bis der Boden darunter weg ist
@@ -125,6 +126,7 @@ func _inseln_legen(z: RandomNumberGenerator, anzahl: int, gesichert: Array) -> v
 			b.schuebe = int(gesichert[k][2])
 		b.weich = b.arbeit
 		b.bild = _bild_bauen(k, z)
+		b.gier = b.bild.rotation.y
 		add_child(b.bild)
 		liste.append(b)
 		b.y = _soll(b)
@@ -263,7 +265,21 @@ func _stellen(b: Berg) -> void:
 	if b.bild.visible:
 		b.bild.position = Vector3(b.x, b.y, b.z) + b.neig.x # atmen lässt ihn der Shader
 		var weg := (b.bild.position.distance_to(welt.ich.kamera.global_position) if welt.ich else INF) - KAMERA_LUFT
-		b.bild.scale = Vector3.ONE * minf(g, maxf(weg / 1.2, g * 0.3)) * 2.0
+		var gross := Vector3.ONE * minf(g, maxf(weg / 1.2, g * 0.3)) * 2.0
+		if thema.schlamm:
+			b.bild.basis = (Basis(_hang(b, g)) * Basis(Vector3.UP, b.gier)).scaled_local(gross)
+		else:
+			b.bild.scale = gross
+
+## Liegt der See tiefer als eine Insel, sackt sie auf den Hang und schmiegt sich an. Sonst stünde ihr flacher Rand in der Luft.
+func _hang(b: Berg, g: float) -> Quaternion:
+	var see := masse as SeeMasse
+	var trocken := smoothstep(-0.4, 0.9, see.grund(b.x, b.z) - see.spiegel)
+	if trocken <= 0.0:
+		return Quaternion.IDENTITY
+	var w := maxf(1.0, g * 0.8)
+	var n := Vector3(see.grund(b.x - w, b.z) - see.grund(b.x + w, b.z), 2.0 * w, see.grund(b.x, b.z - w) - see.grund(b.x, b.z + w)).normalized()
+	return Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, n), trocken * 0.92)
 
 ## Risse in vier Stufen und Glut. Die Zuckerader glitzert, bis ein Funke durch ist.
 func _risse_zeigen(b: Berg) -> void:

@@ -280,6 +280,7 @@ func raus(wer: int) -> void:
 	sitze[k] = 0
 	if wer == welt.ich.id:
 		welt.ich.sitzt = false
+		welt.ich.verfolger = false
 		welt.ich.ansicht.visible = true
 		var seite := Vector3(cos(gier), 0, -sin(gier))
 		welt.ich.ort += Vector3.UP * SITZHOEHE + seite * 0.4

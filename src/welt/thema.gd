@@ -97,7 +97,7 @@ static func _sorte(datei: String, namen: Array, stoff: String, stoff_fern: Strin
 static func _stein(art: String, k: int) -> Sorte:
 	var gross := art.capitalize()
 	var s := _sorte("gestein_" + art, [gross + "Nah%d" % k, gross + "Mittel%d" % k, gross + "Fern%d" % k], art, art + "_fern", 2.0)
-	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.6}[art]
+	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.4}[art]
 	return s
 
 ## Netz auf 1 m Größe gebracht. "Knubbel" sind grobe Kugeln für ferne Fusseln.

@@ -59,8 +59,16 @@ func _draw() -> void:
 	var deckel := Rect2(6, 12 - _huepf * 9.0 - _rot * 5.0 * absf(sin(Time.get_ticks_msec() * 0.04)), s.x - 12, 28)
 	draw_colored_polygon(Filzkasten.form(deckel, 10), Color("0f5c63").lerp(Stil.KORALLE, _rot * 0.6))
 	draw_colored_polygon(Filzkasten.form(Rect2(deckel.position, Vector2(deckel.size.x, 9)), 4), Color(1, 1, 1, 0.14))
-	var t := "%s / %s" % [Zahlen.kurz(spieler.tank.menge), Zahlen.kurz(spieler.saugen.tankgroesse())]
+	# zwei Zeilen im Glas: groß, was drin ist, darunter klein, was hineinpasst
+	_zeile(Zahlen.knapp(spieler.tank.menge), s.y - 42, 27, Stil.CREME)
+	_zeile("von " + Zahlen.knapp(spieler.saugen.tankgroesse()), s.y - 17, 20, Stil.CREME)
+
+func _zeile(t: String, y: float, gr: int, f: Color) -> void:
 	var fnt := Stil.anzeige()
-	var b := fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	draw_string_outline(fnt, Vector2((s.x - b) * 0.5, s.y - 16), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 9, Color(Stil.TINTE, 0.9))
-	draw_string(fnt, Vector2((s.x - b) * 0.5, s.y - 16), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Stil.CREME)
+	var platz := size.x - 40.0
+	var b := fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
+	if b > platz:
+		gr = int(gr * platz / b)
+		b = fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
+	draw_string_outline(fnt, Vector2((size.x - b) * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, 9, Color(Stil.TINTE, 0.9))
+	draw_string(fnt, Vector2((size.x - b) * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, f)

@@ -46,7 +46,24 @@ func _ready() -> void:
 	# Zwischen den Bildern die 3D-Ansicht abschalten: spart hier Minuten (kein Grafikchip)
 	get_viewport().disable_3d = true
 	await get_tree().process_frame
-	await call("szene_" + _arg["szene"])
+	if _arg.has("geld"):
+		Spiel.stand.geld = float(_arg["geld"])
+	if _arg.has("ohne_hinweis"): # was man längst kann, muss nicht im Bild stehen
+		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt", "_feder_benutzt", "_angel_benutzt"]:
+			sz.get("anzeige").set(e, true)
+		if welt.schichtwelt and welt.schichtwelt.finger:
+			welt.schichtwelt.finger.vorbei = true
+	if _arg.has("folge"): # mehrere Szenen in einem Lauf: folge=see+anteil:0.4+zeiten:1.0|fahrt+was:boot
+		var fest := _arg.duplicate()
+		for teil: String in str(_arg["folge"]).split("|"):
+			_arg = fest.duplicate()
+			var worte := teil.split("+")
+			for w in worte.slice(1):
+				_arg[w.get_slice(":", 0)] = w.get_slice(":", 1)
+			welt.ich.steuerung = Steuerung.new()
+			await call("szene_" + worte[0])
+	else:
+		await call("szene_" + _arg["szene"])
 	get_tree().quit()
 
 func warte(sek: float) -> void:
@@ -72,6 +89,9 @@ func knips(name := "") -> void:
 	print("Bild: %s (%d ms, %.1f Mio. Dreiecke, %d Aufrufe)" % [pfad, Time.get_ticks_msec() - t,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	var ohne := Stoffpruefung.szene(get_child(0))
+	if not ohne.is_empty():
+		print("STOFF FEHLT: ", ohne.slice(0, 12))
 
 func kaufen(ids: Array) -> void:
 	for id: String in ids:
@@ -86,9 +106,21 @@ func reihe(name: String) -> void:
 		await warte(float(_arg["abstand"]))
 
 func stelle(x: float, z: float, ziel: Vector3) -> void:
+	if welt.ich.sitzt and welt.schichtwelt: # aus dem Fahrzeug steigen
+		for f: Fahrzeug in [welt.schichtwelt.boot, welt.schichtwelt.mobil]:
+			var leer: Array[int] = []
+			leer.resize(f.plaetze()); leer.fill(0)
+			f._plaetze(leer, 0)
 	welt.ich.ort = Vector3(x, welt.gelaende.hoehe(x, z), z)
 	welt.ich._hoehe_weich = welt.ich.ort.y
 	welt.ich.blicke_zu(ziel)
+
+## Brocken rund um eine Stelle klein machen, damit sie die Sicht nicht verstellen
+func freiraeumen(m: Vector3, r: float, ausser := -1) -> void:
+	for k in welt.schichtwelt.brocken.liste.size():
+		var o := welt.schichtwelt.brocken.ort(k)
+		if k != ausser and Vector2(o.x - m.x, o.z - m.z).length() < r:
+			welt.schichtwelt.brocken.liste[k].rest = 0.001
 
 ## Schlammsee. teil=ankunft|see|schaum|bach|unten|ente|stoepsel anteil=0..1
 func szene_see() -> void:
@@ -116,6 +148,22 @@ func szene_see() -> void:
 		stelle(i.x + weg.x * 5.5, i.z + weg.z * 5.5, i)
 		welt.ich.blicke_zu(i)
 	welt.ich.steuerung.saugen = _arg.has("schaum")
+	if _arg.has("bach"): # gegenüber der Ente einen Bach vom Ufer in den See laufen lassen, schräg von der Seite gesehen
+		var w := atan2(see.ente.position.x, see.ente.position.z) + PI + float(_arg.get("dreh", "0"))
+		var r := Vector3(sin(w), 0, cos(w))
+		var start := r * 14.0
+		freiraeumen(r * 11.0, 5.0)
+		var quer := Vector3(r.z, 0, -r.x)
+		for n in 14:
+			see.baeche.los(start, 60.0)
+			await warte(0.3)
+		var weg: PackedVector3Array = see.baeche.liste[0].punkte if see.baeche.liste.size() else PackedVector3Array([start])
+		var ende := weg[-1]
+		var auge := ende.lerp(weg[0], 0.35) + quer * 4.2
+		stelle(auge.x, auge.z, weg[weg.size() / 2])
+		freiraeumen(auge, 2.5)
+		print("Bach von ", weg[0], " bis ", ende, " Auge ", auge)
+		see.baeche.los(start, 60.0)
 	if _arg.has("zug"):
 		sw.stoepsel.arbeit = float(_arg["zug"])
 		for k in 40:
@@ -130,10 +178,12 @@ func szene_see() -> void:
 ## was=putzt|liegt|redet|pumpe|rennt
 func szene_helfer() -> void:
 	kaufen(["schaumkanone", "tauchpumpe", "schrubbi", "schrubbine"])
+	await warte(0.3)
 	Spiel._werte_puffer.clear()
 	var was := str(_arg.get("was", "putzt"))
 	if welt.schichtwelt:
-		stelle(-7, 11, Vector3(-3, -39, 2))
+		var hin: PackedStringArray = str(_arg.get("von", "-7,11")).split(",")
+		stelle(float(hin[0]), float(hin[1]), Vector3(-3, -39, 2))
 	welt.ich.werkzeug_waehlen(1)
 	await warte(0.6)
 	var l := welt.schrubbi.liste
@@ -141,6 +191,8 @@ func szene_helfer() -> void:
 		if was == "rennt":
 			continue
 		var p := welt.ich.ort + welt.ich.blick() * Vector3(1, 0, 1) * 3.0 + Vector3(-0.8 + 1.7 * r.nr, 0, 0)
+		if _arg.has("frei"):
+			freiraeumen(p, float(_arg["frei"]))
 		r.ort = Vector3(p.x, welt.schrubbi._hoehe(p.x, p.z), p.z)
 		r.ansicht = r.ort
 		r.gier = welt.ich.gier + PI * 0.85 + r.nr * 0.4
@@ -876,3 +928,5 @@ func szene_lagerneu() -> void:
 		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
 		await warte(0.4)
 		await knips("lager_" + w)
+
+## Kaugummihöhle. was=blick|frost|splitter|puste|kugel|lawine|rutsche|nacht|blase|spieler  von=x,z zu=x,z hoch=  zeiten=
