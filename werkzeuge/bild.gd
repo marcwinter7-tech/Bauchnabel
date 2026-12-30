@@ -1664,7 +1664,7 @@ func szene_bauch() -> void:
 	await warte(0.8)
 	await knips("bauch_" + str(_arg.get("name", "1")))
 
-## Admin-Modus: aus, an, von hoch oben, in Schicht 3, ganzer Skilltree, alle 21 Schichten mit Fragezeichen. ab=6 nur Schicht 3 und Skilltree, ab=8 nur das Fragezeichen.
+## Admin-Modus: aus, an, von hoch oben, in Schicht 3, ganzer Skilltree, alle 21 Schichten mit Fragezeichen. ab=6 nur Schicht 3 und Skilltree, ab=8 nur das Fragezeichen, ab=rand den Bauchrand von oben.
 func szene_admin() -> void:
 	var sz := get_child(0)
 	Ausgangsstand.setzen(1, 1234.0)
@@ -1684,6 +1684,13 @@ func szene_admin() -> void:
 	var menue: Adminmenue = sz.get("admin")
 	menue.schliessen()
 	Admin.flug_setzen(true)
+	if _arg.get("ab") == "rand": # läuft der Haarwald von oben gesehen weich aus?
+		for o: Array in [[Vector3(4, 42, 78), Vector3(0, 0, 14)], [Vector3(-60, 48, -50), Vector3(0, 0, 60)], [Vector3(50, 25, 40), Vector3(140, -30, 60)]]:
+			welt.ich.ort = o[0]
+			welt.ich.blicke_zu(o[1])
+			await warte(0.4)
+			await knips("rand_%d" % roundi(o[0].y + o[0].x))
+		return
 	welt.ich.ort = Vector3(4, 42, 78)
 	welt.ich.blicke_zu(Vector3(0, 0, 14))
 	await warte(0.4)
