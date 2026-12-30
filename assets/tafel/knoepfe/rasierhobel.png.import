@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://l35pi47c0h7y"
-path="res://.godot/imported/stagediving.png-21519d6e4d234a63138d6c8ab4e31fe5.ctex"
+uid="uid://dferd57ky5u0s"
+path="res://.godot/imported/rasierhobel.png-b5db656dba9844fef7ff286fed1e6cba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tafel/knoepfe/stagediving.png"
-dest_files=["res://.godot/imported/stagediving.png-21519d6e4d234a63138d6c8ab4e31fe5.ctex"]
+source_file="res://assets/tafel/knoepfe/rasierhobel.png"
+dest_files=["res://.godot/imported/rasierhobel.png-b5db656dba9844fef7ff286fed1e6cba.ctex"]
 
 [params]
 

@@ -605,17 +605,42 @@ func _schilder_malen() -> void:
 			match runde:
 				0: if k.status == Kaeufe.Status.KAUFBAR: _preisschild(k, p, gr, belegt)
 				1: if k.status == Kaeufe.Status.ZU_TEUER: _preisschild(k, p, gr, belegt)
-				2: if k.wartet_auf_nieser: _nieserschild(p, int(gr * 0.86), belegt)
+				2: if k.wartet_auf_nieser: _nieserschild(k, p, int(gr * 0.86), belegt)
 	if _zoom > 33.0 * mass:
 		for k: TafelKnopf in _brett.knoepfe.values():
 			if k.visible and k.da >= 0.9:
 				_marke(k, _zum_bild(k.position / E) + Vector2(-0.76, -0.76) * k.radius() * _zoom, gr)
 
-func _frei(r: Rect2, belegt: Array[Rect2]) -> bool:
-	if belegt.any(func(x: Rect2) -> bool: return x.intersects(r)):
-		return false
-	belegt.append(r)
-	return true
+## Sucht unter dem Knopf (oder auch darüber) den Platz, an dem ein Schild am wenigsten von den
+## Nachbarn verdeckt. Es darf dafür zur Seite rutschen, hängt aber immer noch am eigenen Knopf.
+## Leeres Rechteck: kein Platz, ohne ein anderes Schild zu überdecken.
+func _schildplatz(k: TafelKnopf, p: Vector2, groesse: Vector2, gr: int, belegt: Array[Rect2], auch_oben: bool) -> Rect2:
+	var weit := k.radius() * _zoom
+	var nachbarn: Array[Rect2] = []
+	for n: TafelKnopf in _brett.knoepfe.values():
+		if n == k or not n.visible or n.status == Kaeufe.Status.RAETSEL:
+			continue
+		var halb := Vector2.ONE * n.radius() * _zoom * 0.66
+		var m := _zum_bild(n.position / E)
+		if absf(m.x - p.x) < weit * 5.0 and absf(m.y - p.y) < weit * 4.0:
+			nachbarn.append(Rect2(m - halb, halb * 2.0))
+	for hoch: float in ([0.0, -weit * 1.6 - gr * 0.5] if auch_oben else [0.0]):
+		var bestes := Rect2()
+		var beste_note := INF
+		for schub: float in [0.0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9]:
+			var r := Rect2(p + Vector2(schub * weit - groesse.x * 0.5, hoch - gr * 0.4), groesse)
+			if belegt.any(func(x: Rect2) -> bool: return x.intersects(r)):
+				continue
+			var note := absf(schub) * weit * gr * 0.12
+			for n in nachbarn:
+				note += n.intersection(r).get_area()
+			if note < beste_note:
+				beste_note = note
+				bestes = r
+		if beste_note < INF:
+			belegt.append(bestes)
+			return bestes
+	return Rect2()
 
 func _preisschild(k: TafelKnopf, p: Vector2, gr: int, belegt: Array[Rect2]) -> void:
 	var schrift := Stil.anzeige()
@@ -626,13 +651,10 @@ func _preisschild(k: TafelKnopf, p: Vector2, gr: int, belegt: Array[Rect2]) -> v
 	var alt := schrift.get_string_size(k.alt_preis_text, HORIZONTAL_ALIGNMENT_LEFT, -1, klein).x if k.alt_preis_text != "" else 0.0
 	var neben := alt + gr * 0.55 if alt > 0.0 else 0.0
 	var breit := b + pfeil + neben
-	var r := Rect2(p + Vector2(-breit * 0.5 - gr * 0.62, -gr * 0.4), Vector2(breit + gr * 1.24, gr * 1.34))
-	if not _frei(r, belegt):   # unten kein Platz, dann über den Knopf
-		var hoch := Vector2(0, -k.radius() * 1.6 * _zoom - gr * 0.5)
-		p += hoch
-		r.position += hoch
-		if not geht or not _frei(r, belegt):
-			return
+	var r := _schildplatz(k, p, Vector2(breit + gr * 1.24, gr * 1.34), gr, belegt, geht)
+	if not r.has_area():
+		return
+	p = Vector2(r.get_center().x, r.position.y + gr * 0.4)
 	var farbe := Color("e9d9bd")
 	if geht:
 		farbe = Color("7c2c14")
@@ -663,12 +685,13 @@ func _rueckpfeil(m: Vector2, r: float, f: Color) -> void:
 	var s := m + Vector2.from_angle(-PI * 0.75) * r
 	_schilder.draw_colored_polygon(PackedVector2Array([s + Vector2(-0.75, 0.75) * r, s + Vector2(-0.6, -0.85) * r, s + Vector2(0.85, 0.35) * r]), f)
 
-func _nieserschild(p: Vector2, gr: int, belegt: Array[Rect2]) -> void:
+func _nieserschild(k: TafelKnopf, p: Vector2, gr: int, belegt: Array[Rect2]) -> void:
 	var schrift := Stil.anzeige()
 	var text := "Nächster Nieser"
 	var b := schrift.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
-	var r := Rect2(p + Vector2(-b * 0.5 - gr * 0.62, -gr * 0.4), Vector2(b + gr * 1.24, gr * 1.34))
-	if _frei(r, belegt):
+	var r := _schildplatz(k, p, Vector2(b + gr * 1.24, gr * 1.34), gr, belegt, false)
+	if r.has_area():
+		p = Vector2(r.get_center().x, r.position.y + gr * 0.4)
 		_etikett(r, Color("33561f"), Color("b9dc84"))
 		_schilder.draw_string(schrift, p + Vector2(-b * 0.5, gr * 0.62), text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, Color("eaf6cf"))
 
