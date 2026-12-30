@@ -1966,9 +1966,7 @@
      "wert": "schlammkugeln",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "schwung_bonus_max",
      "op": "plus",
@@ -8802,7 +8800,13 @@
   "dauer_s": 20,
   "geld_mal": 3,
   "pause_s": 240,
-  "hinweis": "rausch_bonus ist der gerechnete Durchschnitt daraus"
+  "hinweis": "rausch_bonus ist der gerechnete Durchschnitt daraus",
+  "feder_je_s": 4,
+  "kicherpunkt_je_s": 12,
+  "serie_je_s": 0.5,
+  "voll": 100,
+  "saug_mal": 1.8,
+  "pause_s_mit_kicherpunkten": 180
  },
  "goldfussel": {
   "einer_von": 300,
@@ -10441,5 +10445,174 @@
   "je_schicht_erstmals": 3,
   "je_auftrag": 1,
   "hinweis": "Knöpfe zum Annähen gibt es für Geld. Die seltene Währung für Umbauten heißt im Spiel Perlmuttknopf."
+ },
+ "schlammsee": {
+  "hinweis": "Bauvorlage docs/SCHICHT-04-SCHLAMMSEE.md. Hoehen in Metern, wie in Look.TIEFEN gezaehlt.",
+  "tiefe_m": 56,
+  "spiegel_start_m": -38,
+  "spiegel_ende_m": -50,
+  "spiegel_hoch": 0.8,
+  "terrassen_m": [
+   -38,
+   -42,
+   -46,
+   -50
+  ],
+  "schaum": {
+   "reichweite_m": 9,
+   "wirkt_nach_s": 3,
+   "kruste_s": 20,
+   "dick_nachfressen_anteil": 0.33,
+   "dick_nachfressen_s": 60,
+   "flut_breite_m": 8,
+   "flut_laenge_m": 14,
+   "flut_ladezeit_s": 2.5
+  },
+  "rinne": {
+   "direkt_anteil": 0.25,
+   "direkt_nur_naehe_trichter_m": 3,
+   "fliesst_m_je_s": 5,
+   "hoechstens_gleichzeitig": 6
+  },
+  "pumpe": {
+   "wurfweite_m": 14,
+   "schlauch_m": 18
+  },
+  "matsch": {
+   "tempo_mal": 0.75,
+   "trocknet_s": 12,
+   "schwimmen_mal": 0.5
+  },
+  "boot": {
+   "sitze": 2,
+   "tempo_m_s": 9,
+   "schub_m_s": 15,
+   "schub_pause_s": 4,
+   "ramm_arbeit_s": 4,
+   "ramm_pause_s": 3,
+   "ramm_ab_m_s": 6
+  },
+  "saugmobil": {
+   "sitze": 4,
+   "tempo_m_s": 11,
+   "saug_winkel_grad": 80,
+   "schwimmt": true
+  },
+  "schrubbi": {
+   "paket_flocken": 6,
+   "tempo_m_s": 5,
+   "klemmt_alle_s": 240,
+   "klemmt_hoechstens_s": 10,
+   "schubs_tempo_mal": 2,
+   "schubs_dauer_s": 30
+  },
+  "angel": {
+   "biss_nach_s": [
+    3,
+    8
+   ],
+   "anschlag_s": 1.2,
+   "drill_s": [
+    4,
+    8
+   ],
+   "fund_pause_s": 60
+  },
+  "seifenblasen": {
+   "anteil": 0.15,
+   "steigt_s": 6
+  },
+  "schweissregen": {
+   "alle_s": 540,
+   "dauer_s": 25,
+   "arbeit_je_brocken_s": 6
+  },
+  "finger_ab": 0.45,
+  "wrack_ab": {
+   "schnabel": 0.0,
+   "kopf": 0.25,
+   "rumpf": 0.55,
+   "kette": 0.8
+  },
+  "stoepsel": {
+   "zuege": 3,
+   "zug_s": 5
+  }
+ },
+ "kaugummihoehle": {
+  "hinweis": "Bauvorlage docs/SCHICHT-05-KAUGUMMIHOEHLE.md. Hoehen in Metern, wie in Look.TIEFEN gezaehlt.",
+  "tiefe_m": 70,
+  "decke_m": -56,
+  "abfluss_radius_m": 2.2,
+  "klumpen_ort": {
+   "boden": 0.4,
+   "wand": 0.3,
+   "haengend": 0.3
+  },
+  "faeden_je_klumpen": [
+   2,
+   3
+  ],
+  "frost": {
+   "reichweite_m": 8,
+   "haelt_s": 12,
+   "neu_frieren_s": 1,
+   "nebel_breite_m": 10,
+   "lanze_reichweite_m": 16
+  },
+  "kette": {
+   "anteil_nachbarn": 0.7,
+   "schritte": 4,
+   "abstand_s": 0.12
+  },
+  "fall_arbeit_anteil": 0.15,
+  "kleben": {
+   "tempo_mal": 0.6,
+   "klettern_m_je_s": 3
+  },
+  "trampolin": {
+   "hoehe_m": 8,
+   "hoehe_perfekt_m": 12,
+   "perfekt_s": 0.15
+  },
+  "verstopft": {
+   "nach_saugen_s": 20,
+   "dauer_s": 1.5
+  },
+  "rueckspuelung": {
+   "reichweite_m": 7,
+   "blase_aufpusten_s": 3,
+   "schub_m_s": 9
+  },
+  "blasenflug": {
+   "steigt_m_s": 2.5,
+   "dauer_s": 6,
+   "erholt_am_boden_s": 3
+  },
+  "ueberraschung": {
+   "alle_s": 180,
+   "bleibt_s": 90,
+   "dauer_s": 60
+  },
+  "umbau": {
+   "kraft_mal": 1.4,
+   "bahn_breite_m": 4,
+   "bahn_laenge_m": 16,
+   "eisbahn_bleibt_s": 20
+  },
+  "schleimrutsche": {
+   "hoechstens": 3,
+   "laenge_m": 30
+  },
+  "tshirt_nacht": {
+   "alle_s": 1200,
+   "dauer_s": 90,
+   "goldfussel_mal": 3
+  },
+  "riesenblase": {
+   "pumpen_s": 25,
+   "handpumpe_huebe": 12,
+   "durchmesser_m": 24
+  }
  }
 }

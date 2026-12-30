@@ -8,7 +8,7 @@ const ZIEHEN_S := 4.0
 const ROLLEN_S := 6.4
 const ENDEN := [1.3, 2.9, 4.7]  # Winkel der drei Fadenenden
 const ENDE_R := 9.5
-const STOFFE := ["StoffRot", "StoffCreme", "StoffPetrol"]
+const STOFFE := ["GarnRot", "GarnCreme", "GarnPetrol"]
 const LEUCHTEN := [Color("ff7a4a"), Color("ffc24a"), Color("5fe0ea")]
 
 var welt: Welt
@@ -89,7 +89,10 @@ static func schlauch(p: PackedVector3Array, dick: float, seiten: int) -> ArrayMe
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var quer := Vector3.UP
+	var lang := 0.0
+	st.set_color(Color(1, 1, 0.5))
 	for i in p.size():
+		lang += p[i].distance_to(p[i - 1]) if i > 0 else 0.0
 		var vorn := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]).normalized()
 		quer = (quer - vorn * quer.dot(vorn)).normalized()
 		if quer.length_squared() < 0.5:
@@ -99,7 +102,7 @@ static func schlauch(p: PackedVector3Array, dick: float, seiten: int) -> ArrayMe
 			var a := s * TAU / seiten
 			var nrm := quer * cos(a) + hoch * sin(a)
 			st.set_normal(nrm)
-			st.set_uv(Vector2(float(s) / seiten, i * 0.2))
+			st.set_uv(Vector2(lang, float(s) / seiten + lang * 0.7)) # Meter entlang, Umfang mit der Drehung
 			st.add_vertex(p[i] + nrm * dick)
 	for i in p.size() - 1:
 		for s in seiten:

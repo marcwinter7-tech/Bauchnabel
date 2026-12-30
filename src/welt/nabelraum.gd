@@ -4,6 +4,8 @@ extends Node3D
 
 const STRAHL_WIEGEN := deg_to_rad(1.4) # so weit wandert der Strahl mit dem Atem
 
+const STRAHL_KRAFT := 0.35               # oben scheint die Sonne noch mit herein, sonst wird der helle Boden weiß
+
 var welt: Welt
 var _licht: Dictionary
 var _strahl_ruhe: Basis
@@ -13,6 +15,7 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	welt = w
 	Look.tiefe_setzen(t.nr)
 	_licht = Look.nabel_licht(self, t.nr)
+	_licht["strahl"].light_energy *= STRAHL_KRAFT if t.nr == 2 else 1.0
 	_strahl_ruhe = _licht["strahl"].basis
 	for l: OmniLight3D in _licht["laternen"]:
 		_laternen_ruhe.append(l.position.y)
