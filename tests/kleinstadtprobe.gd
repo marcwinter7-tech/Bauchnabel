@@ -186,6 +186,9 @@ func _process(dt: float) -> void:
 			if neu:
 				kl.leben.wahl_in = 0.0
 				kl.leben.gesetz = ""
+				kl.leben.wahl_uhr = -1.0 # lief schon von selbst eine, zählt sie nicht
+				kl.leben._stimmen.clear()
+				kl.leben._meine = -1
 			ich.ort = _boden(Stadtleben.WAHL_ORT.x, Stadtleben.WAHL_ORT.y)
 			if kl.leben.wahl_uhr > 1.0 and kl.leben._meine < 0:
 				_tippen(true)

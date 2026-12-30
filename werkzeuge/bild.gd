@@ -2268,7 +2268,7 @@ func szene_groesster() -> void:
 		await warte(1.0)
 		await knips("groesster_" + was)
 
-## Kleinstadt. was=ankunft,hand,schnips,strasse,uhr,bahn,umzug,strick,bau,seile,steigt,klaps,loch, rest=0..1 so viele Häuser stehen noch, von=x,z zu=x,z hoch=<m>
+## Kleinstadt. was=ankunft,hand,schnips,strasse,uhr,bahn,umzug,strick,bau,seile,steigt,klaps,loch,suedhang, rest=0..1 so viele Häuser stehen noch, von=x,z zu=x,z hoch=<m>
 func szene_kleinstadt() -> void:
 	var sw := welt.schichtwelt
 	var ks := sw.kleinstadt
@@ -2322,6 +2322,17 @@ func szene_kleinstadt() -> void:
 				if _arg.get("fahrt", "0") == "1":
 					ks.bahn.einsteigen()
 				await warte(1.4)
+			"suedhang":
+				var voll := []
+				voll.resize(br.liste.size())
+				voll.fill(float(_arg.get("fertig", "1")))
+				Spiel.stand.groesster["suedhang"] = voll
+				Spiel.stand.groesster["strickmilbe"] = true
+				var mitte := Suedhang.platz_von(0.0, 0.0)
+				var ab := Suedhang.platz_von(6.0, -16.0) * 0.86
+				stelle(ab.x, ab.y, Vector3(mitte.x, welt.gelaende.haut(mitte.x, mitte.y) + 0.5, mitte.y))
+				ks.set_process(false) # sonst zählt sie gleich wieder die Häuser unten
+				await warte(4.0)
 			"umzug":
 				ks.ereignisse._starten("umzug")
 				ks.ereignisse._umzug = float(_arg.get("nach", "14"))
