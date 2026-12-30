@@ -5906,7 +5906,7 @@
    "name": "Taktmühle",
    "zweig": "muehle",
    "art": "neu",
-   "text": "Treffer genau im Takt zählen doppelt. Der Boden zeigt den Takt an.",
+   "text": "Jeder Schuss, der auf den Schlag losgeht, zählt doppelt. Der Boden zeigt den Takt an.",
    "schicht": 14,
    "preis": 3900000000000000000000000,
    "stufen": 1,
@@ -6083,9 +6083,7 @@
      "wert": "moshpit",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "groesse",
      "op": "mal",
@@ -6136,7 +6134,7 @@
    "name": "Lichtshow",
    "zweig": "funde",
    "art": "neu",
-   "text": "Scheinwerfer suchen die Falten ab. Bleibt einer stehen, liegt dort ein Fund.",
+   "text": "Scheinwerfer wandern durch die Falten. Wo sich zwei kreuzen, taucht ein Fund auf.",
    "schicht": 14,
    "preis": 23000000000000000000000000,
    "stufen": 1,
@@ -6168,7 +6166,7 @@
    "name": "Zugabe",
    "zweig": "riese",
    "art": "neu",
-   "text": "Am Ende eines Kitzelrauschs Zugabe rufen: 50 % Chance auf einen zweiten.",
+   "text": "Am Ende eines Kitzelrauschs Zugabe rufen: 50 % Chance auf einen zweiten, halb so langen.",
    "schicht": 14,
    "preis": 25000000000000000000000000,
    "stufen": 1,
@@ -6181,7 +6179,9 @@
      "wert": "zugabe",
      "op": "frei",
      "je_stufe": 1
-    },
+    }
+   ],
+   "modell": [
     {
      "wert": "rausch_bonus",
      "op": "plus",
@@ -6196,11 +6196,11 @@
    }
   },
   {
-   "id": "stagediving",
-   "name": "Stagediving",
+   "id": "tourkoffer",
+   "name": "Tourkoffer",
    "zweig": "bewegung",
    "art": "neu",
-   "text": "Springt in die Menge. Die Milben tragen euch auf Händen, wohin ihr schaut.",
+   "text": "Zwei Rollkoffer. In den einen hinein, aus dem anderen heraus, egal wie weit sie auseinander stehen.",
    "schicht": 14,
    "preis": 2200000000000000000000000,
    "stufen": 1,
@@ -6210,7 +6210,7 @@
    ],
    "wirkung": [
     {
-     "wert": "stagediving",
+     "wert": "tourkoffer",
      "op": "frei",
      "je_stufe": 1
     }
@@ -6248,9 +6248,7 @@
      "wert": "backgroundchor",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "preis",
      "op": "mal",
@@ -6335,7 +6333,7 @@
    "name": "Essensstände",
    "zweig": "muehle",
    "art": "neu",
-   "text": "Milben kaufen gepresste Knäuel als Zuckerwatte und zahlen das Doppelte, solange die Schlange reicht.",
+   "text": "Milben kaufen gepresste Knäuel als Zuckerwatte. Für das erste Drittel jeder Ladung zahlen sie das Doppelte.",
    "schicht": 15,
    "preis": 910000000000000000000000000,
    "stufen": 1,
@@ -6428,7 +6426,7 @@
    "name": "Crowdsurfen",
    "zweig": "bewegung",
    "art": "neu",
-   "text": "Die Menge trägt euch auf Händen, wohin ihr zeigt.",
+   "text": "Die Menge macht La Ola, und ihr reitet auf der Welle, samt allem, was lose herumliegt.",
    "schicht": 15,
    "preis": 4900000000000000000000000000,
    "stufen": 1,
@@ -6475,9 +6473,7 @@
      "wert": "baendchen",
      "op": "frei",
      "je_stufe": 1
-    }
-   ],
-   "modell": [
+    },
     {
      "wert": "groesse",
      "op": "mal",
@@ -6562,7 +6558,7 @@
    "art": "neu",
    "text": "Niemand weiß, wohin das alles geht. Der Sauger wird dreimal so mächtig, und in den Tank passt noch einmal deutlich mehr.",
    "schicht": 16,
-   "preis": 11000000000000000000000000000,
+   "preis": 2.5e+27,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6600,7 +6596,7 @@
    "art": "neu",
    "text": "Spielt die Melodie des Ohrwurms rückwärts, dann kriecht er rückwärts.",
    "schicht": 16,
-   "preis": 43000000000000000000000000000,
+   "preis": 3e+28,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6662,7 +6658,7 @@
    "name": "Solo",
    "zweig": "werkzeuge",
    "art": "verhalten",
-   "text": "Ein Spieler glänzt: seine Treffer zählen fünffach, die Rolle wandert weiter.",
+   "text": "Ein Spieler glänzt fünf Sekunden lang: Seine Treffer zählen fünffach. Dann wandert die Rolle weiter.",
    "schicht": 16,
    "preis": 170000000000000000000000000000,
    "stufen": 1,
@@ -6675,7 +6671,9 @@
      "wert": "solo",
      "op": "frei",
      "je_stufe": 1
-    },
+    }
+   ],
+   "modell": [
     {
      "wert": "loesekraft",
      "op": "mal",
@@ -6695,7 +6693,7 @@
    "name": "Duett",
    "zweig": "werkzeuge",
    "art": "verhalten",
-   "text": "Zwei gleiche Töne nacheinander verstärken alles, was gerade läuft.",
+   "text": "Jeder Treffer bekommt eine zweite Stimme, einen halben Schlag später und halb so stark.",
    "schicht": 16,
    "preis": 170000000000000000000000000000,
    "stufen": 1,
@@ -6708,7 +6706,9 @@
      "wert": "duett",
      "op": "frei",
      "je_stufe": 1
-    },
+    }
+   ],
+   "modell": [
     {
      "wert": "loesekraft",
      "op": "mal",
@@ -6860,9 +6860,9 @@
    "name": "Dauerschleife",
    "zweig": "muehle",
    "art": "verhalten",
-   "text": "Wiederholt eure letzten zehn Sekunden in der Mühle noch einmal, halb so laut und halb so viel wert.",
+   "text": "Was in die Mühle fällt, kommt zehn Sekunden später noch einmal, leiser und für ein knappes Drittel.",
    "schicht": 16,
-   "preis": 360000000000000000000000000000,
+   "preis": 3.1e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6896,7 +6896,7 @@
    "art": "neu",
    "text": "Summt ihm ein anderes Lied vor. Rocko wippt mit dem Fuß, und die ganze Höhle schaukelt.",
    "schicht": 16,
-   "preis": 500000000000000000000000000000,
+   "preis": 4e+29,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -10250,7 +10250,7 @@
    "id": "goldenes_plektrum",
    "name": "Goldenes Plektrum",
    "riese": "Rocko",
-   "text": "Treffer im Takt zählen überall doppelt, nicht nur im Boxengraben."
+   "text": "Der Takt zieht mit um: Auch beim größten Riesen zählt jeder Schuss auf den Schlag doppelt."
   },
   {
    "id": "ohrwurm_im_glas",
@@ -10823,7 +10823,8 @@
   "reitmilbe": {
    "tempo_m_s": 11,
    "klettert_m_s": 7,
-   "frisst_radius_m": 2.5
+   "frisst_radius_m": 2.5,
+   "frisst_anteil": 0.35
   },
   "bahn": {
    "korb_alle_s": 6,
@@ -11161,6 +11162,9 @@
    "15": 104,
    "16": 120
   },
+  "treffer_mal_schicht": {
+   "14": 1.5
+  },
   "fenster_s": 0.12,
   "genau_s": 0.05,
   "treffer_mal": 1.25,
@@ -11391,6 +11395,210 @@
    "fenster_s": 0.5,
    "hilfe_nach_s": 90,
    "hoechstens_s": 150
+  }
+ },
+ "boxengraben": {
+  "hinweis": "Bauvorlage docs/SCHICHT-14-BOXENGRABEN.md.",
+  "tiefe_m": 76,
+  "graben": {
+   "laenge_m": 34,
+   "breite_m": 14
+  },
+  "huepfen": {
+   "hoehe_m": 0.6,
+   "dauer_s": 0.35
+  },
+  "kanone": {
+   "kegel_m": 10,
+   "kegel_grad": 60,
+   "voll_schlaege": 4,
+   "schub_m_s": 14,
+   "rueckstoss_m": 1.2
+  },
+  "mitspielen": {
+   "ruecken_je_schlag_m": 0.25,
+   "umkreis_m": 8,
+   "stufen": 11
+  },
+  "taktmuehle": {
+   "mal": 2.0,
+   "salven_je_schlag": 2
+  },
+  "rueckkopplung": {
+   "boxen_je_spieler": 2,
+   "abstand_hoechstens_m": 14,
+   "laeuft_nach_s": 20
+  },
+  "plektrum": {
+   "anzahl": 3,
+   "reichweite_m": 18
+  },
+  "basssprung": {
+   "hoehe_mal": 3.0
+  },
+  "moshpit": {
+   "radius_m": 10,
+   "runden_s": 3,
+   "dauer_s": 8,
+   "zug_m_s": 4
+  },
+  "lichtshow": {
+   "kegel": 4,
+   "kreuzen_alle_s": 110
+  },
+  "zugabe": {
+   "chance": 0.5,
+   "dauer_mal": 0.5,
+   "knopf_s": 4
+  },
+  "umbau": {
+   "kraft_mal": 1.4
+  },
+  "tourkoffer": {
+   "je_spieler": 1,
+   "paar": 2,
+   "dauer_s": 0.6
+  },
+  "limodusche": {
+   "alle_s": 420,
+   "dauer_s": 15
+  },
+  "handtuch": {
+   "alle_s": 540,
+   "dauer_s": 20
+  },
+  "mikrofon_ab": 0.05,
+  "stromausfall_ab": 0.2,
+  "finger_ab": 0.35,
+  "elf": {
+   "schlaege_je_stufe": 2,
+   "hilfe_nach_s": 90,
+   "hoechstens_s": 150
+  }
+ },
+ "festival": {
+  "hinweis": "Bauvorlage docs/SCHICHT-15-MILBEN-FESTIVAL.md.",
+  "tiefe_m": 98,
+  "lampe": {
+   "reichweite_m": 14,
+   "kegel_grad": 30,
+   "folgen_m_s": 7,
+   "traegt_s": 10,
+   "muehle_abstand_m": 5
+  },
+  "staende": {
+   "anteil_doppelt": 0.3
+  },
+  "glutkern": {
+   "leuchtet_m": 10,
+   "abkuehlen_s": 20
+  },
+  "feuerwerk": {
+   "alle_s": 90,
+   "kitzel": 15
+  },
+  "welle": {
+   "tempo_m_s": 13,
+   "breite_m": 8,
+   "dauer_s": 6,
+   "pause_s": 10,
+   "schiebt_loses": true
+  },
+  "garderobe": {
+   "funde_erstmals": 3,
+   "funde_je_runde": 1
+  },
+  "umbau": {
+   "kraft_mal": 1.4,
+   "reiter": 12
+  },
+  "raubzug": {
+   "alle_s": 420,
+   "dauer_s": 25
+  },
+  "festivalregen": {
+   "alle_s": 540,
+   "dauer_s": 20
+  },
+  "verlorenes_kind_ab": 0.08,
+  "finger_ab": 0.2,
+  "ballade_ab": 0.35,
+  "ballade_s": 45,
+  "grosse_motte": {
+   "hilfe_nach_s": 90,
+   "hoechstens_s": 180
+  }
+ },
+ "ohrwurm": {
+  "hinweis": "Bauvorlage docs/SCHICHT-16-HOEHLE-DES-OHRWURMS.md. Toene als Namen, vorwaerts gesungen, rueckwaerts das Schlaflied.",
+  "tiefe_m": 122,
+  "melodie": [
+   "C4",
+   "D4",
+   "E4",
+   "G4",
+   "A4",
+   "G4",
+   "E4",
+   "G4"
+  ],
+  "wurm": {
+   "laenge_m": 36,
+   "dicke_m": 4.5,
+   "glieder": 16,
+   "kriecht_m_s": 2.0,
+   "rueckwaerts_m_s": 3.0
+  },
+  "phasen_ab": [
+   0,
+   0.06,
+   0.2,
+   0.38
+  ],
+  "gegenmelodie": {
+   "reichweite_m": 30,
+   "ohne_wurm_m": 5
+  },
+  "solo": {
+   "mal": 5,
+   "dauer_s": 5,
+   "alle_s": 40
+  },
+  "duett": {
+   "anteil": 0.5,
+   "nach_schlaegen": 0.5
+  },
+  "schallplatte": {
+   "geld_mal": 1.5,
+   "laeuft_s": 480
+  },
+  "dauerschleife": {
+   "anteil": 0.3,
+   "nach_s": 10
+  },
+  "scheinwerfer": {
+   "tempo_m_s": 20,
+   "reichweite_m": 40
+  },
+  "taktlos": {
+   "alle_s": 60,
+   "liegt_s": 10
+  },
+  "refrain": {
+   "alle_s": 390,
+   "dauer_s": 16
+  },
+  "schluckauf": {
+   "alle_s": 480,
+   "dauer_s": 12
+  },
+  "kassette_ab": 0.1,
+  "finger_ab": 0.3,
+  "finger_s": 15,
+  "schleife": {
+   "kreise": 3,
+   "hilfe_nach_s": 90,
+   "hoechstens_s": 180
   }
  }
 }

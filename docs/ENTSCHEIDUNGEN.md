@@ -10,7 +10,6 @@
 - 30.12.2026 Fahrzeuge und Tauchpumpe sind nur eine andere „Sogquelle“ für denselben Sauger. Darum gelten alle Sauger-Käufe auch dort.
 - 30.12.2026 Seil liegt auf Q, Tauchpumpe auf V, Kitzeln auf C, Feder und Angel auf 3 und 4. Das Mausrad geht reihum durch alles.
 - 30.12.2026 Alle Oberflächen werden vor dem ersten Bild einzeln übersetzt, dazu 16 Arbeitsfäden in project.godot: Godot 4.8 kann sonst beim Laden stehen bleiben.
-- 30.12.2026 Grafik ab Forward+ mit Stufen Niedrig bis Hoch, beim ersten Start gemessen, damit es auch auf schwächeren Rechnern läuft.
 - 30.12.2026 Laufen: Auf liegende Haufen steigt man weich hinauf (src/welt/tritt.gd), statt an ihnen abzuprallen, die Kamera folgt an einer Feder. Marc wurde beim Laufen durch die Fusseln herumgeschleudert. Nachmessen mit tests/laufprobe.tscn.
 - 30.12.2026 Haarkatapult entfernt (Wunsch von Marc). An den fünf Stellen stehen normale dicke Haare, Spielstand-Version 4 nimmt den Knopf aus alten Ständen.
 - 30.12.2026 Ein Knopf wird erst käuflich, wenn jemand seine Schicht betreten hat, nicht schon beim Durchbruch.
@@ -21,3 +20,6 @@
 - 30.12.2026 Rockos Takt: Alle Musikspuren einer Schicht laufen als ein einziger Strom (AudioStreamSynchronized), `Klang.takt` liest daran die Zeit ab. Sichtbares hängt an `geschlagen`, Klänge zum Schlag an `gleich`, das um die Verzögerung des Tongeräts früher kommt.
 - 30.12.2026 Das Lied des Ohrwurms: vorwärts acht Schläge (C D E G A G E G, am Ende stolpernd), rückwärts dieselben Töne als Dreivierteltakt über zwölf Schläge, dadurch von selbst eine Wiege. `Klang.wurm` spielt es und nimmt sich zurück: jede vierte Runde anders, beim Arbeiten leiser, nach 40 s ohne Neues gesummt mit Pausen. Eigener Bus und Regler "Ohrwurm", der erst ab Schicht 16 in den Einstellungen steht.
 - 30.12.2026 Lange Klänge (`ogg=True` in `werkzeuge/klang`) werden als .ogg geschrieben, sonst wächst das Repository mit jedem Neurechnen um viele Megabyte.
+- 30.12.2026 Hauptmenü zeigt ein fertiges Bild statt der 3D-Welt, geladen wird hinter einem Ladebalken: Das Übersetzen und Bauen im Hintergrund war das Ruckeln am Titelbildschirm.
+- 30.12.2026 Gebaut wird mit gerechneter Grafikkarte statt --headless, denn nur dann liegen die Shader schon übersetzt im Programm.
+- 30.12.2026 Grafikstufen Niedrig, Mittel, Hoch. Standard ist Hoch, nichts stellt sie von selbst um, nur der Spieler (Marc, 13:10). Beim Optimieren darf man im Bild keinen Unterschied sehen.

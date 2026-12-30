@@ -33,6 +33,7 @@ var nieswurz := Nieswurzbeet.new()
 var bank := Umbaubank.new()
 var stoppuhr := Stoppuhr.new()
 var leine := Waescheleine.new()
+var reitmilbe := Reitmilbe.new()
 var rakete := Rotzrakete.new()
 var haken := Angelhaken.new()
 var schrubbi := Schrubbi.new()
@@ -73,7 +74,7 @@ func _ready() -> void:
 	flaum.gelaende = gelaende
 	nester.gelaende = gelaende
 	effekte.gelaende = gelaende
-	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine]:
+	for n: Node in [muehle, lager, pfropf, kulisse, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe]:
 		n.set("welt", self)
 	muehle.ruhe = Vector3(Gelaende.MUEHLE.x, gelaende.hoehe(Gelaende.MUEHLE.x, Gelaende.MUEHLE.y), Gelaende.MUEHLE.y)
 	fusselfeld.trichter = [muehle.ruhe + Vector3.UP * Muehle.HOEHE]
@@ -84,8 +85,8 @@ func _ready() -> void:
 	beifussel.muendungen = fusselfeld.muendungen
 	beifussel.gelaende = gelaende
 	fusselfeld.angesaugt.connect(beifussel.mitreissen)
-	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
-	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine]:
+	fusselfeld.name = "Fusselfeld"; haarfeld.name = "Haarfeld"; schrubbi.name = "Schrubbi"; volk.name = "Milbenvolk"; reitmilbe.name = "Reitmilbe" # Namen müssen bei allen gleich sein, sonst findet das Netz sie nicht
+	for n: Node in [kulisse, fusselfeld, beifussel, haarfeld, flaum, nester, effekte, muehle, lager, pfropf, lianen, kanone, anfall, nieswurz, rakete, haken, schrubbi, volk, kitzel, nacht, bank, stoppuhr, leine, reitmilbe]:
 		add_child(n)
 	gelaende.nabel_offen = Spiel.stand.durchbruch
 	kulisse.aufbauen()
@@ -431,7 +432,19 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 			effekte.zeigen("schnipsel", o + Vector3.UP * 0.3))
 
 ## haufen = auch von liegenden Haufen fernhalten. Der eigene Spieler steigt hinauf, statt abzuprallen.
-func hindernisse_weg(p: Vector3, r: float, haufen := true) -> Vector3:
+## von = wo der Spieler gerade steht. Steckt er schon in einem Hindernis, darf er jederzeit hinausgehen und wird nur sanft
+## geschoben. Sonst klemmt er zwischen zwei Dingen fest, die ihn abwechselnd ineinander drücken.
+func hindernisse_weg(p: Vector3, r: float, haufen := true, von := Vector3.INF, schub := 0.0) -> Vector3:
+	_raus_von = von
+	_raus_schub = schub
+	p = _alle_weg(p, r, haufen)
+	_raus_von = Vector3.INF
+	return p
+
+var _raus_von := Vector3.INF
+var _raus_schub := 0.0
+
+func _alle_weg(p: Vector3, r: float, haufen: bool) -> Vector3:
 	for h in _hindernisse:
 		p = _raus(p, h.x, h.z, h.y + r)
 	for h in haarfeld.dicke:
@@ -475,6 +488,8 @@ func _raus(p: Vector3, x: float, z: float, r: float) -> Vector3:
 	var dx := p.x - x
 	var dz := p.z - z
 	var l2 := dx * dx + dz * dz
+	if _raus_von != Vector3.INF:
+		r = minf(r, Vector2(_raus_von.x - x, _raus_von.z - z).length() + _raus_schub)
 	if l2 >= r * r or l2 < 0.00001:
 		return p
 	var l := sqrt(l2)
@@ -622,6 +637,8 @@ func _benutzen_im_nabel() -> void:
 		schichtwelt.fest.dreht.rpc()
 	elif st.benutzen_neu and schichtwelt.ereignisse and schichtwelt.ereignisse.tanz_nah(ich.ort):
 		schichtwelt.ereignisse.mittanzen()
+	elif st.benutzen_neu and schichtwelt.brett and schichtwelt.brett.benutzen():
+		pass
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
 	elif st.benutzen_neu and not ich.gebunden and not ich.sitzt and schichtwelt.fahrzeug_nah(ich.ort) == null:
@@ -666,13 +683,13 @@ func _sog_bestaetigen(kennung: int, wer: int) -> void:
 	if fusselfeld.ist_lose(kennung) or fusselfeld.im_schwarm_von(kennung, wer):
 		_sog.rpc(kennung, wer)
 	elif wer == ich.id:
-		ich.saugen.abgelehnt(1.0)
+		ich.saugen.abgelehnt(kennung)
 	else:
-		_sog_abgelehnt.rpc_id(wer)
+		_sog_abgelehnt.rpc_id(wer, kennung)
 
 @rpc("authority", "call_remote", "reliable")
-func _sog_abgelehnt() -> void:
-	ich.saugen.abgelehnt(1.0)
+func _sog_abgelehnt(kennung: int) -> void:
+	ich.saugen.abgelehnt(kennung)
 
 @rpc("authority", "call_local", "reliable")
 func _sog(kennung: int, wer: int) -> void:
@@ -1149,6 +1166,7 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.schlitten.vergessen(id)
 		schichtwelt.boot.raus(id)
 		schichtwelt.mobil.raus(id)
+	reitmilbe.vergessen(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)

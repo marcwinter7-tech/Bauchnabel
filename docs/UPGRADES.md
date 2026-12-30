@@ -253,16 +253,16 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Basskanone | Werkzeuge | Neues Können | 1,5 Quadrio. € | 1 | Eine Box auf Rädern. Ein Schlag, und eine Druckwelle fegt den Graben leer. |
-| Taktmühle | Mühle und Fusion | Neues Können | 3,9 Quadrio. € | 1 | Treffer genau im Takt zählen doppelt. Der Boden zeigt den Takt an. |
+| Taktmühle | Mühle und Fusion | Neues Können | 3,9 Quadrio. € | 1 | Jeder Schuss, der auf den Schlag losgeht, zählt doppelt. Der Boden zeigt den Takt an. |
 | Rückkopplung | Werkzeuge | Neues Können | 7,8 Quadrio. € | 1 | Zwei Boxen aufeinander richten: Dazwischen schaukelt sich der Ton auf, bis alles zittert und bricht. |
 | Bassgetriebe | Sauger | Andere Spielweise | 9,6 Quadrio. € | 1 | Der Sauger pumpt im Takt und zieht auf jeden Schlag eine Riesenladung. |
 | Plektrumwurf | Werkzeuge | Andere Spielweise | 16 Quadrio. € | 1 | Geworfene Plektren schneiden im Takt und kommen wie Bumerangs zurück. |
 | Basssprung | Bewegung | Neues Können | 18 Quadrio. € | 1 | Springt auf den Schlag, und die Box katapultiert euch dreimal so hoch. |
 | Moshpit | Bewegung | Neues Können | 19 Quadrio. € | 1 | Rennt zu mehreren im Kreis, und ein Strudel zieht alles in die Mitte. Allein helfen die Milben. |
 | Trommlermilben | Helfer und Milben | Andere Spielweise | 22 Quadrio. € | 1 | Milben trommeln mit und arbeiten auf jeden Schlag. |
-| Lichtshow | Glück und Funde | Neues Können | 23 Quadrio. € | 1 | Scheinwerfer suchen die Falten ab. Bleibt einer stehen, liegt dort ein Fund. |
-| Zugabe | Der Riese | Neues Können | 25 Quadrio. € | 1 | Am Ende eines Kitzelrauschs Zugabe rufen: 50 % Chance auf einen zweiten. |
-| Stagediving (nach dem 7. Nieser) | Bewegung | Neues Können | 2,2 Quadrio. € | 1 | Springt in die Menge. Die Milben tragen euch auf Händen, wohin ihr schaut. |
+| Lichtshow | Glück und Funde | Neues Können | 23 Quadrio. € | 1 | Scheinwerfer wandern durch die Falten. Wo sich zwei kreuzen, taucht ein Fund auf. |
+| Zugabe | Der Riese | Neues Können | 25 Quadrio. € | 1 | Am Ende eines Kitzelrauschs Zugabe rufen: 50 % Chance auf einen zweiten, halb so langen. |
+| Tourkoffer (nach dem 7. Nieser) | Bewegung | Neues Können | 2,2 Quadrio. € | 1 | Zwei Rollkoffer. In den einen hinein, aus dem anderen heraus, egal wie weit sie auseinander stehen. |
 | Backgroundchor (nach dem 7. Nieser) | Mühle und Fusion | Andere Spielweise | 120 Quadrio. € | 1 | Eine kleine Mühle singt mit und verarbeitet, was danebenfällt. |
 
 ### Schicht 15: Milben-Festival
@@ -271,10 +271,10 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 |---|---|---|---|---|---|
 | Fanclub | Helfer und Milben | Neues Können | 95 Quadrio. € | 1 | Milben aus der ganzen Welt ziehen zu euch: achtmal so viel Platz. |
 | Mottenlampe | Werkzeuge | Neues Können | 670 Quadrio. € | 1 | Diebische Motten fliegen ins Licht und lassen fallen, was sie geklaut haben. |
-| Essensstände | Mühle und Fusion | Neues Können | 910 Quadrio. € | 1 | Milben kaufen gepresste Knäuel als Zuckerwatte und zahlen das Doppelte, solange die Schlange reicht. |
+| Essensstände | Mühle und Fusion | Neues Können | 910 Quadrio. € | 1 | Milben kaufen gepresste Knäuel als Zuckerwatte. Für das erste Drittel jeder Ladung zahlen sie das Doppelte. |
 | Glutkern | Mühle und Fusion | Neues Können | 1,4 Quadrd. € | 1 | 100 Megafussel werden ein Glutkern. Vorsicht, heiß. |
 | Feuerwerk | Der Riese | Neues Können | 4,2 Quadrd. € | 1 | Schießt Gas und Glitzer in den Himmel. Das Festival jubelt, und die Kitzelanzeige springt nach oben. |
-| Crowdsurfen | Bewegung | Neues Können | 4,9 Quadrd. € | 1 | Die Menge trägt euch auf Händen, wohin ihr zeigt. |
+| Crowdsurfen | Bewegung | Neues Können | 4,9 Quadrd. € | 1 | Die Menge macht La Ola, und ihr reitet auf der Welle, samt allem, was lose herumliegt. |
 | Bändchenkontrolle | Sauger | Andere Spielweise | 5,3 Quadrd. € | 1 | Der Sauger erkennt, was wertvoll ist, und zieht es zuerst ein. |
 | Zahme Motten | Helfer und Milben | Neues Können | 5,6 Quadrd. € | 1 | Gefangene Motten tragen Fusseln durch die Luft, direkt in die Mühle. |
 | Bühnenpass | Glück und Funde | Neues Können | 8,4 Quadrd. € | 1 | Öffnet Rockos Garderobe, einen Raum voller Funde. |
@@ -283,17 +283,17 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Beutel ohne Boden | Sauger | Neues Können | 11 Quadrd. € | 1 | Niemand weiß, wohin das alles geht. Der Sauger wird dreimal so mächtig, und in den Tank passt noch einmal deutlich mehr. |
-| Gegenmelodie | Werkzeuge | Neues Können | 43 Quadrd. € | 1 | Spielt die Melodie des Ohrwurms rückwärts, dann kriecht er rückwärts. |
+| Beutel ohne Boden | Sauger | Neues Können | 2,5 Quadrd. € | 1 | Niemand weiß, wohin das alles geht. Der Sauger wird dreimal so mächtig, und in den Tank passt noch einmal deutlich mehr. |
+| Gegenmelodie | Werkzeuge | Neues Können | 30 Quadrd. € | 1 | Spielt die Melodie des Ohrwurms rückwärts, dann kriecht er rückwärts. |
 | Notenfänger | Sauger | Neues Können | 110 Quadrd. € | 1 | Die Töne des Wurms werden sichtbar. Eingesaugte Noten laden den nächsten Schuss auf. |
-| Solo (Entweder-oder) | Werkzeuge | Andere Spielweise | 170 Quadrd. € | 1 | Ein Spieler glänzt: seine Treffer zählen fünffach, die Rolle wandert weiter. |
-| Duett (Entweder-oder) | Werkzeuge | Andere Spielweise | 170 Quadrd. € | 1 | Zwei gleiche Töne nacheinander verstärken alles, was gerade läuft. |
+| Solo (Entweder-oder) | Werkzeuge | Andere Spielweise | 170 Quadrd. € | 1 | Ein Spieler glänzt fünf Sekunden lang: Seine Treffer zählen fünffach. Dann wandert die Rolle weiter. |
+| Duett (Entweder-oder) | Werkzeuge | Andere Spielweise | 170 Quadrd. € | 1 | Jeder Treffer bekommt eine zweite Stimme, einen halben Schlag später und halb so stark. |
 | Taktlose Milben | Helfer und Milben | Andere Spielweise | 230 Quadrd. € | 1 | Milben singen absichtlich falsch. Der Wurm verliert den Faden und liegt still. |
 | Gänsehaut | Der Riese | Neues Können | 260 Quadrd. € | 1 | Rocko bekommt Gänsehaut: Der Boden wirft lauter Hügel auf und schleudert alles hoch. |
 | Stagehand-Sprung | Bewegung | Neues Können | 270 Quadrd. € | 1 | Pfeift, und ein Scheinwerfer zieht euch an seinem Strahl quer durch die Höhle. |
 | Goldene Schallplatte | Glück und Funde | Neues Können | 290 Quadrd. € | 1 | Spielt eure beste Mühlenmelodie im Lager ab, solange sie läuft, gibt es +50 % Geld. |
-| Dauerschleife | Mühle und Fusion | Andere Spielweise | 360 Quadrd. € | 1 | Wiederholt eure letzten zehn Sekunden in der Mühle noch einmal, halb so laut und halb so viel wert. |
-| Ohrwurmkur | Der Riese | Neues Können | 500 Quadrd. € | 1 | Summt ihm ein anderes Lied vor. Rocko wippt mit dem Fuß, und die ganze Höhle schaukelt. |
+| Dauerschleife | Mühle und Fusion | Andere Spielweise | 310 Quadrd. € | 1 | Was in die Mühle fällt, kommt zehn Sekunden später noch einmal, leiser und für ein knappes Drittel. |
+| Ohrwurmkur | Der Riese | Neues Können | 400 Quadrd. € | 1 | Summt ihm ein anderes Lied vor. Rocko wippt mit dem Fuß, und die ganze Höhle schaukelt. |
 | Abschiedstour (nach dem 8. Nieser) | Helfer und Milben | Neues Können | 1,4 Quintio. € | 1 | Rockos Milben packen die Koffer und bringen ihre Instrumente zum größten Riesen mit. |
 | Autogramm (nach dem 8. Nieser) | Glück und Funde | Neues Können | 32 Quintio. € | 1 | Ein Autogramm auf dem Sauger. Zeigt es einem Milbenfan, und er schenkt euch einen Fund. |
 

@@ -92,9 +92,26 @@ func _ready() -> void:
 	for k in TRUPPS:
 		trupps.append(Trupp.new())
 	for h: String in HUETE:
-		var m := _multi(Look.netz("milbe_fern", "Milbe_fern" if h == "" else "Fern_" + h), Look.material("milbe"), 300)
+		var m := _multi(_ohne_hut() if h == "" else Look.netz("milbe_fern", "Fern_" + h), Look.material("milbe"), 300)
 		_mm.append(m)
 	_last = _multi(Look.netz("staubfluse", "FluseMittel0"), Look.material("fluse"), 80)
+
+## Die Fernfassung gibt es nur mit Hut. Ohne Hut ist sie das, was zwei Fassungen gemeinsam haben.
+static func _ohne_hut() -> Mesh:
+	var a := Look.netz("milbe_fern", "Fern_nuss").surface_get_arrays(0)
+	var auch: Dictionary = {}
+	for p: Vector3 in Look.netz("milbe_fern", "Fern_zylinder").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		auch[p.snappedf(0.001)] = true
+	var punkte: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var alt: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var neu := PackedInt32Array()
+	for i in range(0, alt.size(), 3):
+		if auch.has(punkte[alt[i]].snappedf(0.001)) and auch.has(punkte[alt[i + 1]].snappedf(0.001)) and auch.has(punkte[alt[i + 2]].snappedf(0.001)):
+			neu.append_array([alt[i], alt[i + 1], alt[i + 2]])
+	a[Mesh.ARRAY_INDEX] = neu
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 func _multi(netz: Mesh, stoff: Material, n: int) -> MultiMesh:
 	var m := MultiMesh.new()
@@ -289,7 +306,7 @@ func _haus_suchen(fuer: int) -> int:
 		var b := kr.liste[k]
 		if b.rest <= 0.0:
 			continue
-		var belegt := false
+		var belegt := welt.schichtwelt.brett.vergeben(k)
 		for j in TRUPPS:
 			belegt = belegt or (j != fuer and trupps[j].haus == k and trupps[j].bis > 0.0)
 		if belegt:

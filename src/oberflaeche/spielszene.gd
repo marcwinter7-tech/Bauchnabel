@@ -10,6 +10,7 @@ var pause: Pausenmenue
 var ende: Endtafel
 var wurz: Nieswurztafel
 var umbau: Umbautafel
+var milbenkarte: Milbenkarte
 var _ende_gezeigt := false
 var _ende_uhr := 0.0
 
@@ -30,6 +31,8 @@ func _ready() -> void:
 	add_child(wurz)
 	umbau = Umbautafel.new()
 	add_child(umbau)
+	milbenkarte = Milbenkarte.new()
+	add_child(milbenkarte)
 	pause = Pausenmenue.new()
 	add_child(pause)
 	ende = Endtafel.new()
@@ -47,6 +50,8 @@ func _ready() -> void:
 	if Spiel.frische_hatschis > 0:
 		_nach_dem_nieser()
 	if Spiel.stand.spielzeit < 1.0:
+		if is_instance_valid(Ladebild.da):
+			await Ladebild.da.weg
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			anzeige.einblenden("Der Haardschungel", "Ganz unten im Nabel steckt Brunos Ehering. Heute ist Hochzeit."))
 
@@ -106,6 +111,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if welt.anfall.kino():
 		return
+	if milbenkarte.visible:
+		return
 	for t: CanvasLayer in [wurz, umbau]:
 		if t.visible:
 			if e.is_action_pressed("tafel") or e.is_action_pressed("menue") or e.is_action_pressed("benutzen"):
@@ -132,7 +139,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			umbau.oeffnen()
 		elif not pause.visible and welt.lager.an_tafel(welt.ich.ort, welt.ich.blick()):
 			tafel.oeffnen()
+		elif not pause.visible and not welt.ich.gebunden and welt.reitmilbe.nah(welt.ich.ort) and anzeige.zeigt_reitmilbe:
+			milbenkarte.oeffnen(welt.reitmilbe.daten(welt.ich.id))
 
 func _notification(was: int) -> void:
-	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not umbau.visible and not ende.visible:
+	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and not is_instance_valid(Ladebild.da) and welt and welt.autospieler == null and not Netz.verbunden and pause and not pause.visible and not tafel.visible and not wurz.visible and not umbau.visible and not milbenkarte.visible and not ende.visible:
 		pause.oeffnen()

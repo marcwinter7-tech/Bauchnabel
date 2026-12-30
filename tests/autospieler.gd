@@ -14,6 +14,7 @@ var pause_je_kauf := 1.6
 var bedenkzeit := 0.25
 
 var modus := M.DENKEN
+var wuensche: Wunschspieler       # null: Das Schwarze Brett bleibt links liegen
 var zeiten: Dictionary = {}       # Modus -> Sekunden
 var _uhr := 0.0
 var _such_uhr := 0.0
@@ -55,6 +56,9 @@ func schritt(dt: float) -> void:
 		Spiel.versteigern()
 	if sp.im_nabel() and _bergen(dt):
 		return
+	if wuensche and wuensche.schritt(dt):
+		_freikommen(dt)
+		return
 	match modus:
 		M.HINUNTER: _geradeaus(Vector3(0, 0, 12), dt)
 		M.HARKEN: _harken(dt)
@@ -69,7 +73,12 @@ func schritt(dt: float) -> void:
 		M.KNOPF:
 			if welt._knopf == null: _wechsel(M.DENKEN)
 			else: _hin(welt._knopf_ort, dt)
-	# festgelaufen? kurz zur Seite
+	_freikommen(dt)
+
+## Festgelaufen? Kurz zur Seite.
+func _freikommen(dt: float) -> void:
+	var sp := welt.ich
+	var st := sp.steuerung
 	if st.laufen.length() > 0.5 and sp.ort.distance_to(_alt) < 0.6 * dt:
 		_steht += dt
 		if _steht > 0.4:
@@ -262,10 +271,15 @@ func _um_brocken(ziel: Vector3, bis: float) -> Vector2:
 					h.append(Vector3(s[0].x, s[1] + 0.35, s[0].z))
 		for s in welt.schichtwelt.trichter.liste:
 			h.append(Vector3(s.x, 2.4, s.z))
+		if welt.schichtwelt.trommel._bild:
+			h.append(Vector3(welt.schichtwelt.trommel._ort.x, 1.9, welt.schichtwelt.trommel._ort.z))
+		# Auf einer Terrasse außen herum gehen, nicht quer durch die Luft
+		var hier := Look.stadt_hoehe(o.x, o.y)
+		var eben: bool = welt.schichtwelt.stadt != null and absf(Look.stadt_hoehe(z.x, z.y) - hier) < 1.5
 		for x in range(-20, 21):
 			for y in range(-20, 21):
 				var p := Vector2(x, y)
-				var zu := p.length() > _rand() + 0.3
+				var zu := p.length() > _rand() + 0.3 or eben and absf(Look.stadt_hoehe(x, y) - hier) > 1.5
 				for q in h:
 					zu = zu or p.distance_to(Vector2(q.x, q.z)) < q.y
 				_tal.set_point_solid(Vector2i(x, y), zu and p.distance_to(o) > 0.8)

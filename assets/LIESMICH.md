@@ -169,3 +169,24 @@ Außerdem: `haut.gdshader` begrenzt jetzt sein Ergebnis. An winzigen, schräg ge
 
 ## Lager wächst nach Schicht 7: milbenviertel.glb (Bild 54)
 Zelte, Kochstelle, Bühne mit Rutsche und die Bergstation der Seilbahn auf einem Filzteppich. Beispielplatz (x, z) = (-17.6, 40.2), 0,22 m angehoben. `Look.einkleiden`. Marker `Seil` (Ende der Seilbahn), `Feuer`, `Haengematte`, `Platz_0` bis `Platz_7` für Milben.
+
+## Lager satt auf der Haut (anschmiegen.py)
+Alle 18 Lagerteile sind fuer genau ihren Ort im Spiel an die gewoelbte Haut angepasst: kleine Stuecke rutschen als Ganzes auf die Haut, bei grossen reichen Fuesse und Waende bis hinunter. Das steckt fest in den glb, im Spiel kostet es nichts, Code muss sich nicht aendern.
+- Orte, Drehung, Kippung und Einsinktiefe stehen in der Tabelle `ORTE` in quellen/anschmiegen.py und sind aus lager.gd, lagerausbau.gd, umbaubank.gd, waescheleine.gd, nieswurzbeet.gd, pfefferkanone.gd und muehle.gd uebernommen. **Wird dort ein Ort geaendert, hier mit aendern und neu laufen lassen**, sonst passt das Teil nicht mehr.
+- Haarfreie Kreise: das Milbenviertel braucht Radius 6,2 m (die Filzmatte ist 4,8 m gross, Haare neigen sich darueber).
+- Die flachen Vorlagen liegen in quellen/modelle_eben. Fuer fundbuero, fundregal und milbenviertel gelten die Orte (-2.2, 43.9), (-7.7, 42.9), (-17.6, 40.2), alle gekippt wie in lagerausbau.gd, 0,12 m tief (milbenviertel 0,22 m hoeher).
+- Unterkanten stecken mindestens 3 cm in der Haut, das reicht fuer den Unterschied beim Atmen ueber die Breite eines Teils.
+
+- Knoten `Kontakt` in jedem glb: weicher Schatten auf der Haut, Stoff "Kontakt" (Look.einkleiden macht ihn richtig, wirft selbst keinen Schatten). Knoten `Bodenflicken0..`: Boden aus demselben Stoff, der sich ueber die gewoelbte Haut legt.
+- Die Teile muessen wie bisher als Ganzes mit `Gelaende.versatz()` atmen, der Pruefstand macht es jetzt genauso.
+
+## Glatte Haut (docs/GLATTE-HAUT.md)
+- `Look.glatt_maske_setzen(bild)`: RG8, 576 x 288, 0,125 m je Punkt, Rot = glatt, Gruen = Schaum, x -36..36, z 10..46. `null` schaltet alles ab, dann rechnet nichts mit. Bild weiterverwenden und mit `ImageTexture.update()` auffrischen, nicht jedes Mal neu anlegen.
+- Kante: Die Bahn beginnt bei Rot 0,5. Am schoensten wird sie, wenn das Bild ueber zwei Punkte weich ausläuft. Flaum verschwindet ab 0,42 von selbst.
+- `Look.schaumdecke_bauen(eltern)`: legt die Schaumdecke an (bis 40 cm dick mit runden Hauben, 91.600 Dreiecke, ein Aufruf). `visible = false`, solange kein Schaum liegt.
+- Stoppeln: in stoppel.gdshader `#include "res://assets/shader/glatthaut.gdshaderinc"` und die Groesse in vertex() mit `glatt_haar(MODEL_MATRIX[3].xz)` malnehmen, dann einmal `Look.glatt_anmelden(material)`.
+- `Look.glanzlauf_setzen(0..1)`: Lichtstreifen ueber den Bauch, etwa 1,6 s weich von 0 nach 1 fuehren.
+- Pruefstand: schau.gd mit `glatt=1` (Bahnen und Schaum) oder `glatt=ganz lauf=.45`.
+
+## Titelbild und Symbol
+texturen/titelbild.webp (3840 x 2160), texturen/titelbild_vorn.webp (vorderste Haare, durchsichtig), texturen/schriftzug.webp (durchsichtig), symbol.ico (16 bis 256), symbol.png (1024). Quellen: titel.py, titel_szene.py, schriftzug.py, symbol.py, symbol_bild.py. Anderer Name: `schriftzug.py text=Neuername`.

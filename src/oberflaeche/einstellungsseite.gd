@@ -45,7 +45,6 @@ func _ready() -> void:
 	o.add_theme_font_override("font", Stil.text())
 	o.add_theme_font_size_override("font_size", 22)
 	o.item_selected.connect(func(i: int) -> void:
-		Einstellungen.setzen("grafik_gemessen", 1) # wer selbst wählt, behält seine Wahl
 		Einstellungen.setzen("qualitaet", i))
 	Einstellungen.geaendert.connect(func() -> void: o.select(Grafik.stufe()))
 	q.add_child(o)

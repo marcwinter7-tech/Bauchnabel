@@ -16,7 +16,7 @@ const LICHT_AB := 2.1
 const TUER_AB := 2.45
 const LAMPEN := 4
 ## Was am Markt fest steht: Brunnen, Balkon der Königin, Bühne, drei Stände. x, z, Radius, Höhe
-const FESTES := [[0.0, 0.0, 2.2, 1.2], [0.0, -5.4, 1.55, 5.0], [5.3, -1.0, 1.75, 1.1], [4.71, 3.03, 1.0, 2.4], [-4.81, 2.87, 1.0, 2.4], [-3.85, -4.07, 1.0, 2.4]]
+const FESTES := [[0.0, 0.0, 2.2, 1.2], [0.0, -5.4, 1.55, 5.0], [5.3, -1.0, 1.75, 1.1], [4.71, 3.03, 1.0, 2.4], [-4.81, 2.87, 1.0, 2.4], [-3.85, -4.07, 1.0, 2.4], [3.7, -4.6, 0.8, 2.2]] # zuletzt das Schwarze Brett
 const SCHILDER := ["Bäckerei", "Zimmer frei", "Bitte nicht saugen", "Frisör für acht Beine", "Hier wohnt Oma Krümel", "Hutladen", "Schuhe (nur Achterpacks)", "Flusenwäscherei",
 	"Post", "Heute Suppe", "Morgen Suppe", "Schule", "Feuerwehr", "Vorsicht, Baby schläft", "Tanzstunde", "Schrauben & Söhne", "Museum für Staub", "Kein Eingang", "Doch ein Eingang",
 	"Krümelbank", "Zum goldenen Fussel", "Kitzelschule", "Uhrmacher", "Assel entlaufen", "Bürgermeisterei", "Käseladen", "Optiker (große Augen)", "Betten aus Watte", "Bei Berta",

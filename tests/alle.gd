@@ -290,6 +290,19 @@ func test_masse() -> void:
 	wahr(m.auspacken(t), "lesbar")
 	wahr(absf(m.hoehe(1.3, 2.7) - h) < 0.02, "gespeicherter Hang kommt genauso zurück")
 
+func test_doppelte_kennung() -> void:
+	var f := Fusselfeld.new()
+	f.gelaende = Gelaende.new()
+	add_child(f)
+	var alt := f.anlegen(Vector3(3, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.RED, 0, 1_005_000)
+	var neu := f.anlegen(Vector3(9, 2, 30), Vector3.ZERO, 1.0, 1.0, Color.BLUE, 0, 1_005_000)
+	wahr(f.kennung(alt) != f.kennung(neu), "gleiche Nummer aus zwei Schichten: das alte Teil bekommt eine neue")
+	wahr(f.ist_lose(f.kennung(alt)) and f.ist_lose(f.kennung(neu)), "beide lassen sich einsaugen")
+	var k := f.kennung(neu)
+	f._entfernen(alt)
+	wahr(f.ist_lose(k), "ist das alte weg, bleibt das neue einsaugbar")
+	f.queue_free()
+
 func test_alter_spielstand() -> void:
 	var d := _frisch().als_daten()
 	d["version"] = 1
@@ -415,6 +428,27 @@ func test_hauruck() -> void:
 	gleich(Hauruck.faellig(Spiel.bal, ["uhr", "ritter", "kreisel"], 0.9), "", "alle geborgen")
 
 ## Rollt eine Fussel weg, bleiben ihre Flöckchen liegen. Auch die müssen in den Sauger, ohne die anderen.
+func test_milbe_ohne_hut() -> void:
+	var ohne := Milbenvolk._ohne_hut()
+	var mit := Look.netz("milbe_fern", "Fern_zylinder")
+	wahr(ohne.surface_get_array_index_len(0) > mit.surface_get_array_index_len(0) * 0.6, "Körper ist noch ganz")
+	wahr(ohne.get_aabb().size.y < mit.get_aabb().size.y - 0.05 and ohne.get_aabb().size.y > 0.4, "Zylinder ist ab")
+
+## Zwischen zwei Hindernissen, die sich überlappen, darf niemand festklemmen
+func test_nicht_eingeklemmt() -> void:
+	var w := Welt.new()
+	w._hindernisse = [Vector3(0, 2.0, 0), Vector3(3.0, 2.0, 0)]
+	w.haarfeld = Haarfeld.new()
+	for start: Vector3 in [Vector3(1.5, 0, 0.2), Vector3(1.2, 0, 0.0), Vector3(1.9, 0, -0.4)]:
+		for hin: Vector3 in [Vector3.BACK, Vector3.FORWARD]:
+			var p := start
+			for k in 400:
+				p = w.hindernisse_weg(p + hin * 1.0 / 60.0, 0.4, false, p, Spieler.SCHUB_GEHT / 60.0)
+			wahr(absf(p.z) > 4.0, "läuft aus der Klemme: %s" % p)
+	gleich(w.hindernisse_weg(Vector3(-2.2, 0, 0), 0.4, false, Vector3(-2.5, 0, 0), 0.02).x, -2.4, "von außen bleibt es fest")
+	w.haarfeld.free()
+	w.free()
+
 func test_flocken_einsaugbar() -> void:
 	var b := Beifussel.new()
 	b.gelaende = Gelaende.new()
@@ -726,3 +760,34 @@ func test_takt() -> void:
 	gleich([12.0, 14.1, 15.0, 17.0, 21.5, 40.0, 46.0, 97.0].map(func(v: float) -> int: return Wurmlied.mitspielton(v * Wurmlied.VIERTEL_S)), [0, 1, 2, 3, 7, 7, 6, 7], "im Konzert passt jeder Druck zur Melodie")
 	u.geschlagen.disconnect(hoert)
 	u.gleich.disconnect(kommt)
+
+## Aussortieren in der Kulisse: Was aus dem Nabel zu sehen ist oder dorthin Schatten wirft, darf nie wegfallen.
+func test_nichts_sichtbares_weg() -> void:
+	var z := RandomNumberGenerator.new()
+	z.seed = 5
+	var falsch := 0
+	var weg := 0
+	var l := Look.SONNE_RICHTUNG.normalized()
+	for i in 3000:
+		var w := z.randf() * TAU
+		var r := z.randf_range(22.0, 110.0)
+		var p := Vector3(cos(w) * r, z.randf_range(-6.0, 2.5), sin(w) * r)
+		var g := z.randf_range(1.0, 14.0)
+		var c := z.randf() * TAU
+		var cr := z.randf_range(0.0, 19.0)
+		var k := Vector3(cos(c) * cr, z.randf_range(-50.0, -3.0), sin(c) * cr)
+		var blick := (Kulisse.RAND.y - k.y) / (Kulisse.RAND.x + cr)
+		if Kulisse.steilheit(p, g, true) >= blick:
+			continue
+		weg += 1
+		for v in 20: # irgendein Punkt des Halms oder seines Schattens: Kommt der Blick dorthin über den Rand?
+			var q := p + Vector3(z.randfn(), absf(z.randfn()), z.randfn()).normalized() * g + l * z.randf_range(0.0, 60.0) * (v % 2)
+			var a := Vector2(k.x, k.z)
+			var b := Vector2(q.x, q.z)
+			var t := Geometry2D.segment_intersects_circle(a, b, Vector2.ZERO, Kulisse.RAND.x)
+			if b.length() < Kulisse.RAND.x: # im Nabel selbst wäre er zu sehen, unter der Haut nicht
+				falsch += int(q.y > -2.0)
+			elif t >= 0.0:
+				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
+	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
+	gleich(falsch, 0, "nichts Sichtbares aussortiert")

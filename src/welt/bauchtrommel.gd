@@ -78,7 +78,7 @@ func laeuft() -> bool:
 	return _t >= 0.0
 
 func bereit() -> bool:
-	return _bild != null and wartet <= 0.0 and not laeuft() and not Spiel.stand.unten_offen()
+	return _bild != null and wartet <= 0.0 and not laeuft() and not Spiel.stand.unten_offen() and not (welt.schichtwelt.fest and welt.schichtwelt.fest.laeuft())
 
 func nah(p: Vector3) -> bool:
 	return _bild != null and Vector2(p.x - _ort.x, p.z - _ort.z).length() < NAH and absf(p.y - _ort.y) < 4.0

@@ -10,6 +10,7 @@ signal nest_zittert(nr: int, anteil: float)
 
 const FELS_S := 0.55            # so lange zerrt der Sauger an einem Felsen
 
+const VERLOREN_S := 4.0         # länger fliegt nichts
 const FLOCKEN_JE_S := 40.0             # Flöckchen, die niemandem gehören, zählen nichts und gehen nebenbei mit
 
 var sp: Spieler
@@ -22,6 +23,8 @@ var _schuss_uhr := 0.0
 var _griff_uhr := 0.0
 var _unterwegs := 0.0           # Menge, die schon fliegt, aber noch nicht im Tank ist
 var _angefragt: Dictionary = {}
+var _wie_viel: Dictionary = {}   # Kennung -> Menge, solange die Antwort aussteht
+var _still := 0.0                # so lange kam nichts mehr an, obwohl noch etwas unterwegs sein soll
 var _nest_nr := -1
 var _fels_uhr := 0.0
 var _nest_uhr := 0.0
@@ -45,6 +48,11 @@ func schritt(dt: float) -> void:
 		_angefragt[k] -= dt
 		if _angefragt[k] <= 0.0:
 			_angefragt.erase(k)
+			_wie_viel.erase(k)
+	# Was unterwegs verloren geht (Schicht bricht durch, Mitspieler war schneller), darf den Tank nicht auf Dauer verstopfen
+	_still = _still + dt if _unterwegs > 0.0 and _angefragt.is_empty() else 0.0
+	if _still > VERLOREN_S:
+		_unterwegs = 0.0
 	var eigene := _schwarm()
 	an = (st.saugen or not eigene.is_empty()) and sp.werkzeug == "sauger" and not sp.spuelung.an and (st.saugen or _platz())
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
@@ -69,20 +77,31 @@ func schritt(dt: float) -> void:
 func _schweif(dt: float) -> void:
 	if not Spiel.frei("sogschweif") or Vector2(sp.tempo.x, sp.tempo.z).length() < 2.0 or an or sp.werkzeug == "hand" or not _platz():
 		return
-	var kraft := Spiel.wert("saugkraft") * 0.35
+	einholen(sp.ort + Vector3.UP * 0.6, 3.0, 0.35, dt, -0.2) # nicht, was vor einem liegt
+
+## Alles Lose rund um einen Ort wandert von selbst in den Tank: Sogschweif und Reitmilbe. anteil = Teil der Saugkraft.
+## Liefert, wie viele Teile gerade losgeflogen sind.
+func einholen(ort: Vector3, weit: float, anteil: float, dt: float, wohin := -1.0) -> int:
+	if not _platz():
+		return 0
+	var kraft := Spiel.wert("saugkraft") * anteil
 	_schweif_vorrat = minf(_schweif_vorrat + kraft * dt, maxf(1.0, kraft * 0.15))
 	var feld := sp.welt.fusselfeld
-	for i in feld.im_kegel(sp.ort + Vector3.UP * 0.6, -sp.blick(), 3.0, -0.2):
+	var n := 0
+	for i in feld.im_kegel(ort, -sp.blick(), weit, wohin):
 		var teil := feld.teil(i)
 		var nr := feld.kennung(i)
 		if _schweif_vorrat < minf(teil["menge"], maxf(1.0, kraft * 0.1)) or not _platz():
-			return
+			break
 		if _angefragt.has(nr) or (Tank.form_von(teil["art"]) == 5 and Spiel.wert("schluckgroesse") < 2.0):
 			continue
 		_schweif_vorrat -= teil["menge"]
 		_unterwegs += teil["menge"]
 		_angefragt[nr] = 0.8
+		_wie_viel[nr] = teil["menge"]
 		sp.welt.teil_ansaugen(nr)
+		n += 1
+	return n
 
 ## Der eigene Münzschwarm zieht von selbst in die Düse, sobald man den Sauger in der Hand hat, das nächste Teil zuerst.
 func _schwarm() -> Array:
@@ -151,6 +170,7 @@ func _sog(dt: float) -> void:
 			_vorrat -= teil["menge"]
 			_unterwegs += teil["menge"]
 			_angefragt[nr] = 0.6
+			_wie_viel[nr] = teil["menge"]
 			sp.welt.teil_ansaugen(nr)
 		elif k >= schwarm:
 			# Was noch nicht dran ist, zappelt schon in Richtung Düse
@@ -254,6 +274,7 @@ func _greifen(dt: float) -> void:
 		_griff_uhr = Spiel.wert("hand_aufheben_s")
 		_unterwegs += feld.teil(i)["menge"]
 		_angefragt[feld.kennung(i)] = 0.8
+		_wie_viel[feld.kennung(i)] = feld.teil(i)["menge"]
 		sp.ansicht.greifen()
 		sp.welt.teil_ansaugen(feld.kennung(i))
 		return
@@ -269,13 +290,15 @@ func _greifen(dt: float) -> void:
 
 ## Von der Welt gerufen, sobald ein Teil in der Düse verschwunden ist.
 func angekommen(teil: Dictionary) -> void:
+	_still = 0.0
 	_unterwegs = maxf(0.0, _unterwegs - teil["menge"])
 	sp.tank.fuellen(teil)
 	geschluckt.emit(teil)
 
 ## Anfrage wurde abgelehnt, weil jemand anders schneller war.
-func abgelehnt(menge: float) -> void:
-	_unterwegs = maxf(0.0, _unterwegs - menge)
+func abgelehnt(kennung: int) -> void:
+	_unterwegs = maxf(0.0, _unterwegs - float(_wie_viel.get(kennung, 0.0)))
+	_wie_viel.erase(kennung)
 
 func _schiessen(dt: float) -> void:
 	if sp.werkzeug == "frost" and sp.frost.klumpen() and sp.frost.glas_im_blick(sp.frost.klumpen()) >= 0:

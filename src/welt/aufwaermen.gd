@@ -4,10 +4,55 @@ extends RefCounted
 ## Grund: Wird in Godot 4.8 eine neue Oberfläche übersetzt, während schon Netze in der Warteschlange stehen,
 ## sperren sich die Rechenfäden gegenseitig und das Spiel bleibt beim ersten Bild stehen.
 
+const WERKZEUGE := ["haende", "sauger", "rucksacksauger", "schere", "rasierer", "fusselharke", "meissel", "schaumkanone", "kitzelfeder", "fusselangel", "fangtrichter", "sprengbrause", "chips_schlitten", "saugmobil", "boot", "schrubbi", "feuerring", "tauchpumpe"]
+
+const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
+
 static var fertig := false
 static var _halten: Array[Resource] = []
 
-static func alles(baum: SceneTree) -> void:
+## Alle Oberflächen, die im Spiel vorkommen. Daraus übersetzt werkzeuge/vorab.gd beim Bauen auch die Shader für das fertige Programm.
+static func liste() -> Array[Material]:
+	var stoffe: Array[Material] = [Formen.mat(Color.WHITE)]
+	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
+			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern",
+			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf",
+			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter",
+			"geruempel", "geruempel_fern", "metallstachel", "kleinkram", "kleinkram_fern", "fundgrube_boden", "roentgen_inhalt", "kette",
+			"milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe"]:
+		stoffe.append(Look.material(name))
+	for name: String in ["kontakt", "schaumdecke"]: # tauchen erst mitten im Spiel auf
+		if ResourceLoader.exists("res://assets/shader/%s.gdshader" % name):
+			stoffe.append(Look.material(name))
+	for d in ResourceLoader.list_directory("res://src/welt/"):
+		if d.ends_with(".gdshader"):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://src/welt/" + d)
+			stoffe.append(m)
+	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme", "Hatschi", "HatschiKern", "Seifenblase", "Teich"]:
+		stoffe.append(Look.stoff(name))
+		stoffe.append(Look.stoff(name, true))
+	stoffe.append(Fusselfeld.kugel_stoff())
+	if ResourceLoader.exists(VORAB): # im fertigen Programm: alles, was sonst noch irgendwo in der Welt steckt
+		for n in load(VORAB).instantiate().get_children():
+			if n is MeshInstance3D:
+				stoffe.append(n.material_override)
+			n.get_parent().remove_child(n)
+			n.free()
+	return stoffe
+
+## Zwei Oberflächen mit gleicher Kennung brauchen denselben Shader, egal welche Farbe oder welches Bild sie tragen.
+static func kennung(m: Material) -> String:
+	if m is ShaderMaterial:
+		return str(m.shader.get_rid()) if m.shader else ""
+	var k := m.get_class()
+	for p in m.get_property_list():
+		if p["usage"] & PROPERTY_USAGE_STORAGE and p["type"] in [TYPE_BOOL, TYPE_INT]:
+			k += "|%s=%s" % [p["name"], m.get(p["name"])]
+	return k
+
+## melden bekommt nach jedem Schritt den Fortschritt von 0 bis 1.
+static func alles(baum: SceneTree, melden := Callable()) -> void:
 	if DisplayServer.get_name() == "headless":
 		fertig = true
 	if fertig:
@@ -21,6 +66,7 @@ static func alles(baum: SceneTree) -> void:
 	var bild := SubViewport.new()
 	bild.size = Vector2i(64, 64)
 	bild.own_world_3d = true
+	bild.msaa_3d = baum.root.msaa_3d # sonst übersetzt die Karte alles für das große Bild noch einmal
 	bild.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	await baum.process_frame
 	baum.root.add_child(bild)
@@ -29,26 +75,21 @@ static func alles(baum: SceneTree) -> void:
 	bild.add_child(kamera)
 	Look.licht_aufbauen(bild)
 	await baum.process_frame
-	var stoffe: Array[Material] = [Formen.mat(Color.WHITE)]
-	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
-			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern",
-			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf",
-			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter",
-			"geruempel", "geruempel_fern", "metallstachel", "kleinkram", "kleinkram_fern", "fundgrube_boden", "roentgen_inhalt", "kette",
-			"milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe"]:
-		stoffe.append(Look.material(name))
-	for d in ResourceLoader.list_directory("res://src/welt/"):
-		if d.ends_with(".gdshader"):
-			var m := ShaderMaterial.new()
-			m.shader = load("res://src/welt/" + d)
-			stoffe.append(m)
-	for name: String in Look.STOFFE.keys() + ["Glas", "Lampe", "Flamme", "Hatschi", "HatschiKern", "Seifenblase", "Teich"]:
-		stoffe.append(Look.stoff(name))
-		stoffe.append(Look.stoff(name, true))
-	stoffe.append(Fusselfeld.kugel_stoff())
+	var stoffe := liste()
 	_halten.append(load("res://assets/texturen/nase_auf.webp"))
+	for name: String in WERKZEUGE: # sonst hakt es, wenn man eins kauft oder zum ersten Mal in die Hand nimmt
+		if ResourceLoader.exists(Look.M + name + ".glb"):
+			_halten.append(load(Look.M + name + ".glb"))
 	_halten.append_array(stoffe)
+	var verschieden := {}
 	for m in stoffe:
+		if not verschieden.has(kennung(m)):
+			verschieden[kennung(m)] = m
+	var nr := 0
+	for m: Material in verschieden.values():
+		if melden.is_valid():
+			melden.call(float(nr) / verschieden.size())
+		nr += 1
 		var w := MeshInstance3D.new()
 		w.mesh = BoxMesh.new()
 		w.material_override = m

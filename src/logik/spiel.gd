@@ -61,13 +61,6 @@ func neues_spiel(platz_nr: int) -> void:
 	stand.schicht_beginnen(bal, 1)
 	_zuruecksetzen()
 
-## Ein stehender Stand nur fürs Hauptmenü: läuft nicht, wird nie gespeichert.
-func vorschau() -> void:
-	stand = Spielstand.new()
-	stand.schicht_beginnen(bal, 1)
-	_werte_puffer.clear()
-	laeuft = false
-
 func spiel_laden(platz_nr: int) -> bool:
 	var s := Speicher.laden(platz_nr)
 	if s == null:
@@ -318,6 +311,18 @@ func bonus_geben(betrag: float, fund := "") -> void:
 	if bin_gastgeber() and betrag > 0.0:
 		_bonus.rpc(roundf(betrag), fund)
 
+## Ein Wunsch vom Schwarzen Brett ist erfüllt: ein Perlmuttknopf und ein paar Sekunden Einkommen
+func auftrag_belohnen() -> void:
+	if bin_gastgeber():
+		var z := Auftraege.zahlen(bal)
+		_knoepfe_dazu.rpc(int(z["knoepfe"]))
+		bonus_geben(euro_pro_minute() * float(z["einkommen_s"]) / 60.0)
+
+@rpc("authority", "call_local", "reliable")
+func _knoepfe_dazu(n: int) -> void:
+	stand.perlmutt += n
+	werte_geaendert.emit()
+
 ## Ein Fundstück ist geborgen. Mit der Versteigerung hat man kurz Zeit, es stattdessen unter den Hammer zu bringen.
 func fund_auszahlen(betrag: float, id: String) -> void:
 	if not bin_gastgeber() or betrag <= 0.0:
@@ -439,6 +444,20 @@ func _wahl(wer: String, gruppe: String, id: String) -> void:
 	stand.spieler_daten(wer)["wahl"][gruppe] = id
 	_werte_puffer.clear()
 	werte_geaendert.emit()
+
+# ---------- Reitmilbe ----------
+
+func profil_von(id: int) -> String:
+	return "gastgeber" if id == 1 else "gast%d" % id
+
+## Name und Hut der eigenen Reitmilbe
+func milbe_einrichten(name: String, hut: String) -> void:
+	_milbe.rpc(profil, name.strip_edges().left(16), hut)
+
+@rpc("any_peer", "call_local", "reliable")
+func _milbe(wer: String, name: String, hut: String) -> void:
+	if name != "" and name.length() <= 16 and hut in Reitmilbe.HUETE:
+		stand.spieler_daten(wer)["milbe"] = {"name": name, "hut": hut}
 
 # ---------- Nachwirkung ----------
 

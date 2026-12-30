@@ -6,7 +6,7 @@ Stand 30.12.2026, Phase 2. Bestätigt von Marc: Plan 2 (15 Stunden, 10 Schichten
 |---|---|
 | `daten/balancing.json` | Alle Zahlen. Gilt immer, wenn ein Text etwas anderes sagt |
 | `docs/UPGRADES.md` | Alle 263 Upgrades mit Preis und Wirkung |
-| `docs/ERSTE-10-MINUTEN.md`, `docs/SCHICHT-02…` bis `docs/SCHICHT-13…` | Bauvorlagen für Schicht 1 bis 13. Jede weitere Schicht bekommt vor dem Bau ihre eigene |
+| `docs/ERSTE-10-MINUTEN.md`, `docs/SCHICHT-02…` bis `docs/SCHICHT-16…` | Bauvorlagen für Schicht 1 bis 16. Jede weitere Schicht bekommt vor dem Bau ihre eigene |
 | `tests/simulation.py` | Rechnet das ganze Spiel durch |
 | `tests/kalibrieren.py` | Stimmt Preise und Mengen neu ab, wenn sich etwas ändert |
 | `docs/GLATTE-HAUT.md` | Bauvorlage für das Glattrasieren |
@@ -69,14 +69,14 @@ Geld reicht von 1 € bis in die Sextilliarden (eine 1 mit 39 Nullen). Anzeige: 
 | 13 | Piercingring | 7:45 | 40 min | Stimmgabel | 445 Trd. € |
 | 14 | Boxengraben | 8:25 | 42 min | Basskanone, Taktmühle | 7,27 Quadrio. € |
 | 15 | Milben-Festival | 9:15 | 44 min | Mottenlampe, Fanclub | 1,56 Quadrd. € |
-| 16 | Höhle des Ohrwurms | 9:59 | 49 min | Gegenmelodie, Finale | 84,5 Quadrd. € |
-| 17 | Brunos Schlafzimmer | 10:49 | 38 min | Schwarzes Loch | 93,9 Quintio. € |
-| 18 | Kleinstadt | 11:27 | 44 min | Riesenhand, Fusselstern | 2,27 Quintrd. € |
-| 19 | Wolkenwolle | 12:20 | 44 min | Blitze, Fliegen | 1,51 Sextio. € |
-| 20 | Sternstaub | 13:03 | 49 min | Schwerkraftlasso | 102 Sextio. € |
-| 21 | Der Ur-Knoten | 14:01 | 49 min | Goldene Nagelschere, Ende | 256 Sextrd. € |
+| 16 | Höhle des Ohrwurms | 9:59 | 46 min | Gegenmelodie, Finale | 88,7 Quadrd. € |
+| 17 | Brunos Schlafzimmer | 10:47 | 38 min | Schwarzes Loch | 94,1 Quintio. € |
+| 18 | Kleinstadt | 11:24 | 44 min | Riesenhand, Fusselstern | 2,27 Quintrd. € |
+| 19 | Wolkenwolle | 12:17 | 44 min | Blitze, Fliegen | 1,51 Sextio. € |
+| 20 | Sternstaub | 13:01 | 49 min | Schwerkraftlasso | 102 Sextio. € |
+| 21 | Der Ur-Knoten | 13:58 | 49 min | Goldene Nagelschere, Ende | 256 Sextrd. € |
 
-Große Nieser bei 1:08, 2:29, 3:58, 5:30, 6:31, 7:39, 9:08, 10:49, 12:13, 13:54. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 14:49. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
+Große Nieser bei 1:08, 2:29, 3:58, 5:30, 6:31, 7:39, 9:08, 10:47, 12:10, 13:51. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 14:47. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
 
 ### Riese 1: Bruno, der Bräutigam (6,7 Stunden)
 Rote Haare, Bart, schläft im Bett. Seine Hochzeit ist heute. Gemütlich und warm.
@@ -113,11 +113,11 @@ Schläft nach dem Konzert auf dem Sofa hinter der Bühne. Alles glitzert, und **
 **11. Haarspraywald.** Steinharte Stachelhaare. Im richtigen Moment treffen, und die ganze Reihe zerspringt wie Glas.
 **12. Glitzermoor.** Schlamm voller Glitzer. Discokugel aufhängen, Strahlen tanzen lassen.
 **13. Der Piercingring.** Ein haushoher, rostiger Ring. Mit Magnetschuhen kopfüber darauf laufen, mit der Stimmgabel zum Schwingen bringen, am Ende läutet er wie eine Glocke.
-**14. Boxengraben.** Alles hüpft auf jeden Schlag. Wer im Takt saugt und schießt, räumt doppelt. Die Basskanone fegt den Graben leer.
-**15. Milben-Festival.** Tausende Fanmilben feiern, ihr surft auf der Menge. Diebische Motten klauen Fusseln, bis ihr sie mit der Lampe anlockt und zähmt.
-**16. Höhle des Ohrwurms.** Ein riesiger, freundlicher, furchtbar nerviger Wurm singt immer dieselbe Melodie. Jede Phase bekommt er ein Instrument dazu. Ihr schießt seine Melodie rückwärts in die Mühle, bis er sich selbst verknotet. *Ende:* Er zieht ins Lager und singt dort leise.
+**14. Boxengraben.** Alles hüpft auf jeden Schlag. Die Basskanone fegt den Graben leer, und jede entstaubte Box spielt danach mit und schiebt den Kram zum Trichter. Am Ende dreht man den Regler auf elf.
+**15. Milben-Festival.** Tausende Fanmilben feiern, ihr surft auf der La Ola. Diebische Motten folgen eurer Lampe und tragen ihre Beute dorthin, wo ihr das Licht ausmacht.
+**16. Höhle des Ohrwurms.** Ein riesiger, freundlicher, furchtbar nerviger Wurm singt immer dieselbe Melodie. Jede Phase bekommt er ein Instrument dazu. Mit einer Spieluhr spielt ihr sie ihm rückwärts vor, dann kriecht er rückwärts und schrubbt die Wände. *Ende:* Er verknotet sich, die Luft geht ihm aus, und rückwärts ist es Muttis altes Schlaflied. Er zieht ins Lager und singt dort leise.
 
-Rocko steht auf, geht zur Tür hinaus, und die Kamera fährt zurück: Der Horizont ist Haut. Die Wälder sind Haare. **Rockos Stadt und Brunos Haus liegen im Bauchnabel eines noch viel größeren Riesen.**
+**Finale (rund 7 Minuten, zum Mitspielen).** Rocko ruft nachts seine Mutti an und fährt zu ihr. Sie entdeckt euch im Nabel und verrät nichts. Am Küchentisch spielt er das Schlaflied, ihr seid die Band. Dann war Pfeffer im Kartoffelsalat: Der achte Nieser wirbelt euch aus dem Fenster, hoch über die Stadt: Der Horizont ist Haut. Die Wälder sind Haare. **Rockos Stadt und Brunos Haus liegen im Bauchnabel eines noch viel größeren Riesen.**
 
 ### Riese 3: Der Riese aller Riesen (4,1 Stunden)
 Jetzt verschwinden die Orte, die ihr kennt. Alle Bewohner sind vorher ausgezogen und winken aus Heißluftballons.
@@ -131,7 +131,7 @@ Jetzt verschwinden die Orte, die ihr kennt. Alle Bewohner sind vorher ausgezogen
 **Letztes Bild:** Weiß. Der Riese aller Riesen setzt sich auf. Er trägt einen Helm mit Visier. **Er ist einer von euch.** Er schaut auf seinen Bauchnabel, nimmt eine Nagelschere und geht los. Danach öffnet sich der Endlosmodus.
 
 ## 5. Werkzeuge
-16 große Werkzeuge. Bei jedem, das hier zwei Richtungen hat, wählt jeder Spieler selbst eine, Umtausch kostenlos. Im Team entstehen so Rollen. Alle Modelle entstehen in Blender im Stil des Saugers aus den Stilbildern: Creme, Petrol, Messing, Koralle, kantige Grundform mit weichen Kanten, sichtbare Schrauben und Schläuche, jedes aus einem erkennbaren Alltagsding.
+17 große Werkzeuge. Bei jedem, das hier zwei Richtungen hat, wählt jeder Spieler selbst eine, Umtausch kostenlos. Im Team entstehen so Rollen. Alle Modelle entstehen in Blender im Stil des Saugers aus den Stilbildern: Creme, Petrol, Messing, Koralle, kantige Grundform mit weichen Kanten, sichtbare Schrauben und Schläuche, jedes aus einem erkennbaren Alltagsding.
 
 | Schicht | Werkzeug | Woraus | Zwei Richtungen | Animation | Geräusch |
 |---|---|---|---|---|---|
@@ -149,6 +149,7 @@ Jetzt verschwinden die Orte, die ihr kennt. Alle Bewohner sind vorher ausgezogen
 | 13 | Stimmgabel | Kuchengabel | Tief / Hoch | Zinken verschwimmen, Boden zeigt Klangmuster | Reiner Ton, alles klirrt mit |
 | 14 | Basskanone | Ohrstöpsel auf Rädern | | Membran holt Luft, Druckwelle als Ring | Bass, den man im Bauch spürt |
 | 15 | Mottenlampe | Taschenlampe mit Schirm | | Schein flackert, Motten taumeln in Spiralen | Summen, samtiges Flattern |
+| 16 | Gegenmelodie | Spieluhr | Solo / Duett | Kurbel dreht rückwärts, der Ohrwurm parkt rückwärts ein | Verstimmte Spieluhr |
 | 17 | Schwarzes Loch im Beutel | Teebeutel | | Beutel atmet, Dinge biegen und falten sich hinein | Rückwärts gespieltes Ploppen, dann ein kleiner Rülpser |
 | 18 | Riesenhand | Der Finger von früher | Schnipsen / Kratzen | Schwer, langsam im Ausholen, brutal im Schwung | Luftverdrängung, Häuser wie Keksdosen |
 | 20 | Schwerkraftlasso | Haargummi | Umlaufbahn / Schleuder | Schlinge dehnt sich, Planet folgt verzögert | Gummi, dann ein tiefes Orgeln |
@@ -252,7 +253,7 @@ Jeder Nieser ändert die nächste Runde:
 | Bruno | Ehering-Abdruck | Geld ×3 und jeder Treffer mit voller Ladung klingelt wie eine Hochzeitsglocke. |
 | Bruno | Bartlocke | Alles Lose fliegt von selbst auf euch zu, auch ohne Sauger. |
 | Bruno | Brautstrauß | Zwei Kitzelräusche mehr je Runde, und jeder dauert doppelt so lange. |
-| Rocko | Goldenes Plektrum | Treffer im Takt zählen überall doppelt, nicht nur im Boxengraben. |
+| Rocko | Goldenes Plektrum | Der Takt zieht mit um: Auch beim größten Riesen zählt jeder Schuss auf den Schlag doppelt. |
 | Rocko | Ohrwurm im Glas | Er summt eure Lieblingsmelodie, der Schwung sinkt nie mehr. |
 | Rocko | Tourplakat | Das Milbenvolk ist doppelt so groß und trägt Bandshirts. |
 | Riese aller Riesen | Eigener Helm | Endlosmodus: Jede Runde wird größer, zahlt mehr und mischt Schichten neu. |
@@ -334,8 +335,8 @@ Hingehen lohnt sich, ist aber nie Pflicht: Am Feuer zu sitzen zeigt das nächste
 | Normal, allein | **14,8 h** | 6,5 + 4,3 + 4,0 | 1:08 |
 | Geübt | 11,7 h | 5,3 + 3,3 + 3,1 | 0:51 |
 | Langsam | 19,2 h | 9,0 + 5,3 + 4,9 | 1:58 |
-| Zu zweit / dritt / viert | 14,3 / 14,3 / 14,3 h | 6,3 + 4,1 + 3,8 | 1:03 bis 1:05 |
-| Kauft immer zuerst nur einen Zweig | 14,0 bis 15,7 h | je nach Zweig | 1:15 bis 1:25 |
+| Zu zweit / dritt / viert | 14,3 / 14,2 / 14,2 h | 6,3 + 4,1 + 3,8 | 1:03 bis 1:05 |
+| Kauft immer zuerst nur einen Zweig | 13,9 bis 15,6 h | je nach Zweig | 1:15 bis 1:25 |
 
 - Neuer Knopf im Schnitt alle 3,7 Minuten. Die längste Pause ohne neuen Knopf dauert 8,6 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 11 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 17 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
 - **Kein Zweig ist eine Falle:** Wer einen Zweig immer zuerst kauft, braucht 14 bis 16 Stunden. Einen Zweig ganz wegzulassen lohnt sich nie.
