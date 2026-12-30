@@ -71,4 +71,5 @@
 - 30.12.2026 Schicht 13: Beim großen Schlag fallen höchstens 6 Stücke je Platte. Mit allen 2500 gab es Hänger, zu sehen war kein Unterschied.
 - 30.12.2026 Schicht 13: Nach dem großen Schlag dreht sich der Ring in seine Ausgangslage zurück, sonst stünde die Gravur schräg.
 - 30.12.2026 Taste E am Chips-Schlitten erscheint nur, wenn man ihn wirklich ansieht. Er steht oft im Weg, und der Hinweis stand mitten im Bild.
-- Milben in der Nähe: Die 40 nächsten zeichnet ein Sammelnetz aus milbe_mittel (milbennaehe.gd), die 12 allernächsten bleiben Figuren mit Knochen. Mehr Figuren hätten je Stück rund 25 Aufrufe gekostet, das Sammelnetz braucht für alle zusammen einen je Teil.
+- 30.12.2026 Klang: Ein Dauergeräusch, das nur einmal angestoßen wird, spielt eine Fassung ohne Schleife und klingt nach höchstens 3 Sekunden aus. Vorher liefen zwölf davon endlos.
+- 30.12.2026 Milben in der Nähe: Die 40 nächsten zeichnet ein Sammelnetz aus milbe_mittel (milbennaehe.gd), die 12 allernächsten bleiben Figuren mit Knochen. Mehr Figuren hätten je Stück rund 25 Aufrufe gekostet, das Sammelnetz braucht für alle zusammen einen je Teil.

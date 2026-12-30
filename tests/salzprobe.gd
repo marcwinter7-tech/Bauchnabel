@@ -9,6 +9,7 @@ var _szene: Node
 var _teil := 0
 var _seit := 0.0
 var _fehler := 0
+var _ohr := Klangpruefung.new()
 var _m := 0.0
 var _n := 0
 var _o := Vector3.ZERO
@@ -18,6 +19,7 @@ var _bis := 99
 var _wahr_merken := false
 
 func _ready() -> void:
+	add_child(_ohr)
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(98)
@@ -366,9 +368,10 @@ func _process(dt: float) -> void:
 					ich.blicke_zu(Vector3(0, welt.gelaende.hoehe(0, 0) + 4.0, 0))
 					st.benutzen = true
 		22: # Schnitt, Sinken, Dunkel, Augen
-			_n = maxi(_n, sw.schnitt.phase)
-			if Spiel.stand.unten_offen() and _seit > 60.0:
-				_wahr(not ich.gebunden and _n >= Regenbogenschnitt.P.AUGEN, "Schnitt: letzte Phase %d, gebunden %s, ich bei %s, Kristalle noch %d" % [_n, ich.gebunden, ich.ort.snappedf(0.1), _ks().offene()])
+			if sw.schnitt: # weg, sobald Schicht 10 darunter aufgeht
+				_n = maxi(_n, sw.schnitt.phase)
+			if (Spiel.stand.unten_offen() or sw.schnitt == null) and _seit > 60.0:
+				_wahr(not ich.gebunden and _n >= Regenbogenschnitt.P.AUGEN, "Schnitt: letzte Phase %d, gebunden %s, ich bei %s, Kristalle noch %d" % [_n, ich.gebunden, ich.ort.snappedf(0.1), _ks().offene() if _ks() else 0])
 			elif _seit > 120.0:
 				_wahr(false, "Schnitt hängt in Phase %d bei %.1f" % [sw.schnitt.phase, sw.schnitt.uhr])
 		23: # Lager: Sternwarte steht, Blick durchs Fernrohr, Wecker geht, Knopf zum Aufhören
@@ -392,6 +395,7 @@ func _process(dt: float) -> void:
 			elif (_n == 3 and _seit > 7.0 or _seit > 12.0):
 				_wahr(_wahr_merken and w._glas != null and not w.schaut and not w._glas.visible and not ich.gebunden and absf(ich.gier - _o.x) < 0.01, "Sternwarte: geschaut %s, wieder draußen %s, bei %s nah %s gebunden %s, Regenbogen %s, Uhr %.2f" % [_wahr_merken, not w.schaut, ich.ort, w.nah(ich.ort), ich.gebunden, w._bogen.visible, Sternwarte.uhrzeit(Spiel.stand.spielzeit)])
 		_:
+			_fehler += _ohr.bericht()
 			print("SALZPROBE fertig, %d Fehler" % _fehler)
 			get_tree().quit()
 

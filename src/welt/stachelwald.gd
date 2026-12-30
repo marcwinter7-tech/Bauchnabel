@@ -12,6 +12,7 @@ const AB_M: Array[float] = [9.0, 30.0] # ab hier reicht die nächstgröbere
 var reihen := PackedInt32Array()      # Haar -> Nummer seiner Reihe, -1 gehört zu keiner mehr
 var gruppe := 5                       # Haare je Reihe, mit Stylisten acht
 var glut := PackedFloat32Array()      # Haar -> brennt, 0 bis 1
+var _gerufen := -9000                 # wann zuletzt eine Milbe "Baum fällt!" rief
 var grau := -1                        # das eine graue Haar
 var schuebe := 4
 var bestes_leuchten := 0.0
@@ -267,6 +268,9 @@ func _platzen(k: int, nr: int, weg: float, flocken: float, basis: int, teile: in
 	Klang.spiele("stachel_klirr_%d" % mini(nr, 7), Vector3(b.x, b.y0 + unten, b.z), 1.0)
 	if not b.frei:
 		Klang.spiele("lacksplitter", ort(k), 0.8, 0.8)
+		if Time.get_ticks_msec() - _gerufen > 9000: # eine Milbe ruft es, aber nicht bei jedem Haar
+			_gerufen = Time.get_ticks_msec()
+			Klang.spiele("baum_faellt", ort(k) + Vector3.UP * 2.0)
 	var z := RandomNumberGenerator.new()
 	z.seed = k * 977 + b.schuebe
 	var menge := flocken / teile * Spiel.bal.flocke(thema.nr)

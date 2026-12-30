@@ -1146,6 +1146,12 @@ func szene_bank() -> void:
 		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
 		if was == "tafel":
 			get_child(0).get("umbau").oeffnen()
+		if was == "zahl": # die große Geldzahl hinter dem Schichtnamen
+			var m := welt.muehle.global_position
+			var zu := (Vector3(Gelaende.START.x, 0, Gelaende.START.y) - m * Vector3(1, 0, 1)).normalized() * 6.0
+			stelle(m.x + zu.x, m.z + zu.z, m + Vector3.UP * 3.4)
+			await warte(0.3)
+			Spiel.gutgeschrieben.emit(1.37e16, 5.0, 0.5)
 		await warte(0.4)
 		if was == "baut":
 			welt.bank._umgebaut("eislawine")

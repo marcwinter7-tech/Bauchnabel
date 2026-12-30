@@ -309,9 +309,17 @@ func _abwerfen(wer: int) -> void:
 		s.ort += (s.ort - figur.ort).normalized() * 0.8
 		s.schleudern(((s.ort - figur.ort) * Vector3(1, 0, 1)).normalized() * 5.0 + Vector3.UP * 3.0)
 
-func _exit_tree() -> void:
+## Das Finale hält das Nest an, dann rechnet hier niemand mehr die Dauergeräusche.
+func _notification(was: int) -> void:
+	if was == NOTIFICATION_DISABLED:
+		_verstummen()
+
+func _verstummen() -> void:
 	for n: String in ["ur_atmet", "ur_schnurrt", "ur_rollt", "ring_glueht", "ur_stemmt"]:
 		Klang.schleife(n, 0.0)
+
+func _exit_tree() -> void:
+	_verstummen()
 	if welt and is_instance_valid(welt.ich) and _klebt.has(welt.ich.id):
 		welt.ich.sitzt = false
 

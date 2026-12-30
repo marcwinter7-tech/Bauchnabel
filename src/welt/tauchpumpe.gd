@@ -139,7 +139,7 @@ func _wurf(von: Vector3, ziel: Vector3) -> void:
 	add_child(p.schlauch)
 	p.schlauch.legen(von, von)
 	pumpen[wer] = p
-	Klang.spiele("wurf" if Klang.kennt("wurf") else "federsprung", von, 0.7)
+	Klang.spiele("federsprung", von, 0.7)
 
 @rpc("any_peer", "call_local", "reliable")
 func _holen() -> void:

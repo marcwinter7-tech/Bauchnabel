@@ -76,6 +76,16 @@ func _gutschrift(betrag: float, _menge_neu: float, schwung: float) -> void:
 		welt.effekte.zeigen("muenzen", ruhe + (_teile["Muenzauswurf"] as Node3D).position)
 		Klang.spiele("muenze", global_position, 1.0, 0.7) # gestimmt wie die Spieluhr, darum ohne zufällige Tonhöhe
 
+## Wo die große Zahl gerade auf dem Bildschirm steht, leer = nicht zu sehen
+func zahl_im_bild() -> Rect2:
+	var k := get_viewport().get_camera_3d()
+	if not _zahl.visible or k == null or k.is_position_behind(_zahl.global_position):
+		return Rect2()
+	var gr := Vector2(_zahl.get_aabb().size.x, _zahl.font_size * _zahl.pixel_size) * _zahl.scale.x # die Hülle ist würfelförmig, weil sich das Schild dreht
+	var ecke := (k.global_basis.x * gr.x + k.global_basis.y * gr.y) * 0.5
+	var a := k.unproject_position(_zahl.global_position - ecke)
+	return Rect2(a, k.unproject_position(_zahl.global_position + ecke) - a).abs()
+
 func _spieluhr(schwung: float) -> void:
 	var halb := MELODIE[_ton % MELODIE.size()]
 	Klang.spiele("spieluhr", global_position + Vector3.UP * 2.0, pow(2.0, halb / 12.0), 0.8 + 0.2 * schwung)

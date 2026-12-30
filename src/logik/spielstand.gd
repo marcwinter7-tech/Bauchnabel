@@ -40,6 +40,8 @@ var basar: Dictionary = {}           # Angebot, Restzeit, Hüte für Schrubbi, F
 var post: Array = []                # Flugpost: Funde auf dem Bauch, [Kennung, x, z]
 var klammer := false                 # an Brunos Finger klebt eine Büroklammer, für immer
 var milben := 0.0                    # so viele sind im Volk, wächst bis zur Zahl der Plätze (siehe milben.gd)
+var goldschicht := 0                # diese alte Schicht hat der Goldene Staub für diese Runde vergoldet
+var bruno_fertig := false           # Brunos Finale ist gesehen, aber Rocko war da noch zu
 var andenken: Array[String] = []    # von jedem Riesen eines, siehe andenken.gd
 var meister: Dictionary = {}         # Profil -> goldene Werkzeuge
 var haus_licht: Array[int] = []      # Häuser der Milbenstadt, die je befreit wurden. Jedes gibt für immer Platz
@@ -179,7 +181,7 @@ func als_daten() -> Dictionary:
 		"spielerzahl_preis": spielerzahl_preis, "schicht_nr": schicht_nr, "fussel_gesamt": fussel_gesamt,
 		"tiefste": tiefste, "geschafft": geschafft, "runde_ab": runde_ab, "umschlag": umschlag, "rocko": rocko.duplicate(true), "groesster": groesster.duplicate(true), "daneben": daneben, "hatschi_gesamt": hatschi_gesamt, "hatschi_frei": hatschi_frei, "himmel": himmel.duplicate(true),
 		"nieswurz": Array(nieswurz), "hoechst": hoechst.duplicate(),
-		"gelernt": gelernt.duplicate(), "nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "salz": salz.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "post": post.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "andenken": Array(andenken), "meister": meister.duplicate(true), "lagen": _lagen_text(),
+		"gelernt": gelernt.duplicate(), "nieser": nieser, "letzter_knopf": letzter_knopf, "perlmutt": perlmutt, "umbauten": Array(umbauten), "bestzeit": _bestzeit_text(), "zeit_oben": snappedf(zeit_oben, 0.1), "nachwirkung": Array(nachwirkung), "nachwirkung_wahl": Array(nachwirkung_wahl), "nacht_in": snappedf(nacht_in, 0.1), "kitzel": kitzel.duplicate(), "glattrasur": glattrasur.duplicate(true), "salz": salz.duplicate(true), "funde": funde.duplicate(), "feder": feder, "feder_zeit": snappedf(feder_zeit, 0.1), "angebote": angebote.duplicate(true), "auktionen": auktionen.duplicate(true), "basar": basar.duplicate(true), "post": post.duplicate(true), "klammer": klammer, "milben": snappedf(milben, 0.01), "haus_licht": Array(haus_licht), "goldschicht": goldschicht, "bruno_fertig": bruno_fertig, "andenken": Array(andenken), "meister": meister.duplicate(true), "lagen": _lagen_text(),
 		"schicht1": {
 			"spielerzahl_menge": spielerzahl_menge, "geraeumt": geraeumt, "gesamt": gesamt, "lose": lose,
 			"haare_duenn": _packen(haare_duenn), "haare_dick": Array(haare_dick), "nester": Array(nester),
@@ -243,6 +245,8 @@ static func aus_daten(d: Dictionary) -> Spielstand:
 	s.post = (d.get("post", []) as Array).duplicate(true)
 	s.klammer = bool(d.get("klammer", false))
 	s.milben = float(d.get("milben", 0.0))
+	s.goldschicht = int(d.get("goldschicht", 0))
+	s.bruno_fertig = bool(d.get("bruno_fertig", false))
 	s.andenken.assign(d.get("andenken", []))
 	s.meister = (d.get("meister", {}) as Dictionary).duplicate(true)
 	for nr: Variant in d.get("haus_licht", []):

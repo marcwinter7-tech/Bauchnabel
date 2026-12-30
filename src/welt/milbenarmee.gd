@@ -128,7 +128,7 @@ func _process(dt: float) -> void:
 	if n > 60 and _kichert <= 0.0:
 		_kichert = randf_range(0.5, 1.2)
 		if _am_urfussel and hoch > 0.0 and _uhr > 2.0:
-			Klang.spiele("ur_brummt_%d" % (randi() % 4), _ziel + Vector3.UP * hoch * 0.7, nest.stimme() * 1.25, 0.6)
+			Klang.spiele("ur_brummt", _ziel + Vector3.UP * hoch * 0.7, nest.stimme() * 1.25, 0.6)
 			nest.figur.gezupft(_ziel + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), false)
 		else:
 			Klang.spiele("milbe_kichert", _ziel + Vector3.UP, randf_range(0.9, 1.3))

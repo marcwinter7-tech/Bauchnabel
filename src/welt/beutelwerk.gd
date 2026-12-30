@@ -92,7 +92,7 @@ func ruelpsen(o: Vector3) -> void:
 			b.dick = 1.7
 			if _ruelpst < 0.0:
 				_ruelpst = 0.9
-				Klang.spiele("loch_ruelpst_%d" % (randi() % 3), b.ort)
+				Klang.spiele("loch_ruelpst", b.ort)
 
 func _process(dt: float) -> void:
 	var l := PackedVector4Array()
@@ -122,7 +122,7 @@ func _process(dt: float) -> void:
 	if _ruelpst >= 0.0:
 		_ruelpst -= dt
 		if _ruelpst < 0.0:
-			Klang.spiele_flach("loch_tschuldigung_%d" % (randi() % 2), 1.0, 0.7)
+			Klang.spiele_flach("loch_tschuldigung", 1.0, 0.7)
 	if l.is_empty() and not _war:
 		return
 	_war = not l.is_empty()

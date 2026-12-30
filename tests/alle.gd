@@ -15,6 +15,7 @@ func wahr(x: bool, was: String) -> void:
 	gleich(x, true, was)
 
 func _ready() -> void:
+	Riese.offen_bis = Riese.GROESSTER # die Regeln aller Riesen; wie es mit verschlossenem Rocko läuft, prüft test_rocko_zu
 	var nur := PackedStringArray()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("nur="):
@@ -1149,6 +1150,47 @@ func test_klanggruppen() -> void:
 	wahr(rest < Klang._tabelle.size() / 3, "die meisten Klänge haben einen eigenen Regler")
 	gleich(Einstellungen.gruppe_db("schere", "Hand"), 0.0, "Voreinstellung ändert keine Lautstärke")
 
+func _quelltexte(ordner: String, aus: PackedStringArray) -> void:
+	for d in DirAccess.get_directories_at(ordner):
+		_quelltexte(ordner + "/" + d, aus)
+	for f in DirAccess.get_files_at(ordner):
+		if f.ends_with(".gd"):
+			aus.append(ordner + "/" + f)
+
+## Ein falsch geschriebener Klang bleibt einfach stumm, das merkt sonst niemand.
+func test_klangnamen() -> void:
+	var texte := PackedStringArray()
+	_quelltexte("res://src", texte)
+	var ruf := RegEx.create_from_string("Klang\\.(?:spiele|spiele_flach|schleife|stelle)\\(([^,]*)")
+	var wort := RegEx.create_from_string("(== |\\[)?\"([a-z][a-z_0-9]*(?:%d)?[a-z_0-9]*)\"")
+	var gerufen := 0
+	for f in texte:
+		for zeile in FileAccess.get_file_as_string(f).split("\n"):
+			if zeile.strip_edges().begins_with("#"):
+				continue
+			for m in ruf.search_all(zeile):
+				for w in wort.search_all(m.get_string(1)):
+					var n := w.get_string(2)
+					if w.get_string(1) != "" or n.ends_with("_"):
+						continue
+					gerufen += 1
+					if n.contains("%d"):
+						var muster := RegEx.create_from_string("^" + n.replace("%d", "[0-9]+") + "$")
+						if not Klang._tabelle.keys().any(func(k: String) -> bool: return muster.search(k) != null):
+							gleich(n, "ein Name aus klaenge.json", "%s ruft einen Klang, den es nicht gibt" % f.get_file())
+					elif not Klang.kennt(n) and not zeile.contains("\"%s\":" % n):
+						gleich(n, "ein Name aus klaenge.json", "%s ruft einen Klang, den es nicht gibt" % f.get_file())
+	wahr(gerufen > 500, "%d Stellen rufen einen Klang" % gerufen)
+
+## Ein Dauergeräusch, das nur einmal gerufen wird, darf nicht für immer weiterlaufen.
+func test_dauerklang_klingt_aus() -> void:
+	Klang.spiele_flach("glas_klappert")
+	var i := Klang._wer_flach.find("glas_klappert")
+	var p: AudioStreamPlayer = Klang._flach[i]
+	wahr((p.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED, "einmal gerufen läuft es ohne Schleife")
+	wahr((Klang._laden("glas_klappert", Klang._tabelle["glas_klappert"]["dateien"][0]) as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD, "als Dauergeräusch läuft es weiter in der Schleife")
+	p.stop()
+
 func test_klangregler_wirken() -> void:
 	var vorher := Einstellungen.werte.duplicate(true)
 	Einstellungen.werte = Einstellungen.STANDARD.duplicate(true)
@@ -1279,6 +1321,28 @@ func test_salz_ton_und_tank() -> void:
 	gleich([Salzkristalle.tank_mal(z, 0), snappedf(Salzkristalle.tank_mal(z, 10), 0.001), Salzkristalle.tank_mal(z, 500)], [1.0, 1.1, 1.4], "der Kristalltank wächst bis zum 1,4-Fachen")
 	wahr(Salzkristalle.niesen_gefangen(z, 18.2) and Salzkristalle.niesen_gefangen(z, 26.8) and not Salzkristalle.niesen_gefangen(z, 22.0), "die Klappe fängt nur im richtigen Moment")
 	wahr(Salzkristalle.im_streifen(Vector3(2, 0, -5), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0) and not Salzkristalle.im_streifen(Vector3(4, 0, -5), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0) and not Salzkristalle.im_streifen(Vector3(0, 0, 3), Vector3.ZERO, Vector3.FORWARD, 18.0, 6.0), "der Streifen liegt vor einem")
+
+func test_rocko_zu() -> void:
+	Riese.offen_bis = Riese.BRUNO
+	var b := Spiel.bal
+	var s := _frisch()
+	s.nieser = 4
+	s.schicht_nr = 10
+	s.geschafft = 10
+	s.verdient = 1e19
+	s.andenken.assign(["bartlocke"])
+	s.nieswurz.assign(["goldener_staub", "kitzelgedaechtnis", "zweite_tasche"])
+	s.spieler_daten("ich")["tank"] = [[1.0, 2.0, "ff9900", 0], [1.0, 5.0, "ff9900", Tank.ROELLCHEN]]
+	wahr(Array(Adminwerk.gebaute()) == range(1, 11), "sichtbar sind genau zehn Schichten")
+	Nieser.neue_runde(b, s)
+	wahr(s.nieser == 4 and s.bruno_fertig and s.schicht_nr == 1 and Riese.nummer(b, s) == Riese.BRUNO, "nach dem Finale beginnt Bruno von vorn")
+	wahr(Andenken.hat(s, "bartlocke") and s.spieler_daten("ich")["tank"].size() == 1 and s.goldschicht in range(1, 11) and float(s.kitzel["anzeige"]) == 100.0, "Andenken, Tank, Goldschicht und Kitzelgedächtnis wirken")
+	var g := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
+	wahr(g.bruno_fertig and g.goldschicht == s.goldschicht, "und stehen im Spielstand")
+	Riese.offen_bis = Riese.ROCKO
+	Nieser.neue_runde(b, g)
+	wahr(g.nieser == 5 and g.schicht_nr == 11 and Riese.nummer(b, g) == Riese.ROCKO, "ist Rocko später offen, geht derselbe Stand zu ihm")
+	Riese.offen_bis = Riese.GROESSTER
 
 func test_riesenwechsel() -> void:
 	var b := Spiel.bal

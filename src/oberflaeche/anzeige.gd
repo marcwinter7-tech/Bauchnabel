@@ -86,9 +86,12 @@ func _oben_links() -> void:
 	_ziel.position = Vector2(44, 174)
 	_wurzel.add_child(_ziel)
 
+var _oben: VBoxContainer
+
 func _oben_mitte() -> void:
 	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	_oben = v
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN # sonst springt der Name, sobald das Band darunter dazukommt
 	v.add_theme_constant_override("separation", 2)
 	_titel = Stil.schrift("", 27, Stil.CREME, true, 9)
 	_titel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -244,6 +247,9 @@ func _process(dt: float) -> void:
 	if _ruhig_uhr <= 0.0:
 		_ruhig_uhr = RUHIG_S
 		_ruhiges_zeigen()
+	# Steht die große Geldzahl der Mühle genau hinter dem Schichtnamen, macht der Name kurz Platz
+	var verdeckt := welt.muehle.zahl_im_bild().intersects(_oben.get_global_rect().grow(6.0))
+	_oben.modulate.a = move_toward(_oben.modulate.a, 0.0 if verdeckt else 1.0, dt * (9.0 if verdeckt else 2.5))
 	_titel.rotation = sin(_uhr * 47.0) * 0.012 if welt.vorwarnung > 0.0 else 0.0
 	_hinweis_uhr -= dt
 	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
