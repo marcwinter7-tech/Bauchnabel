@@ -34,3 +34,12 @@ Was nicht schon in der Bauvorlage steht. „fern“ = Fassung für Mitspieler.
 ## Schicht 10 Urfussel
 - urfussel.glb .8 m, vorn +Z, Ursprung Boden, Skelett. Marker mit find_child(owned=false): Fell_00..59, Kruste_0..6, Ringhalt_L/R, Muetze. Netze Koerper, Augen, Lider, Haare, Nabelfluse. Blick über Knochen Auge_L/R.
 - Schleifen schlafen 5, traeumen 2, rollen 2 s je Umdrehung am Ort, stehen 4, stemmen 1.2, schlottern 2.4, sitzen 4, brueten 4. Einmal auge_auf 1.5, einrollen 2, aufrollen 2, zudecken 1.5 (drückt .92/1.10), schuetteln .8, gaehnen 3, niesen 1.2 (Tschi .60), schauen 1.5, ring_schieben 2.5 (1.28–1.60), muetze_richten 1.2 (Mütze vorher an Marker, oben .70), winken 1.
+
+## Schicht 9 Salzkristalle
+- laserpointer(+_fern): Muendung; kauf_prisma/kauf_brennglas nur eins zeigen; ziehen, ruhe, start .2, benutzen (Schleife), stopp .25, leer 1.0, abstellen .6, wegstecken. laserpointer_welt: Drehkopf und Pointer dreht der Code, Muendung, hinstellen .5.
+- taschenspiegel(+_fern): setzen .35, einrasten .2. taschenspiegel_welt 1.8 m: setzen, einrasten, Glas kippt der Code. alter_spiegel: freiwerden 1.0, danach blank.
+- kristallsegel: Halt; oeffnen .4, gleiten (Schleife 2 s, selbst setzen), schliessen .3, zu.
+- lichtsense(+_fern): wie Rasierer, aufladen 1.0, schwung .6, Schnitt .20; Klinge wächst von selbst. nasenhaarpeitsche(+_fern): Knochen Haar_00..11, Spitze; ausholen .5, schlag .45 (beginnt, wo ausholen endet), Knall .17.
+- schlund(+_fern): Kind von Duese ohne Versatz, andere Düsen verstecken; auf .2, schlucken .5, ruhe (Schleife 3 s). kristalltank: Kind von Tank ohne Versatz, Glas, Deckel, Streben, Fussel verstecken; Kristalle_00..11 einzeln.
+- lichtmuehle: Rad um y. kristallspieluhr: Kurbel; spielen (Schleife 4 s, selbst setzen; alle .25 s ein Ton), aufnehmen 1.0. milbenspiegel: Kind von Arm_R der Milbe, passt für nah, mittel, fern. niesklappe: Ursprung unten Mitte, auf .2, zu .3 (schlägt bei .11).
+- funde_9: Fund_salzstreuer, brillenglas, teddyauge, christbaumkugel, schneekugel, kronleuchter, je mittig.

@@ -65,7 +65,8 @@ func _process(dt: float) -> void:
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	_t = Spiel.stand.spielzeit
 	if _kram and _t < dauer:
-		if _schicht == 4: _kram4(dt)
+		if _schicht == 5: _kram5(dt)
+		elif _schicht == 4: _kram4(dt)
 		else: _kram_schritt(dt)
 	elif _t < dauer:
 		auto.schritt(dt)
@@ -155,7 +156,7 @@ func _kram_schritt(dt: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _kram_kaufen() -> void:
-	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KRAM_4):
+	for id: String in (["chips_schlitten", "glueckskeks"] if _schicht == 3 else KRAM_5 if _schicht == 5 else KRAM_4):
 		Spiel.stand.stufen[id] = 1
 	Spiel._werte_puffer.clear()
 	Spiel.werte_geaendert.emit()
@@ -364,3 +365,64 @@ func _kram4(dt: float) -> void:
 			if _k_uhr > _weit + 30.0:
 				print("KRAM %s: regnet %s, Schirm offen %s, Schrubbi bei %s" % [rolle, sw.regen.laeuft(), sw.regen._schirm != null and sw.regen._schirm.visible, welt.schrubbi.liste.map(func(r: Variant) -> Vector3: return r.ansicht.snappedf(1.0))])
 				_stufe = 10
+
+const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterkette", "ueberraschungskugel", "schleimrutsche", "umbaubank", "blasenflug"]
+var _k5: Array[int] = []
+
+## Alles in der Kaugummihöhle macht der Gast, der Gastgeber schaut zu. Danach pusten beide die Riesenblase auf.
+func _kram5(dt: float) -> void:
+	var ich := welt.ich
+	var chef := rolle == "gastgeber"
+	var sw := welt.schichtwelt
+	if welt.spieler.size() < 2 or sw == null:
+		return
+	_k_uhr += dt
+	var kl := sw.brocken as Klumpen
+	var plan: Array[float] = [3.0, 4.0, 7.0, 9.0, 11.0, 14.0, 17.0, 20.0, 24.0, 26.0, 28.0]
+	if _stufe < plan.size() and _k_uhr > plan[_stufe]:
+		_stufe += 1
+		match _stufe:
+			1:
+				_kram_kaufen()
+				Spiel.stand.perlmutt = 5
+				for k in kl.liste.size():
+					if kl.liste[k].rest > 0.0 and _k5.size() < 3: _k5.append(k)
+				ich.ort = Vector3(3, welt.gelaende.hoehe(3, 9), 9)
+			2: pass
+			3:
+				_melde5("gefroren")
+				if not chef: sw.schlag_melden(_k5[0])
+			4:
+				_melde5("zerschlagen")
+				if not chef: sw.aufpumpen_melden(_k5[1])
+			5:
+				_melde5("steigt")
+				if not chef:
+					var a := ich.ort + Vector3(0, 1, 0)
+					sw.rutsche_legen.rpc(a, a + Vector3(-7, 1, -4))
+					Spiel.umbauen("eislawine")
+			6:
+				if not chef: sw.eisbahn_legen.rpc(ich.ort, 0.4)
+				if chef: sw.kugel_legen.rpc("flummi", ich.ort + Vector3(0, 0, 4), -1)
+			7:
+				_melde5("gebaut")
+				if not chef: sw.kugel_nehmen.rpc_id(1)
+			8:
+				_melde5("Kugel offen")
+				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * 1.01
+			9: _melde5("Blase da")
+	if _stufe == 2 and not chef and kl.liste[_k5[0]].hart <= 0.0:
+		sw.frieren_melden(PackedInt32Array([_k5[0]]), Spiel.wert("loesekraft") * 6.0, Spiel.wert("loesekraft"))
+	if _stufe >= 9 and sw.blase.offen():
+		sw.blase_pusten.rpc()
+		if _k_uhr > _weit + 5.0:
+			_weit = _k_uhr
+			_melde5("pusten")
+	elif _stufe >= 9 and Spiel.stand.unten_offen() and _stufe < 50:
+		_stufe = 50
+		_melde5("GEPLATZT")
+
+func _melde5(was: String) -> void:
+	var sw := welt.schichtwelt
+	var kl := sw.brocken as Klumpen
+	print("KRAM %s: %.0fs %s | Klumpen %s | Bahnen %d Rutschen %d Umbau %s Perlmutt %d | Kugel da %s | Blase %.2f offen %s | geschafft %d" % [rolle, _k_uhr, was, _k5.map(func(k: int) -> String: return "%.0f/%.1f/%d" % [kl.liste[k].rest, kl.liste[k].hart, kl.liste[k].wo]), sw.bahnen.liste.size(), sw.rutschen.liste.size(), Spiel.stand.umbauten, Spiel.stand.perlmutt, sw.kugel.da(), sw.blase.stand, sw.blase.offen(), Spiel.stand.geschafft])

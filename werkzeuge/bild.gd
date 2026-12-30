@@ -145,21 +145,22 @@ func szene_see() -> void:
 		stelle(i.x + weg.x * 5.5, i.z + weg.z * 5.5, i)
 		welt.ich.blicke_zu(i)
 	welt.ich.steuerung.saugen = _arg.has("schaum")
-	if _arg.has("bach"): # eine Insel auf dem Trockenen einschäumen, bis sie davonläuft
-		var trocken := -1
-		for k in sw.brocken.liste.size():
-			var i := sw.brocken.ort(k)
-			if sw.brocken.liste[k].frei and see.masse.grund(i.x, i.z) > see.masse.spiegel + 0.8 and Vector2(i.x, i.z).length() < 13.0 and (trocken < 0 or i.distance_to(z) < sw.brocken.ort(trocken).distance_to(z)):
-				trocken = k
-		if trocken >= 0:
-			var i := sw.brocken.ort(trocken)
-			var weg := -Vector3(i.x, 0, i.z).normalized()
-			stelle(i.x + weg.x * 6.0 + weg.z * 3.0, i.z + weg.z * 6.0 - weg.x * 3.0, i)
-			freiraeumen(welt.ich.ort.lerp(i, 0.4), 5.5, trocken)
-			for n in 6:
-				sw.brocken.liste[trocken].schaum = 1.0
-				sw.brocken.arbeiten(trocken, sw.brocken.voll * Spiel.bal.flocke(4) * sw.brocken.haerte * 0.14, Spiel.wert("loesekraft") * 2.2, welt.ich.ort)
-				await warte(0.35)
+	if _arg.has("bach"): # gegenüber der Ente einen Bach vom Ufer in den See laufen lassen, schräg von der Seite gesehen
+		var w := atan2(see.ente.position.x, see.ente.position.z) + PI + float(_arg.get("dreh", "0"))
+		var r := Vector3(sin(w), 0, cos(w))
+		var start := r * 14.0
+		freiraeumen(r * 11.0, 5.0)
+		var quer := Vector3(r.z, 0, -r.x)
+		for n in 14:
+			see.baeche.los(start, 60.0)
+			await warte(0.3)
+		var weg: PackedVector3Array = see.baeche.liste[0].punkte if see.baeche.liste.size() else PackedVector3Array([start])
+		var ende := weg[-1]
+		var auge := ende.lerp(weg[0], 0.35) + quer * 4.2
+		stelle(auge.x, auge.z, weg[weg.size() / 2])
+		freiraeumen(auge, 2.5)
+		print("Bach von ", weg[0], " bis ", ende, " Auge ", auge)
+		see.baeche.los(start, 60.0)
 	if _arg.has("zug"):
 		sw.stoepsel.arbeit = float(_arg["zug"])
 		for k in 40:
