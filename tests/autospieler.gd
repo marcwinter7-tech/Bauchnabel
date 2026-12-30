@@ -542,9 +542,11 @@ var gekurbelt := 0.0
 func _kurbeln(dt: float) -> void:
 	var sp := welt.ich
 	var h := welt.schichtwelt.wurmhoehle
-	if sp.werkzeug != "spieluhr":
+	if sp.werkzeug != "spieluhr" and _uhr < 14.0:
 		sp.steuerung.werkzeug = 2 if fmod(_uhr, 0.4) < dt else 0
 		return
+	if sp.werkzeug != "spieluhr":
+		print("FEHLER Taste 2 holt die Spieluhr nicht, in der Hand: ", sp.werkzeug)
 	if _uhr > 14.0 or not h.kurbelbar():
 		_runde += 1
 		_wechsel(M.DENKEN)

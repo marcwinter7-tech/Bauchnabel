@@ -40,7 +40,7 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		if geld >= 0.0:
 			st.geld = geld
 		return
-	if nr >= 15:
+	if nr == 15:
 		festival(geld)
 		return
 	if nr >= 11:
