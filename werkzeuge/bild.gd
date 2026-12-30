@@ -1050,6 +1050,26 @@ func szene_stadt() -> void:
 		if was == "haus":
 			await warte(1.2)
 			kr.arbeiten(k, kr.voll * Spiel.bal.flocke(7) * kr.haerte, 1.0, ich.ort)
+	match was:
+		"seufzer", "glocke", "finger":
+			sw.ereignisse._starten(["seufzer", "glocke", "finger"].find(was) + 1, sw.ereignisse._haus_fuer_finger())
+			if was == "finger":
+				var f: Transform3D = sw.stadt.plan[sw.ereignisse._haus][0]
+				var o := f * Vector3(1.0, 0, 7.5)
+				stelle(o.x, o.z, f * Vector3(0, 3.0, 0))
+		"fest":
+			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+		"balkon", "tragen", "drehen", "auf": # gleich in diesen Abschnitt springen
+			sw.fest._beginnen()
+			for g in Strassenfest.GRUPPEN:
+				sw.fest._gruppe(g, ich.id)
+			sw.fest.uhr = 9.0
+			if was != "balkon":
+				sw.fest._phase(Strassenfest.P.SCHLUESSEL if was == "tragen" else Strassenfest.P.DREHEN)
+			if was == "drehen":
+				sw.fest.von_selbst = true
+			elif was == "auf":
+				sw.fest._phase(Strassenfest.P.AUF)
 	var t0 := 0.0
 	for s: String in str(_arg.get("zeiten", "0.3")).split(","):
 		await warte(float(s) - t0)

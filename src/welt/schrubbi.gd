@@ -256,7 +256,7 @@ func _rechnen(r: Robo, dt: float) -> void:
 	r.kratzt_in -= dt
 	var arbeitet := not Spiel.stand.unten_offen() and not welt.anfall.laeuft
 	if arbeitet:
-		var je_s := Helfer.rate(Spiel.werte(), welt.spieler.size()) / liste.size() * (float(_zahlen()["schubs_tempo_mal"]) if r.schub > 0.0 else 1.0)
+		var je_s := Milben.roboteranteil(Spiel.bal, Spiel.werte(), Spiel.stand.milben, welt.spieler.size()) / liste.size() * (float(_zahlen()["schubs_tempo_mal"]) if r.schub > 0.0 else 1.0)
 		r.fussel = minf(r.fussel + je_s * dt, je_s * STAPEL_S)
 	if welt.schichtwelt and welt.schichtwelt.stoepsel and welt.schichtwelt.stoepsel.strudelt():
 		_kreiseln(r, dt)

@@ -183,7 +183,8 @@ class Spiel:
         s.neu();a=int(s.G.get("startstufen",0))
         for u in s.U:
             if u.get("stufen_je_schicht") and a and u["schicht"]<=s.tief:s.st[u["id"]]=min(a,s.deckel(u))
-        s.nieslog=getattr(s,"nieslog",[])+[(h,s.H,len(s.nw),s.lauf_geld)];s.geld=0;s.lauf_geld=0;s.milben*=.5;s.t+=s.R["nieser_s"];s.neu();s.log.append(("N",h,s.H,s.t))
+        s.nieslog=getattr(s,"nieslog",[])+[(h,s.H,len(s.nw),s.lauf_geld)];s.geld=N.get("umzugsgeld",{}).get(str(s.laeufe[min(s.nz,len(s.laeufe)-1)][0]),0) # Startgeld beim neuen Riesen, zaehlt nicht fuer Hatschis
+        s.lauf_geld=0;s.milben*=.5;s.t+=s.R["nieser_s"];s.neu();s.log.append(("N",h,s.H,s.t))
     def merken(s):
         import copy
         return {k:copy.copy(v) for k,v in s.__dict__.items() if k not in("D","R","L","U","niesen")}

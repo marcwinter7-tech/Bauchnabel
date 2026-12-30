@@ -303,6 +303,10 @@ func _aufforderung_zeigen() -> void:
 			t = sw.karte.aufforderung()
 		elif sw.murmel and sw.murmel.nah(welt.ich.ort):
 			t = sw.murmel.aufforderung()
+		elif sw.fest and sw.fest.nah(welt.ich.ort):
+			t = sw.fest.aufforderung()
+		elif sw.ereignisse and sw.ereignisse.tanz_nah(welt.ich.ort):
+			t = "E: Mittanzen"
 		elif welt.ich.frost.ziel >= 0 and sw.hoehle:
 			var kl := sw.brocken as Klumpen
 			if kl.gefroren(welt.ich.frost.ziel):

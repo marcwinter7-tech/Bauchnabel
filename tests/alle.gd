@@ -641,7 +641,7 @@ func test_milben() -> void:
 		n = Milben.wachsen(b, w, n, 60, 1.0)
 	gleich(n, 340.0, "voll ist voll")
 	gleich(Milben.wachsen(b, {}, 170.0, 60, 9.0), 170.0, "ohne Pfeife bleibt die Zahl stehen")
-	gleich(Milben.rate(b, w, 100.0, 1), 0.6 * pow(1000.0, 0.8) * pow(100.0, 0.1926) * 2.0, "Leistung nach Formel")
+	gleich(Milben.rate(b, w, 100.0, 1), float(b.roh["milben"]["anteil"]) * pow(1000.0, 0.8) * pow(100.0, 0.1926) * 2.0, "Leistung nach Formel")
 	gleich(Milben.rate(b, w, 0.0, 1), 0.0, "ohne Volk keine Leistung")
 	gleich(Milben.laufrad(b, w, 170.0, 60), 1.3, "halb volles Haus, halber Zuschlag")
 	gleich(Milben.laufrad(b, {"milben_platz": 100.0}, 100.0, 0), 1.0, "ohne Laufrad kein Zuschlag")

@@ -47,8 +47,8 @@ func _haut() -> Vector3:
 		if sp.im_nabel():
 			if g.wand_weg(p, 0.2).distance_to(p) > 0.01:
 				return p
-			if p.y < g.hoehe(p.x, p.z):
-				return Vector3.INF
+			if p.y < g.hoehe(p.x, p.z): # in der Stadt sind auch die Stufen Haut, der Boden nicht
+				return p if g.stadt and g.hoehe(p.x, p.z) > sp.ort.y + 1.5 else Vector3.INF
 		elif p.y <= g.hoehe(p.x, p.z):
 			return p
 	return Vector3.INF

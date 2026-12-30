@@ -15,6 +15,8 @@ const STILL_AB := 1.2
 const LICHT_AB := 2.1
 const TUER_AB := 2.45
 const LAMPEN := 4
+## Was am Markt fest steht: Brunnen, Balkon der Königin, Bühne, drei Stände. x, z, Radius, Höhe
+const FESTES := [[0.0, 0.0, 2.2, 1.2], [0.0, -5.4, 1.55, 5.0], [5.3, -1.0, 1.75, 1.1], [4.71, 3.03, 1.0, 2.4], [-4.81, 2.87, 1.0, 2.4], [-3.85, -4.07, 1.0, 2.4]]
 const SCHILDER := ["Bäckerei", "Zimmer frei", "Bitte nicht saugen", "Frisör für acht Beine", "Hier wohnt Oma Krümel", "Hutladen", "Schuhe (nur Achterpacks)", "Flusenwäscherei",
 	"Post", "Heute Suppe", "Morgen Suppe", "Schule", "Feuerwehr", "Vorsicht, Baby schläft", "Tanzstunde", "Schrauben & Söhne", "Museum für Staub", "Kein Eingang", "Doch ein Eingang",
 	"Krümelbank", "Zum goldenen Fussel", "Kitzelschule", "Uhrmacher", "Assel entlaufen", "Bürgermeisterei", "Käseladen", "Optiker (große Augen)", "Betten aus Watte", "Bei Berta",
@@ -42,8 +44,11 @@ var masse: StadtMasse
 var kruste: Kruste
 var plan: Array = Look.stadtplan()
 var bauten: Array[Bau] = []
+var sperren: Array = []               # [Ort, Radius, Höhe] von allem, worum man herumgehen muss
 var unruhig := true                   # etwas wackelt, jedes Bild neu zeichnen
 var fest := false                     # alle Laternen und Girlanden an
+var brunnen := Vector3.ZERO          # so weit steht er neben seinem Platz
+var loch := 0.0
 var waerme := 0.0                     # 0 = dunkel und kalt, 1 = Weihnachtsmarkt
 
 var _haus_mm: Dictionary = {}         # "HausNah0" -> MultiMesh
@@ -82,6 +87,10 @@ func aufbauen(w: Welt, m: StadtMasse, licht: Dictionary) -> void:
 	for nr in plan.size():
 		var b := Bau.new()
 		bauten.append(b)
+		var t: Transform3D = plan[nr][0]
+		sperren.append([t.origin, 1.55 * t.basis.get_scale().x, 2.4])
+	for f: Array in FESTES:
+		sperren.append([Vector3(f[0], -98.0, f[1]), f[2] + 0.25, f[3]])
 	Look.stadt_grund_bauen(self)
 	_teile = Look.stadt_ausstatten(self, 0.0, true, 0.6)
 	if _teile.has("Girlande"):
@@ -146,6 +155,43 @@ func _mm(datei: String, netz: String, stoff: String, n: int) -> MultiMesh:
 	i.custom_aabb = AABB(Vector3(-21, -100, -21), Vector3(42, 30, 42))
 	add_child(i)
 	return m
+
+## Ist die Wand der untersten Stufe in dieser Richtung frei von Treppen, Leitern und Trichtern?
+func wand_frei(w: float) -> bool:
+	for q: Array in Look.RAMPEN:
+		if q[0] < 10.0 and absf(angle_difference(w, q[1])) < 0.24:
+			return false
+	for i in 4:
+		if absf(angle_difference(w, TAU * i / 4.0 + 0.95)) < 0.12:
+			return false
+	for t in welt.schichtwelt.trichter.liste:
+		if Vector2(t.x - sin(w) * 9.0, t.z - cos(w) * 9.0).length() < 3.6:
+			return false
+	return true
+
+## Die Milben heben den Brunnen an und tragen ihn beiseite.
+func brunnen_setzen(weg: Vector3, hoch: float) -> void:
+	(_teile["Brunnen"].multimesh as MultiMesh).set_instance_transform(0, Transform3D(Basis(), Vector3(0, -98, 0) + weg + Vector3.UP * hoch))
+	brunnen = weg
+	sperren[plan.size()][0] = Vector3(0, -98, 0) + weg
+
+## Die Kellerluke ist offen: Im Pflaster ist ein Loch, und man fällt hindurch.
+func loch_auf(radius: float) -> void:
+	loch = radius
+	for n: String in ["milben_boden", "milben_staub"]:
+		Look.material(n).set_shader_parameter("schacht", radius)
+
+func _exit_tree() -> void:
+	if loch > 0.0:
+		loch_auf(0.0)
+
+## Der Finger tippt aufs Dach: Das Haus gibt nach und federt zurück.
+func stupsen(nr: int) -> void:
+	var tw := create_tween()
+	tw.tween_method(func(f: float) -> void:
+		bauten[nr].ruck = Vector3(0, -0.5 * exp(-f * 5.0) * cos(f * 15.0), 0)
+		unruhig = true, 0.0, 1.0, 0.8)
+	tw.tween_callback(func() -> void: bauten[nr].ruck = Vector3.ZERO)
 
 func frei(nr: int) -> bool:
 	return kruste.platten(nr) == 0

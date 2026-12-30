@@ -11,9 +11,10 @@ const LICHT_UNTEN := Color(0.42, 0.31, 0.28)
 const HAUT := {"dunkel": "#bd8068", "mitte": "#d69d83", "hell": "#e9bfa6", "tief": "#8c3c38", "fleck": "#a9552f", "ader": "#a9788c"}
 const HAUT_STRUKTUR := 0.55        # wie stark man Hautlinien und Poren sieht
 const HAAR := {"wurzel": "#26100a", "mitte": "#7d3216", "spitze": "#d08a4c"}
+const HAAR_BAND_AB := 36.0         # ab hier sind große Haare nur noch Bänder (11 statt 52 Dreiecke), der Umriss bleibt gleich
 const HAAR_DICHTE := 1.0           # 0..1, dichtes Haar ringsum; kleiner = schneller
-# Grafikstufen fürs Fell: Raster in m (größer = weniger Büschel), nah = ab hier die sparsamen Netze, schatten = Fell wirft Schatten, wald = Anteil HAAR_DICHTE ringsum
-const FELL_STUFEN := {"niedrig": {"deck": 0.58, "unter": 0.80, "nah": 8.0, "schatten": false, "wald": 0.45}, "mittel": {"deck": 0.44, "unter": 0.55, "nah": 12.0, "schatten": true, "wald": 0.7}, "hoch": {"deck": 0.34, "unter": 0.40, "nah": 17.0, "schatten": true, "wald": 1.0}}
+# Grafikstufen fürs Fell: Raster in m (größer = weniger Büschel), fein = bis hier jedes Haar ganz rund, nah = ab hier die sparsamen Netze, schatten = Fell wirft Schatten, wald = Anteil HAAR_DICHTE ringsum
+const FELL_STUFEN := {"niedrig": {"deck": 0.58, "unter": 0.80, "fein": 5.0, "nah": 8.0, "schatten": false, "wald": 0.45}, "mittel": {"deck": 0.44, "unter": 0.55, "fein": 6.0, "nah": 12.0, "schatten": true, "wald": 0.7}, "hoch": {"deck": 0.34, "unter": 0.40, "fein": 8.0, "nah": 17.0, "schatten": true, "wald": 1.0}}
 const GEBAECK := {"insel": {"toenung": Color(0.96, 0.98, 0.96), "glanzgrenze": 0.8, "glanzkraft": 0.14, "schaumfarbe": Color("#ece2d2"), "glatt_rau": 0.26, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "batzen": {"toenung": Color(0.96, 0.98, 0.96), "glanzgrenze": 0.8, "glanzkraft": 0.14, "schaumfarbe": Color("#ece2d2"), "glatt_rau": 0.26, "rau": 0.6, "korn": 0.2, "schmelzen": true}, "ente": {"haftet": 0.0, "eigenrand": -0.17, "toenung": Color(1.06, 1.0, 0.86), "glanzgrenze": 0.10, "durchschein": 0.35, "durchfarbe": Color("#ffb31a"), "glatt_rau": 0.50, "rau": 0.72, "korn": 0.12}, "keks": {"glatt_rau": 0.30, "toenung": Color(1.0, 0.95, 0.84)}, "zwieback": {"rau": 0.95, "toenung": Color(1.0, 0.96, 0.86)}, "chips": {"rau": 0.50, "glatt_rau": 0.34, "durchschein": 0.75, "korn": 0.5}, "kristall": {"rau": 0.2, "glatt_rau": 0.16, "durchschein": 0.55, "durchfarbe": Color("#ffe6c4"), "funkeln": 1.0, "korn": 0.15}}
 const SEE := {"schlamm": {"hell": "#3a3f3c", "dunkel": "#152429", "kruste": "#8d7a6c", "himmel": "#4fa9b4", "strahlfarbe": "#d8ecea", "zelle": 5.2, "blasen": 0.42, "ruhe": 1.0, "schaumfarbe": "#ece2d2"}, "glitzer": {"hell": "#7b4a8c", "dunkel": "#241536", "kruste": "#b58ac0", "glitzer": 1.0, "schimmer": "#1c0c30"}}
 const WAND := {"dunkel": "#c49c93", "mitte": "#dab8ad", "hell": "#efd8ce", "tief": "#98645f"} # Haut tief im Nabel, etwas rosiger
@@ -132,6 +133,8 @@ static func material(name: String) -> Material:
 		"haar": m = shader_material("haar", _licht_werte())
 		"haar_dick": m = shader_material("haar", _licht_werte().merged({"steif": 0.45}))
 		"flaum": m = shader_material("flaum", _licht_werte())
+		"haar_band": m = shader_material("flaum", _licht_werte().merged({"breite": 0.0172, "laengs_ab": 0.0, "wurzel_licht": 0.25, "glanz": 1.0}))
+		"haar_band_schatten": m = shader_material("flaum", _licht_werte().merged({"breite": 0.031, "laengs_ab": 0.0})) # halb so viele, dafür fast doppelt so breit
 		"fell": m = shader_material("fell", _licht_werte())
 		"unterwolle": m = shader_material("fell", _licht_werte().merged({"dunkel": 0.62, "breite": 0.0105, "glanz": 0.25}))
 	if m is ShaderMaterial: for q in _tiefe: m.set_shader_parameter(q, _tiefe[q])
@@ -201,8 +204,8 @@ static func haarwald_bauen(eltern: Node) -> void:
 	var d := FileAccess.get_file_as_bytes(M + "haarwald.bin").to_float32_array(); var n := d.size() / 10
 	var nah := netz("haar", "HaarNah"); var mittel := netz("haar", "HaarFern"); var band := netz("haar", "HaarBand"); var sektoren := {}
 	for i in n:
-		var o := i * 10; var r := Vector2(d[o], d[o + 2]).length(); var ring := 0 if r < 52.0 else (1 if r < 80.0 else 2)
-		var k := "%d_%d" % [ring, int((atan2(d[o + 2], d[o]) + PI) / TAU * (16 if ring < 2 else 8))]
+		var o := i * 10; var r := Vector2(d[o], d[o + 2]).length(); var ring := 0 if r < 34.0 else (1 if r < 52.0 else (2 if r < 80.0 else 3))
+		var k := "%d_%d" % [ring, int((atan2(d[o + 2], d[o]) + PI) / TAU * (16 if ring < 3 else 8))]
 		if not sektoren.has(k): sektoren[k] = []
 		sektoren[k].append(o)
 	for k in sektoren:
@@ -214,13 +217,30 @@ static func haarwald_bauen(eltern: Node) -> void:
 			var w := [b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, p.y, b.x.z, b.y.z, b.z.z, p.z, 1.0, 1.0, 1.0, d[o + 6], d[o + 4], d[o + 5], d[o + 7], 1.0]
 			for q in 20: puffer[j + q] = w[q]
 			j += 20; kasten = AABB(p, Vector3.ZERO).grow(g) if j == 20 else kasten.merge(AABB(p, Vector3.ZERO).grow(g))
-		for stufe in 2:
-			if ring > 0 and stufe == 1: break
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = [nah if stufe == 0 else mittel, mittel, band][ring]; mm.instance_count = l.size(); mm.buffer = puffer; mm.visible_instance_count = int(l.size() * HAAR_DICHTE)
-			var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.position = mitte; x.custom_aabb = kasten; x.material_override = material("flaum" if ring == 2 else "haar"); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ring < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if ring == 0: if stufe == 0: x.visibility_range_end = 32.0
-			if ring == 0: if stufe == 1: x.visibility_range_begin = 32.0
+		# Drei Netze je Sektor: fein, sparsam und ab HAAR_BAND_AB nur noch ein Band. Welches man sieht, regelt die Entfernung (und kulisse.gd je nach Grafikstufe)
+		var steig := haarwald_steig(d, l)
+		for stufe in ([0, 1, 2] if ring < 2 else ([1, 2] if ring == 2 else [2])):
+			var mm := _haar_menge([nah, mittel, band][stufe], puffer, l.size())
+			var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.position = mitte; x.custom_aabb = kasten; x.material_override = material("flaum" if ring == 3 else ("haar_band" if stufe == 2 else "haar")); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.set_meta("stufe", stufe); x.set_meta("steig", steig)
+			if stufe == 2 and ring < 3: x.set_meta("schattenhaare", _haar_menge(band, puffer, l.size())) # eigene Menge, weil für den Schatten weniger Haare reichen
+			if stufe == 0: x.visibility_range_end = 32.0
+			if stufe == 1: x.visibility_range_begin = 32.0 if ring < 2 else 0.0; x.visibility_range_end = HAAR_BAND_AB
+			if stufe == 2 and ring < 3: x.visibility_range_begin = HAAR_BAND_AB
 			eltern.add_child(x)
+
+static func _haar_menge(form: Mesh, puffer: PackedFloat32Array, n: int) -> MultiMesh:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = form; mm.instance_count = n; mm.buffer = puffer; mm.visible_instance_count = int(n * HAAR_DICHTE)
+	return mm
+
+# Wie steil muss man aus dem Nabel über den Rand schauen, um von diesen Haaren noch etwas zu sehen? Siehe Kulisse.verdeckt(). Stichprobe, plus Luft für Wind
+const NABEL_RAND := Vector2(19.4, -2.0) # Radius und Höhe der Kante, über die man hinausschaut
+static func steigung(p: Vector3) -> float: return (p.y - NABEL_RAND.y) / maxf(Vector2(p.x, p.z).length() - NABEL_RAND.x, 0.01)
+static func haarwald_steig(d: PackedFloat32Array, l: Array) -> float:
+	var erg := 0.0
+	for i in range(0, l.size(), 4):
+		var o: int = l[i]; var g := d[o + 3]; var b := Vector2(d[o + 4], d[o + 5]); var w := b.length(); var r := b / maxf(w, 0.0001); var p := Vector3(d[o], d[o + 1], d[o + 2])
+		for k in 3: var x := (k + 0.5) / 3.0; var a := w * (0.38 + 0.5 * x + 0.42 * x * x); p += Vector3(r.x * sin(a), cos(a), r.y * sin(a)) * g / 3.0; erg = maxf(erg, steigung(p + Vector3(0, 1.0, 0)))
+	return erg
 
 # Farbkurve aus Blender (33 Lagen nebeneinander), damit Kontrast und Sättigung den Bildern entsprechen
 static func farbkurve() -> Texture3D:
@@ -335,7 +355,7 @@ static func lampen(t: Node, kraft := 1.0) -> void:
 static var _bueschel := {}
 static func bueschel(art: String) -> ArrayMesh:
 	if _bueschel.has(art): return _bueschel[art]
-	var fern := art.ends_with("_fern"); var unter := art.begins_with("unter"); var n := (22 if unter else 11) / (2 if fern else 1); var teile := (3 if unter else 7) - (0 if not fern else (1 if unter else 4)); var radius := 0.44 if unter else 0.30
+	var fern := art.ends_with("_fern"); var mittel := art.ends_with("_mittel"); var unter := art.begins_with("unter"); var n := (22 if unter else 11) / (2 if fern else 1); var teile := (3 if unter else (4 if mittel else 7)) - (0 if not fern else (1 if unter else 4)); var radius := 0.44 if unter else 0.30
 	var z := RandomNumberGenerator.new(); z.seed = 7; var v := PackedVector3Array(); var nn := PackedVector3Array(); var c0 := PackedFloat32Array(); var c1 := PackedFloat32Array(); var ix := PackedInt32Array()
 	for h in n:
 		var w := z.randf() * TAU; var r := sqrt((h + 0.5) / n) * radius; var lang := z.randf_range(0.45, 1.0) if z.randf() < 0.8 else z.randf_range(1.0, 1.35); var dreh := z.randfn(0, 0.34); var b := z.randf_range(0.65, 1.4); var br := z.randf_range(0.8, 1.25) * (1.7 if fern else 1.0); var q := z.randf(); var i0 := v.size()
