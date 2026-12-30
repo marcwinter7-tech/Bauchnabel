@@ -165,3 +165,8 @@ func szene_menue() -> void:
 	add_child(load("res://src/oberflaeche/start.tscn").instantiate())
 	await warte(0.3)
 	await knips()
+
+func szene_lager() -> void:
+	stelle(1.0, 37.5, Vector3(7.5, 1.0, 30))
+	await warte(4.6) # bis die Einblendung weg ist
+	await knips()

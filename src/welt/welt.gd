@@ -253,7 +253,7 @@ func _geraeusche_verbinden(s: Spieler) -> void:
 			effekte.zeigen("staub", s.muendung()["ort"]))
 	s.saugen.geschossen.connect(func() -> void:
 		s.ansicht.rueckstoss(Vector3(randf_range(-0.12, 0.12), 0.12, 0.75), Vector3(0.5, 0, 0))
-		Klang.spiele_flach("schuss" if s.werkzeug == "sauger" else "werfen", randf_range(0.92, 1.1)))
+		Klang.spiele_flach("schuss" if s.werkzeug == "sauger" else "werfen", randf_range(0.96, 1.05) * (1.0 + 0.3 * Spiel.muehlenwerk.schwung)))
 	s.schneiden.schnitt.connect(func(da: bool, o: Vector3) -> void:
 		Klang.spiele_flach("schere", 1.0 if da else 1.12, 1.0 if da else 0.6)
 		if da:
@@ -323,7 +323,7 @@ func _dauerklang() -> void:
 	Klang.schleife("sauger", s.anlauf, 0.75 + 0.25 * s.anlauf + 0.35 * f)
 	Klang.schleife("rasierer", ich.schneiden.anlauf, 1.0 - 0.18 * ich.schneiden.last)
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
-	Klang.schleife("atem", 0.5 if Einstellungen.hole("atmen") else 0.0, 1.0)
+	Klang.schleife("atem", 1.0 if Einstellungen.hole("atmen") else 0.0, 1.0, gelaende.atem_phase / TAU * 5.0)
 	Klang.schleife("knurren", _knurr * 2.2, 1.0)
 
 func _benutzen(_dt: float) -> void:
