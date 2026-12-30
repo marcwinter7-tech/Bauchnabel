@@ -51,6 +51,7 @@ func _ready() -> void:
 	ende = Endtafel.new()
 	add_child(ende)
 	pause.zum_menue.connect(_zum_menue)
+	pause.einstellungen_offen.connect(func(ja: bool) -> void: anzeige.visible = not ja and not Admin.anzeige_weg) # freie Sicht auf die Grafik
 	ende.zum_menue.connect(_zum_menue)
 	_ende_gezeigt = Riese.schluss(Spiel.bal, Spiel.stand)
 	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_aufbauen.call_deferred())

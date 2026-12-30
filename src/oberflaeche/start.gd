@@ -61,14 +61,13 @@ func _ready() -> void:
 	v.add_child(zeile)
 	var e := Stil.knopf("Einstellungen", 26, Stil.FILZ_HELL)
 	v.add_child(e)
-	var seite := Stil.kasten(Stil.FILZ, 30.0)
+	var seite := Einstellungsseite.new()
 	seite.visible = false
-	seite.add_child(Einstellungsseite.new())
 	add_child(seite)
-	seite.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 90)
-	seite.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	seite.grow_vertical = Control.GROW_DIRECTION_BOTH
-	e.pressed.connect(func() -> void: seite.visible = not seite.visible)
+	e.pressed.connect(func() -> void:
+		m.visible = false
+		seite.oeffnen())
+	seite.zu.connect(func() -> void: m.visible = true)
 	var x := Stil.knopf("Beenden", 26, Stil.FILZ_HELL)
 	x.pressed.connect(func() -> void: get_tree().quit())
 	v.add_child(x)
