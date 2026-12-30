@@ -66,3 +66,12 @@ Materialnamen: haut, tal, fussel, nest, schlamm, honig, kruemel, haar, haar_dick
 
 ## Grafikstufen
 `Look.FELL_STUFEN[stufe]` mit niedrig, mittel, hoch: Raster für deck und unter, Grenze nah/fern, Schatten ja oder nein, Anteil des Haarwalds ringsum (HAAR_DICHTE). Bei niedrig bleibt das Fell geschlossen, weil die Haut darunter über die Fellmaske dunkel ist. Wenn das nicht reicht: Glow und SSAO in licht_aufbauen, dann Schattenweite 110 auf 60 m.
+
+## Tiefe Schichten (Fusseltal, Krümelbruch und tiefer)
+- **Licht je Tiefe:** `Look.tiefe_setzen(schicht)` stellt alle Materialien auf die neue Bodenhöhe ein (Werte in `Look.TIEFEN`). Mit dem zweiten Wert lässt sich der Boden weich überblenden: `Look.tiefe_setzen(2, lerp(-15.0, -28.0, t))`.
+- **Lampen:** `Look.nabel_licht(eltern, schicht)` baut Lichtkegel mit wanderndem Staub und fünf warme Lichter. Rückgabe strahl, kegel, laternen. Für das Atmen den Strahl langsam um 1 bis 2 Grad drehen, der Kegel hängt daran.
+- **Wände:** `Look.wand_bauen(eltern, y_oben, y_unten, schicht)` stapelt Ringe von 14 m (wand.glb, oben und unten passend, Innenradius 16,6 bis 19,3 m), dazu klebende Fussel oder Kekse und hängende Fäden. Damit muss die Haut nicht gestreckt werden. Gelände für Körper: `create_trimesh_collision()` am Ring.
+- **Böden:** `Look.material("fussel_boden")` und `Look.material("keks_boden")` ersetzen masse.gdshader. Gleiche Werte: `hoehen` (Höhentextur), `halb`, `schritt`. Farben in `Look.BODEN`. Ohne Höhentextur `hoehenfeld = false`.
+- **Brocken:** gestein_keks.glb, gestein_zwieback.glb, gestein_chips.glb, gestein_kristall.glb. Je vier Formen (0 bis 3) und drei Feinheiten: KeksNah0 (2.600 Dreiecke), KeksMittel0 (620), KeksFern0 (150), Chips und Kristall weniger. Größe etwa 2 m, mit der Instanz skalieren. Material für Nah: `Look.material("keks")`, für Mittel und Fern `Look.material("keks_fern")`, genauso zwieback, chips, kristall. MultiMesh mit Farbe (Tönung, sonst Weiß) und Zusatzwert: r = Risse 0 bis 1 (Stufen 0,25 / 0,5 / 0,75 / 1), g = Glut 0 bis 1 (Zuckerader, Feuerring), a = Zufall.
+- Die großen Bilder sind im Import auf Grafikspeicher-Kompression gestellt (die .import-Dateien mitnehmen).
+- Aufbau zum Nachsehen: grube.gd im Quellenordner.

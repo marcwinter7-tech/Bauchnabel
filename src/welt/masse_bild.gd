@@ -3,30 +3,20 @@ extends MeshInstance3D
 ## Zeichnet die Oberfläche der Masse unter den einzelnen Teilen. Die Höhen gehen als Textur an die Grafikkarte.
 
 var masse: Masse
-var geaendert := false
+var _hoch: PackedFloat32Array
+var _neu := false
 var _bild: Image
 var _textur: ImageTexture
 
 func aufbauen(m: Masse, t: Thema) -> void:
 	masse = m
-	_bild = Image.create_from_data(Masse.N, Masse.N, false, Image.FORMAT_RF, m.hoch.to_byte_array())
+	_hoch = m.hoch.duplicate()
+	for k in _hoch.size():
+		_hoch[k] = _sichtbar(k)
+	_bild = Image.create_from_data(Masse.N, Masse.N, false, Image.FORMAT_RF, _hoch.to_byte_array())
 	_textur = ImageTexture.create_from_image(_bild)
-	var s := ShaderMaterial.new()
-	s.shader = load("res://src/welt/masse.gdshader")
+	var s: ShaderMaterial = Look.material(t.stoff_boden)
 	s.set_shader_parameter("hoehen", _textur)
-	s.set_shader_parameter("haut", ImageTexture.create_from_image(Image.create_from_data(Masse.N, Masse.N, false, Image.FORMAT_RF, m.boden.to_byte_array())))
-	s.set_shader_parameter("faser", load(Look.T + "faser_hoehe.png"))
-	s.set_shader_parameter("faser_n", load(Look.T + "faser_normal.png"))
-	s.set_shader_parameter("tief", t.grund[0])
-	s.set_shader_parameter("hell", t.grund[1])
-	var z := RandomNumberGenerator.new()
-	z.seed = 40 + t.nr
-	var farben := PackedColorArray()
-	for k in 8:
-		farben.append(t.farbe(z).lerp((t.grund[1] as Color).srgb_to_linear(), 0.4))
-	s.set_shader_parameter("sorten", farben)
-	s.set_shader_parameter("licht_oben", Vector3(Look.LICHT_OBEN.r, Look.LICHT_OBEN.g, Look.LICHT_OBEN.b))
-	s.set_shader_parameter("licht_unten", Vector3(Look.LICHT_UNTEN.r, Look.LICHT_UNTEN.g, Look.LICHT_UNTEN.b))
 	material_override = s
 	mesh = _scheibe()
 	custom_aabb = AABB(Vector3(-21, -200, -21), Vector3(42, 210, 42))
@@ -52,8 +42,23 @@ func _scheibe() -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
 
+## Wo nichts mehr liegt, taucht der Grund unter die Haut, damit beide nicht flimmern.
+func _sichtbar(k: int) -> float:
+	return masse.hoch[k] - 0.7 * (1.0 - smoothstep(0.05, 0.55, masse.hoch[k] - masse.boden[k]))
+
+## punkte = Schlüssel aus Masse.geaendert
+func nachziehen(punkte: Dictionary) -> void:
+	for k: int in punkte:
+		_hoch[k] = _sichtbar(k)
+	_neu = _neu or not punkte.is_empty()
+
+func alles_neu() -> void:
+	for k in _hoch.size():
+		_hoch[k] = _sichtbar(k)
+	_neu = true
+
 func _process(_dt: float) -> void:
-	if geaendert:
-		geaendert = false
-		_bild.set_data(Masse.N, Masse.N, false, Image.FORMAT_RF, masse.hoch.to_byte_array())
+	if _neu:
+		_neu = false
+		_bild.set_data(Masse.N, Masse.N, false, Image.FORMAT_RF, _hoch.to_byte_array())
 		_textur.update(_bild)

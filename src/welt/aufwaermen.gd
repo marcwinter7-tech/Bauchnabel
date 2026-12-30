@@ -30,7 +30,8 @@ static func alles(baum: SceneTree) -> void:
 	Look.licht_aufbauen(bild)
 	await baum.process_frame
 	var stoffe: Array[Material] = [Formen.mat(Color.WHITE)]
-	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle"]:
+	for name: String in ["haut", "tal", "fussel", "nest", "haar", "haar_dick", "flaum", "schlamm", "honig", "kruemel", "fell", "unterwolle", "wand", "fussel_boden", "keks_boden", "lichtstrahl",
+			"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern"]:
 		stoffe.append(Look.material(name))
 	for d in ResourceLoader.list_directory("res://src/welt/"):
 		if d.ends_with(".gdshader"):

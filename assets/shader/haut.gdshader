@@ -4,7 +4,7 @@ render_mode ambient_light_disabled;
 #include "gemeinsam.gdshaderinc"
 uniform sampler2D fein : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D daten : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
 uniform vec3 dunkel : source_color; uniform vec3 mitte : source_color; uniform vec3 hell : source_color; uniform vec3 tief : source_color; uniform vec3 fleck : source_color; uniform vec3 ader : source_color;
-uniform float kachel = 3.6; uniform float furchen = .36; uniform float struktur = .75; uniform float glanz = 1.; uniform float licht = 1.;
+uniform float kachel = 4.4; uniform float furchen = .30; uniform float flecken = .5; uniform float struktur = .75; uniform float glanz = 1.; uniform float licht = 1.; uniform bool wand = false;
 uniform sampler2D fell_maske : filter_linear, repeat_disable, hint_default_black; global uniform vec4 haar_mitte;
 varying float fv; varying vec3 w; varying vec4 vc; varying vec3 wn;
 float fbm(vec3 p) { return texture(rausch, p).r * .55 + texture(rausch, p * 2.07 + .3).r * .27 + texture(rausch, p * 4.3 + .7).r * .18; }
@@ -20,12 +20,13 @@ void fragment() {
 		vec3 da = texture(daten, ux).rgb * bl.x + texture(daten, uy).rgb * bl.y + texture(daten, uz).rgb * bl.z; dt += da * (i == 0 ? .82 : .18); }
 	float n = fbm(w * .010), n2 = texture(rausch, w * .031 + .4).r, t = vc.a;
 	vec3 a = mix(dunkel, mitte, smoothstep(.34, .50, n)); a = mix(a, hell, smoothstep(.50, .66, n)); a = mix(a, tief, t * .85);
+	{ float r1 = texture(rausch, w * .055 + .13).r, r2 = texture(rausch, w * .13 + .61).r; a *= mix(vec3(1.), vec3(1.07, .86, .82), smoothstep(.50, .68, r1) * flecken); a *= mix(vec3(1.), vec3(1.05, 1.06, 1.02), smoothstep(.52, .70, r2) * flecken); } // gut durchblutete und blasse Stellen
 	a = mix(a, ader, .16 * smoothstep(.055, .0, abs(n2 - .5)) * (1. - t)); // feine Aederchen unter der Haut
 	a = mix(a, fleck, .30 * smoothstep(.70, .75, texture(rausch, w * .17 + .2).r + .05 * dt.r)); // Sommersprossen
 	a *= mix(1.05, mix(1.05, .70, furchen), dt.g * .75) * (.93 + .14 * dt.r); a.gb *= 1. - .12 * dt.g * furchen;
 	vec2 fu = w.xz / 100. + .5; float fm = all(lessThan(abs(fu - .5), vec2(.499))) ? texture(fell_maske, fu).r : 0.; { vec2 kz = mat2(vec2(.6, .8), vec2(-.8, .6)) * w.xz; float st = texture(rausch, vec3(kz.x * 1.9, .3, kz.y * .35)).r * .6 + texture(rausch, vec3(kz.x * 5.3, .7, kz.y * .8)).r * .4; fv = fm * smoothstep(.25, .6, st + fm * .25); a = mix(a, haar_mitte.rgb * .8, fv * .62); }
 	N = normalize(N + kn * struktur * mix(1., .55, smoothstep(20., 80., d))); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.)).xyz);
-	vec3 irr = vc.rgb * vc.rgb * 4. * licht; ALBEDO = a; EMISSION = a * irr * (1. + .6 * dot(N - normalize(wn), vec3(-.3, .8, -.5))) * mix(1.03, mix(1.03, .72, furchen), dt.g) * mix(1., .45, fv);
+	vec3 irr = wand ? umgebungslicht(w, N) * vc.r : vc.rgb * vc.rgb * 4. * licht; ALBEDO = a; EMISSION = a * irr * (1. + .6 * dot(N - normalize(wn), vec3(-.3, .8, -.5))) * mix(1.03, mix(1.03, .72, furchen), dt.g) * mix(1., .45, fv);
 	ROUGHNESS = clamp(.30 + .42 * dt.b, .25, .8); SPECULAR = .45; SSS_STRENGTH = .30;
 }
 void light() {

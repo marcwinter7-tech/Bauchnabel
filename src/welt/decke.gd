@@ -133,7 +133,7 @@ func _nachziehen() -> void:
 		var x := (k % Masse.N) * Masse.M - Masse.HALB
 		var z := (k / Masse.N) * Masse.M - Masse.HALB
 		zellen[_feld._zelle_von(Vector3(x, 0, z))] = true
-	welt.schichtwelt.bild.geaendert = welt.schichtwelt.bild.geaendert or not masse.geaendert.is_empty()
+	welt.schichtwelt.bild.nachziehen(masse.geaendert)
 	masse.geaendert.clear()
 	for c: int in zellen:
 		var i := _feld._kopf[c]

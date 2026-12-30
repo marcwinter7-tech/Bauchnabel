@@ -14,6 +14,11 @@ const HAAR := {"wurzel": "#26100a", "mitte": "#7d3216", "spitze": "#d08a4c"}
 const HAAR_DICHTE := 1.0           # 0..1, dichtes Haar ringsum; kleiner = schneller
 # Grafikstufen fürs Fell: Raster in m (größer = weniger Büschel), nah = ab hier die sparsamen Netze, schatten = Fell wirft Schatten, wald = Anteil HAAR_DICHTE ringsum
 const FELL_STUFEN := {"niedrig": {"deck": 0.58, "unter": 0.80, "nah": 8.0, "schatten": false, "wald": 0.45}, "mittel": {"deck": 0.44, "unter": 0.55, "nah": 12.0, "schatten": true, "wald": 0.7}, "hoch": {"deck": 0.34, "unter": 0.40, "nah": 17.0, "schatten": true, "wald": 1.0}}
+const GEBAECK := {"keks": {"glatt_rau": 0.30, "toenung": Color(1.0, 0.95, 0.84)}, "zwieback": {"rau": 0.95, "toenung": Color(1.0, 0.96, 0.86)}, "chips": {"rau": 0.50, "glatt_rau": 0.34, "durchschein": 0.75, "korn": 0.5}, "kristall": {"rau": 0.2, "glatt_rau": 0.16, "durchschein": 0.55, "durchfarbe": Color("#ffe6c4"), "funkeln": 1.0, "korn": 0.15}}
+const WAND := {"dunkel": "#c49c93", "mitte": "#dab8ad", "hell": "#efd8ce", "tief": "#98645f"} # Haut tief im Nabel, etwas rosiger
+const BODEN := {"keks_boden": {"tonung": Color(0.98, 0.90, 0.78), "kachel": 6.0, "tiefe_m": 0.22, "mulden": 0.45}, "fussel_boden": {"kachel": 6.0, "tiefe_m": 0.25, "mulden": 0.22, "weich": 1.0, "ballenfarben": true, "farben": ["#2f6fb4", "#1f8a94", "#1d3f86", "#c9503c", "#e0a63a", "#d9c7a6"]}}
+# Licht je Tiefe: Höhe des Bodens, warmer Schein von unten, Restlicht. Strahl = Lichtkegel durch das Loch oben
+const TIEFEN := {1: {"boden": -27.0, "glut": "#000000", "glut_kraft": 0.0, "rest": 0.10}, 2: {"boden": -28.0, "glut": "#ffd6b0", "glut_kraft": 0.26, "rest": 0.36}, 3: {"boden": -42.0, "glut": "#ffd3a4", "glut_kraft": 0.34, "rest": 0.28}}
 const WIND_STAERKE := 0.35
 const FUSSEL := [["#2b7fb5", 5.0], ["#4fa3c9", 4.0], ["#2a5a94", 3.0], ["#8fc7cf", 2.4], ["#f0e4cd", 2.0], ["#f0683f", 1.1], ["#f5b93e", 0.8]]
 const KEKS := ["#8a4a1e", "#c98a45", "#e2b06c", "#f1d6a0"]
@@ -32,7 +37,7 @@ const STOFFE := {
 	"Glut": ["#ff6a1e", 0.8, 0.0, 0.0, "#ffd08a", 0.6, {"leuchten": 2.2}],
 	"BKoralle": ["#ff5a2c", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BSenf": ["#ffb02a", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BCreme": ["#ffecc0", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.8}], "BBlau": ["#4fc0d8", 0.3, 0.0, 0.6, "#ffffff", 0.0, {"leuchten": 1.4}],
 	"Handschuh": ["#e8d9b8", 0.9, 0.0, 0.0, "#fff6e0", 0.25, {"weben": 0.8}], "Griffgummi": ["#1b6a70", 0.5, 0.0, 0.15, "#6fb0ad", 0.35, {}],
-	"Visier": ["#0b1c26", 0.08, 0.0, 1.0, "#26414d", 0.2, {}], "Seil": ["#e9d3a2", 0.8, 0.0, 0.0, "#fff0cc", 0.4, {"weben": 1.0}], "Diamant": ["#f4fbff", 0.02, 0.6, 1.0, "#ffffff", 0.0, {}],
+	"Visier": ["#0b1c26", 0.08, 0.0, 1.0, "#26414d", 0.2, {}], "Perlmutt": ["#f1e4e2", 0.14, 0.25, 1.0, "#ffffff", 0.5, {}], "PerlmuttRosa": ["#f4cfcd", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "PerlmuttGruen": ["#cbe6dc", 0.14, 0.3, 1.0, "#ffffff", 0.5, {}], "Schokolade": ["#46210f", 0.36, 0.0, 0.25, "#8a5230", 0.6, {}], "Seil": ["#e9d3a2", 0.8, 0.0, 0.0, "#fff0cc", 0.4, {"weben": 1.0}], "Diamant": ["#f4fbff", 0.02, 0.6, 1.0, "#ffffff", 0.0, {}],
 }
 const WERKZEUG_SICHTFELD := 55.0
 const SCHLEIFEN := ["ruhe", "benutzen", "halten", "laufen", "drehen", "winken", "haengen"]
@@ -57,17 +62,29 @@ static func material(name: String) -> Material:
 		"haut":
 			m = shader_material("haut", {"fein": load(T + "haut_normal.png"), "daten": load(T + "haut_hfr.png"), "rausch": load(T + "rausch3d.res"), "struktur": HAUT_STRUKTUR})
 			for k in HAUT: m.set_shader_parameter(k, Color(HAUT[k]))
+		"wand":
+			m = material("haut").duplicate(); m.set_shader_parameter("wand", true)
+			for q in WAND: m.set_shader_parameter(q, Color(WAND[q]))
+			for q in _licht_werte(): m.set_shader_parameter(q, _licht_werte()[q])
+		"keks_boden", "fussel_boden":
+			var bo: Dictionary = BODEN[name]; m = shader_material("boden", _licht_werte().merged({"bild": load(T + "boden_" + name.trim_suffix("_boden") + "_farbe.png"), "relief": load(T + "boden_" + name.trim_suffix("_boden") + "_relief.png"), "rausch": load(T + "rausch3d.res")}).merged(bo))
+			if bo.has("farben"): m.set_shader_parameter("farben", PackedColorArray(bo.farben.map(func(c): return Color(c))))
+		"lichtstrahl": m = shader_material("lichtstrahl", {"rausch": load(T + "rausch3d.res")})
+		"faden": m = stoff("Seil").duplicate()
 		"fussel": m = shader_material("fussel", faser.merged(_licht_werte()).merged({"boden_folgen": true}))
 		"nest": m = shader_material("fussel", faser.merged(_licht_werte()).merged({"boden_folgen": true, "kachel": 1.0}))
 		"tal": m = shader_material("fussel", faser.merged(_licht_werte()).merged({"tal": true, "kachel": 0.5, "dicke": 0.2}))
 		"schlamm": m = shader_material("schlamm", {"rausch": load(T + "rausch3d.res"), "hell": Color(SCHLAMM.hell), "dunkel": Color(SCHLAMM.dunkel)})
 		"honig": m = shader_material("honig", {"rausch": load(T + "rausch3d.res"), "farbe": Color(HONIG.farbe), "leuchten": HONIG.leuchten})
 		"kruemel": m = shader_material("kruemel", _licht_werte().merged({"rausch": load(T + "rausch3d.res")}))
+		"keks", "zwieback", "chips", "kristall", "keks_fern", "zwieback_fern", "chips_fern", "kristall_fern":
+			var art := name.trim_suffix("_fern"); m = shader_material("brocken", _licht_werte().merged({"bild": load(T + "gestein_" + name + "_farbe.png"), "relief": load(T + "gestein_" + name + "_relief.png"), "rausch": load(T + "rausch3d.res")}).merged(GEBAECK[art]))
 		"haar": m = shader_material("haar", _licht_werte())
 		"haar_dick": m = shader_material("haar", _licht_werte().merged({"steif": 0.45}))
 		"flaum": m = shader_material("flaum", _licht_werte())
 		"fell": m = shader_material("fell", _licht_werte())
 		"unterwolle": m = shader_material("fell", _licht_werte().merged({"dunkel": 0.62, "breite": 0.0105, "glanz": 0.25}))
+	if m is ShaderMaterial: for q in _tiefe: m.set_shader_parameter(q, _tiefe[q])
 	_mat[name] = m; return m
 
 static func netze(n: Node, erg: Array = []) -> Array:
@@ -193,6 +210,10 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name.begins_with("Fussel"):
 		if not werkzeug: return material("fussel")
 		var fm := material("fussel").duplicate() as ShaderMaterial; fm.set_shader_parameter("boden_folgen", false); fm.set_shader_parameter("werkzeug", true); fm.set_shader_parameter("dicke", 0.0026); fm.set_shader_parameter("kachel", 26.0); fm.set_shader_parameter("satt", 0.55); fm.set_shader_parameter("sichtfeld", WERKZEUG_SICHTFELD); _mat[k] = fm; return fm
+	if name.begins_with("Garn"): var ga := shader_material("garn", {"fnormal": load(T + "faser_normal.png"), "fhoehe": load(T + "faser_hoehe.png"), "rausch": load(T + "rausch3d.res"), "farbe": Color({"GarnRot": "#d9502f", "GarnCreme": "#efe3cc", "GarnPetrol": "#17616a"}.get(name, "#d9502f"))}); _mat[k] = ga; return ga
+	if name == "Keks" or name == "Chip" or name == "Zwieback":
+		var gb: Dictionary = {"Keks": {"farbe": Color("#cf9350"), "kruste": Color("#8a4a1c"), "hell": Color("#ecc88f"), "skala": 6.0}, "Chip": {"farbe": Color("#efb44e"), "kruste": Color("#a4581a"), "hell": Color("#ffcf72"), "fleck": 0.2, "skala": 0.55, "korn": 0.35, "relief": 0.16, "poren": 0.05, "rau": 0.6, "fett": 0.45, "durchschein": 0.3}, "Zwieback": {"farbe": Color("#e3b877"), "kruste": Color("#9c5a26"), "hell": Color("#f7dfb0"), "skala": 6.0, "poren": 1.6}}[name]
+		var gm := shader_material("gebaeck", gb.merged({"rausch": load(T + "rausch3d.res")})); _mat[k] = gm; return gm
 	if name == "Flamme": var fl := shader_material("flamme", {"rausch": load(T + "rausch3d.res")}); _mat[k] = fl; return fl
 	if name == "Glas" or name == "Lampe":
 		var g := StandardMaterial3D.new(); g.resource_name = name
@@ -248,3 +269,42 @@ static func bueschel(art: String) -> ArrayMesh:
 
 # Wo Fell steht, ist die Haut darunter dunkler und stoppelig. maske: 1 Bildpunkt = 0,25 m, Rot = 1 dicht, 0 frei; Fläche 100 x 100 m um den Nabel
 static func fell_maske_setzen(maske: Texture2D) -> void: material("haut").set_shader_parameter("fell_maske", maske)
+
+# ---------- Tiefe Schichten ----------
+static var _tiefe := {}
+# Bei jedem Schichtwechsel aufrufen (oder boden weich überblenden): stellt alle Materialien auf die neue Tiefe ein
+static func tiefe_setzen(schicht: int, boden := NAN) -> void:
+	var e: Dictionary = TIEFEN[mini(schicht, TIEFEN.keys().max())]; var g: Color = Color(e.glut).srgb_to_linear()
+	_tiefe = {"nabel_boden": e.boden if is_nan(boden) else boden, "nabel_glut": Vector3(g.r, g.g, g.b) * e.glut_kraft, "nabel_rest": e.rest}
+	for m in _mat.values(): if m is ShaderMaterial: for q in _tiefe: m.set_shader_parameter(q, _tiefe[q])
+
+# Lichtkegel von oben und warme Laternen an der Wand. Gibt {"strahl", "kegel", "laternen"} zurück, damit das Spiel sie mit dem Atmen bewegen kann
+static func nabel_licht(eltern: Node, schicht: int) -> Dictionary:
+	var e: Dictionary = TIEFEN[mini(schicht, TIEFEN.keys().max())]; var b: float = e.boden
+	var s := SpotLight3D.new(); s.position = Vector3(5, 6, 9); s.light_color = Color("#ffe8c8"); s.light_energy = 11.0 if schicht < 3 else 7.0; s.spot_range = 24.0 - b * 1.4; s.spot_angle = 17.0; s.spot_angle_attenuation = 0.7; s.spot_attenuation = 0.35; s.shadow_enabled = true; s.shadow_blur = 1.4; s.shadow_bias = 0.15; s.shadow_normal_bias = 4.0; s.light_specular = 0.6; eltern.add_child(s); s.look_at(Vector3(-2.5, b, -4))
+	var k := MeshInstance3D.new(); var c := CylinderMesh.new(); var weg := s.position.distance_to(Vector3(-2.5, b, -4)); c.height = weg; c.top_radius = 2.2; c.bottom_radius = weg * 0.24; c.radial_segments = 40; c.rings = 6; c.cap_top = false; c.cap_bottom = false; k.mesh = c; k.material_override = material("lichtstrahl"); k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(k); k.rotation.x = PI / 2; k.position.z = -weg / 2; var la := []
+	for i in 5:
+		var w := TAU * i / 5.0 + 0.5; var o := OmniLight3D.new(); o.position = Vector3(cos(w) * 14.5, b + 6.5 + 2.0 * (i % 2), sin(w) * 14.5); o.light_color = Color("#ffc48a"); o.light_energy = 1.7; o.omni_range = 15.0; o.omni_attenuation = 1.1; o.light_specular = 0.4; eltern.add_child(o); la.append(o)
+	return {"strahl": s, "kegel": k, "laternen": la}
+
+# Nabelwand von y_oben bis y_unten aus stapelbaren Ringen, samt klebenden Resten. schicht bestimmt, was in den Falten hängt
+static func wand_bauen(eltern: Node, y_oben: float, y_unten: float, schicht: int, saat := 1) -> Node3D:
+	var w := Node3D.new(); w.name = "Wand"; eltern.add_child(w); var z := RandomNumberGenerator.new(); z.seed = saat; var d := FileAccess.get_file_as_bytes(M + "wand.bin").to_float32_array(); var y := y_oben; var teile := {}
+	while y > y_unten + 0.1:
+		var r := MeshInstance3D.new(); r.mesh = netz("wand", "Wand"); r.material_override = material("wand"); r.position.y = y - 14.0; r.rotation.y = 0.0; w.add_child(r)
+		for i in range(0, d.size(), 8):
+			var p := Vector3(d[i], d[i + 1] + y - 14.0, d[i + 2]); var n := Vector3(d[i + 3], d[i + 4], d[i + 5]); var sims := d[i + 6] > 0.5; var x := z.randf(); var haufen := sin(atan2(p.z, p.x) * 5.0 + y * 0.7) + sin(atan2(p.z, p.x) * 11.0 + p.y * 1.3 + 2.0) * 0.8 + sin(atan2(p.z, p.x) * 23.0 - p.y) * 0.4; if x > smoothstep(0.1, 1.5, haufen) * (0.62 if sims else 0.8): continue
+			var art := "fussel%d" % z.randi_range(0, 4); var g := (0.2 + 1.35 * pow(z.randf(), 2.6)) * (1.0 if sims else 0.7) * smoothstep(-0.4, 1.6, haufen); var f := fussel_farbe(z); var cu := Color(1, 1, 1, z.randf())
+			if schicht >= 3 and z.randf() < 0.72: art = ["keks", "keks", "zwieback", "chips", "kristall"][z.randi_range(0, 4)] + str(z.randi_range(0, 3)); g *= 0.75; f = Color.WHITE; cu = Color(0, 0, 0, z.randf())
+			elif not sims: g *= 1.1
+			if not teile.has(art): teile[art] = []
+			teile[art].append([Transform3D(Basis.from_euler(Vector3(z.randf(), z.randf(), z.randf()) * TAU).scaled(Vector3.ONE * g), p + n * g * 0.18), f, cu])
+		y -= 14.0
+	for art in teile:
+		var fu: bool = art.begins_with("fussel"); var na: String = art.left(-1); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = netz("fussel", "FusselMittel" + art.right(1)) if fu else netz("gestein_" + na, na.capitalize() + "Mittel" + art.right(1)); mm.instance_count = teile[art].size()
+		for i in teile[art].size(): mm.set_instance_transform(i, teile[art][i][0]); mm.set_instance_color(i, teile[art][i][1]); mm.set_instance_custom_data(i, teile[art][i][2])
+		var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.material_override = material("fussel" if fu else na + "_fern"); w.add_child(x)
+	for i in 26:
+		var f := MeshInstance3D.new(); f.mesh = netz("wand", "Faden%d" % (i % 3)); var a := z.randf() * TAU; f.position = Vector3(cos(a) * 18.4, z.randf_range(y_unten + 5.0, y_oben - 1.0), sin(a) * 18.4); f.rotation.y = -a - PI / 2 + z.randf_range(-0.3, 0.3); f.material_override = stoff(["StoffRot", "StoffCreme", "StoffPetrol"][z.randi_range(0, 2)]); w.add_child(f)
+	return w

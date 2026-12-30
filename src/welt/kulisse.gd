@@ -12,6 +12,7 @@ var _licht: Dictionary
 var _wald: Array[MultiMeshInstance3D] = []
 
 func aufbauen() -> void:
+	Look.tiefe_setzen(1)
 	_licht = Look.licht_aufbauen(self)
 	_landschaft = Look.landschaft_bauen(self, false)
 	_haarwald_sparen()

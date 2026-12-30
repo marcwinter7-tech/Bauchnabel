@@ -17,6 +17,7 @@ var trichter := Fangtrichter.new()
 var knoten := Knoten.new()
 var funde := Fundstuecke.new()
 var finger := Finger.new()
+var raum := Nabelraum.new()
 
 var _abgleich := 0.0
 var _magen := 240.0
@@ -37,6 +38,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 	masse.beruhigen(60)
 	g.masse = masse
 	bild.aufbauen(masse, thema)
+	add_child(raum)
+	raum.aufbauen(w, thema)
 	add_child(bild)
 	add_child(decke)
 	add_child(brocken)
@@ -234,5 +237,5 @@ func welt_packen() -> Dictionary:
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
 	masse.geaendert.clear()
-	bild.geaendert = true
+	bild.alles_neu()
 	decke.auspacken(d["decke"])

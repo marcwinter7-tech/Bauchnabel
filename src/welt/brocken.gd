@@ -3,6 +3,8 @@ extends Node3D
 ## Die großen, festen Stücke einer Schicht (Bergballen, Keksfelsen). Man löst sie mit Harke oder Hammer,
 ## dann geben sie Schub für Schub nach. Jeder Schub größer als der vorige, der letzte ist die Lawine.
 
+const ABSTAND := 1.04             # so nah kommt man heran, bezogen auf die Größe
+const KAMERA_LUFT := 0.55         # wer ihn mit der Nase berührt, drückt ihn ein, statt hineinzusehen
 const FREIE_MITTE := 6.5          # dort liegt der Große Knoten
 
 class Berg:
@@ -105,7 +107,8 @@ func _stellen(b: Berg) -> void:
 	b.bild.visible = b.rest > 0.0 and b.y + g > masse.hoehe(b.x, b.z) - 0.3
 	if b.bild.visible:
 		b.bild.position = Vector3(b.x, b.y + welt.gelaende.versatz(b.x, b.z), b.z) + b.neig.x
-		b.bild.scale = Vector3.ONE * g * 2.0
+		var weg := (b.bild.position.distance_to(welt.ich.kamera.global_position) if welt.ich else INF) - KAMERA_LUFT
+		b.bild.scale = Vector3.ONE * minf(g, maxf(weg / 1.15, g * 0.35)) * 2.0
 
 func _process(dt: float) -> void:
 	_uhr += dt
@@ -158,7 +161,7 @@ func ort(k: int) -> Vector3:
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
 	for b in liste:
 		if b.frei:
-			var g := groesse(b) * 0.88
+			var g := groesse(b) * ABSTAND
 			if p.y < b.y + g * 0.62:
 				p = welt._raus(p, b.x, b.z, g + r)
 	return p
@@ -166,7 +169,7 @@ func hindernis_weg(p: Vector3, r: float) -> Vector3:
 func im_weg(p: Vector3, r: float) -> bool:
 	for b in liste:
 		if b.frei:
-			var g := groesse(b) * 0.88
+			var g := groesse(b) * ABSTAND
 			if p.y < b.y + g * 0.62 and Vector2(p.x - b.x, p.z - b.z).length() < g + r:
 				return true
 	return false

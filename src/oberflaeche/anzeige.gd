@@ -176,6 +176,7 @@ func _process(dt: float) -> void:
 	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
 	if _hinweis_uhr <= 0.0:
 		_hinweis_kasten.visible = false
+	_ziel.visible = not _hinweis_kasten.visible # lange Hinweise lägen sonst darüber
 	_aufforderung_zeigen()
 	_lehre_zeigen()
 	var kaufbar := false

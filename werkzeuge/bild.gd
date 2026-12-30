@@ -231,6 +231,38 @@ func szene_talsaugen() -> void:
 	await warte(float(_arg.get("dauer", "2.2")))
 	await reihe("talsaugen")
 
+## Stehend mitten im Tal, Blick auf Wand und Hügel (wie bilder/11), dann dasselbe beim Saugen.
+func szene_talblick() -> void:
+	kaufen(["rucksacksauger"])
+	var p := freier_platz()
+	stelle(p.x, p.z, -p * 1.4 + Vector3(0, p.y * 2.4 + 1.6, 0))
+	await warte(1.2)
+	await knips("talblick")
+	welt.ich.blicke_zu(p + Vector3(-p.z, 0, p.x).normalized() * 5.0)
+	await warte(0.8)
+	welt.ich.steuerung.saugen = true
+	await warte(1.3)
+	await knips("talblick_b")
+
+## Die Stelle auf der Masse, die am weitesten von allem Großen weg ist.
+func freier_platz() -> Vector3:
+	var bester := Vector3.ZERO
+	var weit := 0.0
+	for i in range(-15, 16):
+		for j in range(-15, 16):
+			var p := Vector3(i, 0, j)
+			if p.length() > 14.0 or p.length() < 5.5:
+				continue
+			var d := 9.0
+			for b in welt.schichtwelt.brocken.liste:
+				if b.frei:
+					d = minf(d, Vector2(b.x - p.x, b.z - p.z).length() - b.radius)
+			if d > weit:
+				weit = d
+				bester = p
+	bester.y = welt.gelaende.hoehe(bester.x, bester.z)
+	return bester
+
 func szene_harke() -> void:
 	kaufen(["rucksacksauger", "fusselharke"])
 	stelle(0.0, 12.0, Vector3(0, -5, 0))

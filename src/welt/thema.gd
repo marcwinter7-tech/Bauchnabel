@@ -11,7 +11,7 @@ var netz_gross := "fusselballen"   # die festen Brocken
 var formen_gross: Array = ["Ballen%d", "Ballen%dFern"]
 var gross_sorten := 3
 var stoff := "fussel"
-var grund: Array = [Color("173a4c"), Color("3f86a0")] # Farben zwischen den Teilen: tief, hell
+var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
 var groesse := Vector2(0.85, 1.3)  # Meter
 var groesse_mittel := Vector2(1.8, 2.3)
@@ -35,7 +35,7 @@ static func fuer(nr_: int) -> Thema:
 			t.netz_gross = "kruemel"
 			t.formen_gross = ["Kruemel%d", "Kruemel%d"]
 			t.gross_sorten = 5
-			t.grund = [Color("3d2411"), Color("a9743a")]
+			t.stoff_boden = "keks_boden"
 			t.groesse = Vector2(0.8, 1.35)
 			t.groesse_mittel = Vector2(1.9, 2.5)
 			t.klang_rutsch = "geroell"
