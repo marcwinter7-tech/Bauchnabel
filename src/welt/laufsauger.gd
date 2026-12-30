@@ -304,10 +304,10 @@ func _frei(p: Vector3, luft := 0.4) -> bool:
 	if Vector2(p.x, p.z).length() > Gelaende.WAND - 4.0:
 		return false
 	for m in welt.schichtwelt.schlote.muendung:
-		if Vector2(p.x - m.x, p.z - m.z).length() < 5.0:
+		if Vector2(p.x - m.x, p.z - m.z).length() < 4.6 + luft:
 			return false
 	for t in welt.schichtwelt.trichter.liste:
-		if Vector2(p.x - t.x, p.z - t.z).length() < 5.5:
+		if Vector2(p.x - t.x, p.z - t.z).length() < 5.1 + luft:
 			return false
 	return super(p, luft)
 

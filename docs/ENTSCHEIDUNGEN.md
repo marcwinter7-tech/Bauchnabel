@@ -71,6 +71,8 @@
 - 30.12.2026 Fliegen gilt überall, die Leertaste zweimal. In engen Schichten ist es unten langsamer. Beim allerersten Flug schweigt die Zielanzeige, danach beginnt die Musik von Schicht 19.
 - 30.12.2026 Sternschnuppen erfüllen Wünsche, die man nur sieht. Jeder Spieler hat eigene, sie hängen am Spieler und bleiben für immer.
 - 30.12.2026 Schicht 19: Wolken sind ein Blender-Kern mit Hunderten kleiner Bilder aus gerechneter Wolle, die sich zur Kamera drehen. Echte Fasern wären viel zu viele Dreiecke. Was sich über einen Bausch kaum ändert, rechnen seine Ecken, und die Rückseite der Wolke entfällt: ein Drittel der Rechenzeit, gleiches Bild.
+- 30.12.2026 Ein Sturm gibt dem nächsten Büschel 65 % seiner Kraft, den beiden dahinter den Rest. Gleich verteilt fiel zehn Minuten lang keines ab.
+- 30.12.2026 Rocko öffnet mit dem Paket 1 bis 13. Wer unter einer noch nicht gebauten Schicht ankommt, wird hinausgehustet und behält alles. Beim Laden im nächsten Paket geht es genau dort weiter (`Spiel.spiel_laden`).
 - 30.12.2026 Schicht 13: In späteren Runden liegt nur dünner Flugrost auf dem Ring. Ein Glockenschlag nimmt ihn mit der Welle ab, was danach auftaucht, fällt von selbst.
 - 30.12.2026 Schicht 13: Beim großen Schlag fallen höchstens 6 Stücke je Platte. Mit allen 2500 gab es Hänger, zu sehen war kein Unterschied.
 - 30.12.2026 Schicht 13: Nach dem großen Schlag dreht sich der Ring in seine Ausgangslage zurück, sonst stünde die Gravur schräg.

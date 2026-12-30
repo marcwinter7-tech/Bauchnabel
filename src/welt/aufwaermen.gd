@@ -20,7 +20,8 @@ const UNTERWEGS := [
 	"autogramme", "buehnenhaken", "buehnenkugel", "dankesbrief", "discokugel_welt", "discolaser_welt", "discozelt", "friseursalon", "frisuren", "funde_11", "funde_12", "fundregal_2", "glitzerbombe", "glitzerfilter", "gummihandschuh", "haarhurrikan", "haarhurrikan_fern", "hemd", "hochzeitstorte_stueck", "lametta", "lederjacke", "lockenwickler", "mischpult", "nietenband", "ringplatz", "roadies", "roadies_fern", "rocko_brille", "rocko_ring", "rockofahnen", "rostbogen", "schalldaempfer", "spiegelstiefel", "stirnband", "stylistenkamm", "umzugskiste",
 	"boxengraben", "gestein_box", "gestein_kabelkram", "lagerbuehne",
 	"funde_13", "gestein_rostkrume", "gestein_rostplatte", "glockenturm", "piercingring", "glockenring", "klangprisma", "klangprisma_fern", "kletterseil", "magnetschuhe", "rostfresser", "schloss", "stimmgabel", "stimmgabel_fern",
-	"amboss", "barometer", "blitzgabel_teil", "funde_19", "gestein_gewitter", "gestein_watte", "hirtenset", "papierflieger", "regenbogentopf", "regenmuehle", "wolkenanleger", "wolkenbank", "wolkenschaf"]
+	"amboss", "barometer", "blitzgabel_teil", "funde_19", "gestein_gewitter", "gestein_watte", "hirtenset", "papierflieger", "regenbogentopf", "regenmuehle", "wolkenanleger", "wolkenbank", "wolkenschaf",
+	"urkrusten", "fusseljunges", "hochzeitsglocken", "goldkissen", "wirbelglas_fern", "urfussel", "ehering", "muetzchen"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 

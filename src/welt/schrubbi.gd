@@ -435,7 +435,7 @@ func _abgeben(nr: int, saat: int) -> void:
 # ---------- Wettrennen ----------
 
 func _rennen_planen(dt: float) -> void:
-	if liste.size() < 2 or Spiel.stand.unten_offen():
+	if liste.size() < 2 or Spiel.stand.unten_offen() or welt.finale.laeuft():
 		_rennt = false
 		return
 	if not _rennt:

@@ -29,6 +29,10 @@ var hoehle: Hoehle                # Schicht 5
 var blase: Riesenblase            # Ende von Schicht 5
 var murmel: Riesenmurmel          # Ende von Schicht 6
 var raum := Nabelraum.new()
+var armee: Milbenarmee               # ab Schicht 10: stürmt, wenn jemand die Fahne schwenkt
+var glocken: Hochzeitsglocken        # ab Schicht 10 über dem ersten Trichter
+var stuerme: Stuerme                  # ab Schicht 10: Wirbel aus dem Glas
+var nest: Urfusselnest                    # Schicht 10
 var ringe := Feuerring.new()
 var glueck := Glueckskeks.new()
 var schlitten := Schlitten.new()
@@ -115,6 +119,8 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
 		Stadt.staub_stoff()
+	elif thema.urnest:
+		brocken = Fell.new()
 	elif thema.schlote:
 		brocken = Platten.new()
 	elif thema.salz:
@@ -135,7 +141,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	elif thema.boxen: # die Stufe liegt knapp hinter der Kante, sonst steht vor der Bühnenwand ein Hang
 		masse.anlegen(func(x: float, z: float) -> float: return Boxengraben.grund(x * 0.97, z), thema.oberflaeche, lose * menge)
 	elif nr >= 5:
-		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
+		masse.anlegen(thema.grund, thema.oberflaeche, lose * menge)
 	else:
 		masse.anlegen(g.haut, thema.oberflaeche, lose * menge)
 	if nr in [3, 6]: # Die Hälfte des Raums gehört den Felsen: Er sinkt ein, wo einer herausbricht
@@ -297,6 +303,27 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brett.name = "Brett"
 		add_child(brett)
 		brett.aufbauen(w, d.get("brett", {}))
+	if thema.nr >= 10:
+		stuerme = Stuerme.new()
+		stuerme.name = "Stuerme"
+		add_child(stuerme)
+		stuerme.aufbauen(w)
+		armee = Milbenarmee.new()
+		armee.name = "Milbenarmee"
+		add_child(armee)
+		armee.welt = w
+		glocken = Hochzeitsglocken.new()
+		glocken.name = "Hochzeitsglocken"
+		add_child(glocken)
+		glocken.aufbauen(w, d.get("glocken", {}))
+	if thema.urnest:
+		nest = Urfusselnest.new()
+		nest.name = "Urfusselnest"
+		add_child(nest)
+		nest.aufbauen(w, brocken as Fell, d.get("nest", {}))
+		var strahl := Krustenstrahl.new()
+		add_child(strahl)
+		strahl.aufbauen(w)
 	if schlote:
 		gas = Gas.new()
 		add_child(gas)
@@ -366,6 +393,12 @@ func packen() -> Dictionary:
 		d["ereignisse"] = ereignisse.packen()
 		d["fest"] = fest.packen()
 		d["brett"] = brett.packen()
+	if nest:
+		d["nest"] = nest.packen()
+	if welt.finale.bild > 0:
+		d["finale"] = welt.finale.packen()
+	if glocken:
+		d["glocken"] = glocken.packen()
 	if schlote:
 		d["schlote"] = schlote.packen()
 		d["gas"] = gas.packen()
@@ -459,6 +492,8 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if haufen or hoehle or stadt or thema.salz or haarspray or graben or wolken or zimmer: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
+	if nest:
+		p = nest.hindernis_weg(p, r)
 	p = muehlen.hindernis_weg(p, r)
 	if schnitt:
 		p = schnitt.hindernis_weg(p, r)
@@ -532,7 +567,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or graben and graben.laeuft() or wolken and wolken.laeuft() or festplatz and festplatz.laeuft() or welt.takt.droppt() or zimmer and zimmer.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or graben and graben.laeuft() or wolken and wolken.laeuft() or festplatz and festplatz.laeuft() or welt.takt.droppt() or nest and nest.beschaeftigt() or zimmer and zimmer.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -621,10 +656,11 @@ func _lose_abgleichen(l: PackedInt64Array) -> void:
 # ---------- Brocken lösen ----------
 
 func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
+	geleistet *= Andenken.mal(Spiel.bal, Spiel.stand, Spiel.profil, welt.ich.werkzeug)
 	geleistet *= welt.takt.arbeit_mal()
 	if Spiel.bin_gastgeber():
 		_haus_wunsch(k, geleistet, welt.ich)
-		brocken.arbeiten(k, geleistet, kraft, welt.ich.ort)
+		brocken.arbeiten(k, geleistet * brocken.werkzeug_mal(k, welt.ich.werkzeug), kraft, welt.ich.ort)
 	else:
 		_arbeit.rpc_id(1, k, geleistet, kraft)
 	if Netz.verbunden:
@@ -636,7 +672,7 @@ func _arbeit(k: int, geleistet: float, kraft: float) -> void:
 	if Spiel.bin_gastgeber() and s and k >= 0 and k < brocken.liste.size() and geleistet > 0.0 and is_finite(geleistet) and is_finite(kraft):
 		geleistet = minf(geleistet, Spiel.wert("loesekraft") * 6.0)
 		_haus_wunsch(k, geleistet, s)
-		brocken.arbeiten(k, geleistet, kraft, s.ort)
+		brocken.arbeiten(k, geleistet * brocken.werkzeug_mal(k, s.werkzeug), kraft, s.ort)
 
 ## Manche Milben wünschen sich ein bestimmtes Werkzeug
 func _haus_wunsch(k: int, geleistet: float, s: Spieler) -> void:
@@ -1073,8 +1109,8 @@ func knoten_rollt() -> void:
 	knoten.rollen()
 
 @rpc("authority", "call_local", "reliable")
-func fund_legen(id: String, x: float, z: float) -> void:
-	funde.legen(id, x, z)
+func fund_legen(id: String, x: float, z: float, uralt := false) -> void:
+	funde.legen(id, x, z, uralt)
 
 @rpc("authority", "call_local", "reliable")
 func fund_innen(id: String, x: float, z: float, tiefe: int) -> void:

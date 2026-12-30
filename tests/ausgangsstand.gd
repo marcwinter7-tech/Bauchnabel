@@ -23,6 +23,8 @@ const MIT_6 := {"angelhaken": 1, "bauchtrommel": 1, "deo_rakete": 1, "doppelter_
 ## nach dem dritten Großen Nieser und noch einmal hinunter bis durch die Milbenstadt (Stufen aus tests/simulation.py)
 const MIT_7 := {"auftraege": 1, "basar": 1, "druckkessel": 15, "flugpost": 1, "kitzelchor": 1, "klinge": 23, "laufrad_motor": 1, "mahlwerk": 19, "milbenarche": 1, "milbenbahn": 1, "milbenhaeuser": 2, "milbenkinder": 1, "milbenmuehle": 1, "milbenpfeife": 1, "motor": 11, "nachtschicht": 1, "reitmilbe": 1, "robotertakt": 4, "saugerklasse": 40, "tank": 11, "zunft_der_graeber": 1, "zunft_der_haendler": 1, "zunft_der_traeger": 1}
 
+## nach den Schloten und der Salzkathedrale. Aus dem Rechenmodell (tests/simulation.py), bis der automatische Spieler dort war
+const MIT_9 := {"laserpointer": 1, "taschenspiegel": 1, "kristallsegel": 1, "prisma": 1, "schlund": 1, "lichtmuehle": 1, "glaeserner_ton": 1, "regenbogenfussel": 1, "kristalltank": 1, "leuchtmilben": 1, "lachtraenen": 1, "kristallspieluhr": 1, "niesmuehle": 1, "nasenhaar_peitsche": 1, "saugerklasse": 55, "klinge": 31, "mahlwerk": 24, "druckkessel": 22, "motor": 14, "tank": 14, "robotertakt": 7, "milbenhaeuser": 6}
 ## nach den Pupsschloten, wie der automatische Spieler zwischen die Salzkristalle fällt (Stufen aus tests/simulation.py)
 const MIT_8 := {"bohnenkanone": 1, "der_grosse_rums": 1, "druckkessel": 18, "gasballon": 1, "gasmasken": 1, "glutpresse": 1, "kettenreaktion": 1, "klinge": 28, "lachgas": 1, "laufsauger": 1, "mahlwerk": 21, "milbenhaeuser": 4, "motor": 13, "nachbrenner": 1, "robotertakt": 6, "russdiamanten": 1, "saugerklasse": 47, "schlotsurfen": 1, "tank": 13, "zuender": 1}
 
@@ -77,14 +79,20 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		st.nieswurz.assign(["nachwirkung", "offene_falten", "taschentuch", "warm_angezogen"])
 		st.milben = 765.0
 		st.haus_licht.assign(range(60))
-	if nr >= 9:
-		for id: String in MIT_8:
-			st.stufen[id] = MIT_8[id]
+	for q in [[9, MIT_8], [10, MIT_9]]:
+		if nr >= int(q[0]):
+			for id: String in q[1]:
+				st.stufen[id] = q[1][id]
+	if nr >= 10:
+		st.nieser = 4
+		st.milben = 3873.0
+		st.hatschi_gesamt = 135
+		st.nieswurz.assign(["goldener_staub", "nachwirkung", "offene_falten", "taschentuch", "warm_angezogen", "zweite_tasche"])
 	st.durchbruch = true
 	st.schicht_nr = nr
 	st.geschafft = nr - 1
 	st.tiefste = nr
-	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8, 6: 3.73e10, 7: 1.57e11, 8: 4.65e13, 9: 5.56e15}.get(nr, 0.0)
+	st.geld = geld if geld >= 0.0 else {2: 5300.0, 3: 60000.0, 4: 6.6e6, 5: 4.84e8, 6: 3.73e10, 7: 1.57e11, 8: 4.65e13, 9: 5.56e15, 10: 9.0e17}.get(nr, 0.0)
 	for k in range(2, nr + 1):
 		st.lage_beginnen(Spiel.bal, k)
 		st.lagen[k]["durchbruch"] = k < nr
