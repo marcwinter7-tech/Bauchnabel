@@ -153,6 +153,18 @@ func ablegen() -> void:
 		if Urnest.kruste(k) >= 0:
 			b.bild.basis = (b.bild.get_meta("grund") as Basis).scaled(Vector3.ONE * b.radius / KRUSTE_BILD)
 
+## Schaut man auf eine Kruste, ist sie gemeint, auch wenn ein Büschel daneben näher an der Mitte sitzt.
+func im_blick(auge: Vector3, blick: Vector3, weite: float) -> int:
+	var k := super(auge, blick, weite)
+	if k < 0 or Urnest.kruste(k) >= 0 or not zeigt_krusten or _abgelegt:
+		return k
+	var nah := ort(k).distance_to(auge) + 2.0
+	for q in range(Urnest.FELL, mini(Urnest.AM_LEIB, liste.size())):
+		var d := ort(q) - auge
+		if liste[q].frei and d.dot(blick) > 0.0 and d.length() < minf(nah, weite + liste[q].radius) and (d - blick * d.dot(blick)).length() < liste[q].radius * 0.9:
+			return q
+	return k
+
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
 	for k in range(0 if _abgelegt else Urnest.AM_LEIB, liste.size()):
 		var b := liste[k]

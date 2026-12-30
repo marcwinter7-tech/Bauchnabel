@@ -32,7 +32,7 @@ class Sturm:
 	var beugt := -1.0
 	var trichter := -1
 	var pause := 0.0                  # nach einer Verbeugung
-	var teile := PackedInt32Array()
+	var teile := PackedInt64Array()
 	var dreh := 1.0
 
 class Glas:
@@ -70,6 +70,9 @@ func blickziel(s: Spieler, weit: float) -> Vector3:
 		if Vector2(q.x, q.z).length() > Gelaende.WAND - 1.5 or q.y < welt.gelaende.hoehe(q.x, q.z):
 			break
 		p = q
+		for t in welt.schichtwelt.trichter.liste: # wer auf den Trichter schaut, meint ihn und nicht die Wand dahinter
+			if Vector2(t.x - p.x, t.z - p.z).length() < 1.5 and absf(p.y - t.y + 1.0) < 2.2:
+				return Vector3(t.x, welt.gelaende.hoehe(t.x, t.z), t.z)
 	p.y = welt.gelaende.hoehe(p.x, p.z)
 	return p
 
@@ -282,7 +285,7 @@ func _tragen(s: Sturm, dt: float, suchen: bool) -> void:
 		_heben(s)
 	var oben := minf(s.hoch, HOCH) * 0.85
 	var n := 0
-	var noch := PackedInt32Array()
+	var noch := PackedInt64Array()
 	for k in s.teile:
 		var i: int = feld._nach_schl.get(k, -1)
 		if i < 0 or feld._z[i] != Fusselfeld.Z.ROLLT:
@@ -373,7 +376,7 @@ func _loesen(s: Sturm) -> void:
 
 func _verbeugen(s: Sturm, trichter: int) -> void:
 	var hinein := PackedInt64Array()
-	var alle := PackedInt64Array(s.teile)
+	var alle := s.teile.duplicate()
 	var anteil := float(_zahlen()["direkt_anteil"])
 	for k in alle.size():
 		if fmod((k + 1) * anteil, 1.0) < anteil - 0.0001 or fmod((k + 1) * anteil, 1.0) == 0.0:

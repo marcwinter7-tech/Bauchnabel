@@ -132,6 +132,9 @@ func _aufheben(nr: int, kennungen: PackedInt64Array, menge: float, wert: float) 
 	for k in kennungen:
 		var j: int = feld._nach_schl.get(k, -1)
 		if j >= 0:
+			if feld._z[j] == Fusselfeld.Z.DECKE:
+				feld._wer_saugt = 0
+				feld.decke.genommen(j)
 			feld._entfernen(j)
 	var i := _von(nr)
 	if i == null:
@@ -166,7 +169,7 @@ func _greifen(i: Kind) -> void:
 	for k in feld.im_kegel(i.ort + Vector3.UP * 0.4, Vector3.FORWARD, GREIFT, -1.0):
 		if kennungen.size() >= int(_zahlen()["traegt_teile"]):
 			break
-		if feld._z[k] == Fusselfeld.Z.LIEGT and Tank.schicht_von(feld._art[k]) == 10 and feld._menge[k] < Spiel.bal.flocke(10) * 8.0:
+		if feld._z[k] in [Fusselfeld.Z.LIEGT, Fusselfeld.Z.DECKE] and Tank.schicht_von(feld._art[k]) == 10 and feld._menge[k] < Spiel.bal.flocke(10) * 8.0:
 			kennungen.append(feld.kennung(k))
 			menge += feld._menge[k]
 			wert += feld._wert[k]
