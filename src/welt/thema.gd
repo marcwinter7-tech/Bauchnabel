@@ -29,6 +29,7 @@ var milben := false                # die Stadt: Häuser bleiben stehen, nur die 
 var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote.gd und platten.gd
 var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
+var zimmer := false                # Brunos Haus beim dritten Riesen: Möbel falten sich in den Beutel, siehe moebel.gd und zimmer.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
@@ -48,6 +49,7 @@ const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Sil
 
 const LACK := [Color("ff4fa0"), Color("1fb5bd"), Color("ffc93c"), Color("4a3a66"), Color("4a3a66")] # Spitzen in Pink, Petrol und Gelb, dazwischen Schwarz
 const GLITZER := [Color("b04fe0"), Color("ff5fc0"), Color("6f7bff"), Color("e8c1ff"), Color("ffd76a")] # Pailletten im Moor
+const HAUSRAT := [Color("d8674a"), Color("2f8f94"), Color("e6b64c"), Color("e9dcc4"), Color("8f6a4a"), Color("7f8fb8"), Color("c9a0a8")] # Socken, Bücher und Löffel aus Brunos Schränken
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
 
 static var _netze: Dictionary = {}
@@ -230,6 +232,27 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -38.0
 			t.trichter = Vector2(4.6, 11.4)
+		17:
+			t.titel = "Schicht 17: Brunos Schlafzimmer"
+			t.unter = "Das war mal ein Horizont."
+			t.stein = true
+			t.zimmer = true
+			for form: String in Moebelform.HAUSRAT:
+				t.sorten.append(_sorte("moebelform", [form, form + "|grob", form + "|grob"], "hausrat", "hausrat", 1.0))
+				t.sorten[-1].dicke = 0.4
+			var s := _sorte("moebelform", ["schublade", "schublade|grob", "schublade|grob"], "moebel", "moebel", 1.0)
+			t.grosse.append(s)
+			t.stoff_boden = "zimmer_boden"
+			t.je_m2 = 1.35
+			t.groesse = Vector2(0.4, 0.75)
+			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "falten_1"
+			t.tiefe = 24.0
+			t.rand = 17.0
+			t.frisch = -22.9
+			t.trichter = Vector2(3.4, 2.2)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -262,7 +285,9 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	if _netze.has(k):
 		return _netze[k]
 	var m: Mesh
-	if name.begins_with("Knubbel"):
+	if datei == "moebelform": # Platzhalter aus dem Programm statt aus Blender
+		m = Moebelform.netz(name.get_slice("|", 0), not name.contains("|"))
+	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
 	else:
 		m = Look.netz(datei, name)
@@ -294,13 +319,15 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Color("4a403c").lerp(Color("2c2624"), z.randf())
 	if lack:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
+	if zimmer:
+		return (HAUSRAT[mini(HAUSRAT.size() - 1, int(z.randf() * HAUSRAT.size()))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.25)
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or zimmer else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -322,6 +349,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if zimmer:
+		return _flusen(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -403,6 +432,11 @@ func _gekaemmt(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
 	var wall := 0.5 + 0.5 * cos((r - 5.7) * TAU / 2.55)
 	return frisch - 0.45 + 0.75 * wall + 0.25 * sin(atan2(x, z) * 9.0 + r * 0.7) + 0.5 * smoothstep(12.0, 17.0, r)
+
+## Brunos Haus: Hausrat und Staub, knöcheltief in der Mitte, zu den Außenwänden hin in Wehen
+func _flusen(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	return frisch - 0.35 + 0.25 * sin(x * 0.55 + 1.3) * cos(z * 0.5) + 0.18 * sin(x * 1.1 - z * 0.8) + 0.9 * smoothstep(9.0, 16.5, r)
 
 ## Glitzermoor: weite, weiche Wellen wie Wackelpudding, am Rand etwas höher
 func _wackelpudding(x: float, z: float) -> float:

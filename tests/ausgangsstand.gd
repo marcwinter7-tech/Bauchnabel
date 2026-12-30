@@ -163,3 +163,15 @@ static func groesster(mit_nieswurz := true) -> void:
 	Nieser.neue_runde(Spiel.bal, st)
 	st.groesster["angekommen"] = true
 	st.nachwirkung_wahl.clear()
+
+## Danach: Umschlag genommen, Loch und alle bekannten Stufen gekauft, wie nach den ersten zwei Minuten
+static func eingerichtet() -> void:
+	var b := Spiel.bal
+	var st := Spiel.stand
+	Spiel._umschlag_anfragen()
+	st.tiefste = 17
+	st.stufen["schwarzes_loch_im_beutel"] = 1
+	for r: Array in Nieser.bezahlbar(b, st):
+		st.geld -= float(r[1])
+		st.stufen[r[0]] = Kaeufe.stufe(st, r[0]) + 1
+	Spiel._werte_puffer.clear()

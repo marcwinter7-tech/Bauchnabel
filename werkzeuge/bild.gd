@@ -31,6 +31,8 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	if _arg.has("schicht"):
 		Ausgangsstand.setzen(int(_arg["schicht"]), 0.0)
+		if int(_arg["schicht"]) >= 17:
+			Ausgangsstand.eingerichtet()
 	if _arg.has("stand"): # ein echter Stand aus tests/durchspielen.tscn ... ablegen=80
 		if not Spiel.spiel_laden(int(_arg["stand"])):
 			print("Bild: Stand %s fehlt" % _arg["stand"])
@@ -2125,7 +2127,8 @@ func szene_groesster() -> void:
 			"lampe":
 				stelle(6.0, 34.0, Vector3(9.5, 11.0, 48.0))
 			"klingel", "milbe":
-				stelle(-3.2, 21.6, Vector3(-4.4, welt.gelaende.hoehe(-4.4, 25.2) + 0.6, 25.2))
+				var q := Nachttisch.KLINGEL
+				stelle(q.x + 1.6, q.y + 3.6, Vector3(q.x, welt.gelaende.hoehe(q.x, q.y) + 0.6, q.y))
 				if was == "milbe":
 					var a: Node = welt.get_parent().get_node_or_null("Riesenankunft")
 					if a == null:
@@ -2144,6 +2147,78 @@ func szene_groesster() -> void:
 		await knips("groesster_" + was)
 
 ## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
+## Schicht 17: was=raum,falten,schluck,wecker,karte,blume,telefon,schild,kissen,umzug,erinnerung,leer,schalter,dunkel,zu,rasen  von=x,z zu=x,z hoch=
+func szene_zimmer() -> void:
+	var ich := welt.ich
+	var sw := welt.schichtwelt
+	var zi := sw.zimmer
+	var von: PackedStringArray = str(_arg.get("von", "1.5,7.2")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-2,-6")).split(",")
+	for was: String in str(_arg.get("was", "raum")).split(","):
+		welt.traeume.bis = 999.0
+		stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "3")), float(zu[1])))
+		match was:
+			"falten", "watte":
+				if was == "watte":
+					ich.werkzeug = "zuckerwattenmaschine"
+					ich.ansicht.wechseln(ich.werkzeug)
+				else:
+					ich.werkzeug_waehlen(2)
+				var mb := sw.brocken as Moebel
+				var k := int(_arg.get("k", "8"))
+				ich.blicke_zu(mb.ort(k) + Vector3.UP * 0.8)
+				ich.beutel.laenge = ich.auge().distance_to(mb.ort(k)) - 2.0
+				ich.steuerung.saugen = true
+				await warte(float(_arg.get("nach", "4")))
+				await knips("zimmer_" + was)
+				ich.steuerung.saugen = false
+				continue
+			"wecker":
+				kaufen(["wecker"])
+				zi.ereignisse._starten(Zimmerereignisse.E.WECKER, Vector3.ZERO)
+			"karte":
+				zi.ereignisse._starten(Zimmerereignisse.E.POSTKARTE, Vector3.ZERO)
+				await warte(float(_arg.get("nach", "14")))
+			"telefon":
+				zi.ereignisse._starten(Zimmerereignisse.E.TELEFON, Vector3.ZERO)
+				zi.ereignisse._abheben()
+			"blume":
+				Spiel.stand.groesster["blume"] = true
+				await warte(3.0)
+			"schild":
+				for k in 7:
+					sw.brocken.liste[k].rest = 0.0
+				sw.masse.mulde(9.0, 0.0)
+				sw.decke.leeren()
+			"kissen", "umzug", "erinnerung":
+				kaufen(["kissenschlacht", "milbenumzug", "erinnerungsstuecke"])
+				await warte(3.0)
+			"umdrehen":
+				zi.ereignisse._starten(Zimmerereignisse.E.UMDREHEN, Vector3.RIGHT)
+				await warte(2.4)
+			"leer", "schalter", "dunkel", "zu", "rasen", "segelt":
+				if zi.auszug.phase == Auszug.P.WARTET:
+					Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+					zi.auszug._beginnt()
+				await warte(3.4)
+				if was != "leer":
+					zi.auszug.uhr = 99.0
+					await warte(0.3)
+				if was in ["dunkel", "zu", "rasen", "segelt"]:
+					zi.auszug._klick()
+					await warte(1.0)
+				if was in ["zu", "rasen", "segelt"]:
+					zi.auszug.uhr = 99.0
+					await warte(float(_arg.get("nach", "2")))
+				if was in ["rasen", "segelt"]:
+					zi.auszug.uhr = 99.0
+					await warte(1.0)
+				if was == "segelt":
+					zi.auszug.uhr = Auszug.STEHT_S
+					await warte(5.0)
+		await warte(0.8)
+		await knips("zimmer_" + str(_arg.get("name", was)))
+
 func szene_moor() -> void:
 	var sw := welt.schichtwelt
 	var m := sw.moor

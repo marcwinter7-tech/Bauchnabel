@@ -17,7 +17,7 @@ void sky() {
 	// Stoffbahn als Ebene weit oben: Falten laufen auf den Betrachter zu und werden zum Rand hin enger
 	vec2 q = r.xz / max(r.y + .16, .05); float zug = wolke(q * .7 + 2.);
 	float falte = sin(q.x * 3.1 + zug * 4.2 + .25 * sin(zeit * .05 + q.y)) * .5 + .5; float fein = sin(q.x * 11. + q.y * 1.7 + zug * 9.) * .5 + .5;
-	vec3 c = mix(vec3(.50, .55, .60), vec3(1.02, .98, .90), smoothstep(-2., 62., hoch)); // unten kühler Dunst, oben hell durchschienen
+	vec3 c = mix(vec3(.80, .74, .66), vec3(1.10, 1.02, .90), smoothstep(-2., 50., hoch)); // unten warmer Dunst, oben hell durchschienen
 	c *= .80 + .26 * smoothstep(.1, .9, falte) + .05 * fein; c *= .92 + .16 * zug;
 	{ vec2 w = q * 95.; float web = .5 + .25 * sin(w.x * TAU * .5) + .25 * sin(w.y * TAU * .5); c *= mix(1., .95 + .08 * web, smoothstep(30., 70., hoch)); }
 	// Naht quer über den Himmel, damit man sieht, dass es Stoff ist
