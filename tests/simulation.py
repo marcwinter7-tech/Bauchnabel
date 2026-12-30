@@ -11,7 +11,7 @@ class Spiel:
         if s.ohne: # Grundwerkzeuge braucht jeder, sonst geht es nicht weiter
             s.U=[u for u in D["upgrades"] if u["zweig"] not in s.ohne or u.get("noetig")]
         s.st={};s.t=0.;s.geld=0.;s.lauf_geld=0.;s.H=0.;s.tief=1;s.nw=set();s.log=[];s.kaeufe=[]
-        s.hoch={};s.tl=0.;s.kalib_a=False;s.nz=0;s.fokus=fokus;s.laeufe=laeufe or D["laeufe"];s.nieser=nieser;s.milben=0.;s.ges=0.;s.helf=0.;s.neu()
+        s.hoch={};s.tl=0.;s.kalib_a=False;s.nz=0;s.fokus=fokus;s.laeufe=laeufe or D["laeufe"];s.nieser=nieser;s.milben=0.;s.haeuser=0;s.ges=0.;s.helf=0.;s.neu()
     # --- Werte
     def neu(s):
         G=dict(s.D["grundwerte"]);G.update(s.D["muehle"]);G["weg"]=1.0
@@ -128,8 +128,10 @@ class Spiel:
             if dauer is None and erst and not s.offen(True): # alle Knoepfe da: Schicht wird muerbe
                 Q=s.D["muerbe"];mu=2**min(12,max(0,(s.t-s.tl-Q["wartezeit_s"])/Q["verdopplung_s"]))
             rest-=x*mu;weg+=x;s.t+=dt
-            pl=s.G["milben_platz"]
-            if pl: s.milben=min(pl,max(5,s.milben)*(1+dt/s.D["milben"]["verdopplung_s"]*s.G["milben_wachstum"]*.69))
+            if nr==7 and erst: # jedes befreite Haus gibt fuer immer etwas mehr Platz
+                H=s.D["milben"]["haeuser_hoechstens"];s.haeuser=max(s.haeuser,int(H*min(1,(s.t-t0)/dauer if dauer else 1-rest/(l["masse"]*mf))))
+            pl=s.G["milben_platz"]*(1+s.D["milben"]["platz_je_haus"]*s.haeuser)
+            if pl: s.milben=min(pl,max(s.D["milben"]["start"],s.milben)*(1+dt/s.D["milben"]["verdopplung_s"]*s.G["milben_wachstum"]*.69))
             np=getattr(s,"nplan",None)
             if np and s.t>=np[0][0]: # Kalibrieren: Nieserknopf kostet, was man jetzt gerade hat
                 v=np.pop(0)[1];v["preis"]=rund(s.geld*0.9);s.kaufe(v)
@@ -195,7 +197,6 @@ def rund(x):
     if x<=0:return 0
     e=math.floor(math.log10(x));q=10**(e-1);return int(round(x/q)*q) if e>=1 else round(x)
 def hms(t):return f"{int(t//3600)}:{int(t%3600//60):02d}"
-
 # --- Auswertung
 def zeile(D,name,a):
     try:s=Spiel(D,**a).alles()

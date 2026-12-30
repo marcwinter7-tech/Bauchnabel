@@ -250,7 +250,7 @@ Musik: die Melodie der Schicht in derselben Tonart, langsamer, mit Blubbern als 
 - Schaum zählt beim Sprühen als Arbeit und wird erst 3 s später angerechnet. Der Gastgeber entscheidet.
 - Über das Netz gehen: Arbeit an Inseln, Bachstart mit Ziel, Lage von Boot, Mobil, Schrubbi und Pumpe, Brei alle 2 s, Rauschbeginn. Schaumflecken und Blasen rechnet jeder selbst.
 - **Gepresstes bündeln** (gilt ab hier für alle Schichten): Ein sichtbares Teil zählt jetzt 1.730 Fusseln, ein Knäuel nur 100. Ohne Änderung würden aus 31 Teilen im Tank über 500 Knäuel, und alle flögen einzeln. Deshalb fasst die Presse zusammen: `Stück = 100^Stufe × aufgerundet(flocke_fussel / 100^Stufe)`. Menge und Wert bleiben genau gleich, es fliegt nie mehr, als eingesaugt wurde.
-- **Satter Anfang:** In den ersten Minuten passen nur 6 bis 17 Teile in den Tank. Fasst er weniger als 24, zerfällt jedes Teil beim Ansaugen und Schießen sichtbar in bis zu vier Tropfen. Nur das Bild ändert sich, gerechnet wird ein Teil.
+- **Satter Sog** (gilt ab hier für alle Schichten): Der Tank fasst ab jetzt weniger, dafür wertvollere Teile. Damit es trotzdem nach immer mehr aussieht, reißt jedes eingesaugte Teil kleine Fusseln mit, wie es `beifussel.gd` schon kann. Die Zahl steht je Schicht in `balancing.json`, Block `beifussel` (hier 8), statt fest 2 oder 6 im Code. Nur Bild und Klang, gerechnet wird ein Teil.
 - Bremsen nach Reihenfolge, wenn es ruckelt: Dampf, Spiegelung des Lichtstrahls, Zahl der Batzen.
 
 ## 16. Speichern

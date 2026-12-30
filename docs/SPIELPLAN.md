@@ -6,7 +6,7 @@ Stand 30.12.2026, Phase 2. Bestätigt von Marc: Plan 2 (15 Stunden, 10 Schichten
 |---|---|
 | `daten/balancing.json` | Alle Zahlen. Gilt immer, wenn ein Text etwas anderes sagt |
 | `docs/UPGRADES.md` | Alle 263 Upgrades mit Preis und Wirkung |
-| `docs/ERSTE-10-MINUTEN.md`, `docs/SCHICHT-02…` bis `docs/SCHICHT-05…` | Bauvorlagen für Schicht 1 bis 5. Jede weitere Schicht bekommt vor dem Bau ihre eigene |
+| `docs/ERSTE-10-MINUTEN.md`, `docs/SCHICHT-02…` bis `docs/SCHICHT-07…` | Bauvorlagen für Schicht 1 bis 7. Jede weitere Schicht bekommt vor dem Bau ihre eigene |
 | `tests/simulation.py` | Rechnet das ganze Spiel durch |
 | `tests/kalibrieren.py` | Stimmt Preise und Mengen neu ab, wenn sich etwas ändert |
 | `docs/IDEEN.md`, `docs/ENTSCHEIDUNGEN.md` | Ideen für später, Entscheidungen mit Grund |
@@ -59,23 +59,23 @@ Geld reicht von 1 € bis in die Sextilliarden (eine 1 mit 39 Nullen). Anzeige: 
 | 4 | Schlammsee | 1:15 | 39 min | Schaumkanone, Saugmobil, Kitzelrausch | 297 Mio. € |
 | 5 | Kaugummihöhle | 1:54 | 37 min | Frost, Umbauten | 13,5 Mrd. € |
 | 6 | Fundgrube | 2:40 | 40 min | Magnet, Röntgenbrille | 1,09 Bio. € |
-| 7 | Milbenstadt | 3:21 | 42 min | Milben | 8,17 Bio. € |
-| 8 | Pupsschlote | 4:12 | 41 min | Gas, Laufsauger | 6,43 Brd. € |
-| 9 | Salzkristalle | 4:52 | 42 min | Laser und Spiegel | 135 Brd. € |
-| 10 | Nest des Urfussels | 5:47 | 49 min | Wirbelsturm, Finale | 14,5 Trio. € |
-| 11 | Haarspraywald | 6:37 | 32 min | Haarspray-Fackel | 542 Trio. € |
-| 12 | Glitzermoor | 7:09 | 35 min | Discokugel | 16,5 Trd. € |
-| 13 | Piercingring | 7:51 | 40 min | Stimmgabel | 2,42 Quadrio. € |
-| 14 | Boxengraben | 8:31 | 43 min | Basskanone, Taktmühle | 35 Quadrio. € |
-| 15 | Milben-Festival | 9:22 | 44 min | Mottenlampe, Fanclub | 7,85 Quadrd. € |
-| 16 | Höhle des Ohrwurms | 10:05 | 50 min | Gegenmelodie, Finale | 514 Quadrd. € |
-| 17 | Brunos Schlafzimmer | 10:56 | 38 min | Schwarzes Loch | 556 Quintio. € |
-| 18 | Kleinstadt | 11:34 | 44 min | Riesenhand, Fusselstern | 12,5 Quintrd. € |
-| 19 | Wolkenwolle | 12:26 | 43 min | Blitze, Fliegen | 8,94 Sextio. € |
-| 20 | Sternstaub | 13:10 | 50 min | Schwerkraftlasso | 320 Sextio. € |
-| 21 | Der Ur-Knoten | 14:07 | 50 min | Goldene Nagelschere, Ende | 1,4 Septio. € |
+| 7 | Milbenstadt | 3:21 | 41 min | Milben | 8,18 Bio. € |
+| 8 | Pupsschlote | 4:12 | 41 min | Gas, Laufsauger | 6,44 Brd. € |
+| 9 | Salzkristalle | 4:53 | 42 min | Laser und Spiegel | 136 Brd. € |
+| 10 | Nest des Urfussels | 5:46 | 49 min | Wirbelsturm, Finale | 14,5 Trio. € |
+| 11 | Haarspraywald | 6:36 | 32 min | Haarspray-Fackel | 545 Trio. € |
+| 12 | Glitzermoor | 7:08 | 35 min | Discokugel | 16,6 Trd. € |
+| 13 | Piercingring | 7:50 | 40 min | Stimmgabel | 2,43 Quadrio. € |
+| 14 | Boxengraben | 8:31 | 43 min | Basskanone, Taktmühle | 35,2 Quadrio. € |
+| 15 | Milben-Festival | 9:21 | 44 min | Mottenlampe, Fanclub | 7,89 Quadrd. € |
+| 16 | Höhle des Ohrwurms | 10:04 | 50 min | Gegenmelodie, Finale | 517 Quadrd. € |
+| 17 | Brunos Schlafzimmer | 10:55 | 38 min | Schwarzes Loch | 561 Quintio. € |
+| 18 | Kleinstadt | 11:34 | 45 min | Riesenhand, Fusselstern | 12,6 Quintrd. € |
+| 19 | Wolkenwolle | 12:27 | 44 min | Blitze, Fliegen | 9,07 Sextio. € |
+| 20 | Sternstaub | 13:11 | 48 min | Schwerkraftlasso | 324 Sextio. € |
+| 21 | Der Ur-Knoten | 14:06 | 50 min | Goldene Nagelschere, Ende | 1,41 Septio. € |
 
-Große Nieser bei 1:09, 2:33, 4:04, 5:36, 6:37, 7:45, 9:15, 10:56, 12:19, 14:01. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 14:57. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
+Große Nieser bei 1:09, 2:33, 4:04, 5:35, 6:36, 7:44, 9:14, 10:55, 12:20, 14:01. Wechsel zum nächsten Riesen beim fünften und achten. Ende bei 14:57. Zwischen den neuen Schichten liegen die schnellen Wiederholungen.
 
 ### Riese 1: Bruno, der Bräutigam (6,7 Stunden)
 Rote Haare, Bart, schläft im Bett. Seine Hochzeit ist heute. Gemütlich und warm.
@@ -199,7 +199,7 @@ Zwei Werkzeuge werden an der Umbaubank zu einem neuen. Man trägt zwei Werkzeuge
 ## 7. Helfer und Milben
 - **Schrubbi und Schrubbine** (Schicht 4): zwei Blechdosen-Roboter mit eigenem Kopf. Jeder saugt mit rund 10 % eurer Saugkraft.
 - **Milben** (Schicht 7): Volk vermehrt sich von selbst bis zur Zahl der Plätze (verdoppelt sich etwa jede Minute). Träger, Gräber, Händler. Ab Schicht 10 stürmen sie als Armee, bei Rocko als Fanclub, am Ende als Staat mit Raketen.
-- `Leistung der Milben = 0,010 × Milben^0,35 × milben_leistung^0,5 × eure Saugkraft`. Sie wachsen also mit euch, überholen euch aber nie. Gerechneter Anteil am Geld: etwa 24 %.
+- `Leistung der Milben = 0,0131 × Milben^0,1926 × milben_leistung^0,5 × eure Saugkraft`. Sie wachsen also mit euch, überholen euch aber nie. Rund 340 am Ende von Schicht 7, 50.000 in Schicht 10, Millionen bei Rocko, Milliarden am Schluss. Gerechneter Anteil am Geld: etwa 24 %.
 - Gezeichnet werden höchstens 300 Milben auf einmal, der Rest als Gewusel.
 
 ## 8. Der Riese macht mit
@@ -330,11 +330,12 @@ Hingehen lohnt sich, ist aber nie Pflicht: Am Feuer zu sitzen zeigt das nächste
 | Zu zweit / dritt / viert | 14,6 / 14,5 / 14,5 h | 6,5 + 4,2 + 3,9 | 1:03 bis 1:05 |
 | Kauft immer zuerst nur einen Zweig | 14,3 bis 15,9 h | je nach Zweig | 1:15 bis 1:25 |
 
-- Neuer Knopf im Schnitt alle 3,8 Minuten. Die längste Pause ohne neuen Knopf dauert 7,7 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 10 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 18 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
+- Neuer Knopf im Schnitt alle 3,8 Minuten. Die längste Pause ohne neuen Knopf dauert 7,8 Minuten, auch rund um die Nieser. Langsame Spieler warten höchstens 10 Minuten. Dazu rund 1.900 Stufen (viele davon mit einem Klick zurückgekauft), etwa 18 der 24 Nieswurzknoten und 14 Umbauten. Die restlichen Nieswurzknoten sind für den Endlosmodus.
 - **Kein Zweig ist eine Falle:** Wer einen Zweig immer zuerst kauft, braucht 14 bis 16 Stunden. Einen Zweig ganz wegzulassen lohnt sich nie.
 - **Niesen lohnt sich:** Wer den ersten Nieser auslässt, braucht gut 3 Stunden länger. Öfter als vorgesehen geht nicht, denn sonst wäre das Spiel in 9 Stunden vorbei.
 - **Niemand steckt fest:** Nach 5 Minuten ohne neuen Knopf werden alle offenen Knöpfe jede Minute halb so teuer (`angebot`). Sind schon alle angenäht, wird die Schicht nach 3 Minuten mürbe und bricht immer schneller durch (`muerbe`).
-- Im echten Spiel gemessen, mit einem automatischen Spieler: Schicht 1 in 7:46 min (gerechnet 9,9), Schicht 2 in 21:35 min (gerechnet 27). Er ist rund ein Viertel schneller als die Rechnung für einen Menschen.
+- Im echten Spiel gemessen, mit einem automatischen Spieler: Schicht 1 in 7:46 min (gerechnet 9,9), Schicht 2 in 21:35 min (gerechnet 27), Schicht 3 in 23:23 min (gerechnet 30). Zusammen 53 statt 68 min. Er schaut sich nie um und zögert nie, so schnell ist in der Rechnung ein geübter Spieler (51 min, ganzes Spiel 11,5 Stunden). Für einen Menschen beim ersten Mal bleibt es bei 15 Stunden, das ist aber noch mit niemandem gemessen.
+- **Falls es zu schnell geht:** Der beste Messwert ist die Zeit bis zum ersten Großen Nieser. Gerechnet sind 1:09 Stunden. Braucht ein Mensch weniger als eine Stunde, `python3 tests/strecken.py daten/balancing.json 1.4 4 neu.json`: Ab Schicht 4 wird alles länger, ein geübter Spieler landet bei 14,8 statt 11,5 Stunden, die Preise bleiben.
 
 ## 15. Stil und Ton
 - **Bild:** Look der gewählten Blender-Bilder. Runde, weiche Haut, faserige Fusseln, dichtes rotes Haar, Creme, Petrol und Messing bei den Geräten, warmes Licht. Genaues steht beim Stil-Thread.
