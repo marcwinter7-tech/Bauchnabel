@@ -1688,6 +1688,7 @@ func szene_stufen() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE
 		get_tree().paused = true
+		(get_child(0).get("anzeige") as CanvasLayer).visible = false
 		if _arg.has("regler"):
 			Grafik.stufe_waehlen(2)
 			get_viewport().disable_3d = false

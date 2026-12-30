@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Pause mit Einstellungen und Mitspielen. Im Netz läuft das Spiel im Hintergrund weiter.
 
 signal zum_menue
+signal einstellungen_offen(ja: bool)
 
 var _titel: Label
 var _inhalt: VBoxContainer
@@ -53,6 +54,7 @@ func _ready() -> void:
 		g.visible = false          # das Spiel dahinter soll ohne Schleier zu sehen sein
 		_einstellungen.oeffnen())
 	_einstellungen.zu.connect(func() -> void: g.visible = true)
+	_einstellungen.visibility_changed.connect(func() -> void: einstellungen_offen.emit(_einstellungen.visible))
 	var ende := Stil.knopf("Speichern und zum Hauptmenü", 26, Stil.FILZ_HELL)
 	ende.pressed.connect(func() -> void: zum_menue.emit())
 	_inhalt.add_child(ende)
