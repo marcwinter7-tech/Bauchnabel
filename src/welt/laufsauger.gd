@@ -300,7 +300,7 @@ func _treiben(dt: float) -> void:
 	if not haltung in [H.SCHLOT, H.GEPUSTET]:
 		super(dt)
 
-func _frei(p: Vector3) -> bool:
+func _frei(p: Vector3, _luft := 0.4) -> bool:
 	if Vector2(p.x, p.z).length() > Gelaende.WAND - 4.0:
 		return false
 	for m in welt.schichtwelt.schlote.muendung:

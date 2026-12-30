@@ -169,13 +169,13 @@ static func _bunt() -> Texture2D:
 	t.gradient = g
 	return t
 
-## Feuerklecks: gelber Kern, orange, roter Rand. Viele davon übereinander ergeben Ballen statt Nebel
+## Feuerklecks: gelber Kern, orange, dunkler Rand. Viele davon übereinander ergeben Ballen statt Nebel
 var _feuerbild: GradientTexture2D
 func _feuer() -> Texture2D:
 	if _feuerbild == null:
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.42, 0.72, 1.0])
-		g.colors = PackedColorArray([Color(1.0, 0.76, 0.32), Color(1.0, 0.42, 0.06), Color(0.85, 0.15, 0.02, 0.85), Color(0.55, 0.05, 0.0, 0.0)])
+		g.colors = PackedColorArray([Color(1.0, 0.93, 0.62), Color(1.0, 0.70, 0.24), Color(0.97, 0.45, 0.08, 0.85), Color(0.80, 0.22, 0.03, 0.0)])
 		_feuerbild = GradientTexture2D.new()
 		_feuerbild.gradient = g
 		_feuerbild.fill = GradientTexture2D.FILL_RADIAL
