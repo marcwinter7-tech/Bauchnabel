@@ -34,6 +34,8 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	if _arg.has("schicht"):
 		Ausgangsstand.setzen(int(_arg["schicht"]), 0.0)
+		if int(_arg["schicht"]) >= 17:
+			Ausgangsstand.eingerichtet()
 	if _arg.has("stand"): # ein echter Stand aus tests/durchspielen.tscn ... ablegen=80
 		if not Spiel.spiel_laden(int(_arg["stand"])):
 			print("Bild: Stand %s fehlt" % _arg["stand"])
@@ -61,7 +63,7 @@ func _ready() -> void:
 	if _arg.has("geld"):
 		Spiel.stand.geld = float(_arg["geld"])
 	if _arg.has("ohne_hinweis"): # was man längst kann, muss nicht im Bild stehen
-		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt", "_feder_benutzt", "_angel_benutzt"]:
+		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt"]:
 			sz.get("anzeige").set(e, true)
 		if welt.schichtwelt and welt.schichtwelt.finger:
 			welt.schichtwelt.finger.vorbei = true
@@ -2166,6 +2168,29 @@ func szene_rocko() -> void:
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
 				stelle(4.4, 30.6, Vector3(9.4, 3.2, 23.8))
 				await warte(1.2)
+			"friseurstuhl":
+				var platz: Vector3 = welt.lager.zuwachs.friseur._helm.global_position
+				var tuer := (Vector3(-4, 0, 36) - Vector3(-14, 0, 49)).normalized() * 2.9
+				stelle(-14.0 + tuer.x, 49.0 + tuer.z, platz)
+				await warte(1.0)
+			"leine":
+				Spiel.stand.nachwirkung_wahl.clear()
+				Spiel.stand.nachwirkung.assign([Spiel.bal.roh["nachwirkungen"][0]["id"]])
+				stelle(-5.2, 33.2, Vector3(-7.2, welt.gelaende.hoehe(-7.2, 36.4) + 1.6, 36.4))
+				await warte(1.0)
+			"stylisten":
+				kaufen(["stylisten_milben"])
+				welt.schichtwelt.haarspray.stylisten.kommen()
+				await warte(1.0)
+				var m: Stylisten.Milbe = welt.schichtwelt.haarspray.stylisten._liste[0]
+				var h := Vector2(w.liste[m.haar].x, w.liste[m.haar].z)
+				var weg := (m.ort - h).normalized()
+				stelle(m.ort.x + weg.x * 1.6 + weg.y, m.ort.y + weg.y * 1.6 - weg.x, m.bild.global_position + Vector3.UP * 0.3)
+				await warte(0.6)
+			"finger":
+				stelle(4.0, 9.0, Vector3(0.0, -12.0, -6.0))
+				welt.schichtwelt.haarspray._finger(welt.schichtwelt.haarspray._reihen_suchen(2))
+				await warte(3.6)
 			"hand":
 				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
 				welt.schichtwelt.haarspray._nachspruehen()
@@ -2209,12 +2234,224 @@ func szene_rocko() -> void:
 			"dunkel", "reisst", "danach":
 				stelle(-3.0, 36.0, Vector3(0.0, 14.0, -40.0))
 				if not welt.get_parent().has_node("Rockoankunft"):
-					welt.get_parent()._ankommen()
+					welt.get_parent()._ankommen(Rockoankunft.new())
 				welt.get_parent().get_node("Rockoankunft").t = {"dunkel": 11.6, "reisst": 20.2, "danach": 28.3}[was]
 				await warte(1.4)
 		await knips("rocko_" + was)
 
+## Beim dritten Riesen, oben. was=haut,himmel,lampe,klingel,milbe,schweben,wind,schnee,blasen
+func szene_groesster() -> void:
+	var ich := welt.ich
+	for was: String in str(_arg.get("was", "himmel,lampe")).split(","):
+		await warte(0.8)
+		match was:
+			"haut":
+				stelle(-3.0, 24.0, Vector3(-3.0, 11.0, -60.0))
+			"himmel":
+				stelle(-3.0, 40.0, Vector3(0.0, 30.0, -60.0))
+			"lampe":
+				stelle(6.0, 34.0, Vector3(9.5, 11.0, 48.0))
+			"klingel", "milbe":
+				var q := Nachttisch.KLINGEL
+				stelle(q.x + 1.6, q.y + 3.6, Vector3(q.x, welt.gelaende.hoehe(q.x, q.y) + 0.6, q.y))
+				if was == "milbe":
+					var a: Node = welt.get_parent().get_node_or_null("Riesenankunft")
+					if a == null:
+						welt.get_parent()._ankommen(Riesenankunft.new())
+						a = welt.get_parent().get_node("Riesenankunft")
+					a.t = 40.0
+					a._wisch = 0.99
+					await warte(6.6)
+			_:
+				welt.traeume.beginnen(was)
+				stelle(-3.0, 34.0, Vector3(0.0, 14.0, -40.0))
+				await warte(float(_arg.get("nach", "6")))
+				if was == "schweben":
+					ich.nick = -0.25
+		await warte(1.0)
+		await knips("groesster_" + was)
+
+## Wolkenwolle. was=ankunft|turm|blitz|flug|unten|windhose|bausch|schafe|bogen|muehle|wetter|amboss|regen|spiegel|schwarz|schnuppe|leer (mehrere mit Komma), anteil=0..1
+func szene_wolken() -> void:
+	var ich := welt.ich
+	var w := welt.schichtwelt.wolken
+	kaufen(["wolkenzieher", "blitzableiter", "windhose", "fliegen", "schaefchenmilben", "eiswolke", "sternschnuppen", "regenmuehle", "wettermacher"])
+	Spiel.stand.himmel["geflogen"] = true
+	Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * float(_arg.get("anteil", "0"))
+	var hoch := func(p: Vector3, z: Vector3) -> void: # schwebend irgendwohin
+		ich.ort = p
+		ich.tempo = Vector3.ZERO
+		ich._hoehe_weich = p.y
+		ich.flug.an = true
+		ich.blicke_zu(z)
+	var turm := 0
+	for k in w.berge.liste.size():
+		if w.berge.liste[k].frei and w.berge.ort(k).length() < w.berge.ort(turm).length() + (0.0 if w.berge.liste[turm].frei else 1e6):
+			turm = k
+	var t := w.berge.ort(turm)
+	for was: String in str(_arg.get("was", "ankunft")).split(","):
+		await warte(0.5)
+		ich.steuerung = Steuerung.new()
+		ich.flug.an = false
+		ich.werkzeug_waehlen(1)
+		match was:
+			"ankunft":
+				hoch.call(Vector3(0, -38, 6), Vector3(4, -80, -14))
+			"insel":
+				for v in 400: # ein freier Fleck am Rand, nicht mitten in einer Wolke
+					var a := v * 2.4
+					ich.ort = Vector3(sin(a) * 14.0, 0, cos(a) * 14.0)
+					ich.ort.y = welt.gelaende.hoehe(ich.ort.x, ich.ort.z)
+					if not w.berge.im_weg(ich.ort + Vector3.UP, 2.0): break
+				ich.blicke_zu(Vector3(-ich.ort.x, ich.ort.y + 4.0, -ich.ort.z))
+			"turm", "blitz":
+				var weg := Vector3(-t.x, 0, -t.z).normalized()
+				hoch.call(t + weg * 9.0 + Vector3.DOWN * 1.0, t)
+				ich.werkzeug_waehlen(2)
+				await warte(0.8)
+				if was == "blitz":
+					ich.steuerung.schiessen = true
+					await warte(2.6)
+					ich.steuerung.schiessen = false
+					await warte(0.2)
+					ich.steuerung.saugen = true
+					await warte(0.4)
+			"flug":
+				hoch.call(Vector3(-30, -66, 24), Vector3(10, -84, -14))
+			"unten":
+				hoch.call(Vector3(26, -100, 20), Vector3(0, -86, 0))
+			"windhose":
+				hoch.call(Vector3(3, -80, 6), Vector3(-3, -88, -4))
+				ich.steuerung.springen_halten = true
+				for i in 90:
+					ich.steuerung.dreh = Vector2(cos(i * 0.13), sin(i * 0.13)) * 0.05
+					ich.flug.an = true
+					await get_tree().process_frame
+				ich.steuerung.dreh = Vector2.ZERO
+			"bausch":
+				ich.ort = Vector3(2, welt.standhoehe(2, 8), 8)
+				ich.nick = -0.3
+				ich.steuerung.saugen = true
+				for i in 240:
+					ich.steuerung.dreh = Vector2(cos(i * 0.13), sin(i * 0.13)) * 0.02
+					await get_tree().process_frame
+				ich.steuerung.dreh = Vector2.ZERO
+			"schafe":
+				var schaf := w.ereignisse._schafe[0][0] as Node3D
+				var o := schaf.position
+				hoch.call(o * Vector3(1.12, 1, 1.12) + Vector3(0, 1.2, 0), o)
+				await warte(0.2)
+				ich.blicke_zu(schaf.position)
+			"muehle":
+				ich.ort = Vector3(6, welt.gelaende.hoehe(6, 34), 34)
+				ich.blicke_zu(Vector3(1.5, welt.gelaende.hoehe(0, 27) + 2.5, 27))
+				Spiel.stand.spielzeit = 0.0
+				while not Wolken.regnet(Spiel.bal, Spiel.stand.spielzeit): Spiel.stand.spielzeit += 1.0
+				await warte(1.0)
+			"wetter":
+				ich.ort = Vector3(-3.0, welt.gelaende.hoehe(-3.0, 31.4), 31.4)
+				ich.blicke_zu(Vector3(-3.4, welt.gelaende.hoehe(-3.4, 28.6) + 1.4, 28.6))
+			"anleger":
+				Spiel.stand.geschafft = 19
+				welt.lager_wachsen()
+				await warte(2.5)
+				ich.ort = Vector3(-13.0, welt.gelaende.hoehe(-13.0, 26.0), 26.0)
+				ich.blicke_zu(Vector3(-20.0, welt.gelaende.hoehe(-20, 21.5) + 0.8, 21.5))
+			"schnuppe":
+				hoch.call(Vector3(0, -72, 10), Vector3(0, -68, -10))
+				welt.schnuppen.schicken(true)
+				await warte(1.4)
+				ich.blicke_zu(welt.schnuppen.ort)
+				await warte(0.2)
+			"amboss", "regen", "spiegel":
+				Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+				hoch.call(Vector3(0, -76, 14), Amboss.MITTE)
+				var soll: int = {"amboss": Amboss.P.SAMMELN, "regen": Amboss.P.REGEN, "spiegel": Amboss.P.SPIEGEL}[was]
+				for i in 6000:
+					await get_tree().process_frame
+					if w.amboss.phase == Amboss.P.SAMMELN and soll > Amboss.P.SAMMELN and i % 10 == 0:
+						w.amboss.blitz_bringen(ich.ort)
+					if w.amboss.phase >= soll: break
+				await warte(8.0 if was != "spiegel" else 3.0)
+			"geflogen", "bogen", "schwarz":
+				await warte(0.1)
+		for z: String in str(_arg.get("zeiten", "0.6")).split(","):
+			await warte(float(z))
+			await knips("wolken_%s%s" % [was, "" if not _arg.has("zeiten") else "_" + z])
+
 ## Glitzermoor. was=ankunft|kugel|tanz|bombe|laser|regen|fund|roadies|finale|gleiten|nebel, trocken=0..1, von=x,z zu=x,z hoch=<m> zeiten=...
+## Schicht 17: was=raum,falten,schluck,wecker,karte,blume,telefon,schild,kissen,umzug,erinnerung,leer,schalter,dunkel,zu,rasen  von=x,z zu=x,z hoch=
+func szene_zimmer() -> void:
+	var ich := welt.ich
+	var sw := welt.schichtwelt
+	var zi := sw.zimmer
+	var von: PackedStringArray = str(_arg.get("von", "1.5,7.2")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-2,-6")).split(",")
+	for was: String in str(_arg.get("was", "raum")).split(","):
+		welt.traeume.bis = 999.0
+		stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "3")), float(zu[1])))
+		match was:
+			"falten", "watte":
+				if was == "watte":
+					ich.werkzeug = "zuckerwattenmaschine"
+					ich.ansicht.wechseln(ich.werkzeug)
+				else:
+					ich.werkzeug_waehlen(2)
+				var mb := sw.brocken as Moebel
+				var k := int(_arg.get("k", "8"))
+				ich.blicke_zu(mb.ort(k) + Vector3.UP * 0.8)
+				ich.beutel.laenge = ich.auge().distance_to(mb.ort(k)) - 2.0
+				ich.steuerung.saugen = true
+				await warte(float(_arg.get("nach", "4")))
+				await knips("zimmer_" + was)
+				ich.steuerung.saugen = false
+				continue
+			"wecker":
+				kaufen(["wecker"])
+				zi.ereignisse._starten(Zimmerereignisse.E.WECKER, Vector3.ZERO)
+			"karte":
+				zi.ereignisse._starten(Zimmerereignisse.E.POSTKARTE, Vector3.ZERO)
+				await warte(float(_arg.get("nach", "14")))
+			"telefon":
+				zi.ereignisse._starten(Zimmerereignisse.E.TELEFON, Vector3.ZERO)
+				zi.ereignisse._abheben()
+			"blume":
+				Spiel.stand.groesster["blume"] = true
+				await warte(3.0)
+			"schild":
+				for k in 7:
+					sw.brocken.liste[k].rest = 0.0
+				sw.masse.mulde(9.0, 0.0)
+				sw.decke.leeren()
+			"kissen", "umzug", "erinnerung":
+				kaufen(["kissenschlacht", "milbenumzug", "erinnerungsstuecke"])
+				await warte(3.0)
+			"umdrehen":
+				zi.ereignisse._starten(Zimmerereignisse.E.UMDREHEN, Vector3.RIGHT)
+				await warte(2.4)
+			"leer", "schalter", "dunkel", "zu", "rasen", "segelt":
+				if zi.auszug.phase == Auszug.P.WARTET:
+					Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+					zi.auszug._beginnt()
+				await warte(3.4)
+				if was != "leer":
+					zi.auszug.uhr = 99.0
+					await warte(0.3)
+				if was in ["dunkel", "zu", "rasen", "segelt"]:
+					zi.auszug._klick()
+					await warte(1.0)
+				if was in ["zu", "rasen", "segelt"]:
+					zi.auszug.uhr = 99.0
+					await warte(float(_arg.get("nach", "2")))
+				if was in ["rasen", "segelt"]:
+					zi.auszug.uhr = 99.0
+					await warte(1.0)
+				if was == "segelt":
+					zi.auszug.uhr = Auszug.STEHT_S
+					await warte(5.0)
+		await warte(0.8)
+		await knips("zimmer_" + str(_arg.get("name", was)))
+
 func szene_moor() -> void:
 	var sw := welt.schichtwelt
 	var m := sw.moor
@@ -2360,6 +2597,62 @@ func szene_ring() -> void:
 	_arg = gewollt
 
 
+## Milben-Festival. was=ankunft|nester|lampe|schwarm|raub|regen|kind|finger|ballade|rakete|surfen|stand|glut|garderobe|motte|tanz|mond|summen|oeffnen, abend=0..1, leer=0..1 (so viele Nester sind weg), von=x,z zu=x,z hoch=<m> zeiten=...
+func szene_festival() -> void:
+	var sw := welt.schichtwelt
+	var f := sw.festplatz
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(["fanclub"] if was == "ankunft" else ["fanclub", "backgroundchor", "mottenlampe", "essensstaende", "glutkern", "feuerwerk", "crowdsurfen", "zahme_motten"])
+	var lage: Dictionary = Spiel.stand.lage()
+	lage["geraeumt"] = float(lage["noetig"]) * float(_arg.get("abend", "0"))
+	var weg := float(_arg.get("leer", "0"))
+	for k in sw.brocken.liste.size():
+		if fposmod(k * 0.618, 1.0) < weg:
+			sw.brocken.liste[k].rest = 0.001
+	var von: PackedStringArray = str(_arg.get("von", "5,14")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "0,-10")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "3")), float(zu[1]))
+	stelle(float(von[0]), float(von[1]), ziel)
+	freiraeumen(Vector3(float(von[0]), 0, float(von[1])), float(_arg.get("frei", "2.5")))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(0.6)
+	var ort := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])), float(zu[1]))
+	var ich := welt.ich
+	var lampe := was in ["lampe", "schwarm", "tanz"]
+	if lampe or was == "motte":
+		ich.werkzeug_waehlen(2)
+	match was:
+		"raub":
+			for q in 70:
+				var stueck := ort + Vector3(randf() * 4.0 - 2.0, 0.5 + randf(), randf() * 4.0 - 2.0)
+				welt.fusselfeld.anlegen(stueck, Vector3.ZERO, Spiel.bal.flocke(15), 1.0, Color.TRANSPARENT, 0, welt.fusselfeld.kennungen_holen(1))
+			await warte(1.5)
+			var b: Array = f.ereignisse._beute_suchen()
+			f.ereignisse._starten(Festivalereignisse.E.RAUB, b[0], b[1], b[2])
+		"regen": f.ereignisse._starten(Festivalereignisse.E.REGEN, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"kind": f.ereignisse._starten(Festivalereignisse.E.KIND, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"finger": f.ereignisse._starten(Festivalereignisse.E.FINGER, f.ereignisse._nester_suchen(), Vector3.ZERO, Vector3.ZERO)
+		"ballade": f.ereignisse._starten(Festivalereignisse.E.BALLADE, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"rakete": sw.rakete._los(int(_arg.get("bild", "0")))
+		"glut": f.zug.glut_melden(true)
+		"garderobe": f._garderobe_auf(true)
+		"motte", "tanz", "mond", "summen", "oeffnen":
+			f.motte._beginnt()
+			if was != "motte": f.motte._weiter({"tanz": GrosseMotte.P.SITZT, "mond": GrosseMotte.P.MOND, "summen": GrosseMotte.P.SUMMEN, "oeffnen": GrosseMotte.P.OFFEN}[was])
+			if was == "tanz": f.motte._kommt()
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			ich.steuerung.saugen = lampe or was == "motte" and vorher > 19.0
+			if was == "schwarm" and vorher > 0.5 and not ich.mottenlampe.ziele.is_empty():
+				var nr: int = ich.mottenlampe.ziele[0]
+				sw.brocken.arbeiten(nr, sw.brocken.voll * Spiel.bal.flocke(15) * sw.brocken.haerte * 0.03, 1.0, ort)
+			if was == "surfen":
+				ich.steuerung.laufen = Vector2(0, 1)
+				ich.steuerung.rutschen = vorher > 0.2
+		await knips("festival_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")

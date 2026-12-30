@@ -5,7 +5,7 @@ extends RefCounted
 const NOT := Color("#ff00ff")
 
 ## Diese Modelle bekommen ihren Stoff vom Look-Code, nicht über den Namen im Modell.
-const UMGEBUNG: Array[String] = ["piercingring.glb", "tolle.glb", "badeente.glb", "bauch.glb", "haar.glb", "kette.glb", "metallstachel.glb", "tal.glb", "urfussel.glb", "wand.glb", "schlammbatzen.glb", "schlamminsel.glb", "milbenhaus.glb", "milbenkruste.glb", "milbenstadt_teile.glb", "schaumdecke.glb"]
+const UMGEBUNG: Array[String] = ["lametta.glb", "rostbogen.glb", "piercingring.glb", "tolle.glb", "badeente.glb", "bauch.glb", "haar.glb", "kette.glb", "metallstachel.glb", "tal.glb", "urfussel.glb", "wand.glb", "schlammbatzen.glb", "schlamminsel.glb", "milbenhaus.glb", "milbenkruste.glb", "milbenstadt_teile.glb", "schaumdecke.glb"]
 
 static func fehlt(name: String) -> bool:
 	for w: bool in [false, true]:

@@ -92,20 +92,21 @@ func _nach_dem_nieser() -> void:
 	if not is_inside_tree():
 		return
 	if Riese.bei_rocko() and not Spiel.stand.rocko.get("angekommen", false):
-		await _ankommen()
+		await _ankommen(Rockoankunft.new())
+	elif Riese.bei_groesstem() and not Spiel.stand.groesster.get("angekommen", false):
+		await _ankommen(Riesenankunft.new())
 	await get_tree().create_timer(1.8, false).timeout
 	anzeige.einblenden("Angenäht ist angenäht.", "Nur die Stufen fallen ab. Alles, was ihr könnt, bleibt.")
 	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(welt.hatschis):
 		welt.hatschis.los()
 
-## Der Umzug zu Rocko, einmal je Spielstand
-func _ankommen() -> void:
-	var a := Rockoankunft.new()
-	a.welt = welt
+## Der Umzug zum nächsten Riesen, einmal je Spielstand
+func _ankommen(a: Node) -> void:
+	a.set("welt", welt)
 	add_child(a)
-	a.aufbauen()
-	await a.fertig
+	a.call("aufbauen")
+	await Signal(a, "fertig")
 
 ## Nach dem Großen Nieser steht eine frische Welt da. Der Name bleibt, damit sich alle Mitspieler wiederfinden.
 func _neu_aufbauen() -> void:

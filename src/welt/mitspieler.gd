@@ -14,6 +14,7 @@ var blaest := false                   # hält die Rückspülung
 var blase := false
 var stuermt := false                  # Magnetsturm: der Schwarm kreist um ihn
 var segelt := false                   # Kristallsegel ist offen
+var fliegt := false                   # Schicht 19
 var raketet := false                  # Deo-Rakete schiebt
 var _dose: Node3D
 var _dose_ap: AnimationPlayer
@@ -80,12 +81,15 @@ func _process(dt: float) -> void:
 	spieler.gier = lerp_angle(spieler.gier, ziel_gier, f)
 	spieler.nick = lerpf(spieler.nick, ziel_nick, f)
 	rotation.y = spieler.gier
+	_liegen(dt)
 	var weg := spieler.ort - vorher
 	_tempo = lerpf(_tempo, (weg if _am_ring else Vector3(weg.x, 0, weg.z)).length() / maxf(dt, 0.001), 1.0 - exp(-dt * 12.0))
 	var a := "ruhe"
 	schubst = maxf(0.0, schubst - dt)
 	if schubst > 0.0:
 		a = "schubsen"
+	elif fliegt:
+		pass
 	elif not _am_ring and weg.y / maxf(dt, 0.001) > SPRUNG_AB or (_ap.current_animation == "springen" and _ap.is_playing()):
 		a = "springen"
 	elif _tempo > 0.6:
@@ -103,6 +107,15 @@ func _process(dt: float) -> void:
 	_frisur_zeigen()
 	_schuhe_zeigen()
 	_ap.speed_scale = clampf(_tempo / 6.0, 0.6, 1.8) if a == "laufen" else 1.0
+
+## Beim Fliegen legt sich die Figur in die Fahrt, im Stehen schwebt sie aufrecht.
+var _legt := 0.0
+
+func _liegen(dt: float) -> void:
+	_legt = lerpf(_legt, clampf(_tempo / 20.0, 0.0, 1.0) * 1.15 if fliegt else 0.0, 1.0 - exp(-dt * 5.0))
+	if _legt > 0.002 or _modell.rotation.x != 0.0:
+		_modell.rotation.x = -_legt
+		_modell.position = Vector3(0, 0.9 - 0.9 * cos(_legt) + (0.12 * sin(Time.get_ticks_msec() * 0.002) if fliegt else 0.0), 0.9 * sin(_legt))
 
 ## Die Deodose hängt auf dem Rücken, sobald sie gekauft ist.
 func _dose_zeigen(dt: float) -> void:
@@ -145,11 +158,7 @@ func _frisur_zeigen() -> void:
 		_haare.queue_free()
 		_haare = null
 	if nr >= 0:
-		var helm := _modell.find_child("Helm", true, false) as MeshInstance3D
-		var kasten := helm.get_aabb()
-		var h := RockoPlatzhalter.frisur(nr)
-		var gross := kasten.size.x * 0.5 / 0.31
-		_haare = _am_knochen("Kopf", h, Transform3D(Basis().scaled(Vector3.ONE * gross), kasten.get_center()))
+		_haare = _am_knochen("Kopf", Friseursalon.frisur(nr), Transform3D(Basis(), Friseursalon.HELMMITTE))
 
 ## Hängt etwas an einen Knochen der Figur. lage gilt im Modell, wenn sie gerade steht.
 func _am_knochen(knochen: String, was: Node3D, lage: Transform3D) -> BoneAttachment3D:

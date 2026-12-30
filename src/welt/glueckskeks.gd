@@ -37,6 +37,7 @@ var da := false
 var ort := Vector3.ZERO
 var wahl: Array[String] = []      # liegt gerade zur Wahl, nur bei dem, der geknackt hat
 var spruch := ""
+var texte := WUENSCHE
 var wahl_uhr := 0.0
 var _bild: Node3D
 var _ap: AnimationPlayer

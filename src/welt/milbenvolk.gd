@@ -210,6 +210,8 @@ func kruste() -> Kruste:
 func soll() -> int:
 	if welt.schichtwelt == null or not welt.ich.im_nabel() or welt.ich.ort.y > Masse.rand - 40.0 and welt.ich.ort.y > _boden() + 45.0:
 		return 0
+	if welt.schichtwelt.zimmer and welt.schichtwelt.zimmer.auszug.laeuft(): # sie gehen leise, einer nach dem anderen
+		return maxi(0, liste.size() - 2)
 	var n := int(Spiel.stand.milben)
 	if stadt():
 		n = maxi(n, EINWOHNER + 2 * stadt().befreite())
@@ -542,6 +544,7 @@ func _process(dt: float) -> void:
 	if liste.is_empty():
 		_zeichnen()
 		Klang.schleife("trappeln", 0.0)
+		Klang.schleife("trappeln_viele", 0.0)
 		return
 	_huch -= dt
 	_feier -= dt
