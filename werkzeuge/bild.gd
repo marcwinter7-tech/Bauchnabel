@@ -69,9 +69,14 @@ func _ready() -> void:
 			for w in worte.slice(1):
 				_arg[w.get_slice(":", 0)] = w.get_slice(":", 1)
 			welt.ich.steuerung = Steuerung.new()
-			var karte := welt.get_parent().get("basarkarte") as Basarkarte
-			if karte:
-				karte.schliessen()
+			for karte: String in ["basarkarte", "milbenkarte"]:
+				if welt.get_parent().get(karte):
+					welt.get_parent().get(karte).call("schliessen")
+			if welt.seilbahn and welt.seilbahn.faehrt >= 0:
+				welt.seilbahn.aussteigen()
+			if welt.reitmilbe.reitet:
+				welt.reitmilbe.absteigen(false)
+			Einstellungen.werte["sichtfeld"] = float(_arg.get("fov", "80"))
 			await call("szene_" + worte[0])
 	else:
 		await call("szene_" + _arg["szene"])
@@ -1194,6 +1199,9 @@ func szene_stadt() -> void:
 	for s: String in str(_arg.get("zeiten", "0.3")).split(","):
 		await warte(float(s) - t0)
 		t0 = float(s)
+		if _arg.get("sicht") == "bahnfahrt": # über die Dächer schauen
+			ich.blicke_zu(Vector3(0, -88, 0))
+			await warte(0.2)
 		await knips("%s_%05.1f" % [_arg.get("name", "stadt_" + was), t0])
 
 func stadt_freilegen(n: int) -> void:
@@ -1683,6 +1691,7 @@ func szene_rocko() -> void:
 				await warte(1.2)
 			"tolle":
 				ich.steuerung.saugen = false
+				welt.schichtwelt.haarspray.finger_vorbei = true
 				for k in w.liste.size(): # am Ende steht dort fast nichts mehr
 					if k % 6 != 0 and w.steht(k):
 						w.liste[k].frei = false

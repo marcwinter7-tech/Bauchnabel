@@ -85,9 +85,18 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 		inhalt.assign(rest + neu)
 	return fertig
 
-func entnehmen() -> Dictionary:
+## hoechstens = größere Stücke werden geteilt, der Rest bleibt vorn liegen. Menge und Wert bleiben dabei genau gleich.
+func entnehmen(hoechstens := INF) -> Dictionary:
 	if inhalt.is_empty():
 		return {}
+	var vorn := inhalt[0]
+	if vorn["menge"] > hoechstens * 1.5 and vorn["art"] != ROELLCHEN:
+		var a: float = hoechstens / vorn["menge"]
+		var ab := {"menge": hoechstens, "wert": vorn["wert"] * a, "farbe": vorn["farbe"], "art": vorn["art"]}
+		vorn["menge"] -= ab["menge"]
+		vorn["wert"] -= ab["wert"]
+		menge = maxf(0.0, menge - hoechstens)
+		return ab
 	var t: Dictionary = inhalt.pop_front()
 	menge = maxf(0.0, menge - t["menge"])
 	if inhalt.is_empty():
