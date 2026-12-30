@@ -9,6 +9,7 @@ const STANDARD := {
 	"laut_gesamt": 0.8, "laut_effekte": 1.0, "laut_musik": 0.7, "laut_ohrwurm": 1.0,
 	"wackeln": true, "atmen": true, "vollbild": true, "qualitaet": 2, "vsync": true, "name": "",
 	"taktring": true, "taktkreis": true, "klang_versatz_ms": 0.0, # Rockos Takt, siehe taktgefuehl.gd
+	"gelernt": {}, # Hinweise, die schon einmal da waren, siehe anzeige.gd
 }
 
 var werte: Dictionary = STANDARD.duplicate()
@@ -23,13 +24,17 @@ func _ready() -> void:
 	anwenden()
 
 func setzen(name: String, wert: Variant) -> void:
-	werte[name] = wert
+	merken(name, wert)
 	anwenden()
+	geaendert.emit()
+
+## Nur aufschreiben, ohne Grafik und Ton neu einzustellen
+func merken(name: String, wert: Variant) -> void:
+	werte[name] = wert
 	var c := ConfigFile.new()
 	for k: String in werte:
 		c.set_value("spiel", k, werte[k])
 	c.save(PFAD)
-	geaendert.emit()
 
 func hole(name: String) -> Variant:
 	return werte[name]

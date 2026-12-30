@@ -57,7 +57,7 @@ func _ready() -> void:
 	if _arg.has("geld"):
 		Spiel.stand.geld = float(_arg["geld"])
 	if _arg.has("ohne_hinweis"): # was man längst kann, muss nicht im Bild stehen
-		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt", "_feder_benutzt", "_angel_benutzt"]:
+		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt"]:
 			sz.get("anzeige").set(e, true)
 		if welt.schichtwelt and welt.schichtwelt.finger:
 			welt.schichtwelt.finger.vorbei = true
