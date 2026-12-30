@@ -385,6 +385,8 @@ func _aufforderung_zeigen() -> void:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
 		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
 			t = sw.moor.aufforderung(welt.ich)
+		elif sw.wurmhoehle and sw.wurmhoehle.aufforderung(welt.ich) != "":
+			t = sw.wurmhoehle.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):

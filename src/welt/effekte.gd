@@ -29,6 +29,8 @@ const ARTEN := {
 	"glutregen": {"n": 34, "zeit": 1.7, "tempo": 9.0, "streu": 70.0, "schwere": 9.0, "gross": 0.09, "farbe": Color("ffa23e"), "vorrat": 12, "form": "funke"},
 	"qualm": {"n": 4, "zeit": 1.4, "tempo": 0.8, "streu": 25.0, "schwere": -1.2, "gross": 0.26, "farbe": Color(0.42, 0.40, 0.42, 0.3), "vorrat": 8, "form": "wolke"},
 	"glitzer": {"n": 26, "zeit": 1.6, "tempo": 5.5, "streu": 85.0, "schwere": 4.5, "gross": 0.11, "farbe": Color("ffffff"), "vorrat": 14, "form": "span", "bunt": true},
+	"wabensplitter": {"n": 12, "zeit": 0.9, "tempo": 4.0, "streu": 80.0, "schwere": 11.0, "gross": 0.16, "farbe": Color("ffc247"), "vorrat": 10, "form": "broesel"},
+	"wabenstaub": {"n": 5, "zeit": 0.7, "tempo": 2.2, "streu": 100.0, "schwere": 5.0, "gross": 0.09, "farbe": Color("ffd98a"), "vorrat": 8, "form": "broesel"},
 	"funken": {"n": 26, "zeit": 1.0, "tempo": 7.0, "streu": 75.0, "schwere": 9.0, "gross": 0.13, "farbe": Color("ffd57a"), "vorrat": 4, "form": "funke"},
 }
 

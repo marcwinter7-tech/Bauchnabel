@@ -2173,6 +2173,83 @@ func szene_moor() -> void:
 		if _arg.has("zaehl"):
 			print("Bild Lichtpunkte ", m.kugeln._nr, " hell ", m.kugeln.liste[welt.ich.id].hell if m.kugeln.liste.has(welt.ich.id) else -1.0, " ", m.kugeln._flecken.slice(0, 3).map(func(d: Decal) -> Array: return [d.visible, d.global_transform, d.modulate, d.emission_energy]))
 		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
+## Höhle des Ohrwurms. was=frei|kurbeln|phase|refrain|schluckauf|finger|noten|saeule|kassette|schleife, von=x,z zu=x,z hoch=<m>
+## lage=0..1 (wo der Wurm auf seinem Kreis ist), frei_waben=0..1, phase=1..4, zeiten=..., stand=1..6 (Schleife), name=...
+## serie=name spielt mehrere Bilder in einem Lauf (WURMSERIEN)
+const WURMSERIEN := {
+	"erste": [{"was": "frei", "name": "kopf", "gesicht": 8, "lage": "0.02", "zeiten": "1.5"},
+		{"was": "kurbeln", "name": "hinten", "uhr": 1, "lage": "0.55", "von": "9,10.5", "zu": "14,1", "hoch": "4", "zeiten": "4", "kauf": "solo"},
+		{"was": "frei", "name": "band", "phase": "4", "gesicht": 9, "lage": "0.04", "frei_waben": "0.4", "zeiten": "3"},
+		{"was": "frei", "name": "uhr", "uhr": 1, "lage": "0.3", "von": "-6,14", "zu": "0,0", "hoch": "3", "zeiten": "1.5", "kauf": "duett"}],
+	"schleife": [{"was": "schleife", "name": "a", "weg": "70", "stand": "1", "von": "13,8", "zu": "0,0", "hoch": "4", "zeiten": "2.5"},
+		{"was": "schleife", "name": "b", "stand": "3", "von": "2,16", "zu": "0,9", "hoch": "6", "zeiten": "6.5"},
+		{"was": "schleife", "name": "c", "stand": "5", "von": "0,16", "zu": "0,2", "hoch": "7", "zeiten": "2,5,8"},
+		{"was": "schleife", "name": "d", "stand": "6", "von": "1.2,10.4", "zu": "0,7.4", "hoch": "1.2", "zeiten": "3,8"}],
+	"dinge": [{"was": "fund", "fund": "milchzahn", "name": "zahn", "von": "4,13", "zu": "1,13", "hoch": "1"}, {"was": "fund", "fund": "notenblatt", "name": "blatt", "von": "4,13", "zu": "1,13", "hoch": "1"},
+		{"was": "kassette", "name": "a", "von": "4,13", "zu": "1.5,13", "hoch": "1"}, {"was": "refrain", "name": "a", "gesicht": 9, "lage": "0.02", "zeiten": "1.2,3.5", "kauf": "notenfaenger"}]}
+
+func szene_wurm() -> void:
+	if _arg.has("serie"):
+		var alle: Array = WURMSERIEN[str(_arg["serie"])]
+		var grund := _arg.duplicate()
+		grund.erase("serie")
+		for q: Dictionary in alle:
+			_arg = grund.merged(q, true)
+			await szene_wurm()
+		return
+	var sw := welt.schichtwelt
+	var h := sw.wurmhoehle
+	var was := str(_arg.get("was", "frei"))
+	kaufen(str(_arg.get("kauf", "beutel_ohne_boden,gegenmelodie")).split(",") as Array)
+	h.gang.lage = Wurmgang.laenge() * float(_arg.get("lage", "0.6"))
+	var n := int(float(_arg.get("frei_waben", "0")) * h.waben.liste.size())
+	for k in n:
+		h.waben.liste[k].rest = 0.0
+		h.waben.liste[k].arbeit = 1.0
+		h.waben._zeigt[k] = 1.0
+	if _arg.has("phase"):
+		h.phase = int(_arg["phase"])
+		h._phase_zeigen()
+	var von: PackedStringArray = str(_arg.get("von", "3,14.5")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "-6,2")).split(",")
+	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "2.5")), float(zu[1])))
+	welt.ich.werkzeug_waehlen(2 if _arg.has("uhr") else 1)
+	h.ereignisse.kassette = Wurmereignisse.K.GENOMMEN
+	await warte(0.4)
+	match was:
+		"refrain": h.ereignisse._starten(Wurmereignisse.E.REFRAIN)
+		"schluckauf": h.ereignisse._starten(Wurmereignisse.E.SCHLUCKAUF)
+		"finger": h.ereignisse._starten(Wurmereignisse.E.FINGER)
+		"kassette":
+			h.ereignisse.kassette = Wurmereignisse.K.NEIN
+			h.ereignisse._kassette_faellt(Vector3(float(zu[0]), 0, float(zu[1])))
+		"fund": sw.funde.legen(str(_arg.get("fund", "milchzahn")), float(zu[0]), float(zu[1]))
+		"schleife":
+			h.schleife.weg = float(_arg.get("weg", "60"))
+			h.schleife._beginnt(0.6, h.schleife.weg)
+			await warte(0.3)
+			if int(_arg.get("stand", "1")) > 1:
+				h.schleife._betreten(int(_arg["stand"]) as Wurmschleife.S)
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "2.0")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			if was == "kurbeln":
+				h._kurbler[1] = [Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "2.5")), float(zu[1])), 0.5]
+			if _arg.has("kopf"): # die Kamera schaut ihn an
+				welt.ich.blicke_zu(h.kopf() + Vector3.UP * 1.0)
+			if _arg.has("gesicht"): # von vorn, so viele Meter vor dem Kopf
+				var g: float = float(_arg["gesicht"])
+				var hin := ((h.orte[0] - h.orte[1]) * Vector3(1, 0, 1)).normalized()
+				var p := h.kopf() + hin.rotated(Vector3.UP, 0.35) * g
+				welt.ich.ort = Vector3(p.x, welt.gelaende.hoehe(p.x, p.z) + 0.6, p.z)
+				welt.ich.blicke_zu(h.kopf() + Vector3.UP * 1.0)
+			if _arg.has("hinten"):
+				welt.ich.blicke_zu(h.hinterteil())
+		await knips("wurm_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")

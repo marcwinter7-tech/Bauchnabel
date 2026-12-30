@@ -43,7 +43,8 @@ func _dazu(x: float, z: float) -> void:
 	s.bild = Node3D.new()
 	var modell := Modelle.laden("fangtrichter")
 	modell.position.y = -OEFFNUNG
-	modell.rotation.y = atan2(-(0.0 - x), -(25.0 - z)) # der Halmansatz zeigt zur Mühle
+	var zur := _halm_richtung(x, z)
+	modell.rotation.y = atan2(-zur.x, -zur.z) # der Halmansatz zeigt zur Mühle
 	s.bild.add_child(modell)
 	s.spieler = modell.find_child("AnimationPlayer", true, false)
 	var licht := OmniLight3D.new()
@@ -75,6 +76,12 @@ func _melden() -> void:
 		o.append(Vector3(s.x, s.y, s.z))
 	welt.fusselfeld.trichter = o
 
+## Zur Mühle hin. Beim Ohrwurm nach außen an die Wand, sonst kröche er ständig durch den Halm.
+func _halm_richtung(x: float, z: float) -> Vector3:
+	if welt.schichtwelt and welt.schichtwelt.thema.wurm:
+		return Vector3(x, 0, z).normalized()
+	return Vector3(-x, 0, 25.0 - z).normalized()
+
 static func _drehen(profil: Array, seiten: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -97,7 +104,7 @@ func _halm_legen(s: Stelle) -> void:
 	s.halm_y = s.y
 	var c := Curve3D.new()
 	c.bake_interval = 0.11
-	var zur := Vector3(-s.x, 0, 25.0 - s.z).normalized()
+	var zur := _halm_richtung(s.x, s.z)
 	var unten := Vector3(s.x, s.y - OEFFNUNG + 1.72, s.z) + zur * 1.9
 	var seite := Vector3(s.x, s.y - 1.0, s.z) + zur * 4.0
 	c.add_point(unten, Vector3.ZERO, zur * 0.9)

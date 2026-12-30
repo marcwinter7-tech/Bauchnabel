@@ -16,6 +16,8 @@ const SCHLINGERN_M := 0.9
 const BESCHLEUNIGT := 4.0             # m/s je Sekunde
 const LENKT_JE_S := 1.9               # so schnell folgt ein Glied seiner Auslenkung
 
+const DICKEN := [2.3, 2.12, 2.1, 2.12, 2.15, 2.18, 2.2, 2.2, 2.2, 2.18, 2.14, 2.08, 2.0, 1.88, 1.74, 1.5]
+
 static var _punkte := PackedVector2Array()
 static var _weg := PackedFloat32Array()
 
@@ -27,6 +29,7 @@ var glieder := 16
 var abstand := 2.25
 var vor_m_s := 2.0
 var rueck_m_s := 3.0
+var leicht := 1.0                     # denkt er nach, lässt er sich leichter biegen
 var schwung := 1.0                    # in der vierten Phase schlingert er doppelt
 
 func _init(z: Dictionary = {}) -> void:
@@ -71,6 +74,10 @@ static func aussen(s: float) -> Vector2:
 	return q if q.dot(punkt(s)) > 0.0 else -q
 
 # ---------- Der Wurm ----------
+
+## Halbmesser eines Glieds
+static func dicke(glied: int) -> float:
+	return DICKEN[glied]
 
 func stelle(glied: int) -> float:
 	return lage - glied * abstand
@@ -122,7 +129,7 @@ func schritt(dt: float, ziel: Vector3, still := false) -> void:
 			soll = 0.0
 	tempo = move_toward(tempo, soll, BESCHLEUNIGT * dt)
 	lage = fposmod(lage + tempo * dt, laenge())
-	var folgt := 1.0 - exp(-LENKT_JE_S * dt)
+	var folgt := 1.0 - exp(-LENKT_JE_S * leicht * dt)
 	for k in glieder:
 		var s := stelle(k)
 		var u := SCHLINGERN_M * schwung * sin(s * TAU / laenge() * 9.0) # an derselben Stelle immer gleich, so folgt der Körper dem Kopf

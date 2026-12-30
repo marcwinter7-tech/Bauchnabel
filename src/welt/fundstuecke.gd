@@ -13,6 +13,7 @@ const ARTEN := {
 	11: [["blockfloete", "Blockflöte", "blockfloete"], ["kassette", "Kassette", "kassette"], ["plektrum", "Zerbrochenes Plektrum", "plektrum"], ["spraydeckel", "Haarspraydeckel", "spraydeckel"], ["ohrstoepsel", "Ohrstöpsel", "ohrstoepsel"], ["buehnenpass", "Bühnenpass", "buehnenpass"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
+	16: [["taktstock", "Taktstock", "taktstock"], ["stimmpfeife", "Stimmpfeife", "stimmpfeife"], ["milchzahn", "Milchzahn in einer Dose", "milchzahn"], ["hausschuh", "Kinderhausschuh", "hausschuh"], ["schlaflicht", "Schlaflicht", "schlaflicht"], ["notenblatt", "Notenblatt, falsch herum gerahmt", "notenblatt"]],
 }
 
 const SIGNIERT := "autogramm_"
@@ -77,7 +78,7 @@ func _naechster() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12]) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 16]) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:
@@ -225,7 +226,7 @@ static func modell(id: String) -> Node3D:
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:
-				alle = RockoPlatzhalter.modell("funde_%d" % nr)
+				alle = WurmPlatzhalter.holen("funde_16") if nr == 16 else RockoPlatzhalter.modell("funde_%d" % nr)
 				name = "Fund_" + str(a[2])
 	var n := alle.find_child(name, true, false) as Node3D
 	n.owner = null

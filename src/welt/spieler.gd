@@ -54,6 +54,7 @@ var spuelung: Rueckspuelung
 var kamm: Kamm
 var fackel: Sprayfackel
 var kugelwerfer: Kugelwerfer
+var spieluhr: Spieluhr
 var gleitet := false              # auf Spiegelstiefeln übers Moor
 var tritt := Tritt.new()
 var tank := Tank.new()
@@ -109,6 +110,7 @@ func _ready() -> void:
 	kamm = Kamm.new(self)
 	fackel = Sprayfackel.new(self)
 	kugelwerfer = Kugelwerfer.new(self)
+	spieluhr = Spieluhr.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -201,6 +203,8 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
 				elif welt.schichtwelt.thema.moor and Spiel.frei("discokugel") and werkzeug != "discokugel": # noch einmal 2: der alte Hammer
 					neu = "discokugel"
+				elif welt.schichtwelt.thema.wurm and Spiel.frei("gegenmelodie") and werkzeug != "spieluhr":
+					neu = "spieluhr"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 		if Spiel.frei("nasenhaarpeitsche") and im_nabel() and (neu == werkzeug or werkzeug in ["taschenspiegel", "zuender"]): # als Letztes in der Reihe
@@ -237,6 +241,7 @@ func _process(dt: float) -> void:
 			kamm.schritt(dt)
 			fackel.schritt(dt)
 			kugelwerfer.schritt(dt)
+			spieluhr.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
 			ballon.schritt(dt)

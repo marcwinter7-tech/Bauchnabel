@@ -30,6 +30,7 @@ var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote
 var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
+var wurm := false                  # Rockos Höhle des Ohrwurms: Klangwaben, die sein Hinterteil abbürstet, siehe wurmhoehle.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -230,6 +231,26 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -38.0
 			t.trichter = Vector2(4.6, 11.4)
+		16:
+			t.titel = "Schicht 16: Die Höhle des Ohrwurms"
+			t.unter = "Hier singt jemand. Schon ziemlich lange."
+			t.stein = true
+			t.wurm = true
+			for k in 5: # drei Noten, zwei Wachskrümel
+				t.sorten.append(_sorte("wurm", ["Note%d" % k, "Note%d" % k, "NoteFern%d" % k], "klangnote", "klangnote", 1.0))
+			t.grosse.append(_sorte("wurm", ["Wabe0", "Wabe0", "WabeFern0"], "klangwabe", "klangwabe", 1.0))
+			t.grosse[0].dicke = 0.3
+			t.stoff_boden = "rillen_boden"
+			t.je_m2 = 1.45
+			t.groesse = Vector2(0.42, 0.72)
+			t.groesse_mittel = Vector2(1.0, 1.35)
+			t.klang_weg = "note_saug_0"
+			t.klang_rutsch = "wabe_blatt_0"
+			t.klang_bruch = "wabe_schub_0"
+			t.tiefe = 122.0
+			t.rand = 17.0
+			t.frisch = -121.0
+			t.trichter = Vector2(0.0, -14.7) # dort kreuzt sich sein Gang in der Mitte, außen bleibt Platz
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -262,7 +283,11 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	if _netze.has(k):
 		return _netze[k]
 	var m: Mesh
-	if name.begins_with("Knubbel"):
+	if name.begins_with("Note"):
+		m = WurmPlatzhalter.note(int(name[-1]), name.contains("Fern"))
+	elif name.begins_with("Wabe"):
+		m = WurmPlatzhalter.wabe(int(name[-1]), not name.contains("Fern"))
+	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
 	else:
 		m = Look.netz(datei, name)
@@ -294,13 +319,15 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Color("4a403c").lerp(Color("2c2624"), z.randf())
 	if lack:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
+	if wurm:
+		return Color("ffb638").srgb_to_linear() * 1.25 if z.randf() < 0.34 else (Color("3a1d10").lerp(Color("5a2f16"), z.randf()))
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or wurm else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -322,6 +349,8 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if wurm:
+		return _schnecke(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -408,3 +437,10 @@ func _gekaemmt(x: float, z: float) -> float:
 func _wackelpudding(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
 	return frisch - 0.3 + 0.35 * sin(x * 0.42 + 0.7) * cos(z * 0.38) + 0.2 * sin(x * 0.9 - z * 0.7) + 0.7 * smoothstep(12.0, 17.0, r)
+
+## Höhle des Ohrwurms: Die Noten liegen in flachen Wellen, die sich wie Rillen um die Säule drehen. An der Säule selbst liegt nichts.
+func _schnecke(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	var w := atan2(x, z)
+	var h := frisch - 0.35 + 0.42 * sin(r * 1.35 - w * 2.0) + 0.7 * smoothstep(11.5, 17.0, r)
+	return lerpf(-tiefe, h, smoothstep(Ohrwurm.SAEULE_R + 0.3, Ohrwurm.SAEULE_R + 1.6, r))

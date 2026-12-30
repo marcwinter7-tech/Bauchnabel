@@ -460,7 +460,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "salz_schritt" if s.im_nabel() and schichtwelt.thema.salz else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "salz_schritt" if s.im_nabel() and schichtwelt.thema.salz else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt_hall" if s.im_nabel() and schichtwelt.thema.wurm else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -519,6 +519,8 @@ func standhoehe(x: float, z: float) -> float:
 	if schichtwelt.moor and Masse.liegt_drin(x, z):
 		return schichtwelt.moor.standhoehe(x, z)
 	var h := schichtwelt.brocken.standhoehe(x, z, gelaende.hoehe(x, z))
+	if schichtwelt.wurmhoehle:
+		return schichtwelt.wurmhoehle.standhoehe(x, z, h, ich.ort.y if ich else 0.0)
 	return schichtwelt.blase.standhoehe(x, z, h) if schichtwelt.blase else h
 
 ## Öffnet den Nabel für eine Schicht ab Nummer 2 und baut auf, was darin liegt.
@@ -703,6 +705,11 @@ func _benutzen_im_nabel() -> void:
 		ich.gebunden = true
 	elif schichtwelt.moor and st.benutzen and schichtwelt.moor.ereignisse.hand_nah(ich.ort):
 		schichtwelt.moor.ereignisse.hand_ziehen.rpc()
+	elif schichtwelt.wurmhoehle and st.benutzen and schichtwelt.wurmhoehle.schleife.benutzen():
+		_am_faden = true
+		ich.gebunden = true
+	elif schichtwelt.wurmhoehle and st.benutzen_neu and schichtwelt.wurmhoehle.ereignisse.benutzen():
+		pass
 	elif schichtwelt.gross and schichtwelt.gross.ziehen(ich, get_process_delta_time()):
 		_am_faden = true
 		ich.gebunden = true
@@ -1179,6 +1186,33 @@ func _gekauft(id: String, _stufe: int) -> void:
 		if ich.im_nabel():
 			ich.werkzeug_waehlen(2)
 		hinweis.emit("Linke Maustaste: Kugel aufhängen. Dann auf sie zielen und halten, bis alles funkelt. Noch einmal 2: Hammer.")
+	elif id == "beutel_ohne_boden":
+		Klang.spiele_flach("mond_horcht")
+		hinweis.emit("Eine Milbe wirft einen Stein hinein und horcht. Sie horcht immer noch.")
+	elif id == "gegenmelodie":
+		if ich.im_nabel():
+			ich.werkzeug_waehlen(2)
+		hinweis.emit("Linke Maustaste halten und kurbeln. Wohin du schaust, dorthin parkt der Ohrwurm rückwärts ein. Noch einmal 2: Hammer.")
+	elif id == "notenfaenger":
+		hinweis.emit("Seine Töne fliegen jetzt als Noten durch die Höhle. Saug sie ein, dann klingt der nächste Schuss.")
+	elif id == "solo":
+		Klang.spiele_flach("solo_an")
+		hinweis.emit("Alle 40 Sekunden gehört dir das Solo: Dann zählt fünf Sekunden lang alles fünffach.")
+	elif id == "duett":
+		Klang.spiele_flach("duett_an")
+		hinweis.emit("Jede Arbeit klingt an einer zweiten Wabe nach, halb so stark.")
+	elif id == "taktlose_milben":
+		hinweis.emit("Einmal in der Minute singen eure Milben absichtlich falsch. Dann liegt der Wurm still.")
+	elif id == "gaensehaut":
+		hinweis.emit("Im nächsten Kitzelrausch bekommt Rocko Gänsehaut. Alles Lose rollt in die Täler.")
+	elif id == "stagehand_sprung":
+		hinweis.emit("Milbenpfeife in der Hand, linke Maustaste nach oben: Ein Scheinwerfer trägt dich dorthin, wohin du zeigst.")
+	elif id == "goldene_schallplatte":
+		hinweis.emit("Im Lager steht jetzt ein Plattenspieler. Solange die Platte läuft, gibt es die Hälfte mehr Geld.")
+	elif id == "dauerschleife":
+		hinweis.emit("Was in die Mühle fällt, kommt zehn Sekunden später noch einmal, leiser und für ein knappes Drittel.")
+	elif id == "ohrwurmkur":
+		hinweis.emit("Im nächsten Kitzelrausch summen die Milben ein anderes Lied. Der Wurm wird beleidigt sein.")
 	elif id == "spiegelstiefel":
 		hinweis.emit("Umschalt im Laufen: über das Moor gleiten. Eure Spur trocknet den Boden.")
 	elif id == "roadies":
@@ -1316,6 +1350,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.schnitt.von_selbst = true
 	elif nr == 12 and schichtwelt.moor:
 		schichtwelt.moor.ball.von_selbst()
+	elif nr == 16 and schichtwelt.wurmhoehle:
+		schichtwelt.wurmhoehle.schleife.von_selbst()
 
 # ---------- Mitspieler ----------
 

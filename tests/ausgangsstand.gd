@@ -32,6 +32,8 @@ static func setzen(nr: int, geld := -1.0) -> void:
 		rocko()
 		if nr >= 12:
 			moor(geld)
+		if nr >= 16:
+			ohrwurm(geld)
 		return
 	for id: String in MIT_1:
 		st.stufen[id] = int(Spiel.bal.nach_id[id]["stufen"])
@@ -127,3 +129,28 @@ static func moor(geld := -1.0) -> void:
 	st.spielzeit = 7.03 * 3600.0
 	st.letzter_knopf = st.spielzeit
 	st.umschlag = 0.0
+
+const VOR_OHRWURM := {"motor": 22, "tank": 22, "klinge": 53, "mahlwerk": 39, "schwungmasse": 2, "schuhe": 2, "saugerklasse": 95, "druckkessel": 36, "robotertakt": 14, "milbenhaeuser": 20}
+
+## Nach den Schichten 12 bis 15 und dem siebten Großen Nieser: Man fällt durch die letzte Falte zum Ohrwurm (Stufen aus tests/simulation.py)
+static func ohrwurm(geld := -1.0) -> void:
+	var st := Spiel.stand
+	for u in Spiel.bal.upgrades:
+		if int(u["schicht"]) in [12, 13, 14, 15] and Kaeufe.ist_einmalig(u) and not u.has("nach_nieser"):
+			st.stufen[u["id"]] = 1
+	st.stufen.merge(VOR_OHRWURM, true)
+	for nr in range(12, 16):
+		if not st.lagen.has(nr):
+			st.lage_beginnen(Spiel.bal, nr)
+		st.lagen[nr]["durchbruch"] = true
+	st.schicht_nr = 16
+	st.geschafft = 15
+	st.tiefste = 16
+	st.lage_beginnen(Spiel.bal, 16)
+	st.nieser = 7
+	st.hatschi_gesamt = maxi(st.hatschi_gesamt, 1001)
+	st.nieswurz.assign(["goldener_staub", "kitzelgedaechtnis", "muskelgedaechtnis", "nachwirkung", "offene_falten", "taschentuch", "treue_milben", "warm_angezogen", "zweite_tasche", "zwillingsbrocken"])
+	st.geld = geld if geld >= 0.0 else 2.57e27
+	st.milben = 3.62e7
+	st.spielzeit = 9.72 * 3600.0
+	st.letzter_knopf = st.spielzeit
