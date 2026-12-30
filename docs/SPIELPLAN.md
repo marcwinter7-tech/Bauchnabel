@@ -320,7 +320,7 @@ Hingehen lohnt sich, ist aber nie Pflicht: Am Feuer zu sitzen zeigt das nächste
 
 ## 12. Funde
 - Rund 60 Funde im Album, 3 bis 6 je Schicht, dazu Großfunde für alle gemeinsam. Jeder neue: dauerhaft +2 % Geld und ein Platz im Fundbüro.
-- Jeder Fund zahlt: 50 % ×1, 30 % ×3, 15 % ×10, 4,5 % ×40, 0,5 % ×300, bezogen auf anfangs 2 Sekunden Einnahmen. Knöpfe im Zweig "Glück und Funde" erhöhen das (Block `funde`). Etwa alle 110 Sekunden taucht einer auf. Nie leer, selten riesig. Große Treffer werden mit Fanfare geöffnet.
+- Jeder Fund zahlt: 40 % ×3, 35 % ×6, 20 % ×9,5, 5 % ×20, bezogen auf anfangs 2 Sekunden Einnahmen. Mehr als ×20 gibt es nie, auch nicht mit Zuschlägen. In Schicht 7 sind das höchstens gut 4 Minuten Mühlengeld, im Schnitt 1,5. Knöpfe im Zweig "Glück und Funde" erhöhen das (Block `funde`). Etwa alle 110 Sekunden taucht einer auf. Nie leer, selten riesig. Große Treffer werden mit Fanfare geöffnet.
 - Kein Echtgeld, keine Kisten zu kaufen.
 
 ## 13. Koop
@@ -348,7 +348,7 @@ Hingehen lohnt sich, ist aber nie Pflicht: Am Feuer zu sitzen zeigt das nächste
 - Nach den neuen Laufregeln und ohne Haarkatapult noch einmal gemessen: Schicht 1 in 7:18 bis 8:02 min, Schicht 2 in 22:15 bis 22:44 min, Schicht 3 in 23:36 min. Es hat sich also nichts verschoben.
 - Schicht 4 schafft der automatische Spieler in 26:35 min (gerechnet 39, ein geübter Spieler 28). Schicht 5 lief bei ihm zuerst 48 min (Ziel um 32). Danach nötige Menge von 380 auf 240 Mio. und die Knöpfe um rund 40 % gesenkt, dazu der Magnet in Schicht 6. Das ganze Spiel bleibt gerechnet bei 15 Stunden. Zweite Messung: 32:36 min, längste Kaufpause 3:25, also im Ziel.
 - Schicht 6 lief beim automatischen Spieler 58:33 min (Ziel um 32). Grund: Leeren dauert rund 9 s statt 4,5 s. Danach nötige Menge von 4,4 auf 2,3 Mrd. und alle Knöpfe außer dem Magnet auf die Hälfte gesenkt. Zweite Messung: 30:49 min bis 55 %, 34:50 min mit Durchbruch, längste Pause ohne neuen Knopf 3:13, also im Ziel. Weil Schicht 5 und 6 dasselbe zeigen, rechnet das Modell ab Schicht 7 jetzt mit dem langsameren eigenen Räumen (`modell_tempo` 0,4). Mengen, Preise und Helfer sind dort angepasst, die Dauer jeder Schicht bleibt.
-- Schicht 7 brauchte beim automatischen Spieler mit den alten Zahlen 44:44 min, vier Knöpfe wirkten noch nicht. Das passt zur alten Rechnung (43,8), nicht zum langsameren Räumen. Mit den neuen Zahlen ist sie also vielleicht zu kurz. Sie wird noch einmal gemessen, danach werden Schicht 7 bis 21 wenn nötig angepasst.
+- Schicht 7 brauchte beim automatischen Spieler mit den alten Zahlen 44:44 min, vier Knöpfe wirkten noch nicht. Das passt zur alten Rechnung (43,8), nicht zum langsameren Räumen. Mit den neuen Zahlen ist sie also vielleicht zu kurz. Zweite Messung mit den neuen Zahlen und allen Knöpfen: 31:32, 18:35 und über 32 min. Der schnelle Lauf hatte einen Fund mit 75 Bio. € auf einmal. Darum sind Glücksfunde jetzt gedeckelt, die Mengen bleiben. In 160 gerechneten Zufallsläufen bleibt der Mittelwert jeder Schicht gleich, die Streuung in Schicht 7 schrumpft von 31 bis 42 auf 36 bis 39 min. Dritte Messung mit gedeckelten Funden: 31:38, 34:43 und 33:32 min, alle im Ziel.
 - **Falls es zu schnell geht:** Der beste Messwert ist die Zeit bis zum ersten Großen Nieser. Gerechnet sind 1:08 Stunden. Braucht ein Mensch weniger als eine Stunde, `python3 tests/strecken.py daten/balancing.json 1.4 4 neu.json`: Ab Schicht 4 wird alles länger, ein geübter Spieler landet bei 14,8 statt 11,5 Stunden, die Preise bleiben.
 
 ## 15. Stil und Ton
