@@ -165,7 +165,7 @@ func _fang_melden(id: String, klein: bool) -> void:
 
 var _schlag_nr := 0
 
-func _hammer_schlag(_ort: Vector3, trifft: bool) -> void:
+func _hammer_schlag(ort: Vector3, trifft: bool) -> void:
 	_schlag_nr += 1
 	Klang.spiele_flach("hammer_schlag", 0.85 + 0.25 * ich.hammer.lauf if trifft else 1.5, 1.0 if trifft else 0.35)
 	if not trifft:
