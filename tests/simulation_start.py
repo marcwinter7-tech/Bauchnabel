@@ -1,5 +1,5 @@
 """Sekundengenaue Simulation der ersten Minuten (Schicht 1).
-Aufruf: python3 tests/simulation_start.py daten/balancing.json"""
+Aufruf: python3 simulation_start.py ../daten/balancing.json"""
 import json,sys,math
 def lauf(D,koennen=1.0,spieler=1,strategie="gemischt",ruhig=True):
     G=dict(D["grundwerte"]);G["schwung_bonus_max"]=D["muehle"]["schwung_bonus_max"]
@@ -77,7 +77,7 @@ def lauf(D,koennen=1.0,spieler=1,strategie="gemischt",ruhig=True):
         else: t+=m*G["hand_aufheben_s"]/koennen/n
         tank=nimm(boden,m)
         # hin und zurueck, schiessen
-        strecke=(10 if "handsauger" in frei else 9)*(1.0 if "katapult" not in frei else .75)
+        strecke=(10 if "handsauger" in frei else 9)
         t+=strecke/G["lauftempo"]/koennen
         if "handsauger" in frei:t+=m/n/G["schussrate"]
         # Schwung: waechst je Fussel, im Mittel halbe Strecke bis zum Deckel

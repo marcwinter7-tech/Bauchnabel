@@ -150,7 +150,7 @@ func _process(dt: float) -> void:
 		n.position = (d[1] as Vector3) + Vector3.UP * welt.gelaende.versatz(o.x, o.y)
 		var f := d[2] as Feder
 		if f.x != Vector3.ZERO:
-			n.basis = (d[3] as Basis).scaled(Vector3.ONE * maxf(0.02, 1.0 + f.schritt(dt).x))
+			n.basis = (d[3] as Basis).scaled(Vector3.ONE * maxf(0.12, 1.0 + f.schritt(dt).x))
 			if f.x.length() + f.v.length() < 0.002:
 				f.x = Vector3.ZERO
 				n.basis = d[3]

@@ -23,22 +23,23 @@ Nachrechnen: `python3 tests/simulation_start.py daten/balancing.json`
 | 3:15 | **Magenknurren**: Der Bauch bebt, 60 Fusseln fallen aus den Haaren. | Der Riese lebt. |
 | 3:35 | **Rasierer**: Im Laufen fällt das dichte Haar in ganzen Bahnen. | Neue Art zu räumen. |
 | 3:55 | **Roter Knopf** unter dem vierten Baumhaar, +10 % Geld. | Hier ist was versteckt! |
-| 4:45 | **Haarkatapult**: auf ein gebogenes Haar springen und durch die Luft fliegen. | Neue Bewegung. |
-| 6:10 | **Großes Maul**: Ganze Fusselnester (40 Fusseln) verschwinden mit einem Schluck. | Was groß war, ist jetzt klein. |
+| 5:15 | **Großes Maul**: Ganze Fusselnester (40 Fusseln) verschwinden mit einem Schluck. | Was groß war, ist jetzt klein. |
 | 6:20 | **Schnarcher**: Windstoß, 80 Fusseln rieseln herunter. | Geschenk. |
-| 8:00 | **Düsenwahl**: Trichter (breit) oder Rüssel (weit). | Erste echte Entscheidung. |
+| 7:40 | **Düsenwahl**: Trichter (breit) oder Rüssel (weit). | Erste echte Entscheidung. |
 | 9:50 | **Haarpfropf ziehen**, alles rutscht, Blick ins Fusseltal. | Gänsehaut. |
 | danach | Kostprobe: 1.800 Fusseln am Hang, frei wegsaugen. | Weiterspielen wollen. |
 
 | Spielertyp | Bis zum Durchbruch | Längste Kaufpause |
 |---|---|---|
-| Normal | 9,9 min | 55 s |
-| Langsam, zum ersten Mal | 13,9 min | 75 s |
-| Geübt | 7,8 min | 45 s |
-| Nur Sauger / nur Mühle / nur Werkzeuge zuerst | 10,3 / 10,4 / 9,5 min | 57 bis 80 s |
-| Zu viert | 8,2 min | 29 s |
+| Normal | 9,9 min | 53 s |
+| Langsam, zum ersten Mal | 13,8 min | 77 s |
+| Geübt | 7,8 min | 43 s |
+| Nur Sauger / nur Mühle / nur Werkzeuge zuerst | 10,1 / 10,4 / 9,4 min | 56 bis 80 s |
+| Zu viert | 8,0 min | 28 s |
 
 Keine Reihenfolge ist ein Fehler, keine macht die anderen sinnlos. Die Zeiten sind berechnet. Gemessen im echten Spiel mit einem automatischen Spieler (30.12.2026): normal 8:14, geübt 7:39, langsam 9:24 min, längste Kaufpause 42 s.
+
+Das Haarkatapult ist auf Marcs Wunsch gestrichen (30.12.): Haare sind einfach Haare, die man abrasiert.
 
 ## 3. Ort
 - Spielerhöhe 1,7 m (Spielmaß). Nabelrand 40 m Durchmesser, rund und weich wie im gewählten Bild. Spielfläche: Ausschnitt von 100 Grad, 20 bis 45 m von der Mitte, mit dem Lager in der Mitte des Ausschnitts.
@@ -104,14 +105,14 @@ Die Zahl über der Mühle ist **immer genau** die Zahl, die aufs Konto geht. Run
 
 **Koop.** Geld, Käufe und Fortschritt sind gemeinsam, Tank und Düsenwahl hat jeder selbst. Menge × (1 + 1,0 je Zusatzspieler), Preise × (1 + 0,85 je Zusatzspieler), der Schwung gilt für die Mühle, alle füttern ihn zusammen. Kommt jemand später dazu, gilt der neue Faktor erst ab der nächsten Schicht; Preise zählen ab dem nächsten Kauf. Der Gastgeber speichert.
 
-## 7. Die 13 Käufe
+## 7. Die 12 Käufe
 
 | Name | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|
 | Handsauger | Neues Können | 12 € | 1 | Saugt Fusseln und gefällte Haare ein und schießt sie wieder aus. |
 | Stärkerer Motor | Mehr Kraft | 18 €, dann × 2,15 | 4 | +30 % Saugkraft je Stufe. |
 | Größerer Tank | Mehr Kraft | 25 €, dann × 2,15 | 4 | +40 % Platz im Tank je Stufe. |
-| Großes Maul | Neues Können | 480 € | 1 | Der Sauger schluckt jetzt ganze Fusselnester am Stück. |
+| Großes Maul | Neues Können | 400 € | 1 | Der Sauger schluckt jetzt ganze Fusselnester am Stück. |
 | Trichterdüse | Andere Spielweise | 1200 € | 1 | Viel breiterer Sog und +25 % Saugkraft, ideal für Teppiche aus Fusseln. |
 | Rüsseldüse | Andere Spielweise | 1200 € | 1 | Doppelte Reichweite und +25 % Saugkraft, holt Haare aus der Ferne wie Spaghetti. |
 | Rasierer | Neues Können | 130 € | 1 | Mäht dünne Haare in ganzen Bahnen, solange du läufst. |
@@ -120,7 +121,6 @@ Die Zahl über der Mühle ist **immer genau** die Zahl, die aufs Konto geht. Run
 | Schwungrad | Neues Können | 60 € | 1 | Jeder Treffer dreht die Mühle schneller. Volles Tempo zahlt +50 %. |
 | Schwere Schwungscheibe | Mehr Kraft | 320 €, dann × 2,6 | 2 | Volles Tempo zahlt weitere +25 % je Stufe. |
 | Flinke Sohlen | Mehr Kraft | 45 €, dann × 2,0 | 2 | +12 % Lauftempo je Stufe. |
-| Haarkatapult | Neues Können | 280 € | 1 | Spring auf ein gebogenes Haar und lass dich durch die Luft schleudern. |
 
 Die Tafel zeigt nur Käufe, deren Voraussetzung erfüllt ist, und einen Schritt weiter als "???".
 
@@ -156,7 +156,6 @@ Die Tafel zeigt nur Käufe, deren Voraussetzung erfüllt ist, und einen Schritt 
 | Schießen | Rückstoß im Takt, Schlauch bläht sich, Fusseln ziehen Fäden | "Pop-pop-pop", schneller Lauf |
 | Treffer in der Mühle | Räder drehen schneller, Trichter staucht sich, Münzen springen | Spieluhr-Ton, Münzklimpern |
 | Rasierer | Kopf vibriert, Haare kippen nacheinander wie Dominosteine | Tiefes Brummen, "Rrrratsch" je Haar |
-| Haarkatapult | Haar biegt sich, 0,4 s Spannung, Schleuder | Gummi dehnt sich, "Boing" |
 | Kauf | Faden näht den Knopf auf der Tafel fest | Nadelstich, warmer Akkord |
 | Magenknurren | Boden wellt sich vom Magen her, Haare schwingen | Sehr tiefes Grollen, von unten |
 | Schnarcher | Alle Haare legen sich in eine Richtung | Einatmen, Pause, Windstoß |
@@ -178,7 +177,7 @@ Automatisch alle 30 s, bei jedem Kauf und beim Beenden. Inhalt: Versionsnummer, 
 ## 13. Fertig, wenn
 - [ ] Der Ablauf aus Abschnitt 2 lässt sich ohne Erklärung durchspielen, der Sauger ist in unter 75 s da.
 - [ ] Saugen fühlt sich schon mit Stufe 0 gut an: Teile fliegen sichtbar, Ton und Tank reagieren.
-- [ ] Alle 13 Käufe wirken spürbar, beide Düsen sind verschieden.
+- [ ] Alle 12 Käufe wirken spürbar, beide Düsen sind verschieden.
 - [ ] Mühlenanzeige und Gutschrift sind in einem Test gleich.
 - [ ] Speichern und Laden mitten in der Schicht, auch mit gefällten Haaren.
 - [ ] 2 bis 4 Spieler: gleicher Kontostand und gleicher Fortschritt bei allen.

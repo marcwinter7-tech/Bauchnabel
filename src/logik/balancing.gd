@@ -3,6 +3,7 @@ extends RefCounted
 ## Liest daten/balancing.json. Einzige Quelle aller Zahlen, hier wird nichts erfunden.
 
 const PFAD := "res://daten/balancing.json"
+const NOCH_NICHT: Array[String] = ["rasierhobel"] # steht schon in den Zahlen, ist aber noch nicht gebaut
 
 var roh: Dictionary = {}
 var upgrades: Array[Dictionary] = []
@@ -21,6 +22,8 @@ func uebernehmen(daten: Dictionary) -> void:
 	upgrades.clear()
 	nach_id.clear()
 	for u: Dictionary in daten.get("upgrades", []):
+		if u["id"] in NOCH_NICHT:
+			continue
 		upgrades.append(u)
 		nach_id[u["id"]] = u
 	Tank.flocke.clear()

@@ -1097,23 +1097,27 @@ func szene_grube() -> void:
 		kaufen(["magnet", "schrubbi"])
 		if was == "maus":
 			sw.gross._wegnehmen()
-			freiraeumen(Vector3(0, 0, 9), 9.0)
-			stelle(0.0, 12.0, Vector3(0, welt.gelaende.hoehe(0, 7) + 0.4, 7))
-			sw.maus._springt(-1.5, 8.0, PI * 0.5)
+			freiraeumen(Vector3(-9, 0, -5), 7.0)
+			stelle(-9.0, -2.5, Vector3(-9, welt.gelaende.hoehe(-9, -7) + 0.5, -7))
+			sw.maus._springt(-10.5, -6.5, PI * 0.5)
 		elif was == "tasche":
 			sw.tasche._starten(int(_arg.get("saat", "5")), welt.fusselfeld.kennungen_holen(54))
 			var o := sw.tasche._orte[0]
 			o.y = welt.gelaende.hoehe(o.x, o.z)
 			sw.gross._wegnehmen()
-			freiraeumen(o * 0.4, 8.0)
-			stelle(-o.x * 0.25, -o.z * 0.25, o + Vector3.UP * 2.0)
+			var seite := o.normalized().rotated(Vector3.UP, 1.15) * 9.5 # am Hang entlang, nicht über die Düne in der Mitte
+			seite.y = 0.0
+			freiraeumen((o + seite) * 0.5, 7.5)
+			stelle(seite.x, seite.z, o + Vector3.UP * 3.0)
 		elif was == "trommel":
 			kaufen(["bauchtrommel"])
 			sw.trommel._aufstellen()
 			await warte(0.5)
 			var o := sw.trommel._ort
 			freiraeumen(o, 5.0)
-			stelle(o.x - 2.4, o.z + 0.6, o + Vector3.UP * 0.7)
+			var tr := sw.trichter.liste[0]
+			var ab := Vector2(o.x - tr.x, o.z - tr.z).normalized() * 2.5
+			stelle(o.x + ab.x, o.z + ab.y, o + Vector3.UP * 0.7)
 			o.y = sw.trommel._ort.y
 			sw.trommel.wartet = 0.0
 			if not _arg.has("ruht"):

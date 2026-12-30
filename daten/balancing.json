@@ -1856,6 +1856,33 @@
    }
   },
   {
+   "id": "rasierhobel",
+   "name": "Rasierhobel",
+   "zweig": "werkzeuge",
+   "art": "neu",
+   "text": "Schäumt den Bauch ein und zieht spiegelglatte Bahnen, ganz ohne Stoppeln. Jedes glatte Stück Haut bringt extra Geld.",
+   "schicht": 4,
+   "preis": 38000000,
+   "stufen": 1,
+   "preis_faktor": 1.0,
+   "braucht": [
+    "schaumkanone"
+   ],
+   "wirkung": [
+    {
+     "wert": "glattrasur",
+     "op": "frei",
+     "je_stufe": 1
+    }
+   ],
+   "faden_zu": "dicker_schaum",
+   "tafel": {
+    "brett": 1,
+    "x": 17.3,
+    "y": -0.38
+   }
+  },
+  {
    "id": "kicherpunkte",
    "name": "Kicherpunkte",
    "zweig": "riese",
@@ -1914,11 +1941,11 @@
      "je_stufe": 0.75
     }
    ],
-   "faden_zu": "dicker_schaum",
+   "faden_zu": "flutschaum",
    "tafel": {
     "brett": 1,
-    "x": 17.3,
-    "y": -0.38
+    "x": 15.75,
+    "y": -7.16
    }
   },
   {
@@ -11094,5 +11121,20 @@
    "7": 12
   },
   "danach": 12
+ },
+ "glattrasur": {
+  "hinweis": "Bauvorlage docs/GLATTE-HAUT.md. Knopf rasierhobel (Schicht 4). Gilt nur fuer Brunos Bauch.",
+  "sekunden_wert": 300,
+  "sekunden_abschluss": 120,
+  "fertig_ab": 0.95,
+  "nachwuchs": 0.3,
+  "schaum_breite_m": 7,
+  "hobel_breite_m": 3,
+  "hobel_tempo_m_s": 7,
+  "trocken_tempo_mal": 0.5,
+  "roellchen_m2": 4,
+  "roellchen_je_tank": 80,
+  "arbeit_s": 180,
+  "weg_s": 20
  }
 }

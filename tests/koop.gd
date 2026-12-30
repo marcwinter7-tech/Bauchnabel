@@ -391,6 +391,8 @@ func _kram5(dt: float) -> void:
 		return
 	_k_uhr += dt
 	var kl := sw.brocken as Klumpen
+	if kl == null: # die Blase ist geplatzt, beide sind schon eine Schicht tiefer
+		return
 	var plan: Array[float] = [3.0, 4.0, 7.0, 9.0, 11.0, 14.0, 17.0, 20.0, 24.0, 26.0, 28.0]
 	if _stufe < plan.size() and _k_uhr > plan[_stufe]:
 		_stufe += 1
@@ -426,7 +428,7 @@ func _kram5(dt: float) -> void:
 			9: _melde5("Blase da")
 	if _stufe == 2 and not chef and kl.liste[_k5[0]].hart <= 0.0:
 		sw.frieren_melden(PackedInt32Array([_k5[0]]), Spiel.wert("loesekraft") * 6.0, Spiel.wert("loesekraft"))
-	if _stufe >= 9 and sw.blase.offen():
+	if _stufe >= 9 and sw.blase and sw.blase.offen():
 		sw.blase_pusten.rpc()
 		if _k_uhr > _weit + 5.0:
 			_weit = _k_uhr
