@@ -98,6 +98,10 @@ func warte(sek: float) -> void:
 
 func knips(name := "") -> void:
 	var t := Time.get_ticks_msec()
+	if _arg.has("ohne_hinweis") and is_instance_valid(welt): # die Begrüßung zum Spielbeginn gehört nicht ins Bild
+		var banner: Variant = welt.get_parent().get("anzeige").get("_banner")
+		if is_instance_valid(banner):
+			(banner as Control).hide()
 	get_viewport().disable_3d = false
 	for i in int(_arg.get("vorlauf", "2")):
 		await RenderingServer.frame_post_draw
@@ -1617,21 +1621,30 @@ func _gaskosten(was: String) -> void:
 			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
 			teile[name] = teile.get(name, []) + [n]
 	get_tree().paused = true
+	get_viewport().disable_3d = false
 	var im_bild := 0
 	for q in s.wolken:
 		im_bild += int(not get_viewport().get_camera_3d().is_position_behind(q.ort))
-	for runde in 2:
-		await _bildzeit()
-		var alles := await _bildzeit()
-		print("Bild Gaskosten %s Runde %d: alles %d ms, %d Wolken, davon %d vor der Kamera" % [was, runde, alles, s.wolken.size(), im_bild])
-		for name: String in teile:
+	print("Bild Gaskosten %s: %d Wolken, davon %d vor der Kamera" % [was, s.wolken.size(), im_bild])
+	await _bildzeit()
+	var alles := await _bildzeit()
+	for name: String in teile: # Vergleich direkt davor und danach, sonst täuscht jede andere Last auf dem Rechner
+		var spart: Array[float] = []
+		var voll := 0.0
+		for runde in 3:
 			for n: Node3D in teile[name]:
 				n.visible = false
 			await _bildzeit()
 			var ohne := await _bildzeit()
-			print("Bild Gaskosten %s Runde %d ohne %s: %d ms (Anteil %d %%)" % [was, runde, name, ohne, roundi(100.0 * (alles - ohne) / alles)])
 			for n: Node3D in teile[name]:
 				n.visible = true
+			await _bildzeit()
+			var danach := await _bildzeit()
+			voll = (alles + danach) / 2.0
+			spart.append(100.0 * (voll - ohne) / voll)
+			alles = danach
+		spart.sort()
+		print("Bild Gaskosten %s ohne %s: %d %% weniger (von %d bis %d), volles Bild %d ms" % [was, name, roundi(spart[1]), roundi(spart[0]), roundi(spart[2]), roundi(voll)])
 	get_tree().paused = false
 
 ## Milbenstadt: Steht in den Netzlisten genau das, was ein völliges Neuzeichnen hineinschriebe? Mit wackelnden Häusern und laufenden Milben.
@@ -1722,7 +1735,7 @@ func szene_schlote() -> void:
 	var von: PackedStringArray = str(_arg.get("von", "-4.5,2.5")).split(",")
 	var zu: PackedStringArray = str(_arg.get("zu", "-1.5,-12")).split(",")
 	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "2")), float(zu[1]))
-	sw.orgel._absteigen() # vom Bild davor
+	sw.alle_absteigen() # vom Bild davor
 	ich.steuerung.saugen = false
 	ich.steuerung.laufen = Vector2.ZERO
 	stelle(float(von[0]), float(von[1]), ziel)
@@ -1745,12 +1758,20 @@ func szene_schlote() -> void:
 			sw.gas._los(7001, mitte + Vector3.UP * 1.6, 1.0, 1.0)
 			await warte(1.0)
 		"knall", "rums", "froesche":
-			Spiel.waehlen("gas", "der_grosse_rums" if was == "rums" else "knallfroesche")
+			if t < 0.0: # erst abwarten, bis die Milben gelandet sind
+				await warte(12.0)
+				t = -t
+			for id: String in ["der_grosse_rums", "knallfroesche"]:
+				Spiel.stand.stufen[id] = int(was != "knall")
+			Spiel._werte_puffer.clear()
+			Spiel.waehlen("gas", {"rums": "der_grosse_rums", "froesche": "knallfroesche"}.get(was, ""))
 			sw.gas._los(7002, mitte + Vector3.UP, Spiel.wert("loesekraft") * 12.0, 1.0)
 			sw.gas._ab(7002, mitte)
 			await warte(1.5)
 			sw.gas._zuenden("ballon", 7002)
-			await warte(t + (Gas.PULSE_S if was == "rums" else 0.0))
+			t += Gas.PULSE_S if was == "rums" else 0.0
+			get_viewport().disable_3d = false # Teilchen laufen nur in gezeichneten Bildern
+			await warte(t)
 		"kette":
 			for k in 3:
 				var o := mitte + Vector3(-5.0 + 5.0 * k, 0, 0)
@@ -1760,6 +1781,18 @@ func szene_schlote() -> void:
 			await warte(1.0)
 			sw.gas._zuenden("ballon", 7010)
 			await warte(t)
+		"surfen":
+			var k := int(_arg.get("schlot", "0"))
+			Spiel.stand.stufen["schlotsurfen"] = 1
+			Spiel._werte_puffer.clear()
+			ich.steuerung.springen_halten = true
+			while Pupsschlote.bis_puff(s.zahlen(), k, s.uhr) > 0.6 or Pupsschlote.bis_puff(s.zahlen(), k, s.uhr) <= 0.0:
+				await warte(0.1)
+			ich.ort = s.muendung[k] + Vector3.UP * 0.3
+			ich.blicke_zu(Vector3(0, s.muendung[k].y - 1.0, 0))
+			await warte(float(_arg.get("t", "1.3")))
+			ich.blicke_zu(s.muendung[(k + 2) % s.muendung.size()] + Vector3.DOWN * 2.0) # hinunter auf die anderen Schlote
+			await warte(0.15)
 		"laeufer":
 			await warte(2.0)
 			sw.laeufer.ort = mitte
@@ -1772,13 +1805,24 @@ func szene_schlote() -> void:
 			sw.laeufer._plaetze(plaetze, 0)
 			ich.steuerung.saugen = true
 			ich.steuerung.laufen.y = 1.0
-			await warte(2.5)
-			ich.blicke_zu(ziel)
-			await warte(0.6)
+			var hin := (-sw.laeufer.ort).rotated(Vector3.UP, float(_arg.get("quer", "0.5"))) * Vector3(1, 0, 1)
+			for k in 16: # er dreht sich dorthin, wohin der Fahrer schaut
+				ich.blicke_zu(ich.auge() + hin.normalized() * 30.0 + Vector3.DOWN * float(_arg.get("tief", "7")))
+				await warte(0.1)
+			print("Reiten: Blick %.2f, Laufsauger %.2f, Platz %d" % [ich.gier, sw.laeufer.gier, sw.laeufer.mein_platz()])
 		"bohne":
 			await warte(1.0)
 			var b := sw.bohnen
-			var ab := b._platz * 0.6
+			var ab := b._platz * 0.62
+			var bestes := -INF
+			for w in 24: # ein Fleck, von dem kein Halm und keine Trommel davorsteht
+				var p := b._platz + Vector3(sin(w * TAU / 24.0), 0, cos(w * TAU / 24.0)) * 6.5
+				var luft := 9.0 - 40.0 * welt.hindernisse_weg(p, 1.0).distance_to(p) - maxf(0.0, Vector2(p.x, p.z).length() - 16.0) * 9.0
+				for x: Vector3 in sw.trichter.liste.map(func(q: Variant) -> Vector3: return Vector3(q.x, 0, q.z)) + [sw.trommel._ort]:
+					luft = minf(luft, Geometry2D.get_closest_point_to_segment(Vector2(x.x, x.z), Vector2(p.x, p.z), Vector2(b._platz.x, b._platz.z)).distance_to(Vector2(x.x, x.z)))
+				if luft > bestes:
+					bestes = luft
+					ab = p
 			stelle(ab.x, ab.z, b._platz + Vector3.UP * 1.6)
 			await warte(0.5)
 			b._schuss()
