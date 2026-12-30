@@ -6237,7 +6237,7 @@
    "art": "verhalten",
    "text": "Eine kleine Mühle singt mit und verarbeitet, was danebenfällt.",
    "schicht": 14,
-   "preis": 120000000000000000000000000,
+   "preis": 2.5e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6270,7 +6270,7 @@
    "art": "neu",
    "text": "Milben aus der ganzen Welt ziehen zu euch: achtmal so viel Platz.",
    "schicht": 15,
-   "preis": 95000000000000000000000000,
+   "preis": 1.5e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6303,7 +6303,7 @@
    "art": "neu",
    "text": "Diebische Motten fliegen ins Licht und lassen fallen, was sie geklaut haben.",
    "schicht": 15,
-   "preis": 670000000000000000000000000,
+   "preis": 5e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6335,7 +6335,7 @@
    "art": "neu",
    "text": "Milben kaufen gepresste Knäuel als Zuckerwatte. Für das erste Drittel jeder Ladung zahlen sie das Doppelte.",
    "schicht": 15,
-   "preis": 910000000000000000000000000,
+   "preis": 9e+25,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6369,7 +6369,7 @@
    "art": "neu",
    "text": "100 Megafussel werden ein Glutkern. Vorsicht, heiß.",
    "schicht": 15,
-   "preis": 1400000000000000000000000000,
+   "preis": 1.4e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6396,7 +6396,7 @@
    "art": "neu",
    "text": "Schießt Gas und Glitzer in den Himmel. Das Festival jubelt, und die Kitzelanzeige springt nach oben.",
    "schicht": 15,
-   "preis": 4200000000000000000000000000,
+   "preis": 2.2e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6428,7 +6428,7 @@
    "art": "neu",
    "text": "Die Menge macht La Ola, und ihr reitet auf der Welle, samt allem, was lose herumliegt.",
    "schicht": 15,
-   "preis": 4900000000000000000000000000,
+   "preis": 3e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6462,7 +6462,7 @@
    "art": "verhalten",
    "text": "Der Sauger erkennt, was wertvoll ist, und zieht es zuerst ein.",
    "schicht": 15,
-   "preis": 5300000000000000000000000000,
+   "preis": 4e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6494,7 +6494,7 @@
    "art": "neu",
    "text": "Gefangene Motten tragen Fusseln durch die Luft, direkt in die Mühle.",
    "schicht": 15,
-   "preis": 5600000000000000000000000000,
+   "preis": 4.5e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -6526,7 +6526,7 @@
    "art": "neu",
    "text": "Öffnet Rockos Garderobe, einen Raum voller Funde.",
    "schicht": 15,
-   "preis": 8400000000000000000000000000,
+   "preis": 4.5e+26,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9762,7 +9762,7 @@
    "modell_tempo": 0.4,
    "modell_leistung": 0.7,
    "modell_geld": 0.5,
-   "gemessen": "30.12.2026, automatischer Spieler 41:56 und 39:04, danach Raeumziel von 0,55 auf 0,49 gesenkt"
+   "gemessen": "30.12.2026, automatischer Spieler vorher nach 50 min erst 66 %, danach Preise, Menge und Haerte gesenkt"
   },
   {
    "nr": 14,
@@ -9807,25 +9807,25 @@
    "id": "milben_festival",
    "name": "Milben-Festival",
    "riese": 2,
-   "masse": 5900000000000000000,
+   "masse": 1.7e+18,
    "wert": 8.09,
    "fest_anteil": 0.6,
-   "haerte": 1900000000.0,
+   "haerte": 1200000000.0,
    "weg_m": 40,
    "durchbruch_anteil": 0.55,
    "soll_minuten": 44.5,
-   "flocke_fussel": 536000000000000.0,
+   "flocke_fussel": 155000000000000.0,
    "brocken": [
     {
      "art": "klein",
-     "anzahl": 3200,
+     "anzahl": 2000,
      "flocken": 1,
      "schluckgroesse": 4,
      "fest": false
     },
     {
      "art": "mittel",
-     "anzahl": 400,
+     "anzahl": 250,
      "flocken": 12,
      "schluckgroesse": 5,
      "fest": false
@@ -9833,12 +9833,15 @@
     {
      "art": "gross",
      "anzahl": 109,
-     "flocken": 110,
+     "flocken": 137,
      "schluckgroesse": 6,
      "fest": true
     }
    ],
-   "modell_tempo": 0.4
+   "modell_tempo": 0.4,
+   "modell_leistung": 0.45,
+   "modell_geld": 0.3,
+   "gemessen": "30.12.2026, automatischer Spieler 22:57 min, danach Menge und Preise wieder etwas hoeher, mehr in den Nestern"
   },
   {
    "nr": 16,

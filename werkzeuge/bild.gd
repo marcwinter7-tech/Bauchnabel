@@ -1850,6 +1850,62 @@ func szene_moor() -> void:
 		if _arg.has("zaehl"):
 			print("Bild Lichtpunkte ", m.kugeln._nr, " hell ", m.kugeln.liste[welt.ich.id].hell if m.kugeln.liste.has(welt.ich.id) else -1.0, " ", m.kugeln._flecken.slice(0, 3).map(func(d: Decal) -> Array: return [d.visible, d.global_transform, d.modulate, d.emission_energy]))
 		await knips("moor_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+## Milben-Festival. was=ankunft|nester|lampe|schwarm|raub|regen|kind|finger|ballade|rakete|surfen|stand|glut|garderobe|motte|tanz|mond|summen|oeffnen, abend=0..1, leer=0..1 (so viele Nester sind weg), von=x,z zu=x,z hoch=<m> zeiten=...
+func szene_festival() -> void:
+	var sw := welt.schichtwelt
+	var f := sw.festplatz
+	var was := str(_arg.get("was", "ankunft"))
+	kaufen(["fanclub"] if was == "ankunft" else ["fanclub", "backgroundchor", "mottenlampe", "essensstaende", "glutkern", "feuerwerk", "crowdsurfen", "zahme_motten"])
+	var lage: Dictionary = Spiel.stand.lage()
+	lage["geraeumt"] = float(lage["noetig"]) * float(_arg.get("abend", "0"))
+	var weg := float(_arg.get("leer", "0"))
+	for k in sw.brocken.liste.size():
+		if fposmod(k * 0.618, 1.0) < weg:
+			sw.brocken.liste[k].rest = 0.001
+	var von: PackedStringArray = str(_arg.get("von", "5,14")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "0,-10")).split(",")
+	var ziel := Vector3(float(zu[0]), welt.gelaende.hoehe(0, 0) + float(_arg.get("hoch", "3")), float(zu[1]))
+	stelle(float(von[0]), float(von[1]), ziel)
+	freiraeumen(Vector3(float(von[0]), 0, float(von[1])), float(_arg.get("frei", "2.5")))
+	welt.ich.werkzeug_waehlen(1)
+	await warte(0.6)
+	var ort := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])), float(zu[1]))
+	var ich := welt.ich
+	var lampe := was in ["lampe", "schwarm", "tanz"]
+	if lampe:
+		ich.werkzeug_waehlen(2)
+	match was:
+		"raub":
+			for q in 70:
+				var stueck := ort + Vector3(randf() * 4.0 - 2.0, 0.5 + randf(), randf() * 4.0 - 2.0)
+				welt.fusselfeld.anlegen(stueck, Vector3.ZERO, Spiel.bal.flocke(15), 1.0, Color.TRANSPARENT, 0, welt.fusselfeld.kennungen_holen(1))
+			await warte(1.5)
+			var b: Array = f.ereignisse._beute_suchen()
+			f.ereignisse._starten(Festivalereignisse.E.RAUB, b[0], b[1], b[2])
+		"regen": f.ereignisse._starten(Festivalereignisse.E.REGEN, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"kind": f.ereignisse._starten(Festivalereignisse.E.KIND, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"finger": f.ereignisse._starten(Festivalereignisse.E.FINGER, f.ereignisse._nester_suchen(), Vector3.ZERO, Vector3.ZERO)
+		"ballade": f.ereignisse._starten(Festivalereignisse.E.BALLADE, PackedInt64Array(), Vector3.ZERO, Vector3.ZERO)
+		"rakete": sw.rakete._los(int(_arg.get("bild", "0")))
+		"glut": f.zug.glut_melden(true)
+		"garderobe": f._garderobe_auf(true)
+		"motte", "tanz", "mond", "summen", "oeffnen":
+			f.motte._beginnt()
+			f.motte._weiter({"motte": GrosseMotte.P.FLIEGT, "tanz": GrosseMotte.P.SITZT, "mond": GrosseMotte.P.MOND, "summen": GrosseMotte.P.SUMMEN, "oeffnen": GrosseMotte.P.OFFEN}[was])
+			if was == "tanz": f.motte._kommt()
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.5")).split(","):
+		while vorher < float(t):
+			await warte(0.05)
+			vorher += 0.05
+			ich.steuerung.saugen = lampe
+			if was == "schwarm" and vorher > 0.5 and not ich.mottenlampe.ziele.is_empty():
+				var nr: int = ich.mottenlampe.ziele[0]
+				sw.brocken.arbeiten(nr, sw.brocken.voll * Spiel.bal.flocke(15) * sw.brocken.haerte * 0.03, 1.0, ort)
+			if was == "surfen":
+				ich.steuerung.laufen = Vector2(0, 1)
+				ich.steuerung.rutschen = vorher > 0.2
+		await knips("festival_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")

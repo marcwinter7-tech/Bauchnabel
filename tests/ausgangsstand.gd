@@ -115,7 +115,7 @@ static func moor(geld := -1.0) -> void:
 	st.umschlag = 0.0
 
 const VOR_FESTIVAL := {"motor": 20, "tank": 20, "klinge": 50, "mahlwerk": 37, "saugerklasse": 89, "druckkessel": 33, "robotertakt": 13, "milbenhaeuser": 18, "schwungmasse": 2, "schuhe": 2}
-const NIESWURZ_7 := ["kitzelgedaechtnis", "zwillingsbrocken", "treue_milben", "ewiger_schwung"]
+const NIESWURZ_7 := ["kitzelgedaechtnis", "zwillingsbrocken", "treue_milben"]
 
 ## Schicht 13 und 14 sind geschafft, der siebte Nieser ist vorbei und der Weg zurück auch. Zahlen aus tests/simulation.py.
 static func festival(geld := -1.0) -> void:
@@ -143,7 +143,7 @@ static func festival(geld := -1.0) -> void:
 	st.schicht_nr = 15
 	st.geschafft = 14
 	st.tiefste = 15
-	st.geld = geld if geld >= 0.0 else 9.8e25
+	st.geld = geld if geld >= 0.0 else 3.0e25
 	st.spielzeit = 8.98 * 3600.0
 	st.letzter_knopf = st.spielzeit
 	st.umschlag = 0.0

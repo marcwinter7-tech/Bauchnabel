@@ -31,6 +31,8 @@ func _ready() -> void:
 	auto.tanzt = _arg.get("tanz", "1") == "1"
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
+		if int(_arg["schicht"]) == 15: # Gravur, Glockenschlag und Taktmühle aus 13 und 14 fehlen auf diesem Zweig: ihr Geld ersetzen
+			Spiel.wunsch_setzen({"preis": 1.9}, 1e9)
 		Spiel.stand.spielzeit = 0.0 # alle Zeiten zählen ab hier
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
