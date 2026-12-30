@@ -31,7 +31,23 @@
 - 30.12.2026 Der Basar nimmt nur doppelte Funde, nie Geld: So sind sie auch spät noch etwas wert, und niemand kauft sich den Fortschritt.
 - 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
 - 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.
+- 30.12.2026 Schicht 8: Die Arbeit steckt im Ballon, nie in den Wolken. Beim Knall bricht zuerst die nächste Platte ihr angefangenes Achtel ab, der Rest verteilt sich im Umkreis. Sonst verpufften die ersten zehn Knalle auf zehn Platten, und keine brach.
+- 30.12.2026 Schicht 8: Schlotsurfen hebt bis knapp unter die Decke (gemessen 4,6 m, 8,5 s Luftzeit), nicht 26 m wie in der Vorlage: Die Decke liegt nur 7 m über den Schloten. Hoch hinaus geht es beim Orgelakkord.
+- 30.12.2026 Schicht 8: Die Schlote puffen auch nach dem Durchbruch weiter, damit Surfen und Ballons für Besuche bleiben.
+- 30.12.2026 Taste E gehört erst Bohnenkanone und Orgel, dann Fahrzeugen, Schlitten und Milbenbahn (`Schichtwelt.e_vergeben`). Den Laufsauger ruft man mit Umschalt und E.
+- 30.12.2026 Fundregal: Es hat 40 Fächer, ab Schicht 8 gibt es mehr Fundstücke. Dann teilen sich zwei ein Fach, schräg versetzt und kleiner.
 - 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.
+- 30.12.2026 Der Admin-Modus läuft immer auf einer Kopie des Spielstands (Platz 91). Der echte Stand wird vorher gesichert und erst beim Zurückgehen wieder gelesen, so kann nichts Ausprobiertes hineingeraten.
+- 30.12.2026 Zu zweit schaltet nur der Gastgeber den Admin-Modus ein und verändert den Stand, das gilt für alle. Fliegen und Anzeige hat jeder für sich, die Zeit lässt sich nur allein verstellen.
+- 30.12.2026 Gäste führen den Stand des Gastgebers auf Platz 92. Vorher konnte er den eigenen ersten Spielstand überschreiben, wenn der Gastgeber ging.
+- 30.12.2026 Schicht 9: Die Kraft eines Lasers bleibt immer gleich, aber 40 % gehen an den Kristall, auf den man zielt, und angeschnittene Kristalle ziehen mehr Licht an. Gleichmäßig verteilt fiel elf Minuten lang kein Stück.
+- 30.12.2026 Schicht 9: Kristalle fallen in vier Stücken von oben nach unten, jedes kippt als Ganzes und zerspringt erst am Boden. Gerechnet wird nur beim Gastgeber, die Strahlen zeichnet jeder Rechner für sich aus Ort und Richtung der Pointer.
+- 30.12.2026 Sternwarte: Der Wecker zeigt 6 Uhr plus die gespielte Zeit. Durchs Fernrohr schaut jeder für sich, übers Netz geht nichts.
+- Werkzeuge der Mitspieler (`handwerkzeug.gd`): Das Modell bestimmt die Griffe, die Arme rechnen sich dorthin. So braucht kein Werkzeug eigene Körperanimationen, neue nur einen Eintrag in `GRIFFE`, wenn es eine `_fern`-Fassung hat.
+- 30.12.2026 Welcher Riese dran ist, rechnet `riese.gd` aus der Zahl der Nieser und dem Feld "riese" je Schicht, nichts davon wird extra gespeichert. Texte sagen immer "Bruno", `Riese.beim_namen` tauscht den Namen beim Anzeigen.
+- 30.12.2026 Rockos Schlag im Takt: Der Rechner dessen, der schlägt, entscheidet, ob er getroffen hat. Eine schlechte Leitung macht so nie einen guten Schlag kaputt. Der Gastgeber deckelt nur, wie viel Arbeit eine Meldung wert sein darf.
+- 30.12.2026 Jeder Riese hat im Museum ein eigenes Regal, weil eines nur 40 Fächer hat.
+- 30.12.2026 Der Stachelschlucker ersetzt als Düse das Walfischmaul, beide zugleich passten nicht vorn an den Sauger.
 - 30.12.2026 Nabelrand: Die Haut endet genau an der Naht zur Wand, dahinter steht ein Kragen aus Wand. Vorher sah man nach dem großen Knoten durch Löcher ins Freie. `tests/nabelrand.tscn` prüft das mit Strahlen, `bild.sh szene=wand loch=1` in Bildern.
 - 30.12.2026 Schicht 13: Am Ring läuft man ohne Physik in zwei Winkeln (um den Ring, um das Rohr). Die Kamera dreht weich mit, höchstens 3 Grad je Bild, damit kopfüber niemandem schlecht wird.
 - 30.12.2026 Schicht 13: Helfer nehmen einen Teil ihrer Menge sichtbar von den Platten am Ring, sonst bliebe er rostig, bis die Menge der Schicht schon voll ist.

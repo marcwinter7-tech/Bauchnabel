@@ -168,20 +168,20 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Laserpointer | Werkzeuge | Neues Können | 5,8 Brd. € | 1 | Ein Lichtstrahl, der Salz schneidet wie Butter. |
-| Taschenspiegel | Werkzeuge | Neues Können | 8,8 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
-| Kristallsegel | Bewegung | Neues Können | 15 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
-| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 17 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
-| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 17 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
-| Schlund | Sauger | Neues Können | 19 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
-| Lichtmühle | Mühle und Fusion | Neues Können | 40 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
-| Gläserner Ton | Werkzeuge | Andere Spielweise | 58 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
-| Regenbogenfussel | Glück und Funde | Neues Können | 62 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
-| Kristalltank | Sauger | Andere Spielweise | 69 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
-| Leuchtmilben | Helfer und Milben | Neues Können | 80 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
-| Lachtränen | Der Riese | Neues Können | 88 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
-| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 91 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
+| Taschenspiegel | Werkzeuge | Neues Können | 6,6 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
+| Kristallsegel | Bewegung | Neues Können | 10 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
+| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 12 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
+| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 12 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
+| Schlund | Sauger | Neues Können | 13 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
+| Lichtmühle | Mühle und Fusion | Neues Können | 26 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
+| Gläserner Ton | Werkzeuge | Andere Spielweise | 35 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
+| Regenbogenfussel | Glück und Funde | Neues Können | 37 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
+| Kristalltank | Sauger | Andere Spielweise | 41 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
+| Leuchtmilben | Helfer und Milben | Neues Können | 44 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
+| Lachtränen | Der Riese | Neues Können | 44 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
+| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 46 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
 | Niesmühle (nach dem 4. Nieser) | Mühle und Fusion | Neues Können | 250 Mrd. € | 1 | Der Riese schnieft beim Atmen. Im richtigen Moment dreht sein Atem die Mühle ganz allein. |
-| Nasenhaar-Peitsche (nach dem 4. Nieser) | Werkzeuge | Neues Können | 110 Brd. € | 1 | Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie. |
+| Nasenhaar-Peitsche (nach dem 4. Nieser) | Werkzeuge | Neues Können | 77 Brd. € | 1 | Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie. |
 
 ### Schicht 10: Nest des Urfussels
 
@@ -208,30 +208,30 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Scheitelschlag | Werkzeuge | Neues Können | 1,8 Trio. € | 1 | Trefft die Stachelhaare im richtigen Moment, und die ganze Reihe zerspringt wie Glas. |
-| Haarspray-Fackel | Werkzeuge | Neues Können | 47 Trio. € | 1 | Haarspray plus Zünder. Selbst schuld. |
-| Lockenwickler | Mühle und Fusion | Neues Können | 50 Trio. € | 1 | Dreht Stachelhaare zu Spulen auf. Eine Spule schießt wie ein Kreisel in die Mühle und bleibt dort 10 Sekunden im Schwung. |
-| Stachelschlucker | Sauger | Andere Spielweise | 87 Trio. € | 1 | Splitter fliegen im Bogen direkt in den Sauger. |
-| Fönwind | Der Riese | Neues Können | 190 Trio. € | 1 | Rockos Fön springt im Traum an. Der Sturm bläst Splitter vor euch her, in die Richtung, in die ihr zeigt. |
-| Verstärker | Mühle und Fusion | Neues Können | 300 Trio. € | 1 | Hängt eine Box an die Mühle. Lautes Spielen bringt mehr Geld. |
-| Stylisten-Milben | Helfer und Milben | Neues Können | 440 Trio. € | 1 | Milben mit Kämmen richten die Stachelhaare zu langen Reihen auf, damit ein Schlag mehr trifft. |
-| Stagedive | Bewegung | Neues Können | 470 Trio. € | 1 | Springt mit Anlauf in die Tiefe, Milben fangen euch auf. |
-| Autogrammjäger | Glück und Funde | Neues Können | 500 Trio. € | 1 | Signierte Funde aus Rockos Karriere, jeder mit eigener Geschichte. |
+| Haarspray-Fackel | Werkzeuge | Neues Können | 4 Trio. € | 1 | Haarspray plus Zünder. Selbst schuld. |
+| Lockenwickler | Mühle und Fusion | Neues Können | 6 Trio. € | 1 | Dreht Stachelhaare zu Spulen auf. Eine Spule schießt wie ein Kreisel in die Mühle und bleibt dort 10 Sekunden im Schwung. |
+| Stachelschlucker | Sauger | Andere Spielweise | 13 Trio. € | 1 | Splitter fliegen im Bogen direkt in den Sauger. |
+| Fönwind | Der Riese | Neues Können | 28 Trio. € | 1 | Rockos Fön springt im Traum an. Der Sturm bläst Splitter vor euch her, in die Richtung, in die ihr zeigt. |
+| Verstärker | Mühle und Fusion | Neues Können | 45 Trio. € | 1 | Hängt eine Box an die Mühle. Lautes Spielen bringt mehr Geld. |
+| Stylisten-Milben | Helfer und Milben | Neues Können | 66 Trio. € | 1 | Milben mit Kämmen richten die Stachelhaare zu langen Reihen auf, damit ein Schlag mehr trifft. |
+| Stagedive | Bewegung | Neues Können | 70 Trio. € | 1 | Springt mit Anlauf in die Tiefe, Milben fangen euch auf. |
+| Autogrammjäger | Glück und Funde | Neues Können | 75 Trio. € | 1 | Signierte Funde aus Rockos Karriere, jeder mit eigener Geschichte. |
 
 ### Schicht 12: Glitzermoor
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Glitzerfilter | Sauger | Neues Können | 360 Trio. € | 1 | Trennt Glitzer vom Schlamm. Glitzer ist jetzt eure schönste Munition. |
-| Discokugel | Werkzeuge | Neues Können | 2,8 Trd. € | 1 | Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor. |
-| Spiegelstiefel | Bewegung | Neues Können | 5,2 Trd. € | 1 | Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet. |
-| Roadies | Helfer und Milben | Neues Können | 7,4 Trd. € | 1 | Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache. |
-| Glitzerbombe | Werkzeuge | Neues Können | 8,1 Trd. € | 1 | Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit. |
-| Glitzerpresse | Mühle und Fusion | Andere Spielweise | 8,4 Trd. € | 1 | Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige. |
-| Schatzglanz | Glück und Funde | Andere Spielweise | 11 Trd. € | 1 | Funde ziehen Glitzer an und verraten sich als funkelnde Hügel. |
-| Schunkelkitzel | Der Riese | Andere Spielweise | 12 Trd. € | 1 | Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter. |
-| Doppelgold | Glück und Funde | Mehr Kraft | 13 Trd. € | 1 | Goldene Fusseln tauchen doppelt so oft auf. |
-| Schalldämpfer (nach dem 6. Nieser) | Sauger | Andere Spielweise | 7,1 Trd. € | 1 | Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt. |
-| Bühnennebel (nach dem 6. Nieser) | Der Riese | Neues Können | 81 Trd. € | 1 | Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt. |
+| Glitzerfilter | Sauger | Neues Können | 200 Trio. € | 1 | Trennt Glitzer vom Schlamm. Glitzer ist jetzt eure schönste Munition. |
+| Discokugel | Werkzeuge | Neues Können | 1,05 Trd. € | 1 | Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor. |
+| Spiegelstiefel | Bewegung | Neues Können | 1,75 Trd. € | 1 | Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet. |
+| Roadies | Helfer und Milben | Neues Können | 2,3 Trd. € | 1 | Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache. |
+| Glitzerbombe | Werkzeuge | Neues Können | 2,7 Trd. € | 1 | Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit. |
+| Glitzerpresse | Mühle und Fusion | Andere Spielweise | 3 Trd. € | 1 | Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige. |
+| Schatzglanz | Glück und Funde | Andere Spielweise | 3,3 Trd. € | 1 | Funde ziehen Glitzer an und verraten sich als funkelnde Hügel. |
+| Schunkelkitzel | Der Riese | Andere Spielweise | 3,7 Trd. € | 1 | Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter. |
+| Doppelgold | Glück und Funde | Mehr Kraft | 4,1 Trd. € | 1 | Goldene Fusseln tauchen doppelt so oft auf. |
+| Schalldämpfer (nach dem 6. Nieser) | Sauger | Andere Spielweise | 4 Trd. € | 1 | Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt. |
+| Bühnennebel (nach dem 6. Nieser) | Der Riese | Neues Können | 45 Trd. € | 1 | Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt. |
 
 ### Schicht 13: Piercingring
 
@@ -317,7 +317,7 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Riesenhand | Werkzeuge | Neues Können | 330 Quintio. € | 1 | Ihr steuert den Finger, der euch früher gejagt hat. |
+| Riesenhand | Werkzeuge | Neues Können | 150 Quintio. € | 1 | Ihr steuert den Finger, der euch früher gejagt hat. |
 | Schnipsen (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,1 Quintrd. € | 1 | Ein Schnipser, und ein ganzer Häuserblock fliegt im Bogen in die Mühle. |
 | Kratzen (Entweder-oder) | Werkzeuge | Andere Spielweise | 1,1 Quintrd. € | 1 | Lange Furchen durch die Landschaft, alles rollt hinein. |
 | Postmilben | Helfer und Milben | Neues Können | 1,3 Quintrd. € | 1 | Milben fahren die alte Straßenbahn und holen Fusseln aus jedem Viertel. |
@@ -334,12 +334,12 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Wolkenzieher | Sauger | Neues Können | 27 Quintrd. € | 1 | Wolken lassen sich wie Zuckerwatte aufwickeln. |
-| Blitzableiter | Werkzeuge | Neues Können | 600 Quintrd. € | 1 | Fangt Blitze, tragt sie im Tank, lasst sie anderswo los. |
+| Wolkenzieher | Sauger | Neues Können | 15 Quintrd. € | 1 | Wolken lassen sich wie Zuckerwatte aufwickeln. |
+| Blitzableiter | Werkzeuge | Neues Können | 430 Quintrd. € | 1 | Fangt Blitze, tragt sie im Tank, lasst sie anderswo los. |
 | Windhose | Sauger | Neues Können | 1,7 Sextio. € | 1 | Dreht euch in der Luft, und der Sauger wird zum Trichter einer Windhose. |
 | Fliegen | Bewegung | Neues Können | 2,8 Sextio. € | 1 | Endlich. Frei und ohne Zeitlimit. |
 | Schäfchenmilben | Helfer und Milben | Neues Können | 2,9 Sextio. € | 1 | Milben hüten Wolken wie Schafe und treiben sie zur Mühle. |
-| Regenmühle | Mühle und Fusion | Andere Spielweise | 3,1 Sextio. € | 1 | Regen treibt die Mühle an. Bei Sturm dreht sie durch. |
+| Regenmühle | Mühle und Fusion | Andere Spielweise | 3,1 Sextio. € | 1 | Regen treibt die Mühle an. Solange es regnet, zahlt sie das Doppelte. |
 | Eiswolke | Werkzeuge | Andere Spielweise | 4,6 Sextio. € | 1 | Gefrorene Wolken fallen als Hagel und zerspringen in saugfertige Stücke. |
 | Wettermacher | Der Riese | Neues Können | 6 Sextio. € | 1 | Bestimmt, wie der Riese träumt: Gewitter, Schnee aus Watte oder Goldregen. |
 | Sternschnuppen | Glück und Funde | Neues Können | 6,3 Sextio. € | 1 | Fangt sie im Flug. Jede erfüllt einen Wunsch aus dem Glückskeks, aber für immer. |
@@ -348,17 +348,17 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Schwerkraftlasso | Werkzeuge | Neues Können | 4,6 Sextio. € | 1 | Fangt einen Planeten und zieht ihn hinter euch her. |
-| Umlaufbahn (Entweder-oder) | Werkzeuge | Andere Spielweise | 21 Sextio. € | 1 | Planeten kreisen um euch und zermahlen alles auf ihrem Weg. |
-| Planetenschleuder (Entweder-oder) | Werkzeuge | Andere Spielweise | 21 Sextio. € | 1 | Loslassen im richtigen Moment, und zwei Welten werden Staub. |
-| Mondsprung | Bewegung | Neues Können | 25 Sextio. € | 1 | Von Planet zu Planet springen. Jeder hat seine eigene Schwerkraft. |
-| Ereignishorizont | Sauger | Mehr Kraft | 29 Sextio. € | 1 | Das Loch ist erwachsen: fünffach stärker, tiefer und schneller. |
-| Gezeiten | Der Riese | Neues Können | 83 Sextio. € | 1 | Zieht einen Mond näher, und der Bauch des Riesen hebt sich wie eine Flutwelle. |
-| Supernova | Mühle und Fusion | Neues Können | 110 Sextio. € | 1 | Schießt einen Fusselstern in die Mühle, und eine Minute lang ist alles Licht und Geld. |
-| Milchstraßenbahn | Helfer und Milben | Neues Können | 200 Sextio. € | 1 | Milben verlegen Schienen von Planet zu Planet und fahren die Fusseln im Fahrplan ab. |
-| Milbenraumfahrt | Helfer und Milben | Neues Können | 220 Sextio. € | 1 | Kleine Raketen aus Hustensaftkappen holen Fusseln von anderen Planeten. |
-| Sonnenofen | Mühle und Fusion | Neues Können | 230 Sextio. € | 1 | Eine kleine Sonne brennt unter der Mühle und schmilzt Fusselsterne zu Sternbildern. |
-| Kometengold | Glück und Funde | Neues Können | 310 Sextio. € | 1 | Kometen ziehen einen Schweif aus Goldfusseln hinter sich her. |
+| Schwerkraftlasso | Werkzeuge | Neues Können | 2 Sextio. € | 1 | Fangt einen Planeten und zieht ihn hinter euch her. |
+| Umlaufbahn (Entweder-oder) | Werkzeuge | Andere Spielweise | 70 Sextio. € | 1 | Planeten kreisen um euch und zermahlen alles auf ihrem Weg. |
+| Planetenschleuder (Entweder-oder) | Werkzeuge | Andere Spielweise | 70 Sextio. € | 1 | Loslassen im richtigen Moment, und zwei Welten werden Staub. |
+| Mondsprung | Bewegung | Neues Können | 29 Sextio. € | 1 | Von Planet zu Planet springen. Jeder hat seine eigene Schwerkraft. |
+| Ereignishorizont | Sauger | Mehr Kraft | 21 Sextio. € | 1 | Das Loch ist erwachsen: fünffach stärker, tiefer und schneller. |
+| Gezeiten | Der Riese | Neues Können | 97 Sextio. € | 1 | Zieht einen Mond näher, und der Bauch des Riesen hebt sich wie eine Flutwelle. |
+| Supernova | Mühle und Fusion | Neues Können | 130 Sextio. € | 1 | Schießt einen Fusselstern in die Mühle, und eine Minute lang ist alles zweieinhalbmal so viel wert. |
+| Milchstraßenbahn | Helfer und Milben | Neues Können | 230 Sextio. € | 1 | Milben verlegen Schienen von Planet zu Planet und fahren die Fusseln im Fahrplan ab. |
+| Milbenraumfahrt | Helfer und Milben | Neues Können | 260 Sextio. € | 1 | Kleine Raketen aus Hustensaftkappen holen Fusseln von anderen Planeten. |
+| Sonnenofen | Mühle und Fusion | Neues Können | 270 Sextio. € | 1 | Eine kleine Sonne brennt unter der Mühle und schmilzt Fusselsterne zu Sternbildern. |
+| Kometengold | Glück und Funde | Neues Können | 360 Sextio. € | 1 | Kometen ziehen einen Schweif aus Goldfusseln hinter sich her. |
 | Sternschnuppennetz (nach dem 10. Nieser) | Mühle und Fusion | Neues Können | 15 Sextio. € | 1 | Spannt ein Netz über die Mühle. Es fängt Sternschnuppen, und jede ist ein fertiger Fusselstern. |
 | Letzter Atemzug (nach dem 10. Nieser) | Sauger | Neues Können | 4,6 Sextrd. € | 1 | Atmet der Riese ein, saugt ihr mit seiner Lunge zusammen. Haltet euch gut fest. |
 
@@ -367,16 +367,16 @@ Automatisch aus `daten/balancing.json` erzeugt, Stand 30.12.2026. Bei Abweichung
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Die goldene Nagelschere | Werkzeuge | Neues Können | 1,5 Sextrd. € | 1 | Eure erste Schere ist zurück. Ein Schnipp schneidet jetzt den Himmel auf. |
-| Allesschlucker | Sauger | Neues Können | 19 Sextrd. € | 1 | Es gibt nichts mehr, was zu groß ist. |
-| Rückspulen | Werkzeuge | Neues Können | 68 Sextrd. € | 1 | Dreht die Zeit einer Stelle zurück, und der Knoten löst sich so, wie er entstanden ist. |
-| Letzte Umdrehung | Mühle und Fusion | Andere Spielweise | 140 Sextrd. € | 1 | Die Mühle spielt eure Melodie von der ersten Minute an, mit allen Stimmen. |
-| Alle zusammen | Helfer und Milben | Neues Können | 310 Sextrd. € | 1 | Milben, Schrubbi, Ohrwurm und Urfussel ziehen gemeinsam am Faden. |
-| Der letzte Kitzel | Der Riese | Neues Können | 340 Sextrd. € | 1 | Kitzelt den Riesen aller Riesen. Sein Lachen hört man in allen Schichten. |
-| Der erste Fund | Glück und Funde | Neues Können | 370 Sextrd. € | 1 | Ganz innen liegt ein roter Knopf. Ihr kennt ihn. |
-| Heimweg | Bewegung | Neues Können | 430 Sextrd. € | 1 | Ein Sprung bringt euch in jede Schicht, die ihr je geräumt habt. |
-| Zeitlupe | Bewegung | Neues Können | 710 Sextrd. € | 1 | Haltet den Atem an, und alles außer euch wird langsam. Springt von Faden zu Faden. |
-| Knotenkarte | Glück und Funde | Andere Spielweise | 770 Sextrd. € | 1 | Zeigt, welcher Faden als nächster gelöst werden will. Wer der Karte folgt, löst Ketten von zehn. |
-| Wollknäuelriese | Mühle und Fusion | Neues Können | 860 Sextrd. € | 1 | Aus allem, was ihr löst, wächst neben der Mühle ein Knäuel, das irgendwann größer ist als das Lager. |
+| Allesschlucker | Sauger | Neues Können | 3 Sextrd. € | 1 | Es gibt nichts mehr, was zu groß ist. |
+| Rückspulen | Werkzeuge | Neues Können | 79 Sextrd. € | 1 | Dreht die Zeit einer Stelle zurück, und der Knoten löst sich so, wie er entstanden ist. |
+| Letzte Umdrehung | Mühle und Fusion | Andere Spielweise | 170 Sextrd. € | 1 | Die Mühle spielt eure Melodie von der ersten Minute an, mit allen Stimmen. |
+| Alle zusammen | Helfer und Milben | Neues Können | 360 Sextrd. € | 1 | Milben, Schrubbi, Ohrwurm und Urfussel ziehen gemeinsam am Faden. |
+| Der letzte Kitzel | Der Riese | Neues Können | 400 Sextrd. € | 1 | Kitzelt den Riesen aller Riesen. Sein Lachen hört man in allen Schichten. |
+| Der erste Fund | Glück und Funde | Neues Können | 430 Sextrd. € | 1 | Ganz innen liegt ein roter Knopf. Ihr kennt ihn. |
+| Heimweg | Bewegung | Neues Können | 510 Sextrd. € | 1 | Ein Sprung, und ihr steht an der Mühle. Oder in jeder Schicht, die ihr je geräumt habt. |
+| Zeitlupe | Bewegung | Neues Können | 830 Sextrd. € | 1 | Haltet den Atem an, und alles außer euch wird langsam. Springt von Faden zu Faden. |
+| Knotenkarte | Glück und Funde | Andere Spielweise | 900 Sextrd. € | 1 | Zeigt, welcher Faden als nächster gelöst werden will. Wer der Karte folgt, löst Ketten von zehn. |
+| Wollknäuelriese | Mühle und Fusion | Neues Können | 1 Septio. € | 1 | Aus allem, was ihr löst, wächst neben der Mühle ein Knäuel, das irgendwann größer ist als das Lager. |
 
 ## Nieswurz (für Hatschis, bleibt für immer)
 

@@ -107,7 +107,7 @@ func _stand(anzeige: float, pause: float, saat: int) -> void:
 ## Nicht mitten in Nieser, Finger oder Durchbruch: dann bleibt die Anzeige voll.
 func _verhindert() -> bool:
 	var sw := welt.schichtwelt
-	return welt.anfall.laeuft or welt.nacht.laeuft() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt())))
+	return welt.anfall.laeuft or welt.nacht.laeuft() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft()) or (sw.stoepsel and sw.stoepsel.strudelt()) or (sw.orgel and sw.orgel.laeuft()) or (sw.schnitt and sw.schnitt.laeuft())))
 
 @rpc("any_peer", "call_local", "reliable")
 func _ausloesen() -> void:
@@ -119,16 +119,33 @@ func _los(pause: float, saat: int) -> void:
 	regel.anzeige = 0.0
 	regel.pause = pause
 	regel.saat = saat
+	_nochmal = false
 	_t = 0.0
 	var z := zahlen()
 	Spiel.wunsch_setzen({"preis": float(z["geld_mal"]), "saugkraft": float(z["saug_mal"])}, dauer(), "Bruno lacht! Alles zählt dreifach, noch")
-	Klang.spiele_flach("bruno_lacht")
+	if not Riese.bei_rocko(): # Rocko lacht als Schleife, siehe _lachen
+		Klang.spiele_flach("bruno_lacht")
 	welt.gelacht.emit()
 	welt.einblendung.emit("Bruno lacht!", "Alles schwebt und zählt %d-fach" % int(z["geld_mal"]))
 	welt._knurr_soll = 0.5
 	welt.ich.wackeln(1.0)
 	for p in _punkte:
 		(p.get_meta("ap") as AnimationPlayer).play("kichern")
+
+var _nochmal := false                 # Lachgas wirkt einmal je Rausch
+
+## Lachgas: Wer im Rausch Gas zündet, lässt ihn von vorn beginnen.
+@rpc("authority", "call_local", "reliable")
+func nochmal() -> void:
+	if _nochmal or not lacht():
+		return
+	_nochmal = true
+	_t = 0.0
+	Spiel.wunsch_verlaengern("Bruno lacht!", dauer())
+	Klang.lachgas = true
+	Klang.spiele_flach("bruno_lacht")
+	welt.einblendung.emit("Lachgas!", "Der Kitzelrausch beginnt von vorn")
+	welt.ich.wackeln(1.2)
 
 func _lachen(dt: float) -> void:
 	var vorher := _t
@@ -137,6 +154,8 @@ func _lachen(dt: float) -> void:
 	_schunkeln(dt)
 	schweben = minf(1.0, schweben + dt * 1.2) if _t < lang - 0.8 else maxf(0.0, schweben - dt * 1.3)
 	welt._knurr_soll = 0.5 if _t < lang - 1.0 else 0.0
+	if Riese.bei_rocko():
+		Klang.schleife("rocko_lacht", schweben)
 	# Jedes "Ha" ist ein Stoß in den Bauch
 	var takt := fmod(_t, ZUG_S)
 	if _t < lang - 1.0 and takt < HA_JE_ZUG * HA_S and int(fmod(vorher, ZUG_S) / HA_S) != int(takt / HA_S) or vorher == 0.0:
@@ -165,12 +184,16 @@ func _lachen(dt: float) -> void:
 	_schweben_zeigen(dt)
 	if _t >= lang:
 		_t = -1.0
-		welt.ich.schunkeln = 0.0
-		Klang.schleife("schunkeln", 0.0)
+		Klang.lachgas = false
 		welt._knurr_soll = 0.0
 		_schnauft = SCHWER_S
-		Klang.spiele_flach("bruno_erschoepft")
-		welt.hinweis.emit("Bruno schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % roundi(regel.pause / 60.0))
+		if welt.schichtwelt and welt.schichtwelt.kathedrale:
+			welt.schichtwelt.kathedrale.weinen()
+		welt.ich.schunkeln = 0.0
+		Klang.schleife("schunkeln", 0.0)
+		Klang.schleife("rocko_lacht", 0.0)
+		Klang.spiele_flach("rocko_schnarcht" if Riese.bei_rocko() else "bruno_erschoepft")
+		welt.hinweis.emit("%s schnappt nach Luft. In %d Minuten ist er wieder kitzlig." % ["Rocko" if Riese.bei_rocko() else "Bruno", roundi(regel.pause / 60.0)])
 		if see:
 			see.beben = 0.0
 
@@ -318,3 +341,6 @@ func _verteilen() -> void:
 			_orte[k] = p
 			_punkte[k].basis = Basis(Quaternion(Vector3.UP, welt.gelaende.normale(p.x, p.z)))
 		_punkte[k].visible = true
+
+func _exit_tree() -> void:
+	Klang.lachgas = false

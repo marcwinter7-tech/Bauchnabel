@@ -13,6 +13,7 @@ const STIMMEN_FLACH := 24
 const GLEICHE := 7              # so viele gleiche Klänge höchstens auf einmal, danach verstummt der älteste davon
 const LADEN_MS := 1.5           # so lange darf das Laden im Hintergrund je Bild dauern
 const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
+const VERGESSEN_S := 0.3        # so lange klingt ein Dauergeräusch weiter, wenn es niemand mehr anfordert
 
 var musik := Musik.new()
 var takt := Taktuhr.new()
@@ -26,7 +27,8 @@ var _wer_raum: Array[String] = []
 var _wer_flach: Array[String] = []
 var _seit_raum: PackedInt64Array = []
 var _seit_flach: PackedInt64Array = []
-var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg]
+var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke, Einstieg, Alter der letzten Anforderung]
+var vergessen: Dictionary = {}  # Name -> wie oft ein Dauergeräusch niemand abgestellt hat (für tests/dauerton.gd)
 var _zuletzt: Dictionary = {}
 var _leitern: Dictionary = {}   # Name -> [Stufe, Zeitpunkt]
 var _hall: AudioEffectReverb
@@ -138,6 +140,28 @@ func _stimme(spieler: Array, wer: Array[String], seit: PackedInt64Array, name: S
 		return aelteste
 	return frei if frei >= 0 else fast_fertig
 
+var lachgas := false            # alle Stimmen rutschen zwei Oktaven hoch
+const STIMMHAFT := ["milbe_", "chor_", "bruno_", "koenigin_", "reitmilbe_", "schrubbi_", "laeufer_huch"]
+
+## Schicht 9: Alles Laute tritt zurück, damit man das Salz hört. 0 = normal, 1 = ein Drittel leiser.
+var andacht := 0.0
+const ANDACHT := ["salz_", "laser_", "spiegel_", "raum_", "koerner_", "segel", "schlund", "regenbogen", "traenen", "sense", "peitsche_", "bruno_", "milben_schhh", "fuenf_toene", "scheibe_", "urfussel_", "augen_", "ui_"]
+
+func _andacht_db(name: String) -> float:
+	if andacht <= 0.0:
+		return 0.0
+	for a: String in ANDACHT:
+		if name.begins_with(a):
+			return 0.0
+	return linear_to_db(1.0 - 0.34 * andacht)
+
+func _stimme_mal(name: String) -> float:
+	if lachgas:
+		for a: String in STIMMHAFT:
+			if name.begins_with(a):
+				return 4.0
+	return 1.0
+
 func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 	var h := tonhoehe * (1.0 + randf_range(-1.0, 1.0) * float(t.get("streuung", 0.04)))
 	if t.has("leiter"):
@@ -146,7 +170,7 @@ func _hoehe(name: String, t: Dictionary, tonhoehe: float) -> float:
 		var stufe: int = 0 if jetzt - int(l[1]) > LEITER_S * 1000.0 else mini(int(l[0]) + 1, t["leiter"].size() - 1)
 		_leitern[name] = [stufe, jetzt]
 		h *= pow(2.0, float(t["leiter"][stufe]) / 12.0)
-	return clampf(h, 0.05, 8.0)
+	return clampf(h * _stimme_mal(name), 0.05, 8.0)
 
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
 func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void:
@@ -161,7 +185,7 @@ func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void
 	p.stream = s
 	p.bus = StringName(str(t.get("bus", "Welt")))
 	p.global_position = ort
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 
@@ -177,13 +201,14 @@ func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var t: Dictionary = _tabelle[name]
 	p.stream = s
 	p.bus = StringName(str(t.get("bus", "Welt")))
-	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5))
+	p.volume_db = float(t.get("db", 0.0)) + linear_to_db(clampf(staerke, 0.01, 1.5)) + _andacht_db(name)
 	p.pitch_scale = _hoehe(name, t, tonhoehe)
 	p.play()
 	if t.has("duckt"):
 		musik.leiser(float(t["duckt"]), s.get_length() * 0.7)
 
 ## Dauergeräusch: jeden Frame mit gewünschter Stärke und Tonhöhe aufrufen, 0 = weich ausblenden.
+## Wer aufhört zu rufen (Ding verschwunden, Pause), dessen Geräusch verklingt nach VERGESSEN_S von selbst.
 ## ab = Stelle in Sekunden, falls der Klang zu einer Bewegung passen muss.
 func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
 	var l: Array = _schleifen.get(name, [])
@@ -195,6 +220,7 @@ func schleife(name: String, staerke: float, tonhoehe := 1.0, ab := 0.0) -> void:
 			return
 	l[1] = staerke if staerke > 0.002 else 0.0
 	l[4] = ab
+	l[5] = 0.0
 	if l[1] > 0.0:
 		(l[0] as AudioStreamPlayer).pitch_scale = clampf(tonhoehe, 0.05, 8.0)
 
@@ -214,11 +240,16 @@ func _anlegen(name: String) -> Array:
 	p.bus = StringName(str(_tabelle[name].get("bus", "Welt")))
 	p.volume_db = -80.0
 	add_child(p)
-	_schleifen[name] = [p, 0.0, 0.0, float(_tabelle[name].get("db", 0.0)), 0.0]
+	_schleifen[name] = [p, 0.0, 0.0, float(_tabelle[name].get("db", 0.0)), 0.0, 0.0]
 	return _schleifen[name]
 
 ## Lautstärke gleitet, damit An und Aus nie knacken: schnell da, etwas langsamer weg.
 func _schleife_schritt(name: String, l: Array, dt: float) -> void:
+	l[5] += minf(dt, 0.05) # ein Ruckler ist kein Vergessen
+	if l[1] > 0.0 and l[5] > VERGESSEN_S:
+		l[1] = 0.0
+		if not get_tree().paused:
+			vergessen[name] = int(vergessen.get(name, 0)) + 1
 	var soll: float = l[1]
 	var ist: float = l[2]
 	if soll == 0.0 and ist == 0.0:
@@ -238,7 +269,7 @@ func _schleife_schritt(name: String, l: Array, dt: float) -> void:
 				if _schleifen.has(n):
 					(_schleifen[n][0] as AudioStreamPlayer).stop()
 		return
-	p.volume_db = float(l[3]) + linear_to_db(ist)
+	p.volume_db = float(l[3]) + linear_to_db(ist) + _andacht_db(name)
 	if not p.playing:
 		if t.has("gruppe"): # alle auf einmal, die übrigen stumm: nur so bleiben sie auf die Millisekunde zusammen
 			for n: String in _gruppe(t["gruppe"]):

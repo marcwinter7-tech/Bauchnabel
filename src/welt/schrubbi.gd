@@ -381,7 +381,7 @@ func _putzen(r: Robo, dt: float) -> void:
 		return
 	r.takt = PUTZT_S * 0.8 / float(_zahlen()["paket_flocken"])
 	r.stueck += 1
-	if r.gefressen >= r.fussel or Spiel.stand.unten_offen(): # mehr als seine Arbeit nimmt er nicht weg
+	if r.gefressen >= r.fussel or Admin.helfer_ruhen or Spiel.stand.unten_offen(): # mehr als seine Arbeit nimmt er nicht weg
 		return
 	var feld := welt.fusselfeld
 	for i in feld.im_kegel(r.ort + Vector3.UP * 0.4, Vector3.UP, SAUG_WEITE, -1.0):
@@ -394,7 +394,7 @@ func _putzen(r: Robo, dt: float) -> void:
 func _gutschreiben(r: Robo) -> void:
 	var nr := Spiel.stand.schicht_nr
 	var menge := r.fussel
-	if menge < 0.5 or Spiel.stand.unten_offen():
+	if menge < 0.5 or Admin.helfer_ruhen or Spiel.stand.unten_offen():
 		return
 	Spiel.helfer_buchen(menge, menge * float(Spiel.bal.schicht(nr)["wert"]) * Helfer.wertfaktor(Spiel.bal, Spiel.werte()), nr)
 	if _im_nabel():
@@ -483,6 +483,8 @@ func _im_ziel(r: Robo) -> void:
 
 ## Welcher Roboter steht so nah vor diesem Spieler, dass E ihm gilt? -1 = keiner
 func nah(s: Spieler) -> int:
+	if s.laser.an: # wer gerade leuchtet, stellt mit E den Laserpointer ab
+		return -1
 	for r in liste:
 		var d := r.ort + Vector3.UP * 0.5 - s.auge()
 		if _rennt and d.length() < 22.0 and r.zustand == Z.RENNT and s.blick().dot(d.normalized()) > 0.85:

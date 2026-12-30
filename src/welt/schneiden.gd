@@ -8,6 +8,7 @@ signal gemaeht(menge: float, ort: Vector3)
 const TREFFER := 0.35          # Anteil des Schnitts, nach dem die Klingen schließen
 const RASIERER_FAKTOR := 4.0
 const REICHWEITE := 2.8
+const PLING_S := 0.6           # so oft rutscht der Rasierer an Lack ab
 
 var sp: Spieler
 var ziel: Haarfeld.Haar = null # markiertes Baumhaar
@@ -16,6 +17,7 @@ var anlauf := 0.0
 var last := 0.0                # wie viel gerade vor der Klinge ist, für den Klang
 var _uhr := 0.0
 var _treffer_in := -1.0
+var _rutscht := 0.0
 
 func _init(s: Spieler) -> void:
 	sp = s
@@ -77,6 +79,7 @@ func _zuschnappen() -> void:
 				ort = sp.welt.nester.ort(nest)
 				sp.welt.nest_zupfen(nest, 2)
 	schnitt.emit(getroffen, ort)
+	_abrutschen(Spiel.wert("schnitt_dauer_s"))
 	_maehen(ort, 0.8)
 
 func _rasierer(dt: float) -> void:
@@ -91,6 +94,23 @@ func _rasierer(dt: float) -> void:
 		last = 1.0
 		sp.welt.haare_schneiden([ziel.nr], Spiel.wert("loesekraft") * RASIERER_FAKTOR * dt)
 	_maehen(_vorn(1.0), breite * 0.5)
+	_rutscht += dt
+	if _rutscht >= PLING_S:
+		_abrutschen(_rutscht)
+		_rutscht = 0.0
+
+## Rockos Haare sind steif vom Lack: Die Klinge rutscht mit einem Pling ab, löst aber so viel wie jedes Werkzeug.
+func _abrutschen(sekunden: float) -> void:
+	var sw := sp.welt.schichtwelt
+	if sw == null or not sw.thema.lack or not sp.im_nabel():
+		return
+	var k := sw.brocken.im_blick(sp.auge(), sp.blick(), Harke.REICHWEITE)
+	if k < 0:
+		return
+	var kraft := Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"])
+	sw.arbeit_melden(k, kraft * sekunden, kraft)
+	Klang.spiele("kamm_pling", sw.brocken.ort(k))
+	sp.wackeln(0.1)
 
 func _maehen(ort: Vector3, radius: float) -> void:
 	var m := sp.welt.maehen(ort, radius)

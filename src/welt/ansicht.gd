@@ -3,7 +3,7 @@ extends Node3D
 ## Hände und Werkzeug vor der Kamera. Lädt die Blender-Modelle samt Animationen
 ## und legt darüber: Trägheit, Laufwippen, Rückstoß, Zittern, Landen.
 
-const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel", "kamm": "stielkamm", "sprayfackel": "haarsprayfackel", "discolaser": "haende"} # wenn das Modell anders heißt als das Werkzeug
+const DATEI := {"hand": "haende", "harke": "fusselharke", "hammer": "meissel", "schaum": "schaumkanone", "frost": "frostsprueher", "feder": "kitzelfeder", "angel": "fusselangel", "pfeife": "milbenpfeife", "hobel": "rasierhobel", "peitsche": "nasenhaarpeitsche", "kamm": "stielkamm", "sprayfackel": "haarsprayfackel", "discolaser": "haende"} # wenn das Modell anders heißt als das Werkzeug
 const LAGE := {"rucksacksauger": Vector3(0.10, -0.155, -0.08), "fusselharke": Vector3(0.05, -0.11, 0.05), "magnet": Vector3(0.09, -0.10, -0.02)} # tiefer und weiter weg, damit das Bild frei bleibt
 const KLEINER := {"rucksacksauger": 0.76, "magnet": 0.82} # um den Griff herum verkleinert, sonst füllt er das halbe Bild
 const GRIFF := Vector3(0.2, -0.25, -0.4)
@@ -39,7 +39,7 @@ func _modell(name: String) -> Node3D:
 		return _modelle[name]
 	var datei: String = "rucksacksauger" if name == "sauger" and Spiel.stand.stufen.get("rucksacksauger", 0) > 0 else DATEI.get(name, name)
 	var m: Node3D
-	m = RingPlatzhalter.in_haenden(datei) if name in ["stimmgabel", "klangprisma"] else RockoPlatzhalter.werkzeug(datei) if name in ["kamm", "sprayfackel", "discokugel"] else Look.werkzeug_laden(datei)
+	m = RingPlatzhalter.in_haenden(datei) if name in ["stimmgabel", "klangprisma"] else RockoPlatzhalter.werkzeug(datei) if name in ["discokugel"] else Look.werkzeug_laden(datei)
 	_halter.add_child(m)
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein
@@ -303,10 +303,22 @@ func _animieren(dt: float) -> void:
 		_reif_zeigen(_modelle["eislawine"], spieler.lawine.an, dt)
 	elif aktuell == "splitterschlag":
 		_laden_zeigen()
+	elif aktuell == "gasballon":
+		_ballon_fuellen(_modelle["gasballon"], spieler.ballon.ladung)
+	elif aktuell == "zuender":
+		var wahl := spieler.ballon.wahl()
+		for n: String in ["der_grosse_rums", "knallfroesche"]:
+			(_modelle["zuender"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
+	elif aktuell == "blubberbombe":
+		_blubbern_zeigen()
+	elif aktuell == "lichtsense":
+		_sense_zeigen()
+	elif aktuell == "laserpointer":
+		var wahl := spieler.laser.wahl()
+		for n: String in ["prisma", "brennglas"]:
+			(_modelle["laserpointer"].find_child("kauf_" + n, true, false) as Node3D).visible = wahl == n
 	elif aktuell == "milben_mineure": # der Sack ist unterwegs, bis der nächste geladen ist
 		(_modelle[aktuell].find_child("Koerper", true, false) as Node3D).visible = spieler.mineure.laedt <= 0.0
-	elif aktuell == "kamm":
-		_kaemmen(dt)
 	elif aktuell in ["stimmgabel", "klangprisma"]:
 		_gabeln()
 	elif aktuell == "hand":
@@ -315,14 +327,14 @@ func _animieren(dt: float) -> void:
 		_hobeln(dt)
 		return
 	var ap: AnimationPlayer = _animationen.get(aktuell)
-	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "stimmgabel": spieler.gabel.an, "klangprisma": spieler.gabel.an}.get(aktuell, spieler.schneiden.laeuft)
+	var laeuft: bool = {"sauger": spieler.saugen.an, "harke": spieler.harke.an, "hammer": spieler.hammer.an, "schaum": spieler.schaum.an or spieler.schaum.ladung > 0.0, "frost": spieler.frost.an, "magnet": spieler.magnet.an, "feder": spieler.feder.an, "eislawine": spieler.lawine.anlauf > 0.0, "pfeife": spieler.pfeife.an, "splitterschlag": false, "milben_mineure": false, "gasballon": spieler.ballon.an and spieler.ballon.ladung < 1.0, "zuender": false, "blubberbombe": false, "lichtsense": false, "laserpointer": spieler.laser.an, "taschenspiegel": spieler.handspiegel.haelt >= 0, "peitsche": false, "kamm": false, "sprayfackel": spieler.fackel.an, "discokugel": spieler.kugelwerfer.an, "discolaser": false, "stimmgabel": spieler.gabel.an, "klangprisma": spieler.gabel.an}.get(aktuell, spieler.schneiden.laeuft)
 	ap.speed_scale = spieler.hammer.tempo() if aktuell == "hammer" and jetzt_benutzt(ap) else 1.0
 	var jetzt := ap.current_animation
 	if aktuell == "angel": # die Angel sagt selbst, was die Hände tun
 		if _naechstes == "" and not ap.is_playing():
 			_spiele({Angel.Z.WARTET: "warten", Angel.Z.BEISST: "warten", Angel.Z.DRILL: "drill"}.get(spieler.angel.zustand, "ruhe"), 0.15)
 		return
-	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "sprayfackel", "stimmgabel", "klangprisma"]:
+	if aktuell in ["sauger", "rasierer", "harke", "hammer", "schaum", "frost", "magnet", "feder", "eislawine", "pfeife", "gasballon", "laserpointer", "taschenspiegel", "sprayfackel", "stimmgabel", "klangprisma"]:
 		if laeuft and jetzt not in ["start", "benutzen", "lang"]:
 			_spiele("start")
 			if ap.has_animation("benutzen"):
@@ -418,31 +430,65 @@ func _laden_zeigen() -> void:
 	elif ap.current_animation == "aufladen":
 		_spiele("ruhe", 0.2)
 
-func zuschlagen() -> void:
+## Der Ballon in der Hand: schlaff, voll, prall. Er schwingt seiner Füllung weich hinterher.
+var _ballon_ist := 0.0
+
+func _ballon_fuellen(m: Node3D, ladung: float) -> void:
+	_ballon_ist = lerpf(_ballon_ist, ladung, 1.0 - exp(-get_process_delta_time() * (9.0 if ladung > _ballon_ist else 22.0)))
+	var b := m.find_child("Ballon", true, false) as MeshInstance3D
+	var voll := smoothstep(0.0, 0.7, _ballon_ist)
+	var prall := smoothstep(0.6, 1.0, _ballon_ist) + 0.05 * sin(_uhr * 9.0) * _ballon_ist
+	for paar: Array in [["voll", voll], ["prall", maxf(0.0, prall)]]:
+		var nr := b.find_blend_shape_by_name(paar[0])
+		if nr >= 0:
+			b.set_blend_shape_value(nr, paar[1])
+
+## Blubberbombe: Beim Laden steht die Animation so weit wie die Ladung.
+func _blubbern_zeigen() -> void:
+	var ap: AnimationPlayer = _animationen["blubberbombe"]
+	if spieler.blubber.laedt():
+		if ap.current_animation != "aufladen":
+			ap.play("aufladen", 0.1)
+		ap.seek(spieler.blubber.ladung * ap.get_animation("aufladen").length * 0.99, true)
+	elif ap.current_animation == "aufladen":
+		_spiele("ruhe", 0.2)
+
+func _sense_zeigen() -> void:
+	var ap: AnimationPlayer = _animationen["lichtsense"]
+	var klinge := _modelle["lichtsense"].find_child("Klinge", true, false) as Node3D
+	klinge.scale = Vector3.ONE * maxf(0.02, spieler.sense.ladung if spieler.sense.laedt() else float(ap.current_animation == "schwung"))
+	if spieler.sense.laedt():
+		if ap.current_animation != "aufladen":
+			ap.play("aufladen", 0.1)
+		ap.seek(spieler.sense.ladung * ap.get_animation("aufladen").length * 0.99, true)
+	elif ap.current_animation == "aufladen":
+		_spiele("ruhe", 0.2)
+
+func zuschlagen(schlag := "schlag") -> void:
+	var ap: AnimationPlayer = _animationen.get(aktuell)
+	if ap and ap.has_animation(schlag):
+		ap.stop()
+		ap.play(schlag)
+		ap.queue("ruhe")
+
+## Stielkamm: im Takt durchziehen. weiter: gleich wieder ausholen
+func durchziehen(weiter: bool) -> void:
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation("schlag"):
 		ap.stop()
 		ap.play("schlag")
-		ap.queue("ruhe")
+		ap.seek(0.05, true) # der Treffer sitzt bei 0,10 und soll mit dem Klang zusammenfallen
+		if weiter:
+			ap.queue("ausholen")
+		ap.queue("halten" if weiter else "ruhe")
 
-## Stielkamm: Ausholen, Halten und Schlag liegen als Schwung über der Ruhe, weich angefahren und hart getroffen.
-var _schwung := Feder.new(170.0, 17.0)
-
-func ausholen(_dauer := 0.5) -> void:
-	anim("ausholen")
-
-func _kaemmen(dt: float) -> void:
-	var m: Node3D = _modelle["kamm"]
-	var k := spieler.kamm
-	var h := 0.25 + 0.75 * k.geholt() if k.an else 0.0
-	_schwung.ziel = Vector3(0.36 * h, -0.30 * h, 0.30 * h)
-	if k.schlagpause > 0.0:
-		_schwung.ziel = Vector3(-0.42, 0.26, -0.18)
-	var s := _schwung.schritt(dt * (2.4 if k.schlagpause > 0.0 else 1.0))
-	if not m.has_meta("ruhe"):
-		m.set_meta("ruhe", m.transform)
-	var wippt := 0.02 * sin(Klang.takt.phase() * TAU) if Klang.takt.laeuft() and not k.an else 0.0
-	m.transform = Transform3D(Basis.from_euler(Vector3(s.x + wippt, s.y, s.z)), Vector3(s.y * -0.12, s.x * 0.10, s.x * 0.10)) * (m.get_meta("ruhe") as Transform3D)
+## Stielkamm: zurück über die Schulter und dort halten, bis die Taste losgelassen wird
+func ausholen() -> void:
+	var ap: AnimationPlayer = _animationen.get(aktuell)
+	if ap and ap.has_animation("ausholen"):
+		ap.stop()
+		ap.play("ausholen", 0.05)
+		ap.queue("halten")
 
 func jetzt_benutzt(ap: AnimationPlayer) -> bool:
 	return ap.current_animation == "benutzen"

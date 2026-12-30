@@ -117,11 +117,11 @@ func _ready() -> void:
 	# Mühle samt Rädern und der Münzschale davor
 	_hindernisse = [Vector3(muehle.ruhe.x, 2.7, muehle.ruhe.z), Vector3(muehle.ruhe.x - 1.95, 1.0, muehle.ruhe.z + 3.42)]
 	_hindernisse.append_array(lager.hindernisse())
+	box.aufbauen()
 	if kanone.visible:
 		_hindernisse.append(kanone.hindernis())
 	if nieswurz.visible:
 		_hindernisse.append(nieswurz.hindernis())
-	box.aufbauen()
 	_bepflanzen()
 	if Spiel.stand.schicht_nr >= 2:
 		schicht_oeffnen(Spiel.stand.schicht_nr)
@@ -183,10 +183,27 @@ func _hammer_schlag(ort: Vector3, trifft: bool) -> void:
 	if not trifft:
 		return
 	ich.wackeln(0.16)
-	if _schlag_nr % 3 == 0:
-		effekte.zeigen("kruemel", ort)
-	if _schlag_nr % 7 == 0:
-		effekte.zeigen("staub", ort)
+	if schichtwelt and schichtwelt.licht:
+		schichtwelt.licht.anklingen(ich.hammer.ziel, 0.6)
+	if schichtwelt and schichtwelt.thema.schlote: # ohne Gas ist die Kruste zu zäh: "dong", und der Boden ist beleidigt
+		if _schlag_nr % 6 == 0:
+			Klang.spiele("kruste_klopf", ort)
+		if _schlag_nr % 24 == 0:
+			Klang.spiele("schlot_piep", Vector3(ort.x, gelaende.hoehe(ort.x, ort.z), ort.z), 0.55, 0.7)
+			effekte.zeigen("gaswoelkchen", ort)
+	# Nur ein paar Krümel und ein Hauch Staub, genau an der Spitze: Die Wucht kommt aus Bewegung und Ton, die Sicht bleibt frei
+	var spitze := ich.muendung()["ort"] as Vector3
+	if _schlag_nr % 4 == 0:
+		effekte.zeigen("meisselkruemel", spitze, KRUEMELTON.get(_gehaemmert(), KRUEMELTON["keks"]))
+	if _schlag_nr % 11 == 0:
+		effekte.zeigen("meisselstaub", spitze)
+
+const KRUEMELTON := {"keks": Color("e3b87c"), "zwieback": Color("dba862"), "chips": Color("f0c65a"), "kristall": Color("f7f4ee"), "kruste": Color("8d8496"), "salz": Color("eadff2"), "salzkorn": Color("eadff2")}
+
+## Woraus das ist, was der Hammer gerade trifft
+func _gehaemmert() -> String:
+	var h := ich.hammer
+	return "chips" if h.riss >= 0 else schichtwelt.brocken.liste[h.ziel].sorte.art if h.ziel >= 0 else "keks"
 
 # ---------- Bepflanzen ----------
 
@@ -301,12 +318,11 @@ func _bepflanzen() -> void:
 	# Hier wächst kein Fell: Mühle, Hütte, Tafel mit Feuer, Zelt, der Weg vom Start und die Aussicht in den Nabel
 	var kahl: Array[Vector3] = [Vector3(0, 4.4, 27), Vector3(11, 5.2, 29), Vector3(6.8, 5.2, 32.2), Vector3(12.2, 3.4, 34.8), Vector3(3, 2.6, 34), Vector3(0, 1.9, 35.3), Vector3(-3.4, 2.4, 35.4), Vector3(1, 3.6, 23)]
 	kahl.append_array(Lagerausbau.freie_stellen(st.geschafft))
+	if Riese.bei_rocko():
+		kahl.append(Vector3(0, 500, 0)) # glatter Bauch
 	var kanonenplatz := Vector3(Pfefferkanone.ORT.x, Pfefferkanone.PLATZ_R, Pfefferkanone.ORT.y)
 	var ohne_kanone := kahl.duplicate()
 	kahl.append(kanonenplatz)
-	if Riese.bei_rocko():
-		kahl.append(Vector3(0, 500, 0)) # glatter Bauch
-		ohne_kanone = kahl
 	flaum.aufbauen(kahl if kanone.visible else ohne_kanone) # vor ihr wächst dort Fell wie überall
 	glatthaut.aufbauen(kahl)
 	flaum.aus_text(glatthaut.flaum_text(st.flaum))
@@ -445,7 +461,7 @@ func _spieler_anlegen(id: int, lokal: bool) -> void:
 		_geraeusche_verbinden(s)
 
 func _geraeusche_verbinden(s: Spieler) -> void:
-	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "schritt", 1.0, 0.5))
+	s.schritt_getan.connect(func(_o: Vector3) -> void: Klang.spiele_flach("moor_schritt" if schichtwelt and schichtwelt.moor and schichtwelt.moor.steckt(s) else "schlamm_schritt" if s.im_schlamm() else "salz_schritt" if s.im_nabel() and schichtwelt.thema.salz else "schritt_muenzen" if s.im_nabel() and schichtwelt.thema.fundgrube else "kau_schritt" if s.kleben.hoehle() and s.im_nabel() else "lack_schritt" if s.im_nabel() and schichtwelt.thema.lack else "schritt", 1.0, 0.5))
 	s.gelandet.connect(func(w: float) -> void:
 		Klang.spiele_flach("landen", 1.0, clampf(w / 12.0, 0.2, 1.0))
 		if w > 5.0: effekte.zeigen("staub", s.ort))
@@ -515,6 +531,7 @@ func schicht_oeffnen(nr: int) -> void:
 		schichtwelt.decke.leeren()
 		fusselfeld.trichter.resize(1)
 		schichtwelt.name = "Alt"
+		schichtwelt.process_mode = Node.PROCESS_MODE_DISABLED # sonst rechnet sie noch ein Bild lang mit der neuen Schicht
 		schichtwelt.queue_free()
 	schichtwelt = Schichtwelt.new()
 	schichtwelt.name = "Schichtwelt"
@@ -576,7 +593,7 @@ func _process(dt: float) -> void:
 			if ich.ring.an:
 				_ringlage.rpc(schichtwelt.piercing.ringort(ich), schichtwelt.piercing.ringlage(ich), ich.gier, ich.nick, int(ich.steuerung.saugen))
 			else:
-				_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()) + 32 * int(ich.gleitet))
+				_lage.rpc(ich.ort, ich.gier, ich.nick, int(ich.steuerung.saugen) + 2 * int(ich.kleben.blase > 0.0) + 4 * int(ich.spuelung.an) + 8 * int(ich.rakete.an) + 16 * int(ich.magnet.stuermt()) + 32 * int(ich.segel.auf) + 64 * int(ich.gleitet))
 	if _knopf:
 		_knopf.position = _knopf_ort + Vector3.UP * (gelaende.versatz(_knopf_ort.x, _knopf_ort.z) + 0.55 + 0.08 * sin(Time.get_ticks_msec() * 0.003))
 		_knopf.rotate_y(dt * 1.2)
@@ -596,7 +613,7 @@ func _umgebung(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("boden_welle", gelaende.shaderwert())
 	RenderingServer.global_shader_parameter_set("boden_luft", gelaende.luft)
 	_schnarch = maxf(0.0, _schnarch - dt)
-	kulisse.zug = anfall.wind()
+	kulisse.zug = anfall.wind() + (schichtwelt.orgel.zug if schichtwelt and schichtwelt.orgel else 0.0)
 	kulisse.wind(dt * anfall.windtempo(), 1.0 + (5.0 * sin(clampf(_schnarch / 5.0, 0.0, 1.0) * PI) if _schnarch > 0.0 else 0.0))
 
 func _dauerklang() -> void:
@@ -612,7 +629,9 @@ func _dauerklang() -> void:
 	Klang.schleife("rutsche", 1.0 if schichtwelt and schichtwelt.rutschen.faehrt() else 0.0, 1.0)
 	Klang.schleife("eislawine_lauf", 1.0 if ich.lawine.an else 0.0, 1.0)
 	Klang.schleife("frost_knistert", 0.35 + 0.65 * ich.frost.gemerkt if ich.frost.an and ich.frost.ziel >= 0 else 0.0, 0.85 + 0.4 * ich.frost.gemerkt)
+	Klang.schleife("ballon_fuellt", 1.0 if ich.ballon.an and ich.ballon.ladung < 1.0 else 0.8 * ich.blubber.ladung, 0.75 + 0.75 * maxf(ich.ballon.ladung, ich.blubber.ladung))
 	Klang.schleife("blasen", 1.0 if ich.spuelung.an else 0.0, 0.9 + 0.5 * ich.spuelung.fuellt)
+	Klang.schleife("laser_lauf", 1.0 if ich.laser.an else 0.0, 1.0)
 	if not lianen.haengt():
 		Klang.schleife("rutschen", clampf(ich.tempo.length() / 12.0, 0.0, 1.0) if ich.rutscht else 0.0, 0.8 + ich.tempo.length() * 0.03)
 	Klang.schleife("wind", 0.35 + 0.5 * clampf(_schnarch, 0.0, 1.0), 1.0)
@@ -642,6 +661,10 @@ func _benutzen(dt: float) -> void:
 		schrubbi.benutzen(schrubbi.nah(ich))
 	elif ich.steuerung.benutzen_neu and not ich.gebunden and not ich.sitzt and lager.zuwachs.museum.kreisel_nah(ich.ort):
 		lager.zuwachs.museum.aufsitzen()
+	elif ich.steuerung.benutzen_neu and not ich.gebunden and lager.zuwachs.laternen and lager.zuwachs.laternen.nah(ich.ort) >= 0:
+		lager.zuwachs.laternen.zupfen.rpc(lager.zuwachs.laternen.nah(ich.ort))
+	elif ich.steuerung.benutzen_neu and lager.zuwachs.sternwarte and (lager.zuwachs.sternwarte.schaut or not ich.gebunden and lager.zuwachs.sternwarte.nah(ich.ort)):
+		lager.zuwachs.sternwarte.benutzen()
 	elif ich.steuerung.benutzen_neu and seilbahn.benutzen():
 		pass
 	elif schichtwelt:
@@ -651,7 +674,7 @@ func _benutzen(dt: float) -> void:
 	if pfropf.kann_ziehen(ich.ort) and ich.steuerung.benutzen:
 		ich.gebunden = true
 		_zieht.rpc()
-	elif ich.gebunden and not kanone.zielt() and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
+	elif ich.gebunden and not kanone.zielt() and not (lager.zuwachs.sternwarte and lager.zuwachs.sternwarte.schaut) and not anfall.haelt and not lianen.haengt() and not (schichtwelt and (schichtwelt.trichter.faehrt(ich.id) or _am_faden)):
 		ich.gebunden = false
 	if _knopf and ich.ort.distance_to(_knopf_ort) < 1.9:
 		Spiel.knopf_aufheben()
@@ -660,6 +683,14 @@ var _am_faden := false
 
 func _benutzen_im_nabel() -> void:
 	var st := ich.steuerung
+	if schichtwelt.orgel and schichtwelt.orgel.kino(): # der Akkord trägt alle
+		_am_faden = true
+		ich.gebunden = true
+		return
+	if schichtwelt.schnitt and (schichtwelt.schnitt.kino() or schichtwelt.kathedrale.ankunft >= 0.0): # erst die Ankunft, zuletzt der Schnitt
+		_am_faden = true
+		ich.gebunden = true
+		return
 	var faden := schichtwelt.knoten.ende_nah(ich.ort) if schichtwelt.knoten else -1
 	_am_faden = faden >= 0 and st.benutzen
 	if _am_faden:
@@ -700,6 +731,19 @@ func _benutzen_im_nabel() -> void:
 		schichtwelt.ereignisse.mittanzen()
 	elif st.benutzen_neu and schichtwelt.brett and schichtwelt.brett.benutzen():
 		pass
+	elif st.benutzen_neu and schichtwelt.schlote and schichtwelt.schlote.surft:
+		pass # E lässt die Böe los
+	elif st.benutzen_neu and schichtwelt.orgel and not ich.sitzt and (schichtwelt.orgel.nah(ich.ort) or schichtwelt.orgel.traegt(ich.id) >= 0):
+		schichtwelt.orgel.benutzen()
+	elif st.benutzen_neu and schichtwelt.bohnen and not ich.sitzt and schichtwelt.bohnen.nah(ich.ort) and schichtwelt.fahrzeug_nah(ich.ort) == null:
+		if schichtwelt.bohnen.bereit():
+			schichtwelt.bohnen.benutzen()
+	elif st.benutzen_neu and not ich.sitzt and schichtwelt.muehlen.nah(ich.ort):
+		schichtwelt.muehlen.benutzen()
+	elif st.benutzen_neu and schichtwelt.licht and not ich.sitzt and (schichtwelt.licht.staender_nah(ich.ort) or ich.werkzeug == "laserpointer" and blickwahl.ist("")) and schichtwelt.licht.benutzen():
+		pass
+	elif st.benutzen_neu and st.rutschen and schichtwelt.laeufer_rufbar():
+		schichtwelt.laeufer.rufen()
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
 	elif st.benutzen_neu and blickwahl.ist("halm"):
@@ -775,6 +819,9 @@ func _plopp(teil: Dictionary) -> void:
 
 func teil_schiessen(ort: Vector3, tempo: Vector3, teil: Dictionary) -> void:
 	var nr := fusselfeld.schiessen(ich.id, ort, tempo, teil)
+	if schichtwelt and schichtwelt.licht and ich.im_nabel():
+		schichtwelt.licht.geschossen(ort, tempo)
+		schichtwelt.kathedrale.laut(ort)
 	if schichtwelt and schichtwelt.moor:
 		schichtwelt.moor.anstossen(schichtwelt.moor.kugeln.schuss(ort, tempo))
 	glocke.schuss(ort, tempo)
@@ -1094,6 +1141,21 @@ func _gekauft(id: String, _stufe: int) -> void:
 	elif id == "magnet" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Magnet: linke Maustaste halten. Danach den Sauger nehmen, der Schwarm fliegt von selbst hinein.")
+	elif id == "gasballon" and ich.im_nabel():
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Gasballon: An einem Schlot oder einer Wolke linke Maustaste halten. Loslassen, und er treibt mit dem Wind davon.")
+	elif id == "zuender":
+		hinweis.emit("Zünder: Mit der rechten Maustaste setzt ihr den Ballon ab, noch einmal rechts wirft den Funken.")
+	elif id == "schlotsurfen":
+		hinweis.emit("Stellt euch auf einen Schlot. Wer genau beim Puff springt, fliegt bis zur Decke.")
+	elif id == "laufsauger":
+		hinweis.emit("Der Laufsauger kommt am Trichter aus dem Boden. E steigt ein, vier Leute haben Platz.")
+	elif id == "kettenreaktion":
+		hinweis.emit("Lasst Gaswolken nah beieinander liegen. Ein Knall zündet die nächste.")
+	elif id == "bohnenkanone":
+		hinweis.emit("Die Bohnenkanone steht am Trichter. E schießt, dann heißt es warten.")
+	elif id == "glutpresse":
+		hinweis.emit("F halten: 100 Superfusseln werden ein Megafussel. Er raucht ein wenig.")
 	elif id == "roentgenbrille":
 		hinweis.emit("X: Brille auf und ab. Blau geht schnell, Gold ist ein Fund, bei Rosa lieber Abstand halten.")
 	elif id == "angelhaken":
@@ -1172,6 +1234,25 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Umschalt halten: Hänge hinunterrutschen und dabei weitersaugen.")
 	elif id == "haarliane":
 		hinweis.emit("Acht Haare hängen in den Nabel. Spring eins an und schwing dich hinüber.")
+	elif id == "laserpointer" and ich.im_nabel():
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Laserpointer: linke Maustaste halten. Nur Licht schneidet Salz. E stellt ihn auf den Ständer.")
+	elif id == "taschenspiegel" and ich.im_nabel():
+		ich.werkzeug = "laserpointer"
+		ich.werkzeug_waehlen(2)
+		hinweis.emit("Taschenspiegel: linke Maustaste setzt einen in den Strahl. Gehalten lenkt ihr das Licht dorthin, wohin ihr schaut.")
+	elif id == "kristallsegel":
+		hinweis.emit("In der Luft Leertaste halten: Das Segel geht auf. Über leuchtenden Kristallen trägt es euch nach oben.")
+	elif id == "schlund":
+		hinweis.emit("Angeschnittene Kristalle verschluckt der Sauger jetzt am Stück: einfach draufhalten.")
+	elif id == "glaeserner_ton":
+		hinweis.emit("Jede Farbe hat ihren Ton. Drei gleiche kurz nacheinander anstoßen oder beschießen: Alle dieser Farbe schwingen mit.")
+	elif id == "lichtmuehle":
+		hinweis.emit("Die Lichtmühle steht neben dem Trichter. Richtet einen Strahl auf sie, dann bleibt der Schwung oben.")
+	elif id == "leuchtmilben":
+		hinweis.emit("Leuchtmilben: Wo ein Strahl ins Leere geht, stellt sich eine Milbe mit ihrem Spiegel hin.")
+	elif id == "nasenhaar_peitsche":
+		hinweis.emit("Nasenhaar-Peitsche: Zieht das Werkzeug mit 2 oder dem Mausrad. Links knallt sie, rechts zieht sie euch hin.")
 	elif id == "zweiter_fangtrichter":
 		hinweis.emit("T drücken: Der zweite Trichter kommt dorthin, wo du hinschaust.")
 
@@ -1260,6 +1341,10 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.murmel.von_selbst = true
 	elif nr == 7 and schichtwelt.fest:
 		schichtwelt.fest.von_selbst = true
+	elif nr == 8 and schichtwelt.orgel:
+		schichtwelt.orgel.von_selbst = true
+	elif nr == 9 and schichtwelt.schnitt:
+		schichtwelt.schnitt.von_selbst = true
 	elif nr == 12 and schichtwelt.moor:
 		schichtwelt.moor.ball.von_selbst()
 	elif nr == 13 and schichtwelt.piercing:
@@ -1278,7 +1363,7 @@ func _werkzeug(name: String) -> void:
 		s.werkzeug = name
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm, 32 gleitet
+func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeitet, 2 schwebt an der Kaugummiblase, 4 bläst, 8 Deo-Rakete, 16 Magnetsturm, 32 Kristallsegel, 64 gleitet
 	var id := multiplayer.get_remote_sender_id()
 	if not spieler.has(id):
 		_spieler_anlegen(id, false)
@@ -1287,7 +1372,8 @@ func _lage(ort: Vector3, gier: float, nick: float, tut: int) -> void: # 1 arbeit
 	(spieler[id] as Spieler).figur.blaest = tut & 4 != 0
 	(spieler[id] as Spieler).figur.raketet = tut & 8 != 0
 	(spieler[id] as Spieler).figur.stuermt = tut & 16 != 0
-	(spieler[id] as Spieler).gleitet = tut & 32 != 0
+	(spieler[id] as Spieler).figur.segelt = tut & 32 != 0
+	(spieler[id] as Spieler).gleitet = tut & 64 != 0
 
 ## Dasselbe für jemanden, der am Piercingring haftet: in Ringkoordinaten, damit es auch stimmt, während er sich dreht
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -1297,6 +1383,8 @@ func _ringlage(wo: Vector3, lage: Quaternion, gier: float, nick: float, tut: int
 		s.figur.empfangen_ring(wo, lage.normalized(), gier, nick, tut & 1 != 0)
 
 func _mitspieler_da(id: int) -> void:
+	if ich: # er soll gleich sehen, was man schon in der Hand hat
+		_werkzeug.rpc_id(id, ich.werkzeug)
 	hinweis.emit("Ein Mitspieler ist da!")
 	if Spiel.bin_gastgeber():
 		Spiel.spielerzahl_setzen(Netz.mitspieler.size())
@@ -1307,7 +1395,13 @@ func _mitspieler_weg(id: int) -> void:
 		schichtwelt.schlitten.vergessen(id)
 		schichtwelt.boot.raus(id)
 		schichtwelt.mobil.raus(id)
+		if schichtwelt.laeufer:
+			schichtwelt.laeufer.raus(id)
+			schichtwelt.orgel.mitspieler_weg(id)
+		if schichtwelt.licht:
+			schichtwelt.licht.mitspieler_weg(id)
 	reitmilbe.vergessen(id)
+	dive.getragen.erase(id)
 	if spieler.has(id):
 		(spieler[id] as Spieler).queue_free()
 		spieler.erase(id)

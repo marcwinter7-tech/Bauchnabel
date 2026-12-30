@@ -5,6 +5,7 @@ extends Node3D
 
 const SPRUEH_AB := 2.6                # Sekunden, bis die Dose über dem Nabel steht
 const HAND_S := 10.0
+const DRUCK_S := 1.34                 # so weit in seiner Bewegung drückt der Finger auf den Sprühkopf
 const KLEBT_M := 2.4                  # so weit zieht es zusammen
 const KLEBT_HOECHSTENS := 8
 const FINGER_S := [3.0, 1.6, 2.4]     # kommt, spielt, geht
@@ -82,7 +83,11 @@ func schlag_melden(k: int, geleistet: float, reihe: bool, wie: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _schlag_anfragen(k: int, geleistet: float, reihe: bool) -> void:
 	if Spiel.bin_gastgeber() and k >= 0 and k < wald.liste.size() and geleistet > 0.0 and is_finite(geleistet):
-		_zuschlagen(k, minf(geleistet, Spiel.wert("loesekraft") * Haarspray.HOECHSTENS), reihe)
+		_zuschlagen(k, minf(geleistet, _hoechstens(Haarspray.HOECHSTENS)), reihe)
+
+## Mehr als so viele Sekunden Arbeit glaubt der Gastgeber keiner Meldung.
+func _hoechstens(sekunden: float) -> float:
+	return sekunden * Spiel.wert("loesekraft") * float(Spiel.bal.roh["rechenmodell"]["loese_je_kraft"])
 
 func _zuschlagen(k: int, geleistet: float, reihe: bool) -> void:
 	if reihe:
@@ -119,7 +124,7 @@ func feuer_melden(k: int, geleistet: float) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _feuer_anfragen(k: int, geleistet: float) -> void:
 	if Spiel.bin_gastgeber() and k >= 0 and k < wald.liste.size() and geleistet > 0.0 and is_finite(geleistet):
-		_brennen(k, minf(geleistet, Spiel.wert("loesekraft") * 6.0))
+		_brennen(k, minf(geleistet, _hoechstens(6.0)))
 
 func _brennen(k: int, geleistet: float) -> void:
 	var z: Dictionary = Haarspray.zahlen(Spiel.bal)["fackel"]
@@ -202,8 +207,14 @@ func _nachspruehen() -> void:
 	Klang.spiele_flach("spray_schuettelt", 0.45)
 	welt.hinweis.emit("Rocko sprüht im Schlaf nach. Luft anhalten!")
 	if _hand == null:
-		_hand = RockoPlatzhalter.modell("rocko_hand")
+		_hand = Modelle.laden("rocko_hand")
 		add_child(_hand)
+		var licht := OmniLight3D.new() # Bühnenlicht von unten, sonst ist sie vor dem dunklen Raum kaum zu sehen
+		licht.light_color = Color("ffc9a0")
+		licht.light_energy = 5.0
+		licht.omni_range = 34.0
+		licht.position = Vector3(6.0, 10.0, 13.0)
+		_hand.add_child(licht)
 		_nebel = Effekte.saeule(Vector3.ZERO, Color(0.95, 0.9, 1.0, 0.35), Color(0.9, 0.7, 1.0, 0.0), 3.0, 9.0)
 		add_child(_nebel)
 	_hand.visible = true
@@ -213,9 +224,12 @@ func _spruehen(dt: float) -> void:
 	_sprueht += dt
 	var da := smoothstep(0.0, SPRUEH_AB, _sprueht) * (1.0 - smoothstep(HAND_S - 2.4, HAND_S, _sprueht))
 	var weg := sin(_sprueht * 0.9) * 7.0
-	_hand.position = Vector3(weg, 9.0 + 60.0 * (1.0 - da), -4.0)
-	_nebel.position = Vector3(weg, 2.0, 0.0)
-	_nebel.rotation.x = PI
+	# Die Dose lehnt sich vom Bauch her über den Nabelrand und sprüht schräg hinunter
+	_hand.transform = Transform3D(Basis(Vector3.RIGHT, 0.95), Vector3(weg * 0.6, 8.0 + 34.0 * (1.0 - da), -19.0 - 24.0 * (1.0 - da)))
+	var duese := (_hand.find_child("Duese", true, false) as Node3D).global_transform
+	_nebel.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, duese.basis.z.normalized())), duese.origin)
+	if vorher < SPRUEH_AB - DRUCK_S and _sprueht >= SPRUEH_AB - DRUCK_S:
+		(_hand.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("spruehen")
 	_nebel.emitting = _sprueht > SPRUEH_AB and _sprueht < HAND_S - 3.0
 	if vorher < SPRUEH_AB and _sprueht >= SPRUEH_AB:
 		Klang.spiele_flach("spray_riese")

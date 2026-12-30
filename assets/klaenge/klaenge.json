@@ -10504,6 +10504,15 @@
   "bus": "Hand",
   "schleife": true
  },
+ "bruno_ring": {
+  "dateien": [
+   "bruno_ring.ogg"
+  ],
+  "db": 2.3,
+  "streuung": 0.0,
+  "bus": "Nieser",
+  "duckt": 0.0
+ },
  "erster_fussel": {
   "dateien": [
    "plopp_klein_0.wav"

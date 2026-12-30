@@ -12,6 +12,7 @@ const POSEN := {
 	"haaa": {"fluegel": 1.25, "braue_l": 1.0, "braue_r": 1.0, "mund": 1.15, "nacken": 6.5, "kneifen": 1.0},
 	"tschi": {"fluegel": 0.5, "kneifen": 1.25, "mund": 0.8, "vor": 1.0, "nacken": -2.5, "backen": 0.9},
 	"danach": {"braue_l": 0.5, "braue_r": 0.5, "backen": 0.15},
+	"laecheln": {"laecheln": 1.0},
 }
 ## Richtung zur Nase, wie das Rundbild sie zeigt
 const NASE_HOEHE := deg_to_rad(15.4)
@@ -23,6 +24,9 @@ var _haerte := 60.0
 var _uhr := 0.0
 var _zittern := 0.0
 var _stoss := 0.0
+## Lächeln im Schlaf läuft nicht über die Feder, sondern ruhig in 2 Sekunden hinein und hinaus
+const LAECHELN_DAUER := 2.0
+var _laecheln := 0.0
 
 static func richtung() -> Vector3:
 	return Vector3(0.0, sin(NASE_HOEHE), -cos(NASE_HOEHE))
@@ -33,6 +37,8 @@ func _ready() -> void:
 	m.shader = preload("res://src/welt/gesicht.gdshader")
 	m.set_shader_parameter("zimmer", load("res://assets/texturen/zimmer.webp"))
 	m.set_shader_parameter("nase_auf", load("res://assets/texturen/nase_auf.webp"))
+	m.set_shader_parameter("laecheln_auf", load("res://assets/texturen/laecheln_auf.webp"))
+	m.set_shader_parameter("laecheln_fluss", load("res://assets/texturen/laecheln_fluss.png"))
 	material_override = m
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 400.0
@@ -88,6 +94,8 @@ func _process(dt: float) -> void:
 	var z := _zittern * (sin(_uhr * 61.0) + sin(_uhr * 43.0 + 1.0)) * 0.5
 	for w: String in ["fluegel", "kneifen", "mund", "vor", "backen"]:
 		m.set_shader_parameter(w, float(_werte[w]) + z * 0.06)
+	_laecheln = move_toward(_laecheln, float(_soll.get("laecheln", 0.0)), dt / LAECHELN_DAUER)
+	m.set_shader_parameter("laecheln", smoothstep(0.0, 1.0, _laecheln))
 	m.set_shader_parameter("nacken", float(_werte["nacken"]) + z * 0.22)
 	m.set_shader_parameter("zucken", sin(_uhr * 26.0) * _stoss + z * 0.12)
 	m.set_shader_parameter("brauen", Vector2(_werte["braue_l"], _werte["braue_r"]))

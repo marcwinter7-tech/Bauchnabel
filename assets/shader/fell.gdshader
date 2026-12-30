@@ -11,13 +11,14 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; z = fract(INSTANCE_CUSTOM.b + CUSTOM0.w); buesch = INSTANCE_CUSTOM.b; float ab = INSTANCE_CUSTOM.a <= 0. ? 1. : INSTANCE_CUSTOM.a; s = min(VERTEX.y, ab); q = VERTEX.x * 2.; mat3 M = mat3(MODEL_MATRIX);
 	vec2 g = INSTANCE_CUSTOM.rg; g = vec2(g.x * CUSTOM1.x - g.y * CUSTOM1.y, g.x * CUSTOM1.y + g.y * CUSTOM1.x) * CUSTOM1.z; float gr = length(MODEL_MATRIX[1].xyz) * CUSTOM0.z;
 	vec3 v = vec3(0., s, 0.), n = vec3(0., 1., 0.); haar_biegen(v, n, o.xz + CUSTOM0.xy, g, z, ab, steif);
-	wp = o + M * (vec3(CUSTOM0.x, 0., CUSTOM0.y) / max(length(MODEL_MATRIX[1].xyz), .01) + v * CUSTOM0.z); wp.y += boden_versatz(o.xz); vec3 t = normalize(M * n), bl = normalize(CAMERA_POSITION_WORLD - wp); seite = normalize(cross(t, bl));
+	wp = o + M * (vec3(CUSTOM0.x, 0., CUSTOM0.y) / max(length(MODEL_MATRIX[1].xyz), .01) + v * CUSTOM0.z); wp.y += boden_versatz(o.xz); vec3 t = richtung(M * n, vec3(0., 1., 0.)), bl = normalize(CAMERA_POSITION_WORLD - wp); seite = richtung(cross(t, bl), vec3(1., 0., 0.));
 	float d = length(CAMERA_POSITION_WORLD - wp); float b = glatt_haar((o + M * vec3(CUSTOM0.x, 0., CUSTOM0.y) / max(length(MODEL_MATRIX[1].xyz), .01)).xz) * max(breite * CUSTOM1.w * sqrt(gr) * COLOR.a * (1. - pow(max(s, 0.), 2.5) * .92), d * .00042);
-	wp += seite * q * b; VERTEX = (VIEW_MATRIX * vec4(wp, 1.)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX) * normalize(cross(seite, t))); seite = mat3(VIEW_MATRIX) * seite;
+	wp += seite * q * b; VERTEX = (VIEW_MATRIX * vec4(wp, 1.)).xyz; NORMAL = mat3(VIEW_MATRIX) * richtung(cross(seite, t), vec3(0., 0., 1.)); seite = mat3(VIEW_MATRIX) * seite;
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.);
 }
 void fragment() {
-	vec3 a = haar_farbe(laengs_ab + s * (1. - laengs_ab), z) * dunkel * mix(.80, 1.15, fract(buesch * 5.7)); vec3 N = normalize(NORMAL * sqrt(max(1. - q * q * .8, .05)) + seite * q * .9); if (dot(N, VIEW) < 0.) N = -N; NORMAL = N; ALBEDO = a; ROUGHNESS = .4; SPECULAR = .4;
+	vec3 a = haar_farbe(laengs_ab + s * (1. - laengs_ab), z) * dunkel * mix(.80, 1.15, fract(buesch * 5.7)); vec3 N = richtung(NORMAL * sqrt(max(1. - q * q * .8, .05)) + seite * q * .9, VIEW); if (dot(N, VIEW) < 0.) N = -N; NORMAL = N; ALBEDO = a; ROUGHNESS = .4; SPECULAR = .4;
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(N, 0.)).xyz); float dicht = mix(.22, 1., smoothstep(0., .75, s)); AO = dicht; AO_LIGHT_AFFECT = .8; EMISSION = a * umgebungslicht(wp, normalize(n + vec3(0., .6, 0.))) * dicht;
+	ALBEDO = gueltig(ALBEDO); EMISSION = gueltig(EMISSION); if (!(dicht >= 0.)) AO = 1.;
 }
-void light() { DIFFUSE_LIGHT += haar_streulicht(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI; SPECULAR_LIGHT += haar_glanz(NORMAL, VIEW, LIGHT) * glanz * ATTENUATION * LIGHT_COLOR / PI; }
+void light() { DIFFUSE_LIGHT += gueltig(haar_streulicht(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI); SPECULAR_LIGHT += gueltig(haar_glanz(NORMAL, VIEW, LIGHT) * glanz * ATTENUATION * LIGHT_COLOR / PI); }

@@ -3,7 +3,7 @@ extends Node3D
 ## Verstärker: eine Box neben der Mühle. Der Zeiger zeigt den Schwung, die Membran schlägt im Takt.
 ## Bei vollem Ausschlag hüpft alles Lose um sie herum mit.
 
-const ORT := Vector2(-3.7, 28.3)
+const ORT := Vector2(-2.6, 30.2)
 const UMKREIS := 6.0
 
 var welt: Welt
@@ -27,7 +27,7 @@ func aufbauen() -> void:
 func _hinstellen() -> void:
 	if _bild:
 		return
-	_bild = RockoPlatzhalter.modell("verstaerkerbox")
+	_bild = Modelle.laden("verstaerkerbox")
 	_membran = _bild.find_child("Membran", true, false)
 	_zeiger = _bild.find_child("Zeiger", true, false)
 	add_child(_bild)

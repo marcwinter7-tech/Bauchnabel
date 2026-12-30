@@ -286,3 +286,9 @@ static func turm() -> Node3D:
 	teil(seil, rolle(0.03, 0.03, 2.5), "Creme", Vector3(0, 2.3, 0))
 	teil(seil, rolle(0.07, 0.10, 0.32), "Koralle", Vector3(0, 1.0, 0))
 	return n
+
+## Rolle, die entlang der Blickrichtung liegt. mitte = Verschiebung nach hinten
+static func _liegend(r: float, lang: float, mitte: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.append_from(rolle(r, r, lang, 24), 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, mitte)))
+	return st.commit()

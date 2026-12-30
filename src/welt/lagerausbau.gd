@@ -11,8 +11,10 @@ const TEILE := {
 	"trampolin": [Vector2(-10.2, 38.4), 3.0, 5, 0.0],
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
+	"gasometer": [Vector2(19.6, 25.4), 4.7, 8, 2.1],
+	"sternwarte": [Vector2(20.6, 38.9), 4.6, 9, 0.0],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
-	"friseursalon": [Vector2(17.5, 25.5), 4.2, 11, 2.0],
+	"friseursalon": [Vector2(13.6, 24.4), 4.2, 11, 2.0],
 	"glockenturm": [Vector2(-19.5, 22.5), 3.4, 13, 1.35],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
@@ -20,6 +22,7 @@ const TEILE := {
 }
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
+const STERNWAND: Array[Vector3] = [Vector3(-1.75, 0.7, 1.1), Vector3(-2.0, 0.7, 0.0), Vector3(-1.6, 0.7, -1.2), Vector3(-0.6, 0.7, -1.95), Vector3(0.6, 0.7, -1.95), Vector3(1.6, 0.7, -1.2), Vector3(2.0, 0.7, 0.0), Vector3(1.75, 0.7, 1.1), Vector3(0, 0.45, -0.4)] # ringsum Wand, vorn die Tür, in der Mitte das Stativ
 const TUCH_HOCH := 0.92                # Sprungtuch des Trampolins
 const TUCH_R := 1.65
 const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens und höchstens hoch
@@ -28,6 +31,8 @@ var welt: Welt
 var _matte: Node3D
 var _da: Dictionary = {}               # Name -> [Node3D, Ruheort, Feder]
 var museum := Museum.new()
+var laternen: Gaslaternen              # nach Schicht 8
+var sternwarte: Sternwarte             # nach Schicht 9
 var friseur: Friseursalon
 var turm: Glockenturm
 
@@ -47,19 +52,28 @@ static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
 			l.append(Vector3(p.x, 1.9, p.y))
 	if Spiel.stand.nieser > 0:
 		l.append(Vector3(Waescheleine.ORT.x, 2.9, Waescheleine.ORT.y))
+	if geschafft >= 8:
+		for p in Gaslaternen.ORTE:
+			l.append(Vector3(p.x, 0.9, p.y))
+		l.append(Vector3(Gaslaternen.SCHLAEFER.x, Gaslaternen.SCHLAEFER_R, Gaslaternen.SCHLAEFER.y))
 	if geschafft >= 4: # hier kommt die Umbaubank hin, sobald sie gekauft ist
 		l.append(Vector3(Umbaubank.ORT.x, 3.0, Umbaubank.ORT.y))
 	return l
 
 func hindernisse() -> Array[Vector3]:
 	var l: Array[Vector3] = []
+	if _da.has("gasometer"):
+		for p in Gaslaternen.ORTE:
+			l.append(Vector3(p.x, 0.45, p.y))
+		l.append(Vector3(Gaslaternen.SCHLAEFER.x, 2.2, Gaslaternen.SCHLAEFER.y))
 	for name: String in _da:
 		if float(TEILE[name][3]) > 0.0:
 			l.append(Vector3(TEILE[name][0].x, TEILE[name][3], TEILE[name][0].y))
-	if _da.has("milbenviertel"): # zwischen Zelten, Feuer und Bühne kann man herumlaufen
-		for h in VIERTEL:
-			var p := (_da["milbenviertel"][3] as Basis) * Vector3(h.x, 0, h.z)
-			l.append(Vector3(TEILE["milbenviertel"][0].x + p.x, h.y, TEILE["milbenviertel"][0].y + p.z))
+	for d: Array in [["milbenviertel", VIERTEL], ["sternwarte", STERNWAND]]: # zwischen Zelten, Feuer und Bühne kann man herumlaufen
+		if _da.has(d[0]):
+			for h: Vector3 in d[1]:
+				var p := (_da[d[0]][3] as Basis) * Vector3(h.x, 0, h.z)
+				l.append(Vector3(TEILE[d[0]][0].x + p.x, h.y, TEILE[d[0]][0].y + p.z))
 	return l
 
 func aufbauen() -> void:
@@ -84,6 +98,10 @@ func wachsen() -> bool:
 			neu = true
 			var o: Vector2 = TEILE[name][0]
 			_platz_machen(o, TEILE[name][1])
+			if name == "gasometer":
+				for p in Gaslaternen.ORTE:
+					_platz_machen(p, 0.9)
+				_platz_machen(Gaslaternen.SCHLAEFER, Gaslaternen.SCHLAEFER_R)
 			if name == "fundregal":
 				for p in Museum.WEG:
 					_platz_machen(p, 1.9)
@@ -138,6 +156,19 @@ func _stellen(name: String) -> void:
 	_da[name] = [n, Vector3(o.x, g.hoehe(o.x, o.y) - (Lager.SENKEN if name != "milbenviertel" else -0.1), o.y), Feder.new(150.0, 9.0), n.basis]
 	museum.dazu(name, n)
 	match name:
+		"gasometer":
+			laternen = Gaslaternen.new()
+			laternen.welt = welt
+			laternen.gasometer = n
+			laternen.name = "Gaslaternen"
+			add_child(laternen)
+		"sternwarte":
+			sternwarte = Sternwarte.new()
+			sternwarte.welt = welt
+			sternwarte.haus = n
+			sternwarte.name = "Sternwarte"
+			add_child(sternwarte)
+			sternwarte.aufbauen()
 		"garage":
 			if Kaeufe.stufe(Spiel.stand, "saugmobil") > 0 and Spiel.stand.schicht_nr != 4:
 				_bewohner(n, "Stellplatz", "saugmobil", 1.0)

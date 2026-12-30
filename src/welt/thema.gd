@@ -26,6 +26,8 @@ var schlamm := false               # zäh: löst sich mit Schaum und fließt dav
 var fundgrube := false             # Metall und Spielzeug: Magnet statt Hammer, siehe geruempel.gd
 var kaugummi := false              # klebt und friert: Klumpen hängen auch an Wand und Fäden, siehe klumpen.gd
 var milben := false                # die Stadt: Häuser bleiben stehen, nur die Kruste geht, siehe stadt.gd und kruste.gd
+var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote.gd und platten.gd
+var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
 var rost := false                  # Rockos Piercingring: Platten sitzen am Ring, siehe piercingring.gd
@@ -148,13 +150,56 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 19.2
 			t.frisch = -96.5
 			t.trichter = Vector2(-1.0, 4.6)
+		8:
+			t.titel = "Schicht 8: Die Pupsschlote"
+			t.unter = "Dunkel, warm, und es macht pff. Der Wind trägt das Gas."
+			t.stein = true
+			t.schlote = true
+			for k: int in [3, 0, 4, 1, 2]: # zwei flache Flocken, drei Klumpen
+				var s := _stein("russ", k)
+				s.dicke = 0.22 if k >= 3 else 0.8
+				t.sorten.append(s)
+			for k in 4:
+				t.grosse.append(_stein("kruste", k))
+			t.stoff_boden = "schlot_boden"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.32, 0.6)
+			t.groesse_mittel = Vector2(0.95, 1.25)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "kruste_faellt"
+			t.klang_bruch = "kruste_hebt"
+			t.tiefe = 112.0
+			t.rand = 17.0
+			t.frisch = -110.8
+			t.trichter = Vector2(3.0, 2.4)
+		9:
+			t.titel = "Schicht 9: Die Salzkristalle"
+			t.unter = "Ganz still. Nur Licht, Farben und ein Ton."
+			t.stein = true
+			t.salz = true
+			for k in 5:
+				t.sorten.append(_sorte("gestein_salzkorn", ["SalzkornNah%d" % k, "SalzkornFern%d" % k, "SalzkornFern%d" % k], "salzkorn", "salzkorn_fern", 1.0))
+			for k in 5:
+				t.grosse.append(_sorte("gestein_salz", ["SalzNah%d" % k, "SalzMittel%d" % k, "SalzFern%d" % k], "salz", "salz_fern", 1.0))
+			t.stoff_boden = "salz_boden"
+			t.je_m2 = 1.35
+			t.groesse = Vector2(0.24, 0.5)
+			t.groesse_mittel = Vector2(0.62, 0.86)
+			t.klang_weg = "salz_ton_6"
+			t.klang_rutsch = "salz_rutscht"
+			t.klang_bruch = "salz_zerspringt"
+			t.tiefe = 126.0
+			t.rand = 17.0
+			t.frisch = -125.0
+			t.trichter = Vector2(3.0, 2.4)
 		11:
 			t.titel = "Schicht 11: Der Haarspraywald"
 			t.unter = "Eins, zwei, drei, JETZT."
 			t.stein = true
 			t.lack = true
-			for k in 5: # Platzhalter, bis es gestein_lacksplitter gibt
-				t.sorten.append(_stein("kristall", k % 4))
+			for k in 5:
+				t.sorten.append(_sorte("gestein_lacksplitter", ["LacksplitterNah%d" % k, "LacksplitterMittel%d" % k, "LacksplitterFern%d" % k], "lacksplitter", "lacksplitter", 1.25))
+				t.sorten[-1].dicke = 0.4
 			t.stoff_boden = "lack_boden"
 			t.je_m2 = 1.35
 			t.groesse = Vector2(0.35, 0.7)
@@ -229,7 +274,7 @@ static func _sorte(datei: String, namen: Array, stoff: String, stoff_fern: Strin
 static func _stein(art: String, k: int) -> Sorte:
 	var gross := art.capitalize()
 	var s := _sorte("gestein_" + art, [gross + "Nah%d" % k, gross + "Mittel%d" % k, gross + "Fern%d" % k], art, art + "_fern", 2.0)
-	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.4, "kugel": 1.0, "klumpen": 0.85, "geruempel": 0.95, "kleinkram": 0.5}[art]
+	s.dicke = {"keks": 0.6, "zwieback": 0.55, "chips": 0.32, "kristall": 1.0, "insel": 0.42, "batzen": 0.4, "kugel": 1.0, "klumpen": 0.85, "geruempel": 0.95, "kleinkram": 0.5, "russ": 0.8, "kruste": 0.28}[art]
 	return s
 
 ## Netz auf 1 m Größe gebracht. "Knubbel" sind grobe Kugeln für ferne Fusseln.
@@ -264,6 +309,10 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return MUENZEN[mini(2, int(z.randf() * 3.0))]
 	if milben:
 		return STAUB[mini(3, int(z.randf() * 4.0))]
+	if salz:
+		return Color(Look.SALZ_TOENE[mini(6, int(z.randf() * 7.0))])
+	if schlote:
+		return Color("4a403c").lerp(Color("2c2624"), z.randf())
 	if lack:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
 	if moor:
@@ -284,6 +333,10 @@ static func muenzton(f: Color) -> Color:
 
 ## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
+	if nr == 9: # eine dünne Schicht Körner auf glattem Grund
+		return Look.salz_hoehe(x, z) + 0.5
+	if nr == 8:
+		return _krater(x, z)
 	if nr == 6:
 		return _duenen(x, z)
 	if nr == 5:
@@ -337,6 +390,23 @@ static func _kamm(d: float) -> float:
 ## Kaugummihöhle: weiche Wellen, zum Rand hin etwas höher.
 func _hoehle(x: float, z: float) -> float:
 	return -68.8 + 1.1 * sin(x * 0.27 + 1.0) * sin(z * 0.23 + 0.4) + 0.5 * sin(x * 0.6) * cos(z * 0.5) + (x * x + z * z) * 0.010
+
+const SCHLOTGRUND := -112.0
+
+## Kraterland: weiche Wellen, um jeden Schlot ein ebener Fuß mit einer flachen Rinne, in der das Gas liegen bleibt.
+static func _krater(x: float, z: float) -> float:
+	var h := SCHLOTGRUND + 0.9 + 0.7 * sin(x * 0.24 + 1.0) * sin(z * 0.21 + 0.4) + 0.35 * sin(x * 0.55) * cos(z * 0.5) + (x * x + z * z) * 0.008
+	for q: Array in Look.SCHLOTE:
+		var d := Vector2(x - q[0], z - q[1]).length()
+		h = lerpf(h, SCHLOTGRUND + 1.2, smoothstep(5.0, 2.2, d)) - 0.5 * exp(-pow((d - 5.2) / 1.6, 2.0))
+	return h
+
+## Die Haut darunter: dieselben Wellen, nur flacher. Die Schlote stehen fest darauf.
+static func schlothaut(x: float, z: float) -> float:
+	var h := SCHLOTGRUND + 0.12 * sin(x * 0.31) * cos(z * 0.27) + (x * x + z * z) * 0.0035
+	for q: Array in Look.SCHLOTE:
+		h = lerpf(h, SCHLOTGRUND + 1.2, smoothstep(5.0, 2.2, Vector2(x - q[0], z - q[1]).length()))
+	return minf(h, _krater(x, z))
 
 const ENTE := Vector2(-6.0, -4.6)
 const RAMPEN := [0.3, 2.3]             # Richtungen, in denen man bequem hinauf- und hinunterläuft
