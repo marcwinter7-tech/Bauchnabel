@@ -205,8 +205,8 @@ func _musik(_dt: float) -> void:
 	var l := leere()
 	var da := (1.0 if drin else 0.35) * auszug.musik()
 	Klang.takt.spuren([da, da * (1.0 - smoothstep(0.45, 0.8, l)), da * (1.0 - smoothstep(0.2, 0.5, l)), da * float(welt.kitzel.lacht() or ereignisse.dreht_sich())])
-	if drin and l > 0.55:
-		Klang.schleife("leeres_zimmer", smoothstep(0.55, 1.0, l) * 0.6)
+	if l > 0.55:
+		Klang.schleife("leeres_zimmer", smoothstep(0.55, 1.0, l) * 0.6 * float(drin and raum.visible))
 
 ## Schritte hallen, wenn fast nichts mehr dasteht.
 func hallt() -> bool:

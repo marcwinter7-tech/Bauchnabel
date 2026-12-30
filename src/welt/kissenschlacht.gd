@@ -115,9 +115,10 @@ func _schweben(dt: float) -> void:
 		return
 	if ich.am_boden and _feder < 5.0:
 		_feder = 0.0
+	Klang.schleife("feder_flug", 0.7 * float(_feder > dt))
+	if _feder <= 0.0:
 		return
 	ich.tempo.y = maxf(ich.tempo.y, -SINKT)
-	Klang.schleife("feder_flug", 0.7)
 	if fmod(_feder, 0.22) < dt:
 		welt.effekte.zeigen("daunen", ich.ort)
 
