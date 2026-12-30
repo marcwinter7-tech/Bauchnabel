@@ -24,7 +24,7 @@ const TEILE := {
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],
-	"umzugskiste": [Vector2(-10.4, 41.6), 1.6, 99, 1.0],
+	"umzugskiste": [Vector2(-6.2, 40.0), 1.6, 99, 1.0],
 }
 const NACH_BRUNO := ["ringplatz", "dankesbrief", "eierbecherbett"]
 const TIEF := {"milbenviertel": -0.1, "ringplatz": 0.06, "dankesbrief": 0.06, "eierbecherbett": 0.03} # so weit eingesunken, sonst Lager.SENKEN

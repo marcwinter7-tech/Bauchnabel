@@ -43,6 +43,7 @@ var _kreis := Vector2.ZERO            # wo ich am Ring stehe, von seiner Mitte a
 var _steckt_y := 0.0
 var _kipp := Feder.new(60.0, 7.0)
 var _gold := OmniLight3D.new()
+var _wald_vorher: Dictionary = {}     # MultiMesh -> Puffer, wie er war
 
 func beginnen() -> void:
 	f.blende.farbe(Color("fff2d8"), 0.0, 1.8)
@@ -63,11 +64,35 @@ func beginnen() -> void:
 	hinsetzen(_boden(p), _boden(w) + Vector3.UP * 3.0)
 	welt.haarfeld.raeumen(_boden(WEG[4]), 14.0) # Ring und Finger sollen frei zu sehen sein
 	welt.haarfeld.raeumen(_boden(WEG[2]), 6.0)
+	_wald_oeffnen(WEG[4], 13.0)
 	Klang.spiele_flach("plopp_gross", 0.7)
 	Klang.spiele_flach("milben_hey")
 	for k in 6:
 		welt.effekte.zeigen("konfetti", _boden(Vector2(randf_range(-9, 3), randf_range(20.5, 23))) + Vector3.UP * 2.0)
 	welt.ich.wackeln(1.2)
+
+## Am Ziel beginnt schon der ferne Haarwald. Seine Halme gehören keinem Haarfeld, für dieses Bild legen sie sich flach.
+func _wald_oeffnen(o: Vector2, weit: float) -> void:
+	for m in welt.kulisse.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm := (m as MultiMeshInstance3D).multimesh
+		if mm == null or _wald_vorher.has(mm) or mm.transform_format != MultiMesh.TRANSFORM_3D:
+			continue
+		var ort := (m as Node3D).global_position
+		var b := mm.get_aabb()
+		if not Rect2(ort.x + b.position.x, ort.z + b.position.z, b.size.x, b.size.z).grow(weit).has_point(o):
+			continue
+		var puffer := mm.buffer
+		if puffer.is_empty():          # ohne Anzeige gibt es keine Bilddaten
+			return
+		var breit := puffer.size() / mm.instance_count
+		var neu := puffer.duplicate()
+		for i in mm.instance_count:
+			var a := i * breit
+			if Vector2(ort.x + puffer[a + 3], ort.z + puffer[a + 11]).distance_squared_to(o) < weit * weit:
+				for k: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]:
+					neu[a + k] = 0.0
+		_wald_vorher[mm] = puffer
+		mm.buffer = neu
 
 func _boden(p: Vector2) -> Vector3:
 	return Vector3(p.x, welt.gelaende.hoehe(p.x, p.y), p.y)
@@ -166,6 +191,8 @@ func _sucht_an() -> void:
 	_ziel = _lage + Vector2(3.0, -5.0)
 	_ziel_alt = _ziel
 	finger.visible = true
+	_gold.omni_range = 26.0               # von unten sieht man den Finger nur im Schein des Rings
+	_gold.light_energy = 4.0
 	finger.stellen(_boden(_ziel) + Vector3.UP * 60.0)
 	Klang.spiele_flach("finger_kommt")
 	f.orchester = 4
@@ -346,6 +373,9 @@ func auspacken(d: Dictionary) -> void:
 		_phase(P.ROLLT)
 
 func enden() -> void:
+	for mm: MultiMesh in _wald_vorher:
+		mm.buffer = _wald_vorher[mm]
+	_wald_vorher.clear()
 	_loslassen()
 	Einstellungen.verstummen(0.0)
 	Klang.schleife("ring_rollt", 0.0)

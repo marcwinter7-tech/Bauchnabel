@@ -11,6 +11,7 @@ const ROLL_R := 0.42                  # Halbmesser der Kugel, bezogen auf seine 
 var welt: Welt
 var gross := 12.0                     # gezeigte Größe in Metern
 var gross_soll := 12.0
+var _atem := 0.0
 var pelz := 1.0                       # 1 = ganz bedeckt, 0 = nackt
 var ort := Vector3.ZERO               # Ruhehöhe
 var gier := 0.0
@@ -41,6 +42,7 @@ func aufbauen(w: Welt) -> void:
 	ap = _modell.find_child("AnimationPlayer", true, false)
 	for a in SCHLEIFEN:
 		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	_nicht_kreiseln(ap.get_animation("rollen"))
 	_skelett = _modell.find_child("Skeleton3D", true, false)
 	if _skelett:
 		_kopf = _skelett.find_bone("Kopf")
@@ -61,6 +63,12 @@ func aufbauen(w: Welt) -> void:
 	for k in UNTERFELL:
 		_unter.set_instance_color(k, Thema.FELLTON[k % 4].darkened(0.12))
 	ruhe("schlafen", 0.0)
+
+## In der Animation dreht sich die Kugel ohne Ende auf der Stelle, so käme niemand an die Krusten. Gedreht wird sie nur mit `rollt`.
+static func _nicht_kreiseln(a: Animation) -> void:
+	for k in range(a.get_track_count() - 1, -1, -1):
+		if str(a.track_get_path(k)).ends_with(":Mitte"):
+			a.remove_track(k)
 
 func _marke(n: String) -> Node3D:
 	return _modell.find_child(n, true, false) as Node3D
@@ -116,7 +124,9 @@ func _process(dt: float) -> void:
 	position = ort + Vector3.UP * g.versatz(ort.x, ort.z)
 	_dreh.rotation.y = gier
 	var s := gross / MODELL_M
-	_dreh.scale = Vector3(1.0 - d.y * 0.03, 1.0 + d.y * 0.05, 1.0 - d.y * 0.03) * s
+	_atem += dt * gemach() * 2.2
+	var atmet := sin(_atem) * 0.018 if _ruhe == "rollen" else 0.0 # als Kugel, die anderen Haltungen atmen in ihrer Animation
+	_dreh.scale = Vector3(1.0 - d.y * 0.03 + atmet, 1.0 + d.y * 0.05 - atmet * 0.6, 1.0 - d.y * 0.03 + atmet) * s
 	var kugel := gross * ROLL_R / s
 	if _ruhe == "rollen": # dreht sich um die eigene Mitte
 		_halter.transform = Transform3D(Basis(), Vector3.UP * kugel) * Transform3D(Basis(Vector3.RIGHT, rollt), Vector3.ZERO) * Transform3D(Basis(), Vector3.DOWN * kugel)

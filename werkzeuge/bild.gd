@@ -768,7 +768,7 @@ func szene_mitspieler() -> void:
 			(n as Anzeige).visible = false
 	for k in haelt.size():
 		(welt.spieler[20 + k] as Spieler).figur.arbeitet = _arg.has("tut")
-	await warte(float(_arg.get("t", "0.8")))
+	await warte(Tortenwurf.FLUG_S + float(_arg.get("t", "0.35")))
 	await knips(str(_arg.get("name", "mitspieler")))
 
 func szene_fund() -> void:
@@ -2199,14 +2199,14 @@ func szene_rocko() -> void:
 				if was == "kiste":
 					Spiel.stand.stufen["umzugskiste"] = 1
 					Spiel.gekauft.emit("umzugskiste", 1)
-				var wo: Array = {"ringplatz": [9.6, 43.6, 16.0, 48.0, 1.8], "brief": [5.6, 45.0, 4.6, 51.0, 1.6], "bett": [6.4, 38.0, 9.2, 36.7, 0.8], "kiste": [-12.8, 40.2, -10.4, 41.6, 0.7]}[was]
+				var wo: Array = {"ringplatz": [9.6, 43.6, 16.0, 48.0, 1.8], "brief": [5.2, 41.5, 4.6, 51.0, 1.9], "bett": [6.4, 38.0, 9.2, 36.7, 0.8], "kiste": [-3.4, 37.6, -6.2, 40.0, 0.6]}[was]
 				stelle(wo[0], wo[1], Vector3(wo[2], welt.gelaende.hoehe(wo[2], wo[3]) + float(wo[4]), wo[3]))
 				await warte(1.6)
 			"torte":
-				stelle(-3.0, 36.0, Vector3(0.0, 16.0, -60.0))
+				stelle(-3.0, 32.0, Vector3(-2.0, welt.gelaende.hoehe(-2.0, 26.0) + 1.2, 26.0))
 				await warte(0.5)
 				welt.torte._werfen(Vector3(-2.0, welt.gelaende.hoehe(-2.0, 26.0), 26.0))
-				await warte(float(_arg.get("t", "1.6")))
+				await warte(Tortenwurf.FLUG_S + float(_arg.get("t", "0.35")))
 			"box":
 				kaufen(["verstaerker", "lockenwickler"])
 				Spiel.muehlenwerk.schwung = 1.0
