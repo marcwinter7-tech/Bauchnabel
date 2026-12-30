@@ -19,6 +19,11 @@ STARTEN
    Das kommt, weil das Programm nicht gekauft signiert ist.
 Die Grafik steht auf "Hoch". Umstellen kannst nur du, in den Einstellungen.
 
+NEU SEIT HEUTE MORGEN
+Läuft flüssiger bei gleicher Grafik, Titelbild und Programmsymbol, neue Klänge, das Haarkatapult ist raus,
+das Lager sitzt fest auf der Haut, alle herumliegenden Fusseln lassen sich einsaugen, Haufen schleudern dich nicht mehr herum.
+Der allererste Start kann länger laden, danach geht es schneller. Dein Spielstand läuft weiter.
+
 STEUERUNG
 WASD laufen, Maus umsehen, Leertaste springen
 Linke Maustaste: aufheben, saugen, schneiden
@@ -39,7 +44,9 @@ ZU ZWEIT BIS VIERT
 Einer startet das Spiel, öffnet mit Esc das Menü und gibt die Partie frei. Die anderen tragen im Hauptmenü seine Adresse ein.
 
 RUCKELT ES?
-Bitte F3 drücken und ein Bildschirmfoto davon schicken.
+Bitte beim Spielen F3 drücken. Oben erscheint, wie flüssig es läuft.
+Dann ein Bildschirmfoto machen: Windows-Taste + Umschalt + S gleichzeitig, mit der Maus einen Rahmen ziehen.
+Das Bild liegt danach in der Zwischenablage und lässt sich mit Strg + V in den Chat einfügen.
 Wer möchte, stellt in den Einstellungen die Grafik auf "Mittel" oder "Niedrig".
 T
 printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" Nabelschau.exe -- probe=nieser\r\n' > bau/Nabelschau/Grosser-Nieser-ausprobieren.bat
