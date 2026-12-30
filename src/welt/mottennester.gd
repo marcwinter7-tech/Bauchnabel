@@ -51,8 +51,9 @@ func aufbauen(w: Welt, m: Masse, t: Thema, anzahl: int, gesichert: Array, _adern
 			if haengt: # genau unter einer Lichterkette
 				b.x = roundf(b.x / Festplatz.KETTEN_M) * Festplatz.KETTEN_M
 			var h := t.oberflaeche(b.x, b.z)
-			b.y0 = h + z.randf_range(4.0, 11.5) + b.radius if haengt else h + b.radius * 0.72
-			var eng := frei_halten(b.x, b.z) if not haengt else Vector2(b.x - Festplatz.BUEHNE.x, b.z - Festplatz.BUEHNE.y).length() < 6.6
+			var sicht := Festplatz.in_der_sicht(b.x, b.z, b.radius)
+			b.y0 = h + z.randf_range(8.2 if sicht else 4.0, 11.5) + b.radius if haengt else h + b.radius * 0.72
+			var eng := (sicht or frei_halten(b.x, b.z)) if not haengt else Vector2(b.x - Festplatz.BUEHNE.x, b.z - Festplatz.BUEHNE.y).length() < 6.6
 			for q in liste.size():
 				var c := liste[q]
 				var platz := (b.radius + c.radius) * (1.0 - versuch / 110.0)

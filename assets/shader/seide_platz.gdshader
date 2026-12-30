@@ -11,18 +11,19 @@ void vertex() {
 	p.xz *= 1. - .22 * cu.r * smoothstep(-.5, .3, p.y); VERTEX = p; wp = (MODEL_MATRIX * vec4(p, 1.)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(0., boden_versatz(MODEL_MATRIX[3].xz), 0., 0.)).xyz;
 }
-// Wickel aus Seidenfaden: eine Schar schraeger Straenge, in der Ferne weich ausgeblendet. x = Helligkeit, y = Kante fuer das Relief
-vec2 wickel(float w) { float f = clamp(1.5 - fwidth(w) * .6, 0., 1.); float s = sin(w); return vec2(mix(.62, pow(abs(s), .55), f), s * cos(w) * f); }
+// Feine Seidenfasern: Rauschen, lang gezogen entlang einer schraegen Richtung. Verschwimmt in der Ferne von selbst, darum kein Flimmern
+float fasern(vec3 p, vec3 laengs, float z) { vec3 l = laengs * dot(p, laengs); vec3 q = p - l; return texture(rausch, q * 9. + l * .4 + z).r * .5 + texture(rausch, q * 22. + l * .8 + z * 1.7).r * .5; }
 void fragment() {
-	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz); vec3 n = normalize(wn); float rand = pow(1. - clamp(dot(n, v), 0., 1.), 1.7);
-	float faden = texture(rausch, vec3(op.x * .6, op.y * 5.5 + op.x * 1.4 + cu.a * 3., op.z * .6)).r; float quer = texture(rausch, vec3(op.x * 4. + op.y * 2., op.y * 1.1, op.z * 4.) + cu.a * 5.).r;
-	float um = atan(op.x, op.z); float wirr = texture(rausch, op * 1.3 + cu.a * 9.).r - .5;
-	vec2 w1 = wickel(op.y * 105. + sin(um + cu.a * 20.) * 34. + wirr * 7.); vec2 w2 = wickel(op.y * 88. - sin(um + 2. + cu.a * 31.) * 46. - wirr * 8.);
-	float oben = smoothstep(.42, .58, texture(rausch, op * vec3(1.6, 1.1, 1.6) + cu.a * 3.).r); vec2 w = mix(w1, w2, oben); // mal liegt die eine Lage oben, mal die andere
-	n = normalize(n + vec3(0., 1., 0.) * w.y * .35); faden = clamp(faden * .55 + w.x * .5, 0., 1.);
+	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz); vec3 n = normalize(wn); float schraeg = clamp(dot(n, v), 0., 1.); float rand = pow(1. - schraeg, 1.7);
+	float quer = texture(rausch, vec3(op.x * 4. + op.y * 2., op.y * 1.1, op.z * 4.) + cu.a * 5.).r; vec3 wo = op + (vec3(texture(rausch, op * .7 + cu.a * 9.).r, texture(rausch, op * .7 + 3.1).r, texture(rausch, op * .7 + 6.7).r) - .5) * .35;
+	float f1 = fasern(wo, normalize(vec3(.75, .45, .48)), cu.a * 3.); float f2 = fasern(wo, normalize(vec3(-.62, .50, -.60)), cu.a * 5. + 2.); float f3 = fasern(wo, normalize(vec3(.30, -.25, .92)), cu.a * 7. + 4.);
+	float oben = smoothstep(.40, .60, texture(rausch, op * vec3(1.6, 1.1, 1.6) + cu.a * 3.).r); float faden = smoothstep(.30, .72, mix(max(f1, f2), max(f2, f3), oben)); // Lagen kreuz und quer
+	if (schraeg < .30 * smoothstep(.42, .70, max(f1, f3))) discard; // abstehende Faeden machen den Umriss weich
+	float flaum = smoothstep(.35, .75, texture(rausch, op * 2.6 + cu.a * 4.).r); n = normalize(n + (vec3(f1, f2, f3) - .5) * .30);
 	vec3 tiefer = op - v * .32; float drin = smoothstep(.50, .66, texture(rausch, tiefer * .75 + cu.a * 7.).r) * (1. - rand); // dunkle Umrisse: was darin steckt
-	float licht = max(cu.g, cu.r * .55); vec3 a = mix(seide * vec3(.62, .60, .68), seide * vec3(1.22, 1.18, 1.10), faden) * mix(.9, 1.08, quer); a = mix(a, vec3(.86, .80, .74), .35 * cu.r);
-	a = mix(a, a * mix(vec3(.45), vec3(.12, .08, .10), licht), drin * mix(.55, .95, licht)); ALBEDO = a; ROUGHNESS = .42; SPECULAR = .55;
-	vec3 warm = vec3(1., .66, .30); vec3 e = a * umgebungslicht(wp, n) * 1.05 + rand * vec3(.30, .34, .48) * (.35 + .4 * abend);
+	float licht = max(cu.g, cu.r * .55); vec3 a = mix(seide * vec3(.80, .74, .86), seide * vec3(1.48, 1.42, 1.36), faden * .8 + flaum * .2) * mix(.9, 1.08, quer); a = mix(a, vec3(.86, .80, .74), .35 * cu.r);
+	a = mix(a, a * mix(vec3(.62, .52, .60), vec3(.12, .08, .10), licht), drin * mix(.45, .95, licht)); ALBEDO = a; ROUGHNESS = .78; SPECULAR = .25;
+	vec3 warm = vec3(1., .66, .30); vec3 e = a * umgebungslicht(wp, n) * 1.05 + rand * mix(.6, 1.2, faden) * vec3(.42, .42, .56) * (.45 + .4 * abend); // Flaum am Rand
+	e += seide * vec3(1.42, 1.05, .82) * (1. - rand) * (1. - .7 * drin) * mix(.30, .55, flaum) * mix(.8, 1.15, faden) * (.8 + .2 * sin(TIME * .7 + cu.a * 40.)); // glimmt weich von innen
 	e += warm * licht * (1. - drin) * mix(.30, .75, faden) * (1. - .4 * rand); EMISSION = e; float ro = 0.; roentgen_an(ALBEDO, EMISSION, n, v, ro, wp);
 }

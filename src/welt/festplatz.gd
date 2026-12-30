@@ -8,6 +8,7 @@ const BUEHNE_HALB := Vector2(4.0, 2.2)
 const BUEHNE_HOCH := 0.94
 const GARDEROBE := Vector2(9.7, -9.9)
 const GARDEROBE_HALB := Vector2(2.6, 2.1)
+const ANKUNFT := Vector2(4.8, 13.0)   # neben dem ersten Fangtrichter, von hier sieht man die Bühne
 const TOR := Vector2(-4.6, 13.4)
 const INFO := Vector2(-13.6, 3.4)
 const ZELTE := [Vector2(-10.6, -10.2), Vector2(-13.9, -4.4), Vector2(14.0, -2.6), Vector2(13.6, 4.6), Vector2(-10.0, 10.6), Vector2(10.4, 11.4)]
@@ -156,6 +157,13 @@ func _auf_boden(o: Vector2) -> Vector3:
 static func _im_kasten(x: float, z: float, mitte: Vector2, halb: Vector2, plus: float) -> bool:
 	var p := (Vector2(x, z) - mitte).rotated(atan2(-mitte.x, -mitte.y))
 	return absf(p.x) < halb.x + plus and absf(p.y) < halb.y + plus
+
+## Die Gasse vom Ankunftsplatz zur Bühne: Hier versperrt kein Nest die Sicht, an der Bühne breiter als am Anfang
+static func in_der_sicht(x: float, z: float, r: float) -> bool:
+	var p := Vector2(x, z)
+	var hin := Vector2(BUEHNE.x, BUEHNE.y + 3.0)
+	var t := clampf((p - ANKUNFT).dot(hin - ANKUNFT) / ANKUNFT.distance_squared_to(hin), 0.0, 1.0)
+	return p.distance_to(ANKUNFT.lerp(hin, t)) < r + lerpf(1.6, 3.4, t)
 
 ## Hier steht schon etwas: kein Nest am Boden und kein Fan
 static func freier_platz(x: float, z: float) -> bool:
