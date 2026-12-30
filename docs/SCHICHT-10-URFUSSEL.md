@@ -1,7 +1,7 @@
 # Schicht 10: Das Nest des Urfussels, Brunos Finale und der Weg zu Rocko
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 10, Upgrades mit `"schicht": 10`, Blöcke `urfussel`, `beifussel`, `umbauten`, `andenken` und `meisterwerkzeug`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **50 Minuten**, Beginn bei etwa **5:46 Stunden**, Durchbruch bei etwa **6:35 Stunden**. Dazu kommt das Finale mit rund **7 Minuten**, das in den 15 Stunden nicht mitgezählt ist.
+Gerechnete Dauer: **49 Minuten**, Beginn bei etwa **5:41 Stunden**, Durchbruch bei etwa **6:30 Stunden**. Dazu kommt das Finale mit rund **7 Minuten**, das in den 15 Stunden nicht mitgezählt ist.
 
 **Was der Spieler sagen soll:** Erst: "Oh nein, der ist ja ganz klein." Dann, zehn Minuten später: "WIR HABEN DEN RING AUF DEN FINGER GEROLLT!"
 
@@ -36,7 +36,7 @@ Drei Regeln, die das tragen:
 | Nestknäuel | 300 | 12 Teile | Lose, mit Resten aus allen Schichten |
 | Fellbüschel | 127 | 110 Teile | Fest. 60 an ihm, 67 im Nestwall. Sieben davon sind Krusten (Akt 2) |
 
-Ein Teil zählt hier 23,6 Mrd. Fusseln. Nötig sind 260 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 7,4 Mrd. Fusseln. Nötig sind 81 Bio. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **Seine Größe** folgt nur aus dem Fortschritt: von 12 m auf 0,8 m, gleichmäßig über die ersten 55 %. Er schrumpft in kleinen Stufen, wenn ein Büschel abgeht, und schüttelt sich jedes Mal. Egal, wo man räumt, es passt immer zusammen: Wird im Wall geräumt, rutscht Fell von ihm nach.
 
@@ -107,50 +107,50 @@ Sie hängen nur am Fortschritt, nicht an der Uhr. Weil man immer schneller wird,
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Wirbelsturm im Glas | Werkzeuge | Neues Können | 1,9 Trio. € | 1 | Glas öffnen, werfen, in Deckung gehen. Er schluckt ganze Berge und trägt sie zum Trichter. |
-| Sturmritt | Bewegung | Neues Können | 9,8 Trio. € | 1 | Springt in den Wirbel und lenkt ihn von innen. |
-| Hochzeitsglocken | Mühle und Fusion | Neues Können | 12 Trio. € | 1 | Jeder perfekte Schuss läutet eine Glocke. Klingen alle fünf, regnet es Reis, und Reis ist viel wert. |
-| Zwillingssturm (Entweder-oder) | Werkzeuge | Andere Spielweise | 13 Trio. € | 1 | Zwei kleinere Wirbel, die sich gegenseitig anziehen. |
-| Riesenrüssel (Entweder-oder) | Werkzeuge | Andere Spielweise | 13 Trio. € | 1 | Ein einziger Wirbel, der bis zum Nabelrand reicht. |
-| Ringschlitten | Bewegung | Neues Können | 14 Trio. € | 1 | Setzt euch auf ein Goldfussel-Kissen und rodelt die Kesselwand hinunter, immer schneller im Kreis. |
-| Überdruck | Sauger | Neues Können | 15 Trio. € | 1 | Haltet die Luft an, zählt bis drei, dann saugt der Sauger eine Sekunde lang alles. |
-| Milbenarmee | Helfer und Milben | Neues Können | 17 Trio. € | 1 | Tausende Milben stürmen gemeinsam, wenn ihr die Fahne schwenkt. |
-| Volle Ladung | Mühle und Fusion | Andere Spielweise | 22 Trio. € | 1 | Ein ganz gefüllter Tank geht als eine einzige Riesenkugel in die Mühle. |
-| Lachanfall | Der Riese | Neues Können | 32 Trio. € | 1 | Zwei Räusche direkt nacheinander werden zum Lachanfall: doppelt so stark. |
-| Urfund | Glück und Funde | Neues Können | 38 Trio. € | 1 | In jeder Schicht liegt ein uralter Fund, den man erst jetzt erkennt. |
-| Brunos Dank (nach dem 5. Nieser) | Der Riese | Neues Können | 13 Trio. € | 1 | Bruno wirft euch ein Stück Hochzeitstorte herüber. Euer neuer Riese träumt davon und lacht zwanzig Sekunden lang. |
-| Umzugskiste (nach dem 5. Nieser) | Glück und Funde | Andere Spielweise | 140 Trio. € | 1 | Was ihr bei Bruno gefunden habt, zieht mit um und bringt bei Rocko weiter Glück. |
+| Wirbelsturm im Glas | Werkzeuge | Neues Können | 740 Brd. € | 1 | Glas öffnen, werfen, in Deckung gehen. Er schluckt ganze Berge und trägt sie zum Trichter. |
+| Sturmritt | Bewegung | Neues Können | 3,8 Trio. € | 1 | Springt in den Wirbel und lenkt ihn von innen. |
+| Hochzeitsglocken | Mühle und Fusion | Neues Können | 4,7 Trio. € | 1 | Jeder perfekte Schuss läutet eine Glocke. Klingen alle fünf, regnet es Reis, und Reis ist viel wert. |
+| Zwillingssturm (Entweder-oder) | Werkzeuge | Andere Spielweise | 5 Trio. € | 1 | Zwei kleinere Wirbel, die sich gegenseitig anziehen. |
+| Riesenrüssel (Entweder-oder) | Werkzeuge | Andere Spielweise | 5 Trio. € | 1 | Ein einziger Wirbel, der bis zum Nabelrand reicht. |
+| Ringschlitten | Bewegung | Neues Können | 5,4 Trio. € | 1 | Setzt euch auf ein Goldfussel-Kissen und rodelt die Kesselwand hinunter, immer schneller im Kreis. |
+| Überdruck | Sauger | Neues Können | 5,8 Trio. € | 1 | Haltet die Luft an, zählt bis drei, dann saugt der Sauger eine Sekunde lang alles. |
+| Milbenarmee | Helfer und Milben | Neues Können | 6,6 Trio. € | 1 | Tausende Milben stürmen gemeinsam, wenn ihr die Fahne schwenkt. |
+| Volle Ladung | Mühle und Fusion | Andere Spielweise | 8,5 Trio. € | 1 | Ein ganz gefüllter Tank geht als eine einzige Riesenkugel in die Mühle. |
+| Lachanfall | Der Riese | Neues Können | 12 Trio. € | 1 | Zwei Räusche direkt nacheinander werden zum Lachanfall: doppelt so stark. |
+| Urfund | Glück und Funde | Neues Können | 15 Trio. € | 1 | In jeder Schicht liegt ein uralter Fund, den man erst jetzt erkennt. |
+| Brunos Dank (nach dem 5. Nieser) | Der Riese | Neues Können | 5 Trio. € | 1 | Bruno wirft euch ein Stück Hochzeitstorte herüber. Euer neuer Riese träumt davon und lacht zwanzig Sekunden lang. |
+| Umzugskiste (nach dem 5. Nieser) | Glück und Funde | Andere Spielweise | 54 Trio. € | 1 | Was ihr bei Bruno gefunden habt, zieht mit um und bringt bei Rocko weiter Glück. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war bisher rund ein Viertel schneller, das ist hier eingerechnet.
 
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
-| Wirbelsturm im Glas | 0:50 | unter 2 min |
-| Sturmritt | 5:35 | 3 bis 7 min |
-| Hochzeitsglocken | 10:35 | 7 bis 12 min |
-| Zwillingssturm oder Riesenrüssel | 15:40 | 11 bis 17 min |
+| Wirbelsturm im Glas | 0:20 | unter 2 min |
+| Sturmritt | 5:30 | 3 bis 7 min |
+| Hochzeitsglocken | 10:25 | 7 bis 12 min |
+| Zwillingssturm oder Riesenrüssel | 15:30 | 11 bis 17 min |
 | *Akt 2 beginnt* | *etwa 16* | *11 bis 17 min* |
-| Ringschlitten | 20:45 | 14 bis 22 min |
-| Überdruck | 25:50 | 18 bis 28 min |
-| Milbenarmee | 30:00 | 21 bis 32 min |
+| Ringschlitten | 20:25 | 14 bis 22 min |
+| Überdruck | 25:30 | 18 bis 28 min |
+| Milbenarmee | 29:30 | 21 bis 32 min |
 | *Akt 3 beginnt* | *etwa 34* | *24 bis 36 min* |
-| Volle Ladung | 35:05 | 25 bis 37 min |
-| Lachanfall | 40:05 | 29 bis 42 min |
-| Urfund | 45:10 | 32 bis 47 min |
-| **Durchbruch** | **49:30** | **35 bis 44 min, längste Pause ohne Kauf unter 6 min** |
+| Volle Ladung | 33:50 | 25 bis 37 min |
+| Lachanfall | 38:10 | 29 bis 42 min |
+| Urfund | 43:10 | 32 bis 47 min |
+| **Durchbruch** | **48:45** | **35 bis 44 min, längste Pause ohne Kauf unter 6 min** |
 | **Finale** | **rund 7 min** | **überspringbar ab dem zweiten Spielstand** |
 
 Dazu 16 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
-| Eine Runde | 14 bis 23 s, in der ersten Minute bis 40 s |
-| Zeit für ein Büschel | 47 s nach 5 min, 31 s ab dem zweiten Drittel |
+| Eine Runde | 40 bis 50 s, in der ersten Minute bis 90 s |
+| Zeit für ein Büschel | 66 s nach 5 min, 44 s ab der Mitte, 30 s im letzten Drittel |
 | Fusseljunge, die ankommen | etwa die Hälfte |
 | Krusten mit dem richtigen Werkzeug gelöst | mehr als vier von sieben, ohne dass ein Text es sagt |
-| Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
-| Geld je Minute | etwa 2,4 Trillionen nach 5 min, 6,8 Trillionen nach 37 min, 10 Trillionen am Ende |
+| Helfer | 50 bis 65 % der Menge, 30 bis 35 % des Geldes |
+| Geld je Minute | etwa 1 Trillion nach 5 min, 2,8 Trillionen nach 37 min, 3,3 Trillionen am Ende |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
 
@@ -211,7 +211,7 @@ Dunkel. Es riecht nach Haarspray. Der Boden macht: *bumm. bumm. bumm.*
 **"Riese 2: Rocko."**
 
 ## 12. Der fünfte Große Nieser und der Riesenwechsel
-- Regeln wie in `SCHICHT-03-KRUEMELBRUCH.md`, Abschnitt 9: Geld und Stufen beginnen neu, Knöpfe, Funde und Hatschis bleiben. Er bringt etwa 89 Hatschis, zusammen rund 228. Damit wird **Muskelgedächtnis** möglich.
+- Regeln wie in `SCHICHT-03-KRUEMELBRUCH.md`, Abschnitt 9: Geld und Stufen beginnen neu, Knöpfe, Funde und Hatschis bleiben. Er bringt etwa 88 Hatschis, zusammen rund 223. Damit wird **Muskelgedächtnis** möglich.
 - **Neu:** Die nächste Runde beginnt in **Schicht 11**, nicht wieder in Schicht 1. Brunos Schichten kommen nicht zurück. Die alten Schichten jeder Runde sind ab jetzt Rockos eigene.
 - Wer schon in Schicht 9 geniest hat, bekommt hier trotzdem alles. Wer dort nicht geniest hat, bekommt beide auf einmal gutgeschrieben.
 - Das Lager steht ab jetzt an Rockos Nabelrand, mit allem, was darin war, nur etwas durcheinander.

@@ -40,7 +40,7 @@ Fortschritt zeigt eine kleine Zeile, nur solange man Hobel oder Schaum oben in d
 - Diese Inseln kann man wieder glatt ziehen: gut 1 Minute Arbeit für 2 Minuten Einnahmen. Die Fläche in der Formel bleibt die ganze, also gibt es 30 % des Geldes und 30 % des Abschlusses.
 - War nur ein Teil glatt, gilt das je Stelle: Auf glatter Haut wächst nur auf 30 % etwas nach, überall sonst alles wie bisher.
 - Wer den Hobel nie benutzt, merkt vom Ganzen nichts.
-- Gilt nur für Bruno. Ob es das bei Rocko auch gibt, entscheidet Vorlage 11.
+- Gilt nur für Bruno. Rockos Bauch ist von Anfang an glatt, dort hängt der Rasierhobel gerahmt im Lager (Vorlage 11).
 
 ## 6. Kauf
 

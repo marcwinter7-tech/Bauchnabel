@@ -6,6 +6,9 @@ const BREIT := 420
 const BLEIBT_S := 4.2
 const NAH_AB := 4.5                   # ab hier wird er beim Näherkommen kleiner
 const OBEN_FREI := 0.13               # so viel vom Bild gehört oben der Anzeige
+const SEITE_FREI := Vector2(0.02, 0.89)  # links und rechts, dort stehen Tankglas und Kästen
+const UNTEN_FREI := 0.17
+const HALB_BREIT := 0.76              # halbe Breite des Papiers in Metern
 const SPITZE := 0.77                  # Höhe des Papiers über seinem Ort
 
 var _bild := SubViewport.new()
@@ -71,7 +74,15 @@ func _ausweichen(ort: Vector3) -> float:
 	var spitze := k.unproject_position(position + hoch * SPITZE * g).y
 	var je_meter := maxf(spitze - k.unproject_position(position + hoch * (SPITZE * g + 1.0)).y, 1.0)
 	position -= hoch * clampf((frei - spitze) / je_meter, 0.0, 0.7)
-	return g
+	# seitlich und unten hereinrücken, nie unter der Anzeige verschwinden. Reicht das nicht, bleibt er lieber weg.
+	var bild := get_viewport().get_visible_rect().size
+	var mitte := k.unproject_position(position + hoch * SPITZE * 0.55 * g)
+	var halb := HALB_BREIT * g * je_meter
+	var quer := maxf(bild.x * SEITE_FREI.x + halb - mitte.x, 0.0) - maxf(mitte.x + halb - bild.x * SEITE_FREI.y, 0.0)
+	var auf := maxf(mitte.y + SPITZE * 0.6 * g * je_meter - bild.y * (1.0 - UNTEN_FREI), 0.0)
+	var weit := Vector2(quer, auf).length() / je_meter
+	position += k.global_basis.x * quer / je_meter + hoch * auf / je_meter
+	return g * (1.0 - smoothstep(1.3, 1.7, weit))
 
 ## Das Papier: schief geschnitten, Stecknadelschatten, unten der Zipfel zum Sprecher.
 class Blatt extends Control:

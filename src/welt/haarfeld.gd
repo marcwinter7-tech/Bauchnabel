@@ -447,10 +447,19 @@ func hinlegen(h: Haar) -> void:
 ## Hier wird gebaut: Haare im Umkreis verschwinden, ohne gemäht zu sein.
 func raeumen(ort: Vector3, radius: float) -> void:
 	for h in haare:
-		if h.zustand == Z.STEHT and Vector2(h.wurzel.x - ort.x, h.wurzel.z - ort.z).length() < radius:
+		if h.zustand == Z.STEHT and _ragt_hinein(h, ort, radius):
 			if not h.dick:
 				(_stehend[_zelle(h.wurzel)] as Array[Haar]).erase(h)
 			ausblenden(h)
+
+## Wurzelt hier oder hängt in Kopfhöhe quer durch den Platz.
+static func _ragt_hinein(h: Haar, ort: Vector3, radius: float) -> bool:
+	if Vector2(h.wurzel.x - ort.x, h.wurzel.z - ort.z).length() < radius:
+		return true
+	for p in h.ruhe:
+		if p.y < h.wurzel.y + 4.0 and Vector2(p.x - ort.x, p.z - ort.z).length() < radius * 0.85:
+			return true
+	return false
 
 func entfernen(h: Haar) -> void:
 	if not h.dick:

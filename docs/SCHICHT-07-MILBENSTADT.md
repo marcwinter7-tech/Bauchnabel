@@ -1,7 +1,7 @@
 # Schicht 7: Die Milbenstadt, mit dem dritten Großen Nieser
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 7, Upgrades mit `"schicht": 7`, Blöcke `milben`, `milbenstadt`, `beifussel` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
-Gerechnete Dauer: **42 Minuten**, Beginn bei etwa **3:21 Stunden**, danach der dritte Große Nieser bei etwa **4:03 Stunden**.
+Gerechnete Dauer: **43 Minuten**, Beginn bei etwa **3:14 Stunden**, danach der dritte Große Nieser bei etwa **3:58 Stunden**.
 
 **Was der Spieler sagen soll:** "Ich hab gepfiffen, und dreihundert kleine Leute haben sich gleichzeitig umgedreht!"
 
@@ -38,12 +38,12 @@ Drei Regeln, die das tragen:
 | Müllbündel | 400 | 12 Teile | Lose, von Milben mit Schleife vor die Tür gestellt. Platzt im Sog auf |
 | Verschüttetes Haus | 109 | 110 Teile Kruste | Fest. Kruste mit irgendeinem Werkzeug lösen, das Haus bleibt stehen |
 
-Ein Teil zählt hier 2,09 Mio. Fusseln. Nötig sind 23 Mrd. Fusseln (55 %), also etwa 60 befreite Häuser und rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 664.000 Fusseln. Nötig sind 7,3 Mrd. Fusseln (55 %), also etwa 60 befreite Häuser und rund 11.000 sichtbare Teile.
 
 **Was Müll ist, sagen die Milben:** An allem, was weg darf, steckt ein rotes Fähnchen. Zielt man auf etwas ohne Fähnchen, schüttelt die nächste Milbe streng den Kopf, und der Sauger nimmt es einfach nicht. Man kann nichts falsch machen.
 
 ## 5. Häuser freilegen (die Tätigkeit dieser Schicht)
-- Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: ein Haus anfangs 62 s, nach vier Minuten 27 s, mit den Gräbern 18 s, ab der zwanzigsten Minute 10 s.
+- Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: ein Haus anfangs 60 s, nach vier Minuten 38 s, mit den Gräbern 21 s, ab der dreißigsten Minute 14 s.
 - **Vier Schübe, vier Bilder:** Erst schaut das Dach heraus, dann Fenster, dann die Tür, zuletzt der Vorgarten. Bei jedem Schub fällt eine Platte Kruste und zerbröselt.
 - **Der schönste Moment der Schicht:** Beim letzten Schub schüttelt sich das Haus wie ein nasser Hund. Eine Sekunde nichts. Dann: *klick*, Licht an, die Tür geht auf, zwei bis vier Milben schauen heraus, winken, hängen ein Schild auf ("Bäckerei", "Zimmer frei", "Bitte nicht saugen"). Der Schornstein raucht.
 - Jedes befreite Haus gibt **für immer** 4 % mehr Platz für Milben (`milben.platz_je_haus`, höchstens 60 Häuser), auch nach dem Nieser.
@@ -56,7 +56,7 @@ Ein Teil zählt hier 2,09 Mio. Fusseln. Nötig sind 23 Mrd. Fusseln (55 %), also
 
 **So rechnet es** (Block `milben`):
 - Start mit 30, das Volk verdoppelt sich etwa jede Minute bis zur Zahl der Plätze. Plätze: 100 durch die Milbenpfeife, je befreitem Haus 4 % mehr, je Stufe Milbenhäuser × 1,5. Am Ende der Schicht rund 340.
-- Alle Helfer zusammen, auch die Schrubbis, ab dieser Schicht: `Fusseln je s = 0,6 × Tank^0,8 × Milben^0,1926 × milben_leistung^0,5 × (1 + helfer_anteil × helfer_tempo)`. Tank ist die volle Größe (`tank × groesse`). Vorher, in Schicht 4 bis 6, gilt weiter `helfer_anteil × helfer_tempo × Saugkraft`.
+- Alle Helfer zusammen, auch die Schrubbis, ab dieser Schicht: `Fusseln je s = 0,33 × Tank^0,8 × Milben^0,1926 × milben_leistung^0,5 × (1 + helfer_anteil × helfer_tempo)`. Tank ist die volle Größe (`tank × groesse`). Vorher, in Schicht 4 bis 6, gilt weiter `helfer_anteil × helfer_tempo × Saugkraft`.
 - Viele Milben sehen gewaltig aus, bleiben aber Helfer: Sie räumen etwa die Hälfte der Menge und bringen 25 bis 35 % des Geldes. Das Volk wächst mit euch, aber etwas langsamer. Wer Zünfte und Häuser kauft, holt es wieder heran.
 - Später werden daraus Tausende (Schicht 8), Zehntausende (10), Millionen (14) und am Ende Milliarden. Gezeichnet werden nie mehr als 300, dazu Gewusel als Fläche.
 
@@ -105,7 +105,7 @@ Ohne Pfiff suchen sie sich selbst Arbeit und sind genauso fleißig. Der Pfiff en
 
 Aufträge nehmen nur Können, das jeder Spielstand hier sicher hat. Sonst wird ein anderer gezogen.
 
-**Reitmilbe.** H pfeift sie herbei: ein flauschiger Riese von 2 m mit Sattel. 11 m/s, klettert Wände mit 7 m/s, frisst Loses im Umkreis von 2,5 m und spuckt es in den Tank. Saugen und Pfeifen gehen vom Sattel aus. Jeder Spieler hat eine eigene, darf ihr einen Namen und einen Hut geben. Absteigen mit H, sie wartet und schaut einem nach.
+**Reitmilbe.** N pfeift sie herbei: ein flauschiger Riese von 2 m mit Sattel. 11 m/s, klettert Wände mit 7 m/s, frisst Loses im Umkreis von 2,5 m und spuckt es in den Tank. Saugen und Pfeifen gehen vom Sattel aus. Jeder Spieler hat eine eigene, darf ihr einen Namen und einen Hut geben. Absteigen mit H, sie wartet und schaut einem nach.
 
 **Milbenbahn.** Baut sich von selbst: eine Seilbahn aus Garn vom Marktplatz bis ins Lager. Alle 6 s ein Korb voller Fusseln, Milben winken heraus. Mit E steigt man ein und fährt mit, der schönste Weg nach oben. Milben × 1,3.
 
@@ -119,53 +119,53 @@ Aufträge nehmen nur Können, das jeder Spielstand hier sicher hat. Sonst wird e
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Milbenpfeife | Helfer und Milben | Neues Können | 2,2 Bio. € | 1 | Ein Pfiff, und die Milben räumen, wohin ihr zeigt. |
+| Milbenpfeife | Helfer und Milben | Neues Können | 420 Mrd. € | 1 | Ein Pfiff, und die Milben räumen, wohin ihr zeigt. |
 | Milbenhäuser | Helfer und Milben | Mehr Kraft | 1,1 Bio. € | 2, +2 je Schicht | Platz für 50 % mehr Milben je Stufe. |
-| Zunft der Träger | Helfer und Milben | Neues Können | 7,9 Bio. € | 1 | Träger bilden Ketten und bringen Haufen allein zum Trichter. |
-| Aufträge | Helfer und Milben | Neues Können | 8,3 Bio. € | 1 | Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten. |
-| Zunft der Gräber | Helfer und Milben | Neues Können | 8,7 Bio. € | 1 | Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst. |
-| Reitmilbe | Bewegung | Neues Können | 9 Bio. € | 1 | Sattelt eine große Milbe. Sie klettert Wände hoch und frisst unterwegs Fusseln. |
-| Milbenbahn | Helfer und Milben | Neues Können | 8,4 Bio. € | 1 | Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager. |
-| Zunft der Händler | Helfer und Milben | Neues Können | 8,6 Bio. € | 1 | Händler verkaufen besser und feilschen um eure Funde. |
-| Laufrad-Motor | Sauger | Andere Spielweise | 9 Bio. € | 1 | Milben rennen im Laufrad eures Saugers. Je voller das Volk, desto stärker, bis +60 %. |
-| Milbenmühle | Mühle und Fusion | Neues Können | 14 Bio. € | 1 | Eine zweite Mühle, die nur für die Milben mahlt, mit eigenem Schwung. |
-| Milbenkinder | Helfer und Milben | Andere Spielweise | 20 Bio. € | 1 | Milben vermehren sich doppelt so schnell. Die Kleinen kullern im Weg herum. |
-| Basar | Glück und Funde | Neues Können | 21 Bio. € | 1 | Tauscht doppelte Funde gegen Knöpfe und Seltenes. |
-| Kitzelchor | Der Riese | Neues Können | 22 Bio. € | 1 | Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst. |
-| Nachtschicht | Helfer und Milben | Andere Spielweise | 24 Bio. € | 1 | Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt. |
-| Milbenarche (nach dem 3. Nieser) | Helfer und Milben | Neues Können | 35 Mrd. € | 1 | Vor dem Nieser klettern die Milben in eine Nussschale und landen gemeinsam wieder. Unterwegs angeln sie Fusseln. |
-| Flugpost (nach dem 3. Nieser) | Glück und Funde | Neues Können | 34 Bio. € | 1 | Der Nieser hat Funde über den Bauch verstreut. Leuchtraketen zeigen, wo sie gelandet sind. |
+| Zunft der Träger | Helfer und Milben | Neues Können | 2,8 Bio. € | 1 | Träger bilden Ketten und bringen Haufen allein zum Trichter. |
+| Aufträge | Helfer und Milben | Neues Können | 2,9 Bio. € | 1 | Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten. |
+| Zunft der Gräber | Helfer und Milben | Neues Können | 3 Bio. € | 1 | Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst. |
+| Reitmilbe | Bewegung | Neues Können | 3,2 Bio. € | 1 | Sattelt eine große Milbe. Sie klettert Wände hoch und frisst unterwegs Fusseln. |
+| Milbenbahn | Helfer und Milben | Neues Können | 2,9 Bio. € | 1 | Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager. |
+| Zunft der Händler | Helfer und Milben | Neues Können | 3 Bio. € | 1 | Händler verkaufen besser und feilschen um eure Funde. |
+| Laufrad-Motor | Sauger | Andere Spielweise | 3,2 Bio. € | 1 | Milben rennen im Laufrad eures Saugers. Je voller das Volk, desto stärker, bis +60 %. |
+| Milbenmühle | Mühle und Fusion | Neues Können | 4,9 Bio. € | 1 | Eine zweite Mühle, die nur für die Milben mahlt, mit eigenem Schwung. |
+| Milbenkinder | Helfer und Milben | Andere Spielweise | 7 Bio. € | 1 | Milben vermehren sich doppelt so schnell. Die Kleinen kullern im Weg herum. |
+| Basar | Glück und Funde | Neues Können | 7,4 Bio. € | 1 | Tauscht doppelte Funde gegen Knöpfe und Seltenes. |
+| Kitzelchor | Der Riese | Neues Können | 7,7 Bio. € | 1 | Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst. |
+| Nachtschicht | Helfer und Milben | Andere Spielweise | 8,4 Bio. € | 1 | Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt. |
+| Milbenarche (nach dem 3. Nieser) | Helfer und Milben | Neues Können | 12 Mrd. € | 1 | Vor dem Nieser klettern die Milben in eine Nussschale und landen gemeinsam wieder. Unterwegs angeln sie Fusseln. |
+| Flugpost (nach dem 3. Nieser) | Glück und Funde | Neues Können | 12 Bio. € | 1 | Der Nieser hat Funde über den Bauch verstreut. Leuchtraketen zeigen, wo sie gelandet sind. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war in Schicht 1 bis 3 rund ein Viertel schneller, das ist hier eingerechnet.
 
 | Moment | Gerechnet | Automatischer Spieler soll |
 |---|---|---|
-| Milbenpfeife | 0:20 | unter 1 min |
-| Zunft der Träger | 5:15 | 3 bis 7 min |
-| Aufträge | 8:35 | 6 bis 10 min |
-| Milbenbahn | 11:45 | 8 bis 13 min |
-| Zunft der Händler | 14:55 | 10 bis 16 min |
-| Zunft der Gräber | 17:40 | 12 bis 19 min |
-| Reitmilbe | 19:55 | 14 bis 22 min |
-| Laufrad-Motor | 22:15 | 15 bis 24 min |
-| Milbenmühle | 24:40 | 17 bis 27 min |
-| Milbenkinder | 27:55 | 20 bis 30 min |
-| Basar | 31:20 | 22 bis 34 min |
-| Kitzelchor | 34:40 | 25 bis 37 min |
-| Nachtschicht | 38:05 | 28 bis 40 min |
-| **Durchbruch** | **42:10** | **30 bis 38 min, längste Pause ohne Kauf unter 5 min** |
+| Milbenpfeife | 1:15 | unter 2 min |
+| Zunft der Träger | 5:55 | 3 bis 7 min |
+| Aufträge | 9:50 | 6 bis 10 min |
+| Milbenbahn | 13:25 | 8 bis 13 min |
+| Zunft der Gräber | 17:00 | 12 bis 19 min |
+| Zunft der Händler | 20:20 | 14 bis 22 min |
+| Reitmilbe | 23:35 | 14 bis 22 min |
+| Laufrad-Motor | 26:10 | 15 bis 24 min |
+| Milbenmühle | 29:10 | 17 bis 27 min |
+| Milbenkinder | 31:55 | 20 bis 30 min |
+| Basar | 34:50 | 22 bis 34 min |
+| Kitzelchor | 37:40 | 25 bis 37 min |
+| Nachtschicht | 40:35 | 28 bis 40 min |
+| **Durchbruch** | **42:50** | **30 bis 38 min, längste Pause ohne Kauf unter 5 min** |
 
 Dazu 15 Stufenkäufe. Außerdem messen und melden:
 
 | Was | Soll |
 |---|---|
-| Eine Runde | 9 bis 13 s |
-| Zeit für ein Haus | 75 s am Anfang, 22 s nach 4 min, 12 s ab 20 min |
+| Eine Runde | 25 bis 30 s |
+| Zeit für ein Haus | 60 s am Anfang, 38 s nach 4 min, 21 s nach 20 min, 14 s ab 30 min |
 | Befreite Häuser je Minute | im Schnitt 1,5 (Mensch), 2 (automatisch) |
 | Milben | 100 nach 3 min, rund 340 am Ende |
-| Helfer | rund die Hälfte der Menge, 25 bis 35 % des Geldes |
-| Geld je Minute | etwa 2,5 Bio. nach 4 min, 4,1 Bio. nach 20 min, 7,7 Bio. am Ende |
+| Helfer | 50 bis 65 % der Menge, 30 bis 40 % des Geldes |
+| Geld je Minute | etwa 720 Mrd. nach 4 min, 1,1 Bio. nach 20 min, 3,2 Bio. am Ende |
 | Aufträge | 4 bis 8 je Durchgang |
 | Bildrate mit 300 Milben und Festbeleuchtung | nicht unter dem Wert aus Schicht 2 |
 
@@ -193,7 +193,7 @@ Wer nach 90 s noch nicht am Balkon ist, dem kommen die restlichen Gruppen entgeg
 
 ## 12. Der dritte Große Nieser
 Ablauf und Regeln wie in `SCHICHT-03-KRUEMELBRUCH.md`, Abschnitt 9. Neu ist:
-- Er bringt etwa 28 Hatschis, zusammen 54. Damit wird der Nieswurzknoten **Offene Falten** möglich: Schon geräumte Schichten öffnen sich bei 40 statt 55 %.
+- Er bringt etwa 24 Hatschis, zusammen rund 51. Damit wird der Nieswurzknoten **Offene Falten** möglich: Schon geräumte Schichten öffnen sich bei 40 statt 55 %.
 - **Die Stadt bleibt stehen.** Nach dem Nieser liegt neuer Staub auf den Häusern, aber die Fenster leuchten. Befreite Häuser zählen weiter als Platz. Die Hälfte der Milben bleibt da, die anderen kommen nach und nach mit Koffern zurück.
 - Zwei neue Nieserknöpfe:
   - **Milbenarche:** Vor dem Nieser klettern die Milben in eine Nussschale. Die fliegt durch den Rotzbogen, unterwegs angeln sie Fusseln, dann landet sie mit Fallschirm aus einem Taschentuch im Lager. Milben × 1,25.
@@ -274,7 +274,7 @@ Musik: Die Schicht beginnt fast stumm mit einem einzelnen Kamm. Alle acht befrei
 - Hausklang und Bandinstrumente hängen nur an der Zahl befreiter Häuser, so klingt es bei allen gleich.
 - Licht: Fenster und Laternen leuchten nur im Stoff. Höchstens acht echte Lampen, sie wandern zu den Spielern.
 - Aufträge sind kleine Zustände beim Gastgeber (Art, Ort, Fortschritt), alle dürfen mitmachen.
-- Eine neue Taste: H für die Reitmilbe. In Einstellungen und Tastenliste eintragen.
+- Eine neue Taste: N für die Reitmilbe (H gehört seit Schicht 6 zum Versteigern). In Einstellungen und Tastenliste eintragen.
 - Bremsen nach Reihenfolge, wenn es ruckelt: Rauch, Zahl der gezeichneten Milben (300, 200, 120), echte Lampen.
 
 ## 16. Speichern

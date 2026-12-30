@@ -164,7 +164,7 @@ Nie zwei zugleich, immer 5 bis 10 s vorher angekündigt.
 
 ## 12. Der zweite Große Nieser
 Ablauf und Regeln wie in `SCHICHT-03-KRUEMELBRUCH.md`, Abschnitt 9. Neu ist:
-- Er bringt etwa 16 Hatschis, zusammen 26, und damit den Nieswurzknoten **Nachwirkung**: Aus drei gezogenen Regeln sucht man eine für die neue Runde aus (`nachwirkungen`). Allein sofort, zu mehreren zählt die Mehrheit, bei Gleichstand das Los. Drei Taschentücher hängen an der Wäscheleine, jedes zeigt ein kleines Bild.
+- Er bringt etwa 17 Hatschis, zusammen 27, und damit den Nieswurzknoten **Nachwirkung**: Aus drei gezogenen Regeln sucht man eine für die neue Runde aus (`nachwirkungen`). Allein sofort, zu mehreren zählt die Mehrheit, bei Gleichstand das Los. Drei Taschentücher hängen an der Wäscheleine, jedes zeigt ein kleines Bild.
 - Zwei neue Nieserknöpfe fliegen aus der Nase:
   - **Zweiter Anlauf:** Beim Betreten einer alten Schicht läuft eine Stoppuhr aus einem Hemdknopf mit eurer Bestzeit. Schneller als letztes Mal: 10 s Goldregen am Trichter. Die Kraft × 1,25 gilt immer.
   - **Schleimrutsche:** Mit T und gehaltener Umschalttaste zieht man eine Rutsche vom Standort zum Blickpunkt, höchstens 30 m, bis zu drei gleichzeitig. Spieler sausen darauf, lose Teile auch. Endet sie am Trichter, fallen sie hinein.
