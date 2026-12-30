@@ -7,8 +7,9 @@ const UEBERRASCHUNG := 21             # diese Schicht und das Ende verrät niema
 ## So weit kann man springen. Kommen Riesen mit eigenen Schichten dazu, hier mitzählen.
 static func gebaute() -> Array[int]:
 	var l: Array[int] = []
-	for nr in range(1, Spiel.LETZTE_SCHICHT + 1):
-		l.append(nr)
+	for nr in range(1, (Spiel.bal.roh["schichten"] as Array).size() + 1):
+		if Riese.gebaut(Spiel.bal, nr):
+			l.append(nr)
 	return l
 
 static func gesperrt(stand: Spielstand, nr: int, aufgedeckt: bool) -> bool:

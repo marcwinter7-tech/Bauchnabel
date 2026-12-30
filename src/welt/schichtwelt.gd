@@ -38,9 +38,13 @@ var mobil := Saugmobil.new()
 var kugel := Ueberraschung.new()
 var bahnen := Eisbahn.new()
 var rutschen := Schleimrutsche.new()
+var roadies := Roadies.new()
+var nebel := Buehnennebel.new()
 var stadt: Stadt                  # Schicht 7
 var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
+var haarspray: Haarspraywald     # Schicht 11
+var moor: Moor                    # Schicht 12
 var brett: Brett                  # Wünsche der Milben
 var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
 var gas: Gas                      # Ballons, Funken, Knalle
@@ -83,6 +87,10 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Klumpen.new()
 	elif thema.fundgrube:
 		brocken = Geruempel.new()
+	elif thema.lack:
+		brocken = Stachelwald.new()
+	elif thema.moor:
+		brocken = Moorklumpen.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
@@ -149,7 +157,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, muehlen]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, muehlen, roadies, nebel]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -213,6 +221,14 @@ func aufbauen(w: Welt, nr: int) -> void:
 		blase = Riesenblase.new()
 		add_child(blase)
 		blase.aufbauen(w, float(d.get("blase", 0.0)))
+	if thema.lack:
+		haarspray = Haarspraywald.new()
+		add_child(haarspray)
+		haarspray.aufbauen(w, d.get("haarspray", {}))
+	if thema.moor:
+		moor = Moor.new()
+		add_child(moor)
+		moor.aufbauen(w, d.get("moor", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -303,6 +319,10 @@ func packen() -> Dictionary:
 		d["licht"] = licht.packen()
 		d["kathedrale"] = kathedrale.packen()
 		d["schnitt"] = schnitt.packen()
+	if haarspray:
+		d["haarspray"] = haarspray.packen()
+	if moor:
+		d["moor"] = moor.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -369,7 +389,7 @@ func laeufer_rufbar() -> bool:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt or thema.salz: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or thema.salz or haarspray: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
 	p = muehlen.hindernis_weg(p, r)
@@ -381,6 +401,8 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 			p = bohnen.hindernis_weg(p, r)
 	if murmel:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
+	if haarspray:
+		p = haarspray.tolle.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -432,7 +454,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or welt.takt.droppt())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -521,6 +543,7 @@ func _lose_abgleichen(l: PackedInt64Array) -> void:
 # ---------- Brocken lösen ----------
 
 func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
+	geleistet *= welt.takt.arbeit_mal()
 	if Spiel.bin_gastgeber():
 		_haus_wunsch(k, geleistet, welt.ich)
 		brocken.arbeiten(k, geleistet, kraft, welt.ich.ort)
@@ -983,7 +1006,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -999,5 +1022,7 @@ func welt_auspacken(d: Dictionary) -> void:
 		licht.auspacken(d["licht"])
 		kathedrale.auspacken(d["kathedrale"])
 		schnitt.auspacken(d["schnitt"])
+	if moor:
+		moor.welt_auspacken(d["moor"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

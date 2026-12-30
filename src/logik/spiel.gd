@@ -23,7 +23,7 @@ signal runde_neu(hatschis: int)                               # neuer Stand nach
 signal nieswurz_gewachsen(id: String)
 
 const SPEICHERN_ALLE_S := 30.0
-const LETZTE_SCHICHT := 9           # so weit ist das Spiel gebaut
+const LETZTE_SCHICHT := 9           # so weit ist Brunos Nabel gebaut. Für die Riesen danach siehe riese.gd
 
 var bal: Balancing
 var stand := Spielstand.new()
@@ -71,7 +71,7 @@ func spiel_laden(platz_nr: int) -> bool:
 		return false
 	platz = platz_nr
 	stand = s
-	if stand.schicht_nr > 1 and stand.schicht_nr < LETZTE_SCHICHT and stand.unten_offen(): # früher war hier Schluss, jetzt geht es weiter hinunter
+	if stand.schicht_nr > 1 and Riese.geht_tiefer(bal, stand.schicht_nr) and stand.unten_offen(): # früher war hier Schluss, jetzt geht es weiter hinunter
 		stand.schicht_nr += 1
 		stand.lage_beginnen(bal, stand.schicht_nr)
 	_zuruecksetzen()
@@ -84,6 +84,7 @@ func _zuruecksetzen() -> void:
 	_einnahmen.clear()
 	_sekunden.clear()
 	_ruhige.clear()
+	_selbst.clear()
 	_gemessen_ab = stand.spielzeit
 	_war_kaufbar.clear()
 	_seit_speichern = 0.0
@@ -323,6 +324,8 @@ func _treffer_anfragen(menge: float, wert_roh: float, schicht: int) -> void:
 
 func _treffer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
 	var betrag := muehlenwerk.treffer(bal, werte("gastgeber"), menge, wert_roh, stand.schicht_nr)
+	if schicht == stand.schicht_nr:
+		_selbst.append([stand.spielzeit, menge, wert_roh])
 	if Nachwirkung.hat(stand, "echo"):
 		_echo_dazu(betrag)
 	# Die mürbe Schicht zählt nur fürs Räumen mehr, nie fürs Geld
@@ -364,6 +367,17 @@ func _glattgeld(betrag: float) -> void:
 	stand.glattrasur["geld"] = float(stand.glattrasur.get("geld", 0.0)) + betrag
 	_bonus(betrag, "")
 	gutgeschrieben.emit(betrag, 0.0, muehlenwerk.schwung)
+
+var _selbst: Array = []               # [Zeit, Fusseln, Wert] der eigenen Treffer der letzten Minute, alle Spieler zusammen
+
+## Was die Spieler selbst schaffen: Fusseln und roher Wert je Sekunde, Mittel der letzten Minute. Nur beim Gastgeber.
+func eigene_leistung() -> Vector2:
+	while not _selbst.is_empty() and _selbst[0][0] < stand.spielzeit - 60.0:
+		_selbst.pop_front()
+	var s := Vector2.ZERO
+	for e: Array in _selbst:
+		s += Vector2(e[1], e[2])
+	return s / 60.0
 
 ## Ein Helfer gibt ab: zählt wie ein Treffer, aber ohne Mühlenschwung. Nur der Gastgeber ruft das.
 func helfer_buchen(menge: float, wert_roh: float, schicht: int) -> void:
@@ -535,7 +549,8 @@ func _bonus(betrag: float, fund: String, leise := false) -> void:
 	stand.geld += betrag
 	stand.verdient += betrag
 	if fund != "":
-		stand.funde[fund] = int(stand.funde.get(fund, 0)) + 1
+		if not Fundstuecke.signiert(fund) and fund != "graues_haar": # die zählen in Rockos Geschichte, nicht im Album
+			stand.funde[fund] = int(stand.funde.get(fund, 0)) + 1
 		_werte_puffer.clear() # das Fundalbum zählt jede neue Art
 		if not leise:
 			fund_gemacht.emit(fund, betrag)
@@ -546,6 +561,25 @@ func _bereit_pruefen() -> void:
 	if not _bereit_gemeldet and stand.anteil(bal) >= 1.0:
 		_bereit_gemeldet = true
 		bereit_fuer_durchbruch.emit()
+
+## Etwas Bleibendes bei Rocko (Spielstand.rocko). Nur der Gastgeber ruft das auf, bei allen kommt es an.
+func rocko_merken(was: String, wert: Variant) -> void:
+	_rocko_merken.rpc(was, wert)
+
+@rpc("authority", "call_local", "reliable")
+func _rocko_merken(was: String, wert: Variant) -> void:
+	stand.rocko[was] = wert
+
+## Friseursalon: Frisur auf dem eigenen Helm, -1 = keine
+func frisur_setzen(nr: int) -> void:
+	_frisur.rpc(profil, nr)
+
+@rpc("any_peer", "call_local", "reliable")
+func _frisur(wer: String, nr: int) -> void:
+	if nr >= -1 and nr < Haarspray.FRISUREN.size() and (nr != Haarspray.GRAU or stand.rocko.get("grau_weg", false)):
+		var alle: Dictionary = stand.rocko.get("frisuren", {})
+		alle[wer] = nr
+		stand.rocko["frisuren"] = alle
 
 func ist_bereit() -> bool:
 	return stand.anteil(bal) >= 1.0 and not stand.unten_offen()
@@ -753,7 +787,7 @@ func _durchbruch(nr: int, belohnung: float, zeit: float) -> void:
 	stand.geschafft = maxi(stand.geschafft, nr)
 	stand.geld += belohnung
 	stand.verdient += belohnung
-	if nr < LETZTE_SCHICHT:
+	if Riese.geht_tiefer(bal, nr):
 		stand.schicht_nr = nr + 1
 		stand.lage_beginnen(bal, nr + 1)
 		_bereit_gemeldet = false
@@ -774,6 +808,28 @@ func _betreten(nr: int) -> void:
 	stand.tiefste = maxi(stand.tiefste, nr)
 	_werte_puffer.clear()
 	werte_geaendert.emit()
+
+# ---------- Umzug zum nächsten Riesen ----------
+
+signal umschlag_offen(betrag: float)
+
+## E am Kuvert auf dem Lagertisch: Das Umzugsgeld gehört der Runde und zählt nicht für Hatschis.
+func umschlag_oeffnen() -> void:
+	_umschlag_anfragen.rpc_id(1)
+
+@rpc("any_peer", "call_local", "reliable")
+func _umschlag_anfragen() -> void:
+	if bin_gastgeber() and stand.umschlag > 0.0:
+		_umschlag.rpc(stand.umschlag)
+		sichern()
+
+@rpc("authority", "call_local", "reliable")
+func _umschlag(betrag: float) -> void:
+	stand.umschlag = 0.0
+	stand.geld += betrag
+	geld_geaendert.emit(stand.geld, betrag)
+	_kaufbar_pruefen()
+	umschlag_offen.emit(betrag)
 
 # ---------- Der Große Nieser ----------
 

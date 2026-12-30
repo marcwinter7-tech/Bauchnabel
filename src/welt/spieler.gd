@@ -51,6 +51,10 @@ var segel: Kristallsegel
 var mineure: Mineure
 var presse: Presse
 var spuelung: Rueckspuelung
+var kamm: Kamm
+var fackel: Sprayfackel
+var kugelwerfer: Kugelwerfer
+var gleitet := false              # auf Spiegelstiefeln übers Moor
 var tritt := Tritt.new()
 var tank := Tank.new()
 var werkzeug := "hand"
@@ -102,6 +106,9 @@ func _ready() -> void:
 	mineure = Mineure.new(self)
 	presse = Presse.new(self)
 	spuelung = Rueckspuelung.new(self)
+	kamm = Kamm.new(self)
+	fackel = Sprayfackel.new(self)
+	kugelwerfer = Kugelwerfer.new(self)
 	if lokal:
 		kamera = Camera3D.new()
 		kamera.near = 0.04
@@ -148,7 +155,7 @@ func werkzeug_waehlen(platz: int) -> void:
 		if Spiel.frei("angel"): reihe.append(6)
 		if not Spiel.stand.umbauten.is_empty(): reihe.append(7)
 		if Spiel.frei("milben"): reihe.append(8)
-		var oben := Spiel.frei("glattrasur") and not im_nabel()
+		var oben := Spiel.frei("glattrasur") and not im_nabel() and not Riese.bei_rocko()
 		if oben: reihe.append_array([9, 10])
 		var salz := im_nabel() and welt.schichtwelt.thema.salz
 		if salz and Spiel.frei("spiegel"): reihe.append(11)
@@ -190,6 +197,10 @@ func werkzeug_waehlen(platz: int) -> void:
 					neu = "taschenspiegel" if werkzeug == "laserpointer" and Spiel.frei("spiegel") else "laserpointer"
 				elif welt.schichtwelt.thema.fundgrube and Spiel.frei("magnet"):
 					neu = "magnet"
+				elif welt.schichtwelt.thema.lack and Spiel.frei("scheitelschlag"):
+					neu = "sprayfackel" if werkzeug == "kamm" and Spiel.frei("sprayfackel") else "kamm"
+				elif welt.schichtwelt.thema.moor and Spiel.frei("discokugel") and werkzeug != "discokugel": # noch einmal 2: der alte Hammer
+					neu = "discokugel"
 				elif welt.schichtwelt.thema.milben and werkzeug == "hammer": # noch einmal 2: Mancher wünscht sich die sanfte Harke
 					neu = "harke"
 		if Spiel.frei("nasenhaarpeitsche") and im_nabel() and (neu == werkzeug or werkzeug in ["taschenspiegel", "zuender"]): # als Letztes in der Reihe
@@ -223,6 +234,9 @@ func _process(dt: float) -> void:
 			hobel.schritt(dt)
 			frost.schritt(dt)
 			magnet.schritt(dt)
+			kamm.schritt(dt)
+			fackel.schritt(dt)
+			kugelwerfer.schritt(dt)
 			lawine.schritt(dt)
 			splitter.schritt(dt)
 			ballon.schritt(dt)
@@ -235,7 +249,7 @@ func _process(dt: float) -> void:
 			feder.schritt(dt)
 			pfeife.schritt(dt)
 			angel.schritt(dt)
-			if steuerung.werfen_neu and welt.schichtwelt:
+			if steuerung.werfen_neu and welt.schichtwelt and not (welt.schichtwelt.moor and welt.schichtwelt.moor.bombe_werfen(self)):
 				welt.schichtwelt.brause.eigene_werfen()
 			presse.schritt(dt)
 		spuelung.schritt(dt)
@@ -261,6 +275,8 @@ func _laufen(dt: float) -> void:
 	if Admin.fliegt:
 		Freiflug.schritt(self)
 		return
+	if welt.dive.schritt(self, dt):
+		return
 	if welt.schichtwelt and welt.schichtwelt.rutschen.schritt(self, dt):
 		return
 	if kleben.schritt(dt) or welt.haken.schritt(self, dt):
@@ -280,14 +296,17 @@ func _laufen(dt: float) -> void:
 		_dickicht_uhr = 0.12
 		_dickicht_soll = 1.0 if welt.haarfeld.dichte(ort) >= 3 else 0.0
 	_dickicht = move_toward(_dickicht, _dickicht_soll, dt * 4.0)
-	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal()
+	wunsch *= Spiel.wert("lauftempo") * (1.0 - 0.5 * _dickicht) * _matsch(dt) * kleben.tempo_mal() * roentgen.tempo_mal() * welt.takt.lauf_mal()
 	if hobel.an:
 		wunsch = wunsch.limit_length(hobel.tempo())
+	gleitet = welt.schichtwelt != null and welt.schichtwelt.moor != null and welt.schichtwelt.moor.gleitet(self)
+	if gleitet:
+		wunsch = laufwunsch * welt.schichtwelt.moor.gleittempo()
 	var flach := Vector3(tempo.x, 0, tempo.z)
 	if rutscht:
 		pass # die Wollsocken bestimmen das Tempo
 	elif am_boden:
-		flach = flach.lerp(wunsch, 1.0 - exp(-dt * (13.0 if wunsch.length_squared() > 0.1 else 11.0)))
+		flach = flach.lerp(wunsch, 1.0 - exp(-dt * (4.5 if gleitet else 13.0 if wunsch.length_squared() > 0.1 else 11.0)))
 	elif geschleudert:
 		flach += wunsch * 0.7 * dt
 	else:
@@ -310,7 +329,7 @@ func _laufen(dt: float) -> void:
 	# Springen verzeiht: kurz nach der Kante und kurz vor dem Aufkommen zählt es auch
 	_sprungwunsch = 0.13 if steuerung.springen else maxf(0.0, _sprungwunsch - dt)
 	if _sprungwunsch > 0.0 and _luftzeit < 0.12:
-		tempo.y = SPRUNG
+		tempo.y = SPRUNG * welt.takt.sprung_mal()
 		_sprungwunsch = 0.0
 		_luftzeit = 1.0
 		am_boden = false
@@ -376,7 +395,7 @@ func _laufen(dt: float) -> void:
 		var eis := welt.schichtwelt.bahnen.unter(neu) if welt.schichtwelt else Vector3.ZERO
 		if eis != Vector3.ZERO and (steuerung.laufen.y > 0.0 or rutscht):
 			_rutschen((n + eis * 0.5).normalized(), dt) # auf der Eisbahn rutscht jeder, auch ohne Wollsocken
-		elif steuerung.rutschen and Spiel.frei("rutschen") and im_nabel():
+		elif steuerung.rutschen and Spiel.frei("rutschen") and im_nabel() and not gleitet:
 			_rutschen(n, dt)
 		else:
 			rutscht = false
@@ -430,6 +449,8 @@ func _in_den_schlund(p: Vector3) -> Vector3:
 var _im_schlamm := 0.0
 
 func _matsch(dt: float) -> float:
+	if welt.schichtwelt and welt.schichtwelt.moor:
+		return welt.schichtwelt.moor.tempo_mal(self)
 	var see := welt.schichtwelt.see if welt.schichtwelt else null
 	var tief := see.masse.spiegel - maxf(see.masse.grund(ort.x, ort.z), ort.y) if see and im_nabel() else 0.0
 	if tief > 0.25 and _im_schlamm <= 0.25 and tempo.y < -2.0:
@@ -475,6 +496,8 @@ func kraftschub() -> void:
 	wackeln(0.9)
 	ansicht.rueckstoss(Vector3(0, 0.5, 1.9), Vector3(1.4, 0, 0))
 
+var schunkeln := 0.0                   # Neigung des Bildes im Kitzelrausch, Bogenmaß
+
 func kopfstoss(v: Vector3) -> void:
 	_kopf.stoss(v)
 
@@ -511,7 +534,7 @@ func _kamera_stellen(dt: float) -> void:
 	var w := _wackel * _wackel
 	var zitter := Vector3(sin(_wackel_uhr * 41.0), sin(_wackel_uhr * 53.0 + 1.3), sin(_wackel_uhr * 47.0 + 2.1)) * w
 	kamera.position = Vector3.UP * AUGE + _kopf.x * 0.32 + bob + zitter * 0.06
-	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012)
+	kamera.rotation = Vector3(nick + _kopf.x.y * 0.045 + zitter.x * 0.012, gier, -steuerung.laufen.x * 0.008 * l + zitter.z * 0.012 + schunkeln)
 	_verfolgen(dt)
 	_fov_plus = lerpf(_fov_plus, (9.0 if geschleudert else clampf(tempo.length() - 6.2, 0.0, 6.0) * 0.8), 1.0 - exp(-dt * 6.0))
 	_schub = maxf(0.0, _schub - dt / 1.6)

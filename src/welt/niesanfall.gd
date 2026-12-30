@@ -19,7 +19,7 @@ var laeuft := false
 var t := 0.0
 var haelt := false                     # eigener Spieler klammert sich fest
 var wetter := Nieserwetter.new()
-var gesicht := BrunosGesicht.new()
+var gesicht: Node3D                    # BrunosGesicht oder RockosGesicht
 
 var _hub := Feder.new(9.0, 1.7)        # Brunos Bauch hebt sich und federt nach dem Knall
 var _blick := 0.0
@@ -30,7 +30,11 @@ var _halten_ab_uhr := 0.0
 
 func aufbauen() -> void:
 	name = "Niesanfall"
-	add_child(gesicht)
+	if welt.kulisse.buehne:
+		gesicht = welt.kulisse.buehne.gesicht
+	else:
+		gesicht = BrunosGesicht.new()
+		add_child(gesicht)
 	add_child(wetter)
 	Spiel.nieser_beginnt.connect(_los)
 
@@ -101,7 +105,10 @@ func _process(dt: float) -> void:
 		welt.kanone.fertig()
 	for k in 3:
 		if _jetzt(vor, HA[k]):
-			Klang.spiele_flach("bruno_ha%d" % (k + 1))
+			if Riese.bei_rocko(): # Gitarrenakkorde statt Orgelpfeife, beim dritten Mal pfeifen die Verstärker mit
+				Klang.spiele_flach(["rocko_niest_0", "rocko_niest_1", "rocko_niest_1"][k], [1.0, 1.0, 1.12][k])
+			else:
+				Klang.spiele_flach("bruno_ha%d" % (k + 1))
 			gesicht.pose(["ha", "haa", "haaa"][k], [38.0, 30.0, 9.0][k], [0.0, 0.3, 1.0][k])
 	if _jetzt(vor, HA[0] + 1.35) or _jetzt(vor, HA[1] + 1.95):
 		gesicht.pose("kitzel", 22.0, 0.25)
@@ -135,7 +142,9 @@ func _jetzt(vor: float, wann: float) -> bool:
 	return vor < wann and t >= wann
 
 func _knall() -> void:
-	Klang.spiele_flach("tschi")
+	Klang.spiele_flach("rocko_niest_2" if Riese.bei_rocko() else "tschi")
+	if Riese.bei_rocko():
+		Klang.spiele_flach("rocko_rueckkopplung")
 	gesicht.pose("tschi", 1600.0)
 	wetter.sog.visible = false
 	for p: GPUParticles3D in [wetter.fetzen, wetter.tropfen, wetter.dunst, wetter.ballen]:

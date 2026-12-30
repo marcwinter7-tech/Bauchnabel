@@ -6,6 +6,7 @@ render_mode ambient_light_disabled, cull_disabled;
 #include "haar_farbe.gdshaderinc"
 uniform vec3 innen : source_color = vec3(.95, .72, .45);
 uniform float glanz = 1.; uniform float steif = 1.; uniform float dichte_schatten = .75;
+uniform float beiseite = 0.; // Fahrt nach oben: Halme biegen sich von der Schachtmitte weg
 varying vec2 quer; varying float dk; varying float s; varying float z; varying float schnitt; varying vec3 wp; varying vec3 wt;
 void vertex() {
 	vec3 wurzelort = MODEL_MATRIX[3].xyz; z = INSTANCE_CUSTOM.b; s = VERTEX.y; float ab = INSTANCE_CUSTOM.a <= 0. ? 1. : INSTANCE_CUSTOM.a;
@@ -13,6 +14,7 @@ void vertex() {
 	quer = normalize(VERTEX.xz + vec2(1e-6)); dk = length(MODEL_MATRIX[1].xyz); float dicke = COLOR.a; VERTEX.xz *= dicke;
 	vec3 v = VERTEX, n = NORMAL; haar_biegen(v, n, wurzelort.xz, INSTANCE_CUSTOM.rg, z, ab, steif); VERTEX = v; NORMAL = n;
 	mat4 inv = inverse(MODEL_MATRIX); VERTEX += (inv * vec4(0., boden_versatz(wurzelort.xz), 0., 0.)).xyz; wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; s = min(UV.y > 0. ? 1. - UV.y : 1., ab);
+	if (beiseite > 0.) { float r_ = length(wp.xz); wp.xz *= 1. + beiseite * s * s * max(0., 12.5 - r_) / max(r_, 1.); VERTEX = (inv * vec4(wp, 1.)).xyz; }
 }
 void fragment() {
 	vec3 a = haar_farbe(s, z);

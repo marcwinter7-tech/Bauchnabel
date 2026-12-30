@@ -173,7 +173,7 @@ func fundkarte_verdecken(weg: bool) -> void:
 	_fundkarte.visible = not weg
 
 func hinweis(text: String) -> void:
-	_hinweis.text = _umbrochen(_hinweis, text)
+	_hinweis.text = _umbrochen(_hinweis, Riese.beim_namen(text))
 	_hinweis_uhr = 4.5
 	_hinweis_kasten.visible = true
 	_mittig(_hinweis_kasten, 0.0)
@@ -197,7 +197,8 @@ func einblenden(titel: String, unter: String) -> void:
 		_banner.queue_free()
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
-	var a := Stil.schrift(titel, 78, Stil.GARN, true, 22)
+	unter = Riese.beim_namen(unter)
+	var a := Stil.schrift(Riese.beim_namen(titel), 78, Stil.GARN, true, 22)
 	var b := Stil.schrift(unter, 32, Stil.CREME, false, 12)
 	b.text = _umbrochen(b, unter, 1300.0)
 	for l: Label in [a, b]:
@@ -309,10 +310,13 @@ func _ziel_zeigen() -> void:
 		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
 		return
 	if Spiel.kann_niesen():
-		_ziel.text = "Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand"
+		_ziel.text = Riese.beim_namen("Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand")
 		return
 	if Spiel.wunsch_rest() > 0.0:
-		_ziel.text = "%s %d Sekunden" % [Spiel.wunsch_text(), ceili(Spiel.wunsch_rest())]
+		_ziel.text = "%s %d Sekunden" % [Riese.beim_namen(Spiel.wunsch_text()), ceili(Spiel.wunsch_rest())]
+		return
+	if st.umschlag > 0.0:
+		_ziel.text = "Auf dem Tisch im Lager liegt ein Umschlag für euch"
 		return
 	var id := Kaeufe.naechstes_ziel(Spiel.bal, st)
 	if id == "":
@@ -344,6 +348,10 @@ func _aufforderung_zeigen() -> void:
 		t = welt.anfall.aufforderung()
 	elif welt.kanone.zielt() or welt.kanone.nah(welt.ich.ort):
 		t = welt.kanone.aufforderung()
+	elif welt.lager.umschlag and welt.lager.umschlag.nah(welt.ich.ort):
+		t = welt.lager.umschlag.aufforderung()
+	elif welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
+		t = welt.lager.zuwachs.friseur.aufforderung()
 	elif welt.nieswurz.nah(welt.ich.ort):
 		t = "E: Nieswurz gießen (%d Hatschis)" % Spiel.stand.hatschi_frei if Spiel.stand.hatschi_frei > 0 else "E: Nieswurz ansehen"
 	elif welt.leine.aufforderung() != "":
@@ -375,10 +383,14 @@ func _aufforderung_zeigen() -> void:
 			t = "E halten: Am Faden ziehen" if sw.knoten.zug[faden] < 0.02 else "Zieh!  %d %%" % int(sw.knoten.zug[faden] * 100.0)
 		elif welt.ich.presse.fortschritt > 0.02:
 			t = "Pressen …  %d %%" % int(welt.ich.presse.fortschritt * 100.0)
+		elif sw.moor and sw.moor.aufforderung(welt.ich) != "":
+			t = sw.moor.aufforderung(welt.ich)
 		elif sw.stoepsel and sw.stoepsel.nah(welt.ich.ort):
 			t = sw.stoepsel.aufforderung()
 		elif sw.blase and sw.blase.nah(welt.ich.ort):
 			t = sw.blase.aufforderung()
+		elif sw.haarspray and sw.haarspray.tolle.aufforderung() != "":
+			t = sw.haarspray.tolle.aufforderung()
 		elif sw.gross and sw.gross.nah(welt.ich.ort) >= 0:
 			t = sw.gross.aufforderung()
 		elif sw.trommel.nah(welt.ich.ort) and sw.trommel.aufforderung() != "":
@@ -435,6 +447,7 @@ func _aufforderung_zeigen() -> void:
 	zeigt_reitmilbe = t == "" and welt.reitmilbe.aufforderung() != ""
 	if zeigt_reitmilbe:
 		t = welt.reitmilbe.aufforderung()
+	t = Riese.beim_namen(t)
 	_aufforderung.visible = t != ""
 	if t != "" and t != _aufforderung_text.text:
 		_aufforderung_text.text = t

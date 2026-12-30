@@ -30,14 +30,22 @@ func _ready() -> void:
 	Spiel.speichern_erlaubt = _arg.has("laden")
 	Spiel.neues_spiel(97)
 	auto.drehtempo = float(_arg["dreh"])
+	auto.im_takt = float(_arg.get("takt", "0.5"))
+	Klang.takt.folgt_ton = false
 	auto.pause_je_kauf = float(_arg["pause"])
+	auto.tanzt = _arg.get("tanz", "1") == "1"
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
+		Spiel.stand.spielzeit = 0.0 # alle Zeiten zählen ab hier
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
 		assert(Spiel.spiel_laden(int(_arg["stand"])))
 		Spiel.speichern_erlaubt = false
+	if Spiel.stand.spielzeit > 0.0 and not _arg.has("stand"): # bei Rocko läuft die Uhr schon, gezählt wird ab jetzt
+		_arg["sekunden"] = str(float(_arg["sekunden"]) + Spiel.stand.spielzeit)
+		_letzte = Spiel.stand.spielzeit
+		_naechste_zeile = Spiel.stand.spielzeit + 60.0
 	_szene_bauen()
 	if _arg.has("glatt"):
 		var r := welt.glatthaut.regel
@@ -105,10 +113,17 @@ func _abdruck() -> Dictionary:
 		z.merge({"schicht": sw.thema.nr, "masse": roundf(sw.masse.flocken()), "brocken": [roundf(rest), snappedf(arbeit, 0.1), frei], "trichter": sw.trichter.liste.map(func(t: Variant) -> Vector2: return Vector2(t.x, t.z).snappedf(0.1)), "lage": roundf(Spiel.stand.lage()["geraeumt"]), "boot": sw.boot.packen(), "mobil": sw.mobil.packen(), "finger": sw.finger.vorbei if sw.finger else false, "schweiss": roundf(sw._schweiss)})
 		if sw.see:
 			z.merge({"brei": roundf(sw.see.masse.brei + sw.see.blasen.unterwegs()), "spiegel": snappedf(sw.see.masse.spiegel, 0.1), "ente": [sw.see.ente.geleert, sw.see.ente.gesehen], "stoepsel": floorf(sw.stoepsel.arbeit)})
+	if sw and sw.moor:
+		var mo := sw.moor.packen()
+		for k: String in mo:
+			z["moor_" + k] = JSON.stringify(mo[k], "", true) if k != "karte" else "%d %% trocken, %s" % [roundi(sw.moor.karte.anteil() * 100.0), str(mo[k]).sha1_text().left(8)]
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
 		z.merge({"häuser": sw.stadt.befreite(), "licht": Spiel.stand.haus_licht.size(), "milben": roundf(Spiel.stand.milben), "ereignisse": sw.ereignisse.packen(), "fest": sw.fest.packen(), "brett": sw.brett.packen()})
+	if sw and sw.haarspray:
+		var w := sw.brocken as Stachelwald
+		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -188,6 +203,8 @@ func _zeiten() -> String:
 	var t: Array[String] = []
 	for m: Variant in auto.zeiten:
 		t.append("%s %d" % [(Autospieler.M.keys()[m] as String).to_lower() if m is int else str(m), auto.zeiten[m]])
+	if auto.schlaege[0] > 0:
+		t.append("Schläge %d, im Takt %d" % auto.schlaege)
 	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
 	var selbst := auto.getragen - _getragen_alt
 	var alles := float(Spiel.stand.fussel_gesamt) - _alles_alt
@@ -218,4 +235,8 @@ func _zeiten() -> String:
 		t.append("ein Kristall allein %.0f s, am weitesten %d %%" % [ks.noetig() / maxf(1.0, Lichtwerk.kraft_von(Spiel.profil)), 100 * am])
 		for w: String in m:
 			m[w] = 0.0
+	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
+	if mo:
+		var kn := mo.kugeln
+		t.append("Moor: Stampfer %d, trocken %d %%, Klumpen frei %d weg %d, Kugel dreht %d von %d s, Tänze %d" % [mo.stampfer, mo.karte.anteil() * 100.0, welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.frei).size(), welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), kn.gedreht_s, kn.gedreht_s + kn.gestanden_s, mo.ereignisse.gewonnen])
 	return ", ".join(t)
