@@ -2,7 +2,7 @@
 
 Bauvorlage. Alle Zahlen stehen in `daten/balancing.json` (Block `schichten`, Nr. 12, Upgrades mit `"schicht": 12`, Blöcke `glitzermoor`, `takt` und `umbauten`) und gelten dort. Weicht dieser Text ab, gilt die Datei.
 Der Takt und die Regeln für ganz Rocko stehen in `SCHICHT-11-HAARSPRAYWALD.md`, Abschnitt 5 und 6.
-Gerechnete Dauer: **36 Minuten**, Beginn bei etwa **7:02 Stunden**, danach der sechste Große Nieser (der erste von Rocko) bei etwa **7:39 Stunden**.
+Gerechnete Dauer: **28 Minuten**, Beginn bei etwa **7:02 Stunden**, danach der sechste Große Nieser (der erste von Rocko) bei etwa **7:39 Stunden**.
 
 **Was der Spieler sagen soll:** "Ich arbeite gar nicht. Ich tanze, und das Moor räumt sich auf!"
 
@@ -40,7 +40,7 @@ Drei Regeln, die das tragen:
 | Glitzerhaufen | 300 | 12 Teile | Lose, rieseln auseinander |
 | Glitzerklumpen | 127 | 110 Teile | Fest und nass. Trocknen im Licht, dann platzen sie |
 
-Ein Teil zählt hier 500 Mrd. Fusseln. Nötig sind 5,5 Brd. Fusseln (55 %), rund 11.000 sichtbare Teile.
+Ein Teil zählt hier 270 Mrd. Fusseln. Nötig sind 3 Brd. Fusseln (55 %), rund 11.000 sichtbare Teile.
 
 **So geht ein Klumpen auf:** Wo Licht ihn streift, wird er heller und matt, die Kruste reißt in kleine Schuppen. In vier Schüben von oben nach unten springt die Schale ab: "Fump", eine Wolke aus Glitzer, die auf den nächsten Schlag zu Boden fällt. Darunter ist er wieder nass, bis zum nächsten Schub.
 
@@ -52,7 +52,7 @@ Ein Teil zählt hier 500 Mrd. Fusseln. Nötig sind 5,5 Brd. Fusseln (55 %), rund
 - Solange sie sich dreht, wandern 24 weiche Lichtpunkte durch 16 m Umkreis und trocknen, was sie treffen. Kraft × 5.
 - **Zielt man selbst darauf** (Laserpointer, sonst die Helmlampe mit der linken Taste), leuchtet sie mit voller Kraft. **Lässt man sie allein**, dreht sie mit halber Kraft weiter, wie der Ständer in Schicht 9.
 - **Die Kraft bleibt immer dieselbe.** Sie verteilt sich auf alle Klumpen im Umkreis. Trifft kein Strahl etwas, bekommt der nächste Klumpen die Arbeit.
-- Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: ein Klumpen erst sieben Minuten, nach drei Minuten anderthalb, mit der Kugel 17 s, nach acht Minuten 12 s, ab sechzehn 8 s.
+- Zeit wie immer `Fusseln × haerte / (loesekraft × 2,2)`: ein Klumpen erst gut vier Minuten, nach drei Minuten eine, mit der Kugel rund 10 s, am Ende 5 s. Die Kugel arbeitet immer an höchstens fünf Klumpen zugleich, am nächsten am meisten.
 
 **Tanzen:**
 - Unter dem Licht trocknet auch der Boden: runde, glatte Platten, die beim Darauftreten in einer Farbe aufleuchten.
@@ -85,17 +85,17 @@ Ein Teil zählt hier 500 Mrd. Fusseln. Nötig sind 5,5 Brd. Fusseln (55 %), rund
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Glitzerfilter | Sauger | Neues Können | 360 Trio. € | 1 | Trennt Glitzer vom Schlamm. Glitzer ist jetzt eure schönste Munition. |
-| Discokugel | Werkzeuge | Neues Können | 2,8 Trd. € | 1 | Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor. |
-| Spiegelstiefel | Bewegung | Neues Können | 5,2 Trd. € | 1 | Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet. |
-| Roadies | Helfer und Milben | Neues Können | 7,4 Trd. € | 1 | Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache. |
-| Glitzerbombe | Werkzeuge | Neues Können | 8,1 Trd. € | 1 | Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit. |
-| Glitzerpresse | Mühle und Fusion | Andere Spielweise | 8,4 Trd. € | 1 | Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige. |
-| Schatzglanz | Glück und Funde | Andere Spielweise | 11 Trd. € | 1 | Funde ziehen Glitzer an und verraten sich als funkelnde Hügel. |
-| Schunkelkitzel | Der Riese | Andere Spielweise | 12 Trd. € | 1 | Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter. |
-| Doppelgold | Glück und Funde | Mehr Kraft | 13 Trd. € | 1 | Goldene Fusseln tauchen doppelt so oft auf. |
-| Schalldämpfer (nach dem 6. Nieser) | Sauger | Andere Spielweise | 7,1 Trd. € | 1 | Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt. |
-| Bühnennebel (nach dem 6. Nieser) | Der Riese | Neues Können | 81 Trd. € | 1 | Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt. |
+| Glitzerfilter | Sauger | Neues Können | 200 Trio. € | 1 | Trennt Glitzer vom Schlamm. Glitzer ist jetzt eure schönste Munition. |
+| Discokugel | Werkzeuge | Neues Können | 1,1 Trd. € | 1 | Aufhängen und mit dem Laser treffen: Hunderte Strahlen tanzen durchs Moor. |
+| Spiegelstiefel | Bewegung | Neues Können | 1,9 Trd. € | 1 | Auf Glitzer gleitet ihr wie auf Eis und zieht eine leuchtende Spur, die Schlamm antrocknet. |
+| Roadies | Helfer und Milben | Neues Können | 2,8 Trd. € | 1 | Kräftige Milben mit Mützen bauen auf, bauen ab und schleppen das Zehnfache. |
+| Glitzerbombe | Werkzeuge | Neues Können | 4,2 Trd. € | 1 | Ein Einmachglas voll Glitzer. Wo es platzt, springt jeder Lichtstrahl doppelt so weit. |
+| Glitzerpresse | Mühle und Fusion | Andere Spielweise | 5,1 Trd. € | 1 | Gepresster Glitzer explodiert in der Mühle zu Konfetti und lädt die Kitzelanzeige. |
+| Schatzglanz | Glück und Funde | Andere Spielweise | 5,8 Trd. € | 1 | Funde ziehen Glitzer an und verraten sich als funkelnde Hügel. |
+| Schunkelkitzel | Der Riese | Andere Spielweise | 6,4 Trd. € | 1 | Im Kitzelrausch schaukelt der Bauch, und der Schlamm schwappt von selbst zum Trichter. |
+| Doppelgold | Glück und Funde | Mehr Kraft | 7 Trd. € | 1 | Goldene Fusseln tauchen doppelt so oft auf. |
+| Schalldämpfer (nach dem 6. Nieser) | Sauger | Andere Spielweise | 3 Trd. € | 1 | Saugt leise, dann schläft Rocko tiefer. Saugt laut, dann zieht der Sauger doppelt. |
+| Bühnennebel (nach dem 6. Nieser) | Der Riese | Neues Können | 20 Trd. € | 1 | Niesnebel zieht durch die Falten. Im Nebel leuchtet alles, was noch festsitzt. |
 
 Schalldämpfer und Bühnennebel gibt es erst nach dem Nieser (Abschnitt 11).
 
@@ -124,7 +124,7 @@ Dazu 23 Stufenkäufe. Außerdem messen und melden:
 | Zeit, in der eine Kugel dreht | mehr als zwei Drittel |
 | Stampfer je Minute | 10 bis 25. Verkürzen Kugel und Stampfer die Schicht um mehr als 5 min, bitte melden, dann senke ich `ohne_zielen_kraft_mal` |
 | Helfer | rund die Hälfte der Menge, 20 bis 25 % des Geldes |
-| Geld je Minute | etwa 1 Trd. nach 3 min, 2,2 Trd. nach 17 min, 5 Trd. am Ende |
+| Geld je Minute | etwa 0,5 Trd. nach 5 min, 1 Trd. nach 17 min, 2 Trd. am Ende (gemessen am 30.12. nur ein Drittel der ersten Rechnung, Preise und Menge sind angepasst) |
 
 Mehr als 20 % daneben: Tabelle an den Plan-Thread schicken, er ändert die Werte.
 

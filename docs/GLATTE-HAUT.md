@@ -15,7 +15,7 @@ Alle Zahlen stehen in `daten/balancing.json` (Block `glattrasur`, Knopf `rasierh
 2. **Glattziehen:** Rasierhobel (Mausrad), linke Taste halten und laufen. Er zieht eine 3 m breite Bahn durch das Weiß, dahinter glänzt **spiegelglatte, saubere Haut**. Tempo höchstens 7 m/s, egal wie schnell die Schuhe sind, sonst ist es kein Genuss.
 3. **Wegsaugen:** Vor der Klinge rollt sich der Schaum mit den Stoppeln zu **Schaumröllchen** (eines je 4 m²). Die saugt man ein und schießt sie in die Mühle, die ja gleich daneben steht. 80 Röllchen füllen einen Tank, egal wie groß der Tank ist.
 
-- **Ohne Schaum** geht es auch, aber mit halbem Tempo und es kratzt. Bruno zuckt.
+- **Ohne Schaum** geht es auch, aber mit halbem Tempo und es kratzt. Bruno zuckt. Eine trockene Bahn zahlt nur **60 %** (`trocken_wert_mal`), weil die Röllchen klein und krümelig sind. Der ganze Bauch bringt trocken 300 s statt 420 s Einnahmen, der Abschluss bleibt gleich. Beim ersten trockenen Hobeln steht einmal klein über der Bahn: "Mit Schaum gibt es mehr."
 - **Haare, die noch stehen**, nimmt der Hobel gleich mit, auch Baumhaare. Man muss also nicht vorher mähen.
 - Zu zweit geht es am schönsten: Einer schäumt, einer zieht.
 
@@ -85,7 +85,7 @@ Beim Kauf ein Satz: "Oben auf dem Bauch: einschäumen, dann glatt ziehen."
 ## 10. Fertig, wenn
 - [ ] Eine Bahn sieht aus einem Meter Abstand glatt aus, kein einziger Punkt bleibt stehen.
 - [ ] Der ganze Bauch dauert allein 3 bis 4 min, danach 60 bis 90 s je Runde (messen und melden).
-- [ ] Summe aller Röllchen plus Abschluss = 420 s mal beste Einnahmen, auf 2 % genau (Test).
+- [ ] Summe aller Röllchen plus Abschluss = 420 s mal beste Einnahmen mit Schaum und 300 s ganz ohne, auf 2 % genau (Test).
 - [ ] Zweimal über dieselbe Stelle zahlt nur einmal, auch zu zweit und nach dem Laden (Test).
 - [ ] Nach dem Nieser ist Schicht 1 mit nur 30 % Haaren zu schaffen (Test).
 - [ ] Ohne den Knopf ist alles wie bisher.

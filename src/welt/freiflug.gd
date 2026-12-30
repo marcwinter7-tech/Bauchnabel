@@ -6,8 +6,9 @@ extends RefCounted
 const LANGSAM := 2.0
 const SCHNELL := 90.0
 const STUFE := 1.25                   # je Raste am Mausrad
-const WEIT := 190.0                   # so weit weg vom Nabel
-const HOCH := 150.0
+const WEIT := 85.0                    # so weit weg vom Nabel, dahinter ist der Bauch nur gemalt
+const HOCH := 48.0
+const VON_OBEN := 6.0                 # ab dieser Höhe läuft der Haarwald am Rand weich aus
 const LUFT := 0.3                     # Abstand der Füße zum Boden
 
 static var tempo := 14.0
@@ -26,6 +27,7 @@ static func schritt(s: Spieler) -> void:
 	var wunsch := s.blick() * st.laufen.y + rechts * st.laufen.x + Vector3.UP * (float(st.springen_halten) - float(st.rutschen))
 	_v = _v.lerp(wunsch.limit_length(1.0) * tempo, 1.0 - exp(-dt * 9.0))
 	s.ort = grenzen(s.welt, s.ort + _v * dt)
+	s.welt.kulisse.von_oben(s.ort.y - s.welt.gelaende.haut(s.ort.x, s.ort.z) > VON_OBEN)
 	s.tempo = Vector3.ZERO
 	s.am_boden = false
 	s.rutscht = false
@@ -43,6 +45,7 @@ static func grenzen(w: Welt, p: Vector3) -> Vector3:
 ## Aus der Luft fällt man einfach herunter. Nur wer weit draußen ist, steht danach wieder im Lager.
 static func beenden(s: Spieler) -> void:
 	_v = Vector3.ZERO
+	s.welt.kulisse.von_oben(false)
 	var im_nabel := Vector2(s.ort.x, s.ort.z).length() < Gelaende.INNEN and s.welt.gelaende.nabel_offen
 	if not im_nabel and not s.welt.gelaende.auf_spielflaeche(s.ort.x, s.ort.z, 0.7):
 		Admin.zum_lager()

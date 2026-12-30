@@ -29,6 +29,7 @@ var _treffer_uhr := 9.0
 var _treffer_ort := Vector3.ZERO
 var _fump_uhr := 0.0
 var _kasse_uhr := 0.0
+var _gebruell := 0.0
 
 func _init(w: Welt) -> void:
 	welt = w
@@ -97,8 +98,15 @@ func schritt(dt: float) -> void:
 		Klang.spiele_flach("sauger_aus")
 	_lief = s.an
 	_zug = lerpf(_zug, 1.0 if s.an and (_stille < 0.25 or s.zieht()) else 0.0, 1.0 - exp(-7.0 * dt))
-	Klang.schleife("sauger", s.anlauf * (0.85 + 0.15 * _zug), 0.72 + 0.28 * s.anlauf + 0.3 * f)
-	Klang.schleife("sauger_zug", s.anlauf * _zug * 0.9, 0.85 + 0.25 * _zug + 0.25 * f)
+	# Schalldämpfer: Mit Platz im Tank flüstert er nur, randvoll brüllt er
+	var laut := 1.0
+	if Spiel.frei("schalldaempfer"):
+		_gebruell = move_toward(_gebruell, 1.0 if f >= float(Glitzermoor.zahlen(Spiel.bal)["schalldaempfer"]["laut_ab"]) else 0.0, dt * 3.0)
+		laut = lerpf(0.35, 1.7, _gebruell)
+		if s.an and _gebruell > 0.5:
+			welt.ich.wackeln(0.2)
+	Klang.schleife("sauger", laut * s.anlauf * (0.85 + 0.15 * _zug), 0.72 + 0.28 * s.anlauf + 0.3 * f)
+	Klang.schleife("sauger_zug", laut * s.anlauf * _zug * 0.9, 0.85 + 0.25 * _zug + 0.25 * f)
 	Klang.schleife("sauger_futter", smoothstep(8.0, 34.0, _rate) * s.anlauf, 0.88 + 0.3 * f)
 	Klang.schleife("schuss_strom", smoothstep(4.0, 18.0, _schuss_rate) if _schuss_stille < 0.3 else 0.0, 0.9 + 0.3 * f)
 	_salve(dt)

@@ -7,6 +7,7 @@ signal klar                           # die neue Welt ist zu sehen
 const WEISS := Color("fff6e6")
 const MINDESTENS := 2.6               # so lange steht "Gesundheit."
 const AUF_S := 3.2
+const RING := [2.9, 5.6, 9.4]         # nur nach dem vierten Nieser: Bruno murmelt, tastet, schläft weiter
 
 static var da: Nieserblende = null
 
@@ -81,9 +82,13 @@ func _process(dt: float) -> void:
 		return
 	_uhr += minf(dt, 0.05)
 	_wort.modulate.a = smoothstep(0.5, 1.3, _uhr) * (1.0 - smoothstep(MINDESTENS - 0.3, MINDESTENS + 0.5, _uhr))
+	var bis := MINDESTENS
+	if Spiel.stand.nieser == 4:
+		bis = RING[2]
+		_ring(dt)
 	if _neu_seit >= 0:
 		_neu_seit += 1
-	if (_neu_seit > 12 and _uhr > MINDESTENS) or _uhr > 25.0:
+	if (_neu_seit > 12 and _uhr > bis) or _uhr > 25.0:
 		_bilder += 1
 		if _bilder == 1:
 			klar.emit()
@@ -91,3 +96,16 @@ func _process(dt: float) -> void:
 		_flaeche.color.a = move_toward(_flaeche.color.a, 0.0, minf(dt, 0.05) / AUF_S)
 		if _flaeche.color.a <= 0.0:
 			_weg()
+
+## „… der Ring …“ Zum ersten Mal wissen alle, worum es geht.
+func _ring(dt: float) -> void:
+	if _neu_seit < 0 or _uhr < MINDESTENS + 0.5:
+		return
+	if _uhr - minf(dt, 0.05) < RING[0] and _uhr >= RING[0]:
+		Klang.spiele_flach("bruno_ring")
+	var zwei: bool = _uhr > RING[1]
+	_wort.text = "Er tastet über den Nachttisch. Da ist nichts." if zwei else "„… der Ring …“"
+	_wort.add_theme_font_size_override("font_size", 40 if zwei else 64)
+	var her: float = _uhr - (RING[1] if zwei else RING[0])
+	var ende: float = RING[2] if zwei else RING[1]
+	_wort.modulate.a = smoothstep(0.0, 0.7, her) * (1.0 - smoothstep(ende - 0.6, ende, _uhr))

@@ -222,7 +222,7 @@ func zur_schicht(nr: int) -> void:
 	Adminwerk.springen(Spiel.bal, s, nr)
 	helfer_ruhen = true
 	await _tauschen(s, {"schicht": nr}, PLATZ)
-	sagen("Schicht %d ist frisch. Die Helfer ruhen, damit alles liegen bleibt." % nr)
+	sagen("Schicht %d ist noch im Bau: Manche Sachen sind nur Platzhalter." % nr if Riese.baustelle(Spiel.bal, nr) else "Schicht %d ist frisch. Die Helfer ruhen, damit alles liegen bleibt." % nr)
 
 func _steht_frei() -> bool:
 	var i := welt().ich
@@ -275,13 +275,13 @@ func _umbau_am_stand(was: Callable, text: String) -> void:
 	sagen(text)
 
 func skilltree_voll() -> void:
-	await _umbau_am_stand(func(s: Spielstand) -> void: Adminwerk.skilltree_voll(Spiel.bal, s, Adminwerk.grenze(s, Spiel.LETZTE_SCHICHT, aufgedeckt)), "Alles angenäht. Mit Tab siehst du den ganzen Skilltree.")
+	await _umbau_am_stand(func(s: Spielstand) -> void: Adminwerk.skilltree_voll(Spiel.bal, s, Adminwerk.grenze(s, Adminwerk.gebaute()[-1], aufgedeckt)), "Alles angenäht. Mit Tab siehst du den ganzen Skilltree.")
 
 func skilltree_leer() -> void:
 	await _umbau_am_stand(func(s: Spielstand) -> void: Adminwerk.skilltree_leer(s), "Der Skilltree ist wieder leer.")
 
 func extras_voll() -> void:
-	await _umbau_am_stand(func(s: Spielstand) -> void: Adminwerk.extras_voll(Spiel.bal, s, Adminwerk.grenze(s, Spiel.LETZTE_SCHICHT, aufgedeckt)), "Umbauten und Nieswurz sind da. Taste 5 nimmt den Umbau in die Hand.")
+	await _umbau_am_stand(func(s: Spielstand) -> void: Adminwerk.extras_voll(Spiel.bal, s, Adminwerk.grenze(s, Adminwerk.gebaute()[-1], aufgedeckt)), "Umbauten und Nieswurz sind da. Taste 5 nimmt den Umbau in die Hand.")
 
 func geld_geben(betrag: float) -> void:
 	if _darf_oder_sagen():

@@ -1,0 +1,10 @@
+shader_type spatial;
+// Regenbogen: Halbkreis auf einem Rechteck 2 x 1 (UV.x -1..1, UV.y 0..1 ab Boden). kraft 0..1. flaeche 0..1 = heller Vorhang unter dem Bogen (der Regenbogenschnitt), schneide = weisse Glut, wo er den Boden beruehrt
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform float kraft = 1.; uniform float flaeche = 0.; uniform float schneide = 0.; uniform float dicke = .16; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform sampler2D tiefe : hint_depth_texture, filter_nearest;
+varying vec3 wp; void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
+vec3 bogen(float t) { vec3 c = vec3(exp(-(t - .84) * (t - .84) * 3.6 * 3.6) + .32 * exp(-(t - .04) * (t - .04) * 6. * 6.), exp(-(t - .55) * (t - .55) * 3.7 * 3.7), exp(-(t - .22) * (t - .22) * 3.9 * 3.9)); return c / (.35 + max(c.r, max(c.g, c.b))) * 1.15; } // weich, die Farben laufen ineinander
+void fragment() { vec2 p = vec2(UV.x * 2. - 1., 1. - UV.y); float r = length(p); float t = (r - (.97 - dicke)) / dicke; float s = texture(rausch, wp * .10 + vec3(0., TIME * .01, 0.)).r; float ein = smoothstep(-.12, .22, t) * smoothstep(1.12, .78, t); vec3 c = bogen(clamp(t, 0., 1.)) * ein * mix(.55, 1.15, smoothstep(.35, .65, s));
+	c += vec3(.85, .92, 1.) * .10 * smoothstep(.05, -.35, t) * smoothstep(.2, .9, r); // innen ist es heller als aussen, wie beim echten
+	{ float w = atan(p.y, p.x) / PI; vec3 v = bogen(fract(w * 1. + .02 * sin(TIME * .4))); float str = texture(rausch, vec3(w * 7., r * .35, TIME * .05)).r; c += flaeche * mix(v, vec3(1.), .35) * smoothstep(1.02, .8, r) * (.10 + .55 * smoothstep(.45, .75, str)) * mix(.5, 1., smoothstep(1., .0, p.y)); c += schneide * vec3(1., .97, .92) * exp(-p.y * 34.) * smoothstep(1., .96, abs(p.x)) * 3.; }
+	c *= smoothstep(.0, .05, p.y + .02 + schneide); vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2. - 1., texture(tiefe, SCREEN_UV).r, 1.); float ab = -q.z / q.w; c *= smoothstep(0., .8, ab + VERTEX.z) * smoothstep(.5, 3., -VERTEX.z); ALBEDO = clamp(c * kraft * .62, 0., 5.); }

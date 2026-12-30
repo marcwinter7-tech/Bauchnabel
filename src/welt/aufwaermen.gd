@@ -8,13 +8,15 @@ const WERKZEUGE := ["haende", "sauger", "rucksacksauger", "schere", "rasierer", 
 ## Alles, was sonst erst mitten im Spiel von der Platte käme, 5 bis 50 ms je Stück
 const UNTERWEGS := [
 	"angelhaken", "angelhaken_fern", "assel", "aufziehmaus", "auktionspult", "badeente", "badeteich", "bauchtrommel", "deo_rakete", "eislawine", "federspeicher",
-	"feuer", "finger", "frostsprueher", "fundbuero", "funde_2", "funde_3", "funde_4", "funde_5", "funde_6", "funde_7", "fundregal", "fusselballen", "garage",
+	"feuer", "finger", "frostsprueher", "gasballon", "gasballon_welt", "gasblase", "gaslaterne", "gasometer", "bohne", "bohnenkanone", "blubberbombe", "blubberbombe_fern", "laufsauger", "laufsauger_fern", "russdiamant", "schlotkorken", "zuender", "zuender_fern", "gasballon_fern", "funde_8", "fundbuero", "funde_2", "funde_3", "funde_4", "funde_5", "funde_6", "funde_7", "fundregal", "fusselballen", "garage",
 	"glueckskeks", "grosser_knoten", "grossfund_kreisel", "grossfund_ritter", "grossfund_uhr", "haarpfropf", "handpumpe", "hatschi", "hundehuette", "kaugummi_decke",
 	"keks_boden", "kellerluke", "kellerschluessel", "kette", "kettenglied", "kicherpunkt", "klavier", "knopf_rot", "koenigin", "lampions", "laufrad", "magnet",
 	"magnet_fern", "milbe", "milbe_mittel", "milbenarche", "milbenbahn", "milbenkind", "milbenmuehle", "milben_mineure_welt", "milbe_fern", "milbenpfeife", "milbenpfeife_fern", "mitspieler", "muenzboden", "muenze", "muenzpraege", "nieswurz", "papierschirm", "reitmilbe",
 	"pegellatte", "pfefferkanone", "rasierhobel", "rasierhobel_fern", "riesenmurmel", "roentgenbrille", "roentgenbrille_fern", "rucksackblase", "sauger_verstopft",
 	"saugmobil_fern", "splitterschlag", "splitterschlag_fern", "stoepsel", "stoppuhr", "taschentuch", "trampolin", "ueberraschungskugel", "umbaubank", "umbaubank_dach",
-	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt"]
+	"ventil", "waescheleine", "walfischmaul", "walfischmaul_fern", "zelt",
+	"alter_spiegel", "funde_9", "kristallsegel", "kristallspieluhr", "kristalltank", "laserpointer", "laserpointer_fern", "laserpointer_welt", "lichtmuehle", "lichtsense", "lichtsense_fern", "milbenspiegel", "nasenhaarpeitsche", "nasenhaarpeitsche_fern", "niesklappe", "schlund", "schlund_fern", "sternwarte", "taschenspiegel", "taschenspiegel_fern", "taschenspiegel_welt", "urfussel_augen",
+	"haarsprayfackel", "haarsprayfackel_fern", "lackscherbe", "rocko_hand", "stachelschlucker", "stachelschlucker_fern", "stielkamm", "stielkamm_fern", "tolle", "umschlag", "verstaerkerbox"]
 
 const VORAB := "res://assets/vorab.scn"  # entsteht beim Bauen, siehe werkzeuge/vorab.gd
 
@@ -29,7 +31,7 @@ static func liste() -> Array[Material]:
 			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf",
 			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter",
 			"geruempel", "geruempel_fern", "metallstachel", "kleinkram", "kleinkram_fern", "fundgrube_boden", "roentgen_inhalt", "kette",
-			"milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe"]:
+			"schlot", "schlot_fern", "schlot_boden", "schlot_decke", "russ", "russ_fern", "gas_saeule", "milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe", "salz", "salz_fern"]:
 		stoffe.append(Look.material(name))
 	for name: String in ["kontakt", "schaumdecke"]: # tauchen erst mitten im Spiel auf
 		if ResourceLoader.exists("res://assets/shader/%s.gdshader" % name):
@@ -46,6 +48,8 @@ static func liste() -> Array[Material]:
 	stoffe.append(Fusselfeld.kugel_stoff())
 	stoffe.append(Schaumstrahl.stoff())
 	stoffe.append(Froststrahl.stoff())
+	stoffe.append(Discokugeln.fleckstoff())
+	stoffe.append(RockoPlatzhalter.moorschlamm())
 	if ResourceLoader.exists(VORAB): # im fertigen Programm: alles, was sonst noch irgendwo in der Welt steckt
 		for n in load(VORAB).instantiate().get_children():
 			if n is MeshInstance3D:
@@ -96,6 +100,7 @@ static func alles(baum: SceneTree, melden := Callable()) -> void:
 	await baum.process_frame
 	var stoffe := liste()
 	_halten.append(load("res://assets/texturen/nase_auf.webp"))
+	_halten.append(load("res://assets/texturen/fernrohr.webp"))
 	modelle_holen()
 	_halten.append_array(stoffe)
 	var verschieden := {}
