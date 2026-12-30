@@ -49,8 +49,10 @@ func _ready() -> void:
 	if _arg.has("geld"):
 		Spiel.stand.geld = float(_arg["geld"])
 	if _arg.has("ohne_hinweis"): # was man längst kann, muss nicht im Bild stehen
-		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt"]:
+		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt", "_feder_benutzt", "_angel_benutzt"]:
 			sz.get("anzeige").set(e, true)
+		if welt.schichtwelt and welt.schichtwelt.finger:
+			welt.schichtwelt.finger.vorbei = true
 	if _arg.has("folge"): # mehrere Szenen in einem Lauf: folge=see+anteil:0.4+zeiten:1.0|fahrt+was:boot
 		var fest := _arg.duplicate()
 		for teil: String in str(_arg["folge"]).split("|"):
@@ -101,9 +103,21 @@ func reihe(name: String) -> void:
 		await warte(float(_arg["abstand"]))
 
 func stelle(x: float, z: float, ziel: Vector3) -> void:
+	if welt.ich.sitzt and welt.schichtwelt: # aus dem Fahrzeug steigen
+		for f: Fahrzeug in [welt.schichtwelt.boot, welt.schichtwelt.mobil]:
+			var leer: Array[int] = []
+			leer.resize(f.plaetze()); leer.fill(0)
+			f._plaetze(leer, 0)
 	welt.ich.ort = Vector3(x, welt.gelaende.hoehe(x, z), z)
 	welt.ich._hoehe_weich = welt.ich.ort.y
 	welt.ich.blicke_zu(ziel)
+
+## Brocken rund um eine Stelle klein machen, damit sie die Sicht nicht verstellen
+func freiraeumen(m: Vector3, r: float, ausser := -1) -> void:
+	for k in welt.schichtwelt.brocken.liste.size():
+		var o := welt.schichtwelt.brocken.ort(k)
+		if k != ausser and Vector2(o.x - m.x, o.z - m.z).length() < r:
+			welt.schichtwelt.brocken.liste[k].rest = 0.001
 
 ## Schlammsee. teil=ankunft|see|schaum|bach|unten|ente|stoepsel anteil=0..1
 func szene_see() -> void:
@@ -131,6 +145,21 @@ func szene_see() -> void:
 		stelle(i.x + weg.x * 5.5, i.z + weg.z * 5.5, i)
 		welt.ich.blicke_zu(i)
 	welt.ich.steuerung.saugen = _arg.has("schaum")
+	if _arg.has("bach"): # eine Insel auf dem Trockenen einschäumen, bis sie davonläuft
+		var trocken := -1
+		for k in sw.brocken.liste.size():
+			var i := sw.brocken.ort(k)
+			if sw.brocken.liste[k].frei and see.masse.grund(i.x, i.z) > see.masse.spiegel + 0.8 and Vector2(i.x, i.z).length() < 13.0 and (trocken < 0 or i.distance_to(z) < sw.brocken.ort(trocken).distance_to(z)):
+				trocken = k
+		if trocken >= 0:
+			var i := sw.brocken.ort(trocken)
+			var weg := -Vector3(i.x, 0, i.z).normalized()
+			stelle(i.x + weg.x * 6.0 + weg.z * 3.0, i.z + weg.z * 6.0 - weg.x * 3.0, i)
+			freiraeumen(welt.ich.ort.lerp(i, 0.4), 5.5, trocken)
+			for n in 6:
+				sw.brocken.liste[trocken].schaum = 1.0
+				sw.brocken.arbeiten(trocken, sw.brocken.voll * Spiel.bal.flocke(4) * sw.brocken.haerte * 0.14, Spiel.wert("loesekraft") * 2.2, welt.ich.ort)
+				await warte(0.35)
 	if _arg.has("zug"):
 		sw.stoepsel.arbeit = float(_arg["zug"])
 		for k in 40:
@@ -145,10 +174,12 @@ func szene_see() -> void:
 ## was=putzt|liegt|redet|pumpe|rennt
 func szene_helfer() -> void:
 	kaufen(["schaumkanone", "tauchpumpe", "schrubbi", "schrubbine"])
+	await warte(0.3)
 	Spiel._werte_puffer.clear()
 	var was := str(_arg.get("was", "putzt"))
 	if welt.schichtwelt:
-		stelle(-7, 11, Vector3(-3, -39, 2))
+		var hin: PackedStringArray = str(_arg.get("von", "-7,11")).split(",")
+		stelle(float(hin[0]), float(hin[1]), Vector3(-3, -39, 2))
 	welt.ich.werkzeug_waehlen(1)
 	await warte(0.6)
 	var l := welt.schrubbi.liste
@@ -156,6 +187,8 @@ func szene_helfer() -> void:
 		if was == "rennt":
 			continue
 		var p := welt.ich.ort + welt.ich.blick() * Vector3(1, 0, 1) * 3.0 + Vector3(-0.8 + 1.7 * r.nr, 0, 0)
+		if _arg.has("frei"):
+			freiraeumen(p, float(_arg["frei"]))
 		r.ort = Vector3(p.x, welt.schrubbi._hoehe(p.x, p.z), p.z)
 		r.ansicht = r.ort
 		r.gier = welt.ich.gier + PI * 0.85 + r.nr * 0.4
@@ -891,3 +924,81 @@ func szene_lagerneu() -> void:
 		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
 		await warte(0.4)
 		await knips("lager_" + w)
+
+## Kaugummihöhle. was=blick|frost|splitter|puste|kugel|lawine|rutsche|nacht|blase|spieler  von=x,z zu=x,z hoch=  zeiten=
+func szene_hoehle() -> void:
+	var was := str(_arg.get("was", "blick"))
+	var sw := welt.schichtwelt
+	var kl := sw.brocken as Klumpen
+	var ich := welt.ich
+	if _arg.has("anteil"):
+		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * float(_arg["anteil"])
+	kaufen(["frostsprueher", "kaugummi_trampolin", "splitterkette", "rueckspuelung", "superpresse", "umbaubank", "schleimrutsche"])
+	if was == "lawine":
+		Spiel.stand.umbauten.assign(["eislawine"])
+	var von: PackedStringArray = str(_arg.get("von", "-9,9")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "2,-3")).split(",")
+	var o := Vector3(float(von[0]), 0, float(von[1]))
+	var z := Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "2")), float(zu[1]))
+	stelle(o.x, o.z, z)
+	ich.werkzeug_waehlen({"frost": 2, "splitter": 2, "lawine": 7}.get(was, 1))
+	await warte(1.0)
+	var k := -1
+	for i in kl.liste.size(): # der nächste freie Klumpen vor der Nase
+		var d := kl.ort(i) - ich.auge()
+		if kl.liste[i].frei and d.length() > 4.5 and d.normalized().dot(ich.blick()) > 0.6 and (k < 0 or d.length() < kl.ort(k).distance_to(ich.auge())):
+			k = i
+	if was in ["frost", "splitter", "puste"] and k >= 0:
+		var i := kl.ort(k)
+		var weg := (ich.ort - i) * Vector3(1, 0, 1)
+		stelle(i.x + weg.normalized().x * 5.5, i.z + weg.normalized().z * 5.5, i)
+	match was:
+		"frost", "lawine": ich.steuerung.saugen = true
+		"splitter":
+			kl.stand_setzen(k, 1.0, 0.0)
+			await warte(0.6)
+			ich.steuerung.schiessen = true
+		"puste": ich.steuerung.blasen = true
+		"kugel": sw.kugel.legen(str(_arg.get("art", "flummi")), ich.ort + ich.blick() * Vector3(1, 0, 1) * 4.0, -1)
+		"rutsche": sw.rutschen.legen(ich.ort + ich.blick() * Vector3(1, 0, 1) * 1.6 + Vector3.UP * 0.6, z)
+		"nacht":
+			welt.nacht._los()
+			welt.nacht._t = 10.0
+		"blase":
+			Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * 1.01
+			await warte(1.0)
+			sw.blase.stand_setzen(float(_arg.get("stand", "0.5")))
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "1.0")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		if was in ["frost", "puste"] and k >= 0:
+			ich.blicke_zu(kl.ort(k))
+		await knips("c_%s_%05.1f" % [_arg.get("name", was), float(t)])
+
+## Lager mit Umbaubank, Dach, Trampolin, Lampions. was=bank|baut|tafel|trampolin|lampions
+func szene_bank() -> void:
+	kaufen(["schaumkanone", "frostsprueher", "umbaubank"])
+	Spiel.stand.geschafft = 5
+	Spiel.stand.tiefste = 5
+	Spiel.stand.perlmutt = 5
+	welt.lager.zuwachs.wachsen()
+	welt.bank.aufstellen()
+	await warte(1.6)
+	for was: String in str(_arg.get("was", "bank,baut,trampolin,tafel")).split(","):
+		var o := Umbaubank.ORT
+		var weit := 4.6
+		if Lagerausbau.TEILE.has(was):
+			o = Lagerausbau.TEILE[was][0]
+			weit = float(Lagerausbau.TEILE[was][1]) + 2.5
+		var hin := (Gelaende.START - o).normalized() * weit
+		stelle(o.x + hin.x, o.y + hin.y, Vector3(o.x, welt.gelaende.hoehe(o.x, o.y) + 1.2, o.y))
+		if was == "tafel":
+			get_child(0).get("umbau").oeffnen()
+		await warte(0.4)
+		if was == "baut":
+			welt.bank._umgebaut("eislawine")
+			await warte(1.2)
+			await knips("bank_baut_a")
+			await warte(2.2)
+		await knips("bank_" + was)

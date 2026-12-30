@@ -97,6 +97,9 @@ func _einkaufen(dt: float) -> bool:
 	_kauf_uhr = 0.0
 	if not Spiel.stand.nachwirkung_wahl.is_empty():
 		Spiel.nachwirkung_stimmen(Spiel.stand.nachwirkung_wahl[0])
+	for u: Dictionary in Umbau.liste(Spiel.bal):
+		if Umbau.fehlt(Spiel.bal, Spiel.stand, u["id"]) == "":
+			Spiel.umbauen(u["id"])
 	if Spiel.stand.nieser > 0: # der Knopf "Alles zurückkaufen"
 		var r := Nieser.rueckkaeufe(Spiel.bal, Spiel.stand)
 		if not r.is_empty() and Spiel.stand.geld >= float(r[mini(2, r.size() - 1)][1]):
@@ -105,18 +108,15 @@ func _einkaufen(dt: float) -> bool:
 			return true
 	var beste := ""
 	var bp := INF
-	# Ab Schicht 5 überlegt er wie im Rechenmodell: Stufen, die sich bald bezahlt machen, sonst sparen auf neue Knöpfe
-	var ueberlegt := Spiel.stand.schicht_nr >= 5
-	if ueberlegt:
-		beste = Kaufmodell.beste_stufe(Spiel.bal, Spiel.stand, Spiel.euro_pro_minute() / 60.0)
-	if beste == "":
-		for u in Spiel.bal.upgrades:
-			if ueberlegt and not Kaeufe.ist_einmalig(u):
-				continue
-			if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
-				var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
-				if p < bp:
-					bp = p; beste = u["id"]
+	# Ab Schicht 5 spart er auf den nächsten neuen Knopf und kauft Stufen nur nebenbei (schneller als nach Rückzahlzeit, gemessen)
+	var spart := Spiel.stand.schicht_nr >= 5 and Spiel.bal.upgrades.any(func(u: Dictionary) -> bool: return Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) in [Kaeufe.Status.KAUFBAR, Kaeufe.Status.ZU_TEUER])
+	for u in Spiel.bal.upgrades:
+		if spart and not Kaeufe.ist_einmalig(u) and Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) > Spiel.stand.geld * 0.3:
+			continue
+		if Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) == Kaeufe.Status.KAUFBAR:
+			var p := Kaeufe.preis(Spiel.bal, Spiel.stand, u["id"]) * ((0.5 if Spiel.stand.schicht_nr == 1 else 0.35) if u["art"] != "zahl" else 1.0)
+			if p < bp:
+				bp = p; beste = u["id"]
 	if beste == "":
 		return false
 	Spiel.kaufen(beste)

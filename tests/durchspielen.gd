@@ -145,9 +145,18 @@ func _ablegen(platz: int) -> void:
 	Spiel.sichern()
 	Spiel.speichern_erlaubt = false
 
+var _getragen_alt := 0.0
+var _alles_alt := 0.0
+
 func _zeiten() -> String:
 	var t: Array[String] = []
 	for m: Variant in auto.zeiten:
 		t.append("%s %d" % [(Autospieler.M.keys()[m] as String).to_lower() if m is int else str(m), auto.zeiten[m]])
+	var r := Kaufmodell.raten(Spiel.bal, Spiel.stand)
+	var selbst := auto.getragen - _getragen_alt
+	var alles := float(Spiel.stand.fussel_gesamt) - _alles_alt
+	_getragen_alt = auto.getragen
+	_alles_alt = float(Spiel.stand.fussel_gesamt)
+	t.append("je Sekunde selbst %d (Modell %d), Rest %d (Modell %d), Tank %s, Modell je Füllung saugen %.1f lösen %.1f schießen %.1f Runde %.1f pressen %.1f" % [selbst / 60.0, r[0], (alles - selbst) / 60.0, r[1], Zahlen.kurz(r[2]), r[3], r[4], r[5], r[6], r[7]])
 	t.append("Runden %d, je %s" % [auto.runden, Zahlen.kurz(auto.getragen / maxi(1, auto.runden))])
 	return ", ".join(t)
