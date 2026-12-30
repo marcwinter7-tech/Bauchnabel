@@ -82,7 +82,7 @@ func _ready() -> void:
 	_runde_marke.shadow_size = 3
 	_runde_marke.shadow_offset = Vector2(1, 2)
 	_rahmen_bauen()
-	Spiel.runde_neu.connect(func(_n: int) -> void: _frisch_geniest = Spiel.stand)
+	Spiel.runde_neu.connect(func(n: int) -> void: _frisch_geniest = Spiel.stand if n > 0 else null)
 	Spiel.zurueckgekauft.connect(_zurueckgekauft)
 	_zettel = TafelZettel.bauen()
 	_zettel.visible = false

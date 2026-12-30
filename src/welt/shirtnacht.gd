@@ -31,9 +31,9 @@ func aufbauen() -> void:
 	name = "Shirtnacht"
 	bis = float(Spiel.stand.nacht_in)
 
-func _verhindert() -> bool:
+func _verhindert(auch_bereit := true) -> bool:
 	var sw := welt.schichtwelt
-	return welt.anfall.laeuft or welt.kitzel.lacht() or Spiel.ist_bereit() or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft())))
+	return welt.anfall.laeuft or welt.kitzel.lacht() or (auch_bereit and Spiel.ist_bereit()) or Spiel.stand.unten_offen() or (sw != null and ((sw.finger and sw.finger.laeuft()) or (sw.regen and sw.regen.laeuft())))
 
 ## Nachwirkung "Stille Nacht": Es bleibt die ganze Runde dunkel, dafür leuchtet jeder Fund.
 func _immer(dt: float) -> bool:

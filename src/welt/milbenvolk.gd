@@ -405,7 +405,7 @@ func _aktive() -> Array[Trupp]:
 ## Einmal je Sekunde kommt aufs Konto, was das Volk nach der Formel geschafft hat, egal wo die Figuren gerade sind.
 func buchen(dt: float) -> void:
 	var nr := Spiel.stand.schicht_nr
-	if Spiel.stand.unten_offen() or welt.anfall.laeuft or welt.schichtwelt == null:
+	if Admin.helfer_ruhen or Spiel.stand.unten_offen() or welt.anfall.laeuft or welt.schichtwelt == null:
 		return
 	var w := Spiel.werte("gastgeber")
 	var menge := Milben.rate(Spiel.bal, w, Spiel.stand.milben, welt.spieler.size()) * dt

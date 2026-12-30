@@ -13,6 +13,7 @@ const STANDARD := {
 	"laut_bruno": 1.0, "laut_nieser": 1.0, "laut_helfer": 1.0, "laut_fahrt": 1.0, "laut_umgebung": 1.0, "laut_menue": 1.0, "laut_rest": 1.0,
 	"ton_geraet": "Default", "ton_hintergrund": true, "ton_hall": true, "ton_nacht": false, "ton_mono": false,
 	"fensterart": 0, "fenstergroesse": 1, "bildschirm": -1, "bildsperre": 1, "fps_grenze": 0, "fps_hintergrund": 0, "zaehler": 0,
+	"taktring": true, "taktkreis": true, "klang_versatz_ms": 0.0, # Rockos Takt, siehe taktgefuehl.gd
 	"helligkeit": 1.0, "kontrast": 1.0, "farbkraft": 1.0,
 	"qualitaet": 2, "grafik_eigen": {},
 }

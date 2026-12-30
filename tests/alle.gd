@@ -1107,3 +1107,18 @@ func test_klangregler_wirken() -> void:
 	Einstellungen.werte = vorher
 	Einstellungen.anwenden()
 	Einstellungen._sichern_in = -1.0
+
+func test_rockos_takt_auf_der_tonseite() -> void:
+	var vorher := Spiel.stand
+	for tief: int in [10, 11]: # vorher wäre es verraten
+		Spiel.stand = Spielstand.new()
+		Spiel.stand.tiefste = tief
+		var s := Einstellungsseite.new()
+		add_child(s)
+		s.zeigen(2)
+		var da := s.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "Im Takt mittippen")
+		gleich(da, tief >= 11, "Rockos Takt auf der Tonseite in Schicht %d" % tief)
+		s.free()
+	Spiel.stand = vorher
+	wahr(absf(Einstellungsseite.neben_ms(4.1, 0.5) - 50.0) < 0.01, "Mittippen misst den Abstand zum Schlag")
+	wahr(is_equal_approx(Einstellungsseite.mitte([50.0, 52.0, 48.0, 400.0] as Array[float]), 51.0), "ein Fehlklick zählt nicht")

@@ -10,7 +10,7 @@ const SEITEN := ["Grafik", "Bildschirm", "Ton", "Maus und Kamera"]
 const SCHLUESSEL := [ # was "Zurücksetzen" auf jeder Seite anfasst
 	["qualitaet", "grafik_eigen", "helligkeit", "kontrast", "farbkraft"],
 	["fensterart", "fenstergroesse", "bildschirm", "bildsperre", "fps_grenze", "fps_hintergrund", "zaehler"],
-	[],                       # alles mit laut_ und ton_
+	["taktring", "taktkreis", "klang_versatz_ms"], # dazu alles mit laut_ und ton_
 	["maus", "maus_umkehren", "sichtfeld", "wackeln", "atmen"],
 ]
 const FPS := [0, 30, 40, 50, 60, 75, 90, 100, 120, 144, 165, 200, 240]
@@ -20,6 +20,7 @@ const GRAFIKGRUPPEN := [
 	["Licht und Schatten", ["schatten", "schattenweite", "lampenschatten", "ssao", "leuchten", "haut"]],
 	["Schärfe und Feinheiten", ["aufloesung", "hochrechnen", "kanten", "formen", "texturen", "teilchen", "flocken"]],
 ]
+const TIPPER := 8                  # so oft klickt man beim Mittippen
 const EINFLUSS := ["", "wenig", "mittel", "viel"]
 
 static var _letzte := 0            # beim nächsten Öffnen geht es dort weiter
@@ -331,6 +332,8 @@ func _seite_ton() -> void:
 	_ueberschrift("Einzelne Geräusche")
 	for g: Array in Klanggruppen.LISTE:
 		_regler("laut_" + g[0], g[1], g[2] + " 100 % ist wie gedacht, bis 150 % geht es lauter.", 0.0, 1.5, 0.05, Callable(), g[3])
+	if Spiel.stand != null and Spiel.stand.tiefste >= 11:
+		_rockos_takt()
 	_ueberschrift("Ausgabe")
 	var geraete := AudioServer.get_output_device_list()
 	_wahl("ton_geraet", "Tongerät", "Worüber der Ton kommt. Standard ist das Gerät, das Windows gerade benutzt.",
@@ -339,6 +342,41 @@ func _seite_ton() -> void:
 	_schalter("ton_hall", "Hall im Nabel", "Tief im Nabel hallt es. Ohne Hall klingt alles trockener und näher.")
 	_schalter("ton_mono", "Mono", "Beide Ohren hören dasselbe. Gut, wenn du nur einen Kopfhörer im Ohr hast.")
 	_schalter("ton_hintergrund", "Ton im Hintergrund", "Aus: Es wird still, sobald ein anderes Programm vorn ist.")
+
+func _rockos_takt() -> void:
+	_ueberschrift("Rockos Takt")
+	_schalter("taktring", "Ring am Boden", "Bei jedem Schlag läuft ein Ring über den Boden.")
+	_schalter("taktkreis", "Kreis am Fadenkreuz", "Ein Kreis um das Fadenkreuz zeigt, wann der nächste Schlag kommt.")
+	_regler("klang_versatz_ms", "Klang kommt zu spät", "Kabellose Kopfhörer hinken oft etwas hinterher. Am leichtesten geht es mit dem Knopf darunter.", -50.0, 350.0, 5.0, func(x: float) -> String: return "%d ms" % roundi(x))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	var k := Stil.knopf("Im Takt mittippen", 22, Stil.FILZ_HELL)
+	h.add_child(k)
+	var l := Stil.schrift("Klick %d-mal genau dann, wenn du den Schlag hörst." % TIPPER, 21, Color(Stil.CREME, 0.8))
+	h.add_child(l)
+	_liste.add_child(h)
+	var getippt: Array[float] = []
+	k.button_down.connect(func() -> void:
+		if not Klang.takt.laeuft():
+			l.text = "Das geht nur, solange Rockos Musik läuft."
+			return
+		getippt.append(neben_ms(Klang.takt.schlag(), Klang.takt.schlag_s()))
+		l.text = "Noch %d-mal" % (TIPPER - getippt.size())
+		if getippt.size() >= TIPPER:
+			var ms := clampf(float(Einstellungen.hole("klang_versatz_ms")) + mitte(getippt), -50.0, 350.0)
+			Einstellungen.setzen("klang_versatz_ms", ms)
+			getippt.clear()
+			l.text = "Fertig: %d Millisekunden." % roundi(ms))
+
+## So viele Millisekunden nach dem nächstgelegenen Schlag wurde geklickt. Vorher ist unter null.
+static func neben_ms(schlag: float, schlag_s: float) -> float:
+	return (schlag - roundf(schlag)) * schlag_s * 1000.0
+
+## Der mittlere Wert: Ein einzelner Fehlklick zählt nicht.
+static func mitte(werte: Array[float]) -> float:
+	var l := werte.duplicate()
+	l.sort()
+	return (l[(l.size() - 1) / 2] + l[l.size() / 2]) * 0.5
 
 func _seite_maus() -> void:
 	_erklaeren("Maus und Kamera", "Wie du dich umschaust und wie sehr sich das Bild dabei bewegt.")
