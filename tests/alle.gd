@@ -979,3 +979,15 @@ func test_nichts_sichtbares_weg() -> void:
 				falsch += int(lerpf(k.y, q.y, t) > Kulisse.RAND.y)
 	wahr(weg > 300, "aus der Tiefe fällt wirklich etwas weg (%d)" % weg)
 	gleich(falsch, 0, "nichts Sichtbares aussortiert")
+
+## Jedes Modell, das der Code beim Namen lädt, liegt schon beim Aufwärmen bereit. Sonst hakt es beim ersten Auftauchen.
+func test_modelle_bereit() -> void:
+	var muster := RegEx.create_from_string("Modelle\\.laden\\(\"([a-z0-9_]+)\"")
+	var fehlt: Array[String] = []
+	for d in DirAccess.get_files_at("res://src/welt"):
+		if d.ends_with(".gd"):
+			for t in muster.search_all(FileAccess.get_file_as_string("res://src/welt/" + d)):
+				var n := t.get_string(1)
+				if Modelle.da(n) and n not in Aufwaermen.WERKZEUGE + Aufwaermen.UNTERWEGS + ["muehle"]:
+					fehlt.append(n)
+	gleich(fehlt, [] as Array[String], "alle Modelle beim Aufwärmen dabei")

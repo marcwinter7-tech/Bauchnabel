@@ -46,6 +46,9 @@ var plan: Array = Look.stadtplan()
 var bauten: Array[Bau] = []
 var sperren: Array = []               # [Ort, Radius, Höhe] von allem, worum man herumgehen muss
 var unruhig := true                   # etwas wackelt, jedes Bild neu zeichnen
+var _form := PackedInt32Array()       # je Haus: Entfernungsstufe und Zahl der Platten
+var _stand: Array = []                # je Haus: Wackeln, Licht, Staub, Risse, wie zuletzt gezeichnet
+var _faecher: Array = []              # je Haus: [MultiMesh, Platz darin], erst das Haus, dann die Platten
 var fest := false                     # alle Laternen und Girlanden an
 var brunnen := Vector3.ZERO          # so weit steht er neben seinem Platz
 var loch := 0.0
@@ -64,6 +67,9 @@ var _karte: Image
 var _karte_bild: ImageTexture
 var _karte_neu := false
 var _nachbarn: Dictionary = {}        # Punkt ohne eigene Wehe -> Punkte ringsum
+var _haengt_an: Dictionary = {}       # Punkt mit Wehe -> Punkte ohne, die sich nach ihm richten
+var _karte_bytes := PackedByteArray()
+var _karte_offen: Dictionary = {}     # Punkte, die neu zu rechnen sind
 var _hoefe := PackedByteArray()       # vor befreiten Häusern ist immer gekehrt
 var _lampen: Array[OmniLight3D] = []
 var _rauch: Array[GPUParticles3D] = []
@@ -221,34 +227,57 @@ func _process(dt: float) -> void:
 	_lampen_stellen(auge, dt)
 	_rauchen(auge, dt)
 
+## Welches Netz ein Haus zeigt, ändert sich selten. Solange alle dabei bleiben, wird nur neu geschrieben, was wackelt oder leuchtet.
 func _zeichnen(auge: Vector3) -> void:
 	_uhr = 0.0
 	_gezeichnet = auge
 	unruhig = false
-	var n: Dictionary = {}
+	var neu := _form.size() != plan.size()
+	if neu:
+		_form.resize(plan.size())
+		_stand.resize(plan.size())
+		_faecher.resize(plan.size())
+	for nr in plan.size():
+		var d := auge.distance_to((plan[nr][0] as Transform3D).origin)
+		var form := (0 if d < NAH_M else 1 if d < MITTEL_M else 2) + 3 * kruste.platten(nr) + (0 if d < KRUSTE_NAH_M else 100)
+		if form != _form[nr]:
+			_form[nr] = form
+			neu = true
+	if neu:
+		_faecher_verteilen()
 	for nr in plan.size():
 		var b := bauten[nr]
-		var t: Transform3D = plan[nr][0]
-		var f: int = plan[nr][1]
-		var z: float = plan[nr][2]
-		var d := auge.distance_to(t.origin)
 		var ruck := b.ruck + kruste.ruck(nr)
+		var stand := [ruck, b.licht, b.staub, kruste.risse(nr)]
+		if not neu and stand == _stand[nr]:
+			continue
+		_stand[nr] = stand
+		var t: Transform3D = plan[nr][0]
+		var z: float = plan[nr][2]
 		if ruck != Vector3.ZERO:
 			t = Transform3D(Basis(Vector3(ruck.z, 0, -ruck.x).normalized() if absf(ruck.x) + absf(ruck.z) > 0.0001 else Vector3.RIGHT, Vector2(ruck.x, ruck.z).length() * 0.35) * t.basis.scaled_local(Vector3(1.0 - ruck.y * 0.3, 1.0 + ruck.y * 0.5, 1.0 - ruck.y * 0.3)), t.origin)
-		_dazu(n, _haus_mm, "Haus%s%d" % ["Nah" if d < NAH_M else "Mittel" if d < MITTEL_M else "Fern", f], t, Color(b.licht, b.staub, 0, z))
-		var p := kruste.platten(nr)
-		for i in p:
-			_dazu(n, _kruste_mm, "Kruste%s%s%d" % [PLATTEN[i], "Nah" if d < KRUSTE_NAH_M else "Fern", f], t, Color(kruste.risse(nr) if i == p - 1 else 0.0, 0, 0, z))
-	for q: Dictionary in [_haus_mm, _kruste_mm]:
-		for s: String in q:
-			(q[s] as MultiMesh).visible_instance_count = n.get(s, 0)
+		var l: Array = _faecher[nr]
+		for i in l.size(): # zuerst das Haus, dann seine Platten, die äußerste hat Risse
+			var m: MultiMesh = l[i][0]
+			m.set_instance_transform(l[i][1], t)
+			m.set_instance_custom_data(l[i][1], Color(b.licht, b.staub, 0, z) if i == 0 else Color(stand[3] if i == l.size() - 1 else 0.0, 0, 0, z))
 
-func _dazu(n: Dictionary, wo: Dictionary, s: String, t: Transform3D, c: Color) -> void:
-	var i: int = n.get(s, 0)
-	var m: MultiMesh = wo[s]
-	m.set_instance_transform(i, t)
-	m.set_instance_custom_data(i, c)
-	n[s] = i + 1
+func _faecher_verteilen() -> void:
+	var n: Dictionary = {}
+	for nr in plan.size():
+		var f: int = plan[nr][1]
+		var form := _form[nr] % 100
+		var l := [_haus_mm["Haus%s%d" % [["Nah", "Mittel", "Fern"][form % 3], f]]]
+		for i in form / 3:
+			l.append(_kruste_mm["Kruste%s%s%d" % [PLATTEN[i], "Nah" if _form[nr] < 100 else "Fern", f]])
+		for i in l.size():
+			var platz: int = n.get(l[i], 0)
+			n[l[i]] = platz + 1
+			l[i] = [l[i], platz]
+		_faecher[nr] = l
+	for q: Dictionary in [_haus_mm, _kruste_mm]:
+		for m: MultiMesh in q.values():
+			m.visible_instance_count = n.get(m, 0)
 
 # ---------- Platten fallen, das Haus wacht auf ----------
 
@@ -460,13 +489,22 @@ func _karte_anlegen() -> void:
 			if l.size() >= 3:
 				break
 		_nachbarn[k] = l
+		for q in l:
+			_haengt_an.get_or_add(q, []).append(k)
 	_karte = Image.create(n, n, false, Image.FORMAT_L8)
 	_karte_bild = ImageTexture.create_from_image(_karte)
 	Look.material("milben_boden").set_shader_parameter("sauber", _karte_bild)
 	_karte_neu = true
 
-func gekehrt(_punkte: Dictionary) -> void:
+## punkte = was sich geändert hat, leer = alles. Ganz neu gerechnet kostet die Karte rund 8 ms, darum nur, was betroffen ist.
+func gekehrt(punkte: Dictionary) -> void:
 	_karte_neu = true
+	if punkte.is_empty():
+		_karte_bytes.resize(0)
+	for k: int in punkte:
+		_karte_offen[k] = true
+		for q: int in _haengt_an.get(k, []):
+			_karte_offen[q] = true
 
 func _hof_kehren(nr: int, _jetzt: bool) -> void:
 	_hoefe.resize(Masse.N * Masse.N)
@@ -480,6 +518,7 @@ func _hof_kehren(nr: int, _jetzt: bool) -> void:
 			var g := smoothstep(2.6, 1.3, Vector2(i - ci, j - cj).length() * Masse.M)
 			var k := j * Masse.N + i
 			_hoefe[k] = maxi(_hoefe[k], int(g * 255.0))
+			_karte_offen[k] = true
 	_karte_neu = true
 
 var _karte_uhr := 0.0
@@ -490,9 +529,11 @@ func _karte_schreiben() -> void:
 		return
 	_karte_uhr = 0.0
 	_karte_neu = false
-	var b := PackedByteArray()
-	b.resize(Masse.N * Masse.N)
-	for k in b.size():
+	if _karte_bytes.is_empty():
+		_karte_bytes.resize(Masse.N * Masse.N)
+		for k in _karte_bytes.size():
+			_karte_offen[k] = true
+	for k: int in _karte_offen:
 		var s := masse.sauber(k)
 		if s < 0.0:
 			s = 0.0
@@ -500,8 +541,9 @@ func _karte_schreiben() -> void:
 			for q in l:
 				s += masse.sauber(q)
 			s = s / maxi(1, l.size())
-		b[k] = maxi(_hoefe[k], int(clampf(s * 1.15, 0.0, 1.0) * 255.0))
-	_karte.set_data(Masse.N, Masse.N, false, Image.FORMAT_L8, b)
+		_karte_bytes[k] = maxi(_hoefe[k], int(clampf(s * 1.15, 0.0, 1.0) * 255.0))
+	_karte_offen.clear()
+	_karte.set_data(Masse.N, Masse.N, false, Image.FORMAT_L8, _karte_bytes)
 	_karte_bild.update(_karte)
 
 # ---------- Schornsteine ----------
