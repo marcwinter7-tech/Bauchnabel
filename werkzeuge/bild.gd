@@ -2178,14 +2178,12 @@ func szene_moor() -> void:
 ## lage=0..1 (wo der Wurm auf seinem Kreis ist), frei_waben=0..1, phase=1..4, zeiten=..., stand=1..6 (Schleife), name=...
 ## serie=name spielt mehrere Bilder in einem Lauf (WURMSERIEN)
 const WURMSERIEN := {
-	"erste": [{"was": "frei", "name": "kopf", "gesicht": 8, "lage": "0.02", "zeiten": "1.5"},
+	"erste": [{"was": "frei", "name": "kopf", "gesicht": 8, "lage": "0.02", "zeiten": "1.5,2.6"},
 		{"was": "kurbeln", "name": "hinten", "uhr": 1, "lage": "0.55", "von": "9,10.5", "zu": "14,1", "hoch": "4", "zeiten": "4", "kauf": "solo"},
 		{"was": "frei", "name": "band", "phase": "4", "gesicht": 9, "lage": "0.04", "frei_waben": "0.4", "zeiten": "3"},
 		{"was": "frei", "name": "uhr", "uhr": 1, "lage": "0.3", "von": "-6,14", "zu": "0,0", "hoch": "3", "zeiten": "1.5", "kauf": "duett"}],
-	"schleife": [{"was": "schleife", "name": "a", "weg": "70", "stand": "1", "von": "13,8", "zu": "0,0", "hoch": "4", "zeiten": "2.5"},
-		{"was": "schleife", "name": "b", "stand": "3", "von": "2,16", "zu": "0,9", "hoch": "6", "zeiten": "6.5"},
-		{"was": "schleife", "name": "c", "stand": "5", "von": "0,16", "zu": "0,2", "hoch": "7", "zeiten": "2,5,8"},
-		{"was": "schleife", "name": "d", "stand": "6", "von": "1.2,10.4", "zu": "0,7.4", "hoch": "1.2", "zeiten": "3,8"}],
+	"schleife": [{"was": "schleife", "name": "a", "weg": "70", "stand": "1", "frei_waben": "0.56", "uhr": 1, "von": "13,8", "zu": "0,0", "hoch": "4", "zeiten": "2.5"},
+		{"was": "schleife", "name": "b", "stand": "5", "von": "0,16", "zu": "0,2", "hoch": "7", "zeiten": "0.8,2,5"}],
 	"dinge": [{"was": "fund", "fund": "milchzahn", "name": "zahn", "von": "4,13", "zu": "1,13", "hoch": "1"}, {"was": "fund", "fund": "notenblatt", "name": "blatt", "von": "4,13", "zu": "1,13", "hoch": "1"},
 		{"was": "kassette", "name": "a", "von": "4,13", "zu": "1.5,13", "hoch": "1"}, {"was": "refrain", "name": "a", "gesicht": 9, "lage": "0.02", "zeiten": "1.2,3.5", "kauf": "notenfaenger"}]}
 

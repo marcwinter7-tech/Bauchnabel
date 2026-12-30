@@ -186,7 +186,7 @@ func _kopf(g: Node3D) -> void:
 		stiel.rotation = Vector3(0.22, 0, -0.2 * s)
 		kopf.add_child(stiel)
 		wurmteil(stiel, rolle(0.36, 0.26, 1.5), Vector3(0, 0.6, 0))
-		wurmteil(stiel, kugel(0.72), Vector3(0, 1.62, -0.10))
+		wurmteil(stiel, kugel(0.68), Vector3(0, 1.60, -0.26))
 		var auge := Node3D.new()
 		auge.name = "Auge"
 		auge.position = Vector3(0, 1.66, 0.06)
@@ -195,8 +195,8 @@ func _kopf(g: Node3D) -> void:
 		var pupille := Node3D.new()
 		pupille.name = "Pupille"
 		auge.add_child(pupille)
-		farbteil(pupille, kugel(0.36), Color("2a1420"), Vector3(0, 0, 0.42), Vector3.ZERO, Vector3(1, 1, 0.62), "", 0.08)
-		farbteil(pupille, kugel(0.10), Color.WHITE, Vector3(0.11, 0.14, 0.62), Vector3.ZERO, Vector3.ONE, "", 0.1, 1.0)
+		farbteil(pupille, kugel(0.36), Color("2a1420"), Vector3(0, 0, 0.47), Vector3.ZERO, Vector3(1, 1, 0.62), "", 0.08)
+		farbteil(pupille, kugel(0.10), Color.WHITE, Vector3(0.12, 0.14, 0.65), Vector3.ZERO, Vector3.ONE, "", 0.1, 1.0)
 		var lid := wurmteil(stiel, _halbkugel(0.72), Vector3(0, 1.66, 0.06), Vector3(-0.75, 0, 0), Vector3.ONE, "Lid")
 		lid.set_instance_shader_parameter("bauch", 0.4)
 		farbteil(kopf, kugel(0.42), Color("ff7d92"), Vector3(s * 1.52, 0.02, 1.92), Vector3(0, s * 0.6, 0), Vector3(1.05, 0.75, 0.4), "Backe" + ("L" if s < 0.0 else "R"), 0.7)
@@ -210,12 +210,12 @@ func _kopf(g: Node3D) -> void:
 	# Mund: ein breites Grinsen, das sich beim Singen öffnet
 	var mund := Node3D.new()
 	mund.name = "Mund"
-	mund.position = Vector3(0, -0.42, 2.38)
+	mund.position = Vector3(0, -0.42, 2.58)
 	kopf.add_child(mund)
-	var hoehle := farbteil(mund, _grinsen(1.32, 0.62), Color("6b1228"), Vector3.ZERO, Vector3(-0.12, 0, 0), Vector3.ONE, "Rachen", 0.6)
-	farbteil(hoehle, _grinsen(0.8, 0.30), Color("ff8c94"), Vector3(0, -0.30, 0.03), Vector3.ZERO, Vector3.ONE, "Zunge", 0.4)
-	farbteil(hoehle, kasten(0.42, 0.26, 0.12), Color("fff6e2"), Vector3(-0.23, -0.13, 0.06), Vector3.ZERO, Vector3.ONE, "", 0.2)
-	farbteil(hoehle, kasten(0.42, 0.26, 0.12), Color("fff6e2"), Vector3(0.23, -0.13, 0.06), Vector3.ZERO, Vector3.ONE, "", 0.2)
+	var hoehle := farbteil(mund, _grinsen(1.32, 0.62), Color("6b1228"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, "Rachen", 0.6)
+	farbteil(hoehle, _grinsen(0.8, 0.30), Color("ff8c94"), Vector3(0, -0.36, 0.10), Vector3.ZERO, Vector3.ONE, "Zunge", 0.4)
+	farbteil(hoehle, kasten(0.42, 0.26, 0.12), Color("fff6e2"), Vector3(-0.23, -0.12, 0.06), Vector3.ZERO, Vector3.ONE, "", 0.2)
+	farbteil(hoehle, kasten(0.42, 0.26, 0.12), Color("fff6e2"), Vector3(0.23, -0.12, 0.06), Vector3.ZERO, Vector3.ONE, "", 0.2)
 
 ## Halbe Schale fürs Augenlid
 static func _halbkugel(r: float) -> SphereMesh:
@@ -233,7 +233,7 @@ static func _grinsen(breit: float, hoch: float) -> ArrayMesh:
 	var ort := func(t: float, unten: float) -> Vector3:
 		var x := t * breit
 		var y := 0.26 * t * t - unten * hoch * 2.0 * sqrt(maxf(0.0, 1.0 - t * t))
-		return Vector3(x, y, -0.36 * t * t - 0.10 * unten * (1.0 - t * t))
+		return Vector3(x, y, -0.36 * t * t + 0.62 * unten * (1.0 - unten) * (1.0 - t * t))
 	for k in n:
 		var t0 := lerpf(-1.0, 1.0, float(k) / n)
 		var t1 := lerpf(-1.0, 1.0, float(k + 1) / n)

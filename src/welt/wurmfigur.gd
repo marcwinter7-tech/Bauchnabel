@@ -151,7 +151,9 @@ func _gesicht(dt: float) -> void:
 	var form := Vector3(lerpf(1.0, 0.72, clampf(auf - 0.4, 0.0, 1.0)) * lerpf(0.62, 1.0, absf(froh)), lerpf(0.16, 1.15, auf), 1.0)
 	if froh < 0.0:
 		form.y *= -1.0
-	m.transform = (_ruhe["Mund"] as Transform3D) * Transform3D(Basis.from_scale(form), Vector3(0, -0.42 if froh < 0.0 else 0.0, 0))
+	var tief := 1.24 * absf(form.y) # der offene Mund legt sich an die runde Schnauze
+	var kippt := atan2(2.1 * (0.952 - sqrt(maxf(0.0, 1.0 - pow((0.67 + tief) / 2.2, 2.0)))), tief)
+	m.transform = (_ruhe["Mund"] as Transform3D) * Transform3D(Basis(Vector3.RIGHT, kippt if froh >= 0.0 else -0.3) * Basis.from_scale(form), Vector3(0, -0.42 if froh < 0.0 else 0.0, 0))
 	for k in 16:
 		for n: MeshInstance3D in _haut[k]:
 			n.set_instance_shader_parameter("ton", _leuchtet * exp(-k * 0.35))
