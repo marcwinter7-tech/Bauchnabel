@@ -1,19 +1,24 @@
 #!/bin/bash
 # Baut das Windows-Programm aus dem jetzigen Stand und legt es mit Startanleitung in den Projektordner (export/).
 # Mit ZIEL=/ein/ordner landet es erst woanders, zum Prüfen vor dem Ausliefern.
+# Mit TEILE=1 kommen Modelle, Bilder und Klänge in eigene Dateien neben die ZIP (werkzeuge/teilen.py), die ZIP bleibt klein.
 # Nur nach bestandenen Tests aufrufen: dort liegt immer der letzte geprüfte Stand.
 set -e
 cd "$(dirname "$0")/.."; Z=${ZIEL:-/mnt/project-files/bauchnabel/export}; mkdir -p bau/Nabelschau $Z
 godot --headless --path . --import > /dev/null 2>&1 || true
 godot --headless --path . res://werkzeuge/vorab.tscn 2>&1 | grep "^Vorab: .*gespeichert"
+python3 -c "import zstandard" 2> /dev/null || pip install -q zstandard
+python3 werkzeuge/packen.py # Modelle verlustfrei dichter packen, halbiert ihren Platz
 # Nicht --headless: Nur mit (gerechneter) Grafikkarte übersetzt Godot die Shader schon hier. Sonst muss das jeder Rechner beim ersten Start selbst tun
 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json} xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-driver vulkan --audio-driver Dummy --export-release Windows bau/Nabelschau/Nabelschau.exe > bau/export.txt 2>&1 || true
 grep -E "ERROR|SCRIPT" bau/export.txt | grep -v "p_pass\|p_name.is_empty" || true # die beiden meldet Godot selbst beim Durchsehen der Partikel, harmlos
+[ -z "$TEILE" ] || python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.pck $Z
 cat > bau/Nabelschau/LIES-MICH.txt <<T
 NABELSCHAU  -  Stand $(date +%d.%m.%Y), $(git rev-parse --short HEAD)
 
 STARTEN
-1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
+${TEILE:+0. Alle Dateien "Nabelschau-Inhalt" neben die ZIP-Datei legen. Hast du sie schon, musst du sie nicht noch einmal laden.
+}1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
 2. Nabelschau.exe doppelklicken.
 3. Zeigt Windows "Der Computer wurde geschützt": auf "Weitere Informationen", dann "Trotzdem ausführen".
    Das kommt, weil das Programm nicht gekauft signiert ist.

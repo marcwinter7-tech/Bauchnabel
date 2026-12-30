@@ -16,6 +16,7 @@ boot_splash/show_image=false
 
 [autoload]
 
+Inhalt="*res://src/speichern/inhalt.gd"
 Einstellungen="*res://src/speichern/einstellungen.gd"
 Spiel="*res://src/logik/spiel.gd"
 Klang="*res://src/oberflaeche/klang.gd"

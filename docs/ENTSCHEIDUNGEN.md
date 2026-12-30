@@ -31,3 +31,4 @@
 - 30.12.2026 Der Basar nimmt nur doppelte Funde, nie Geld: So sind sie auch spät noch etwas wert, und niemand kauft sich den Fortschritt.
 - 30.12.2026 Der dritte Große Nieser lässt die Milbenstadt stehen (Häuser bleiben hell), halbiert aber die Milben. Mit der Milbenarche fliegen sie sichtbar davon und kommen am Schirm zurück.
 - 30.12.2026 Der Projektordner nimmt keine Datei über 500 MB. Teile späterer Schichten findet `werkzeuge/ungenutzt.py` und nimmt sie aus dem Paket.
+- 30.12.2026 Modelle werden vor dem Bauen am Stück statt in 4-KB-Stücken gepackt (`werkzeuge/packen.py`): gleicher Inhalt, halbe Größe. Mit `TEILE=1` liegen Modelle, Bilder und Klänge in eigenen Dateien, die man nur einmal lädt, denn alle 21 Schichten werden rund 900 MB groß.
