@@ -1045,6 +1045,21 @@ func szene_grube() -> void:
 					stelle(t.x * 0.2, t.z * 0.2, t)
 					await warte(1.0)
 				ich.steuerung.schiessen = true
+	if was == "murmel": # steht=5 setzt sie auf fünf Meter vor der Mitte, steht=0 lässt sie einrasten
+		Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"] * 1.01
+		await warte(0.6)
+		var m := sw.murmel
+		if _arg.has("steht"):
+			for k in 200: # Schritt für Schritt, damit die Furche entsteht
+				m.weg = maxf(float(_arg["steht"]), m.weg - 0.1)
+				m._drehen(0.1)
+				m._pfluegen()
+		await warte(0.4)
+		var aus := m.richtung * (m.weg + float(_arg.get("hinter", "9"))) + Vector2(-m.richtung.y, m.richtung.x) * float(_arg.get("neben", "4"))
+		aus = aus.limit_length(15.0)
+		stelle(aus.x, aus.y, m.mitte() * Vector3(0.6, 1, 0.6) + Vector3(0, float(_arg.get("hoch", "2")) - 2.0, 0))
+		if _arg.has("schiebt"):
+			ich.steuerung.benutzen = true
 	var vorher := 0.0
 	for t: String in str(_arg.get("zeiten", "1.0")).split(","):
 		await warte(float(t) - vorher)

@@ -48,6 +48,7 @@ var _rutsch_tempo := 0.0
 var _maus := Vector2.ZERO
 var _luftzeit := 0.0
 var _sprungwunsch := 0.0
+var laufwunsch := Vector3.ZERO    # wohin man gerade laufen will, höchstens Länge 1
 var _sprung_frei := true          # der zweite Sprung in der Luft
 var _schrittweg := 0.0
 var _hoehe_weich := 0.0
@@ -202,6 +203,7 @@ func _laufen(dt: float) -> void:
 	var wunsch := rechts * steuerung.laufen.x + vorn * steuerung.laufen.y
 	if wunsch.length_squared() > 1.0:
 		wunsch = wunsch.normalized()
+	laufwunsch = wunsch
 	_dickicht_uhr -= dt
 	if _dickicht_uhr <= 0.0:
 		_dickicht_uhr = 0.12

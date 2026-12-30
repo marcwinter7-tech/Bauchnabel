@@ -371,6 +371,9 @@ func _faden(dt: float) -> void:
 		if _geradeaus(Vector3(0, 0, 0), dt, 2.6):
 			welt.ich.steuerung.benutzen = true
 		return
+	if welt.schichtwelt.murmel:
+		_murmeln(dt)
+		return
 	if welt.schichtwelt.stoepsel:
 		if _geradeaus(Vector3(0, 0, 0), dt, 4.5):
 			welt.ich.steuerung.benutzen = true
@@ -381,6 +384,21 @@ func _faden(dt: float) -> void:
 			if _geradeaus(kn.ende_ort(k), dt, 3.4):
 				welt.ich.steuerung.benutzen = true
 			return
+
+## Außen herum hinter die Riesenmurmel und dagegenlaufen
+func _murmeln(dt: float) -> void:
+	var m := welt.schichtwelt.murmel
+	var p := welt.ich.ort
+	var d := Vector2(p.x, p.z) - m.richtung * m.weg
+	if m.nah(p):
+		_geradeaus(Vector3(m.richtung.x, 0, m.richtung.y) * m.weg, dt, 0.5)
+		return
+	var quer := Vector2(-m.richtung.y, m.richtung.x)
+	if d.dot(m.richtung) < 1.0:
+		var q := m.richtung * m.weg + quer * signf(d.dot(quer) + 0.01) * 5.4 + m.richtung * (1.5 if absf(d.dot(quer)) > 4.0 else -3.0)
+		_geradeaus(Vector3(q.x, p.y, q.y), dt, 0.6)
+	else:
+		_geradeaus(Vector3(m.richtung.x, 0, m.richtung.y) * m.weg, dt, 0.5)
 
 ## Die fünf glühenden Risse im Kartoffelchip
 func _risse(dt: float) -> void:

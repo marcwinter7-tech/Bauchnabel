@@ -566,6 +566,8 @@ func _benutzen_im_nabel() -> void:
 		_am_faden = true
 		ich.gebunden = false # man steht auf der Blase und wird mit ihr gehoben
 		schichtwelt.blase_pusten.rpc()
+	elif schichtwelt.murmel and (schichtwelt.murmel.am_schieben(ich.ort, ich.laufwunsch) or st.benutzen and schichtwelt.murmel.nah(ich.ort)):
+		schichtwelt.murmel_schieben.rpc()
 	elif st.benutzen_neu and schichtwelt.see and schichtwelt.see.ente.schatz_nah(ich.ort):
 		schichtwelt.ente_ausraeumen.rpc()
 	elif st.benutzen_neu and not ich.gebunden and not ich.sitzt and schichtwelt.fahrzeug_nah(ich.ort) == null:
@@ -1059,6 +1061,8 @@ func _von_selbst(nr: int) -> void:
 		schichtwelt.stoepsel.ziehen_fertig()
 	elif nr == 5 and schichtwelt.blase:
 		schichtwelt.blase.von_selbst = true
+	elif nr == 6 and schichtwelt.murmel:
+		schichtwelt.murmel.von_selbst = true
 
 # ---------- Mitspieler ----------
 

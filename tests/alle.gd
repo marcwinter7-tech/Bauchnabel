@@ -300,6 +300,40 @@ func test_alter_spielstand() -> void:
 	gleich(s.schicht_nr, 2, "wer durch war, steht jetzt in Schicht 2")
 	wahr(s.lage().has("noetig"), "Schicht 2 ist angelegt")
 
+func test_weiter_nach_altem_ende() -> void:
+	# Ein älteres Programm endete nach Schicht 3. Wer dort fertig war, steht nach dem Laden in Schicht 4.
+	var vorher := Spiel.stand
+	var platz := Spiel.platz
+	var s := _frisch()
+	s.schicht_nr = 3
+	for k in [2, 3]: s.lage_beginnen(Spiel.bal, k)
+	s.tiefste = 3; s.geschafft = 3
+	s.lagen[3]["durchbruch"] = true
+	wahr(Speicher.sichern(s, 97), "abgelegt")
+	wahr(Spiel.spiel_laden(97), "geladen")
+	gleich(Spiel.stand.schicht_nr, 4, "geht in Schicht 4 weiter")
+	wahr(not Spiel.stand.unten_offen(), "Schicht 4 beginnt von vorn")
+	Speicher.loeschen(97)
+	Spiel.laeuft = false
+	Spiel.stand = vorher; Spiel.platz = platz
+
+func test_riesenmurmel() -> void:
+	var z: Dictionary = Fundgrube.zahlen(Spiel.bal)["murmel"]
+	var zeiten: Array[float] = []
+	for kraft: float in z["mehr_schieber_mal"]:
+		var s := float(z["weg_m"]); var v := 0.0; var t := 0.0
+		while s > 0.0 and t < 99.0:
+			var n := Riesenmurmel.rollen(s, v, kraft, z["weg_m"], z["schieben_s"], 0.02)
+			s = n[0]; v = n[1]; t += 0.02
+		zeiten.append(t)
+	wahr(zeiten[0] > 22.0 and zeiten[0] < 28.0, "allein etwa 25 s, hier %.1f" % zeiten[0])
+	wahr(zeiten[3] > 11.0 and zeiten[3] < 15.0, "zu viert etwa 13 s, hier %.1f" % zeiten[3])
+	var s := 10.0; var v := 0.0
+	for k in 3000:
+		var n := Riesenmurmel.rollen(s, v, 0.0, z["weg_m"], z["schieben_s"], 0.02)
+		s = n[0]; v = n[1]
+	wahr(s > 10.0 and s <= float(z["weg_m"]), "ohne Schieben schaukelt sie am Kamm zurück, aber nie weiter als zum Start")
+
 func test_grosser_nieser() -> void:
 	var b := Spiel.bal
 	var s := _frisch()

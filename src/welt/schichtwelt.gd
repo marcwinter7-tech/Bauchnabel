@@ -27,6 +27,7 @@ var regen: Schweissregen          # Ereignis von Schicht 4
 var stoepsel: Stoepsel            # Ende von Schicht 4
 var hoehle: Hoehle                # Schicht 5
 var blase: Riesenblase            # Ende von Schicht 5
+var murmel: Riesenmurmel          # Ende von Schicht 6
 var raum := Nabelraum.new()
 var ringe := Feuerring.new()
 var glueck := Glueckskeks.new()
@@ -133,6 +134,9 @@ func aufbauen(w: Welt, nr: int) -> void:
 		schwarm.name = "Schwarm"
 		schwarm.welt = w
 		add_child(schwarm)
+		murmel = Riesenmurmel.new()
+		add_child(murmel)
+		murmel.aufbauen(w, float(d.get("murmel", 0.0)))
 	elif nr == 5:
 		hoehle = Hoehle.new()
 		add_child(hoehle)
@@ -170,6 +174,8 @@ func packen() -> Dictionary:
 		d["chip"] = chip.packen()
 	if blase:
 		d["blase"] = snappedf(blase.stand, 0.01)
+	if murmel:
+		d["murmel"] = murmel.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -196,6 +202,8 @@ func fahrzeug_nah(p: Vector3) -> Fahrzeug:
 ## Was mitten im Nabel im Weg steht.
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
 	p = trichter.hindernis_weg(brocken.hindernis_weg(knoten.hindernis_weg(p, r) if knoten else p, r), r)
+	if murmel:
+		p = murmel.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -397,6 +405,22 @@ func blase_stand(s: float) -> void:
 @rpc("authority", "call_local", "reliable")
 func blase_zittert() -> void:
 	blase.zittern()
+
+# ---------- Fundgrube ----------
+
+@rpc("any_peer", "call_local", "unreliable_ordered")
+func murmel_schieben() -> void:
+	if murmel:
+		murmel.geschoben(welt._absender())
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func murmel_stand(s: float, v: float) -> void:
+	if murmel:
+		murmel.stand_setzen(s, v)
+
+@rpc("authority", "call_local", "reliable")
+func murmel_rastet() -> void:
+	murmel.rasten()
 
 # ---------- Schlammsee ----------
 
