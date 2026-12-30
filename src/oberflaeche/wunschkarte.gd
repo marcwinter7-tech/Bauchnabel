@@ -41,9 +41,10 @@ func _bauen() -> void:
 	var zettel := Stil.kasten(Stil.CREME, 6.0)
 	var s := Stil.schrift("„%s“" % _glueck.spruch, 30, Color("7a2f1c"), true, 0)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if s.get_combined_minimum_size().x > SPRUCH_BREIT: # rechts daneben liegt vielleicht gerade ein Fund zum Versteigern
+	var breit := Stil.anzeige().get_string_size(s.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	if breit > SPRUCH_BREIT: # rechts daneben liegt vielleicht gerade ein Fund zum Versteigern
 		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		s.custom_minimum_size.x = SPRUCH_BREIT
+		s.custom_minimum_size.x = breit * 0.6 # zwei etwa gleich lange Zeilen
 	zettel.add_child(s)
 	zettel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(zettel)
