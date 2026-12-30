@@ -143,8 +143,8 @@ func _haende() -> MultiMeshInstance3D:
 	mi.custom_aabb = AABB(Vector3(-20, -130, -20), Vector3(40, 140, 40))
 	add_child(mi)
 	for k in mm.instance_count:
-		mm.set_instance_color(k, Color.WHITE)
 		mm.set_instance_custom_data(k, Color(3.0, 0.001, fmod(k * 0.618034, 1.0), fmod(k * 0.381966, 1.0)))
+	welt.volk.naehe.menge(mi, "nuss")
 	return mi
 
 ## Eine breite Reihe jubelnder Milben, die unter dem Reiter aufsteht und hinter ihm wieder versinkt

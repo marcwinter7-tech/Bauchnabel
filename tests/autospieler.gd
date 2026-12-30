@@ -1423,7 +1423,14 @@ func _pumpen(dt: float) -> bool:
 				var n := welt.fusselfeld.im_kegel(o, Vector3.UP, 4.0, -1.0).size()
 				if n > best:
 					best = n; _ziel = o
-	if _schau(_ziel, dt) < 0.1 and _uhr > 0.5:
+		if best < 0: # in Wurfweite ist nur noch Trockenes: hingehen
+			for k in 40:
+				var o := Vector3(randf_range(-15, 15), sw.see.masse.spiegel, randf_range(-15, 15))
+				if sw.see.masse.im_schlamm(o.x, o.z) and (best < 0 or o.distance_to(sp.ort) < _ziel.distance_to(sp.ort)):
+					best = 0; _ziel = o
+	if Vector2(_ziel.x - sp.ort.x, _ziel.z - sp.ort.z).length() > 12.0:
+		_geradeaus(_ziel, dt)
+	elif _schau(_ziel, dt) < 0.1 and _uhr > 0.5:
 		sp.steuerung.pumpe_neu = true
 		_uhr = 0.0
 	return true

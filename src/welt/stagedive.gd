@@ -120,8 +120,8 @@ func _haende() -> MultiMeshInstance3D:
 	mi.custom_aabb = AABB(Vector3(-4, -3, -4), Vector3(8, 6, 8))
 	add_child(mi)
 	for k in JE_SPIELER:
-		mm.set_instance_color(k, Color.WHITE)
 		mm.set_instance_custom_data(k, Color(3.0, 0.001, fmod(k * 0.618034, 1.0), fmod(k * 0.381966, 1.0)))
+	welt.volk.naehe.menge(mi, "nuss")
 	return mi
 
 ## Ein dichtes Oval hüpfender Milben, das unter dem Getragenen mitläuft.

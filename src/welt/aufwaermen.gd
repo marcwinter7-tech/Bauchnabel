@@ -33,7 +33,7 @@ static func liste() -> Array[Material]:
 			"insel", "insel_fern", "batzen", "batzen_fern", "ente", "ente_fern", "schlamm_boden", "schlamm_see", "schlamm_bach", "schaum_fleck", "dampf",
 			"klumpen", "klumpen_fern", "kugel", "kugel_fern", "kaugummi_boden", "kaugummi_decke", "kaugummi_faden", "kaugummi_blase", "eissplitter",
 			"geruempel", "geruempel_fern", "metallstachel", "kleinkram", "kleinkram_fern", "fundgrube_boden", "roentgen_inhalt", "kette",
-			"schlot", "schlot_fern", "schlot_boden", "schlot_decke", "russ", "russ_fern", "gas_saeule", "milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe", "salz", "salz_fern", "ringmetall", "rostplatte", "rostfels", "rostkrume", "rostschuppe", "rost_boden", "ringschein"]:
+			"schlot", "schlot_fern", "schlot_boden", "schlot_decke", "russ", "russ_fern", "gas_saeule", "milben_boden", "milbenhaus", "milbenkruste", "fluse", "milbe", "milbe_nah", "salz", "salz_fern", "ringmetall", "rostplatte", "rostfels", "rostkrume", "rostschuppe", "rost_boden", "ringschein"]:
 		stoffe.append(Look.material(name))
 	for name: String in ["kontakt", "schaumdecke"]: # tauchen erst mitten im Spiel auf
 		if ResourceLoader.exists("res://assets/shader/%s.gdshader" % name):

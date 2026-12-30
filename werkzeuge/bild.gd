@@ -1561,7 +1561,7 @@ func szene_rasur() -> void:
 ## Feste Standorte zum Vergleichen vor und nach einem Umbau, dazu die Zahl der Dreiecke in Bild und Schatten. orte=0,2 wählt aus.
 const VERGLEICH := {1: [["start", -1.0, 37.5, Vector3(0, 0.5, 25)], ["wald", 14.0, 35.0, Vector3(24, 1.5, 33)], ["rand", 1.0, 23.0, Vector3(-14, 2, -20)]], 2: [["vom_rand", 1.0, 21.5, Vector3(0, -8, 2)], ["unten", 5.0, 12.5, Vector3(-6, -8, -6)], ["hoch", 5.0, 10.0, Vector3(-9, 6, -22)]],
 	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]],
-	7: [["stadt", 1.0, 6.4, Vector3(-1, -95, -8)]], 11: [["haarspray", -7.0, 11.0, Vector3(0, -24, 0)]], 13: [["ring", -7.0, 11.0, Vector3(0, -46, 0)]]}
+	7: [["stadt", 1.0, 6.4, Vector3(-1, -95, -8)]], 8: [["schlote", -4.5, 2.5, Vector3(-1.5, -110, -12)]], 11: [["haarspray", -7.0, 11.0, Vector3(0, -18, 0)]], 12: [["moor", -7.0, 11.0, Vector3(0, -34, 0)]], 13: [["ring", -7.0, 11.0, Vector3(0, -46, 0)]]}
 
 func szene_vergleich() -> void:
 	var vp := get_viewport().get_viewport_rid()
@@ -1654,7 +1654,8 @@ func szene_verdeckt() -> void:
 		if _arg.has("bilder"):
 			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i]); b[2].save_png("%s/weg%d_gegenprobe.png" % [_arg["aus"], i])
 
-## Was kostet wie viel? Blendet bei angehaltener Zeit einen Teil nach dem anderen aus und misst das Bild (ohne Grafikkarte, vor allem Dreiecke).
+## Was kostet wie viel? Blendet bei angehaltener Zeit einen Teil nach dem anderen aus und misst das Bild (ohne Grafikkarte, vor allem
+## Dreiecke). in=Schlote misst die Stücke eines Teils. Verglichen wird immer mit dem vollen Bild direkt davor und danach, sonst täuscht jede andere Last auf dem Rechner.
 func szene_anteile() -> void:
 	for o: Array in VERGLEICH[int(_arg.get("schicht", "1"))]:
 		if _arg.has("nur") and o[0] != _arg["nur"]: continue
@@ -1665,25 +1666,33 @@ func szene_anteile() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE
 		get_viewport().disable_3d = false
-		await RenderingServer.frame_post_draw
-		var alles := await _bildzeit()
-		print("Bild Anteil %s alles %d ms" % [o[0], alles])
-		var u: Environment = welt.kulisse._licht["umgebung"]
-		var sonne: DirectionalLight3D = welt.kulisse.sonne()
+		for i in 2: await _bildzeit()
+		var u := welt.get_viewport().world_3d.environment
+		var sonne := welt.kulisse.sonne()
 		var msaa := get_viewport().msaa_3d
-		for was: Array in [["Sonnenschatten", func(an: bool) -> void: sonne.shadow_enabled = an], ["Kantenglättung", func(an: bool) -> void: get_viewport().msaa_3d = msaa if an else Viewport.MSAA_DISABLED],
-				["SSAO", func(an: bool) -> void: u.ssao_enabled = an], ["Leuchten", func(an: bool) -> void: u.glow_enabled = an]]:
-			was[1].call(false)
+		var teile := {"Sonnenschatten": func(an: bool) -> void: sonne.shadow_enabled = an, "Kantenglättung": func(an: bool) -> void: get_viewport().msaa_3d = msaa if an else Viewport.MSAA_DISABLED,
+			"SSAO": func(an: bool) -> void: u.ssao_enabled = an, "Leuchten": func(an: bool) -> void: u.glow_enabled = an}
+		var lampen := welt.find_children("*", "OmniLight3D", true, false).filter(func(l: OmniLight3D) -> bool: return l.shadow_enabled and l.is_visible_in_tree())
+		teile["Schatten der %d Lampen" % lampen.size()] = func(an: bool) -> void: for l: OmniLight3D in lampen: l.shadow_enabled = an
+		var wo: Array[Node] = welt.get_children() + (welt.schichtwelt.get_children() if welt.schichtwelt else [] as Array[Node])
+		if _arg.has("in"): # nur die Stücke eines Teils, zum Beispiel in=Schlote
+			teile = {"Schatten der %d Lampen" % lampen.size(): teile["Schatten der %d Lampen" % lampen.size()]}
+			wo = welt.schichtwelt.get_children().filter(func(n: Node) -> bool: return n.get_script() and n.get_script().get_global_name() == _arg["in"])[0].get_children()
+		for n: Node in wo:
+			if n is Node3D and n.visible and n != welt.schichtwelt and not (n.find_children("*", "GeometryInstance3D", true, false).is_empty() and not n is GeometryInstance3D):
+				teile[str(n.name) + " " + str(n.get_script().get_global_name() if n.get_script() else "")] = func(an: bool) -> void: n.visible = an
+		var voll := await _bildzeit()
+		print("Bild Anteil %s alles %d ms, %d Teile" % [o[0], voll, teile.size()])
+		for was: String in teile:
+			teile[was].call(false)
 			await RenderingServer.frame_post_draw
-			print("Bild Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
-			was[1].call(true)
-		for n: Node in welt.get_children():
-			if n is Node3D and n.visible:
-				n.visible = false
-				await RenderingServer.frame_post_draw
-				var t := alles - await _bildzeit()
-				if absi(t) > alles * 0.01: print("Bild Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
-				n.visible = true
+			var ohne := await _bildzeit()
+			teile[was].call(true)
+			await RenderingServer.frame_post_draw
+			var danach := await _bildzeit()
+			var spart := 100.0 * (1.0 - ohne * 2.0 / (voll + danach))
+			if absf(spart) > 2.5: print("Bild Anteil %s %s %d %% (%d statt %d und %d ms)" % [o[0], was, roundi(spart), ohne, voll, danach])
+			voll = danach
 		get_viewport().disable_3d = true
 
 func _bildzeit() -> int:
@@ -1768,10 +1777,10 @@ func szene_stadtprobe() -> void:
 			m.gang = m.gangart.r if m.bild == null and m.gangart.a > 0.0 else m.gang
 		var erwartet := 0
 		for m in v.liste:
-			if m.bild == null and m.tat != Milbenvolk.T.INNEN: erwartet += 1
+			if m.bild == null and m.nah < 1.0 and m.tat != Milbenvolk.T.INNEN: erwartet += 1
 		if m1.size() != erwartet: print("Probe Milben: %d statt %d" % [m1.size(), erwartet]); falsch += 1
 		for m in v.liste: # jede sichtbare Milbe muss genau so in der Liste stehen
-			if m.bild == null and m.tat != Milbenvolk.T.INNEN:
+			if m.bild == null and m.nah < 1.0 and m.tat != Milbenvolk.T.INNEN:
 				var t := v._lage(m)
 				var da := false
 				for z: Array in m1:
@@ -2451,6 +2460,45 @@ func szene_zimmer() -> void:
 					await warte(5.0)
 		await warte(0.8)
 		await knips("zimmer_" + str(_arg.get("name", was)))
+
+## Eine stehende Milbenmenge vor dem Spieler, immer gleich, zum Vergleichen: ab wann werden sie einfach? [von=0,9] [zu=0,-9] [ab=1.6] [bis=14] [n=110] [zeiten=2.5] [mess=12]
+func szene_milben() -> void:
+	var von: PackedStringArray = str(_arg.get("von", "0,9")).split(",")
+	var zu: PackedStringArray = str(_arg.get("zu", "0,-9")).split(",")
+	var hier := Vector3(float(von[0]), 0, float(von[1]))
+	var hin := (Vector3(float(zu[0]), 0, float(zu[1])) - hier).normalized()
+	Spiel.stand.milben = maxf(Spiel.stand.milben, 300.0)
+	stelle(hier.x, hier.z, hier + hin * 10.0 + Vector3.UP * (welt.gelaende.hoehe(0, 0) + 0.2))
+	for r in 7:
+		freiraeumen(hier + hin * r * 2.0, 3.0)
+	await warte(0.4)
+	var l := welt.volk.liste
+	for k in l.size():
+		var m := l[k]
+		var weit := lerpf(float(_arg.get("ab", "1.6")), float(_arg.get("bis", "14")), sqrt(float(k % 110) / 110.0))
+		var o := hier + hin.rotated(Vector3.UP, (fmod(k * 0.618034, 1.0) - 0.5) * 1.5) * weit
+		m.ort = welt.volk._auf(o) if k < int(_arg.get("n", "110")) else Vector3(0, -500, 0)
+		m.trupp = null
+		m.gier = atan2(hier.x - o.x, hier.z - o.z)
+		m.hoch = 0.0
+		m.steigt = 0.0
+		m.wand = 0.0
+		welt.volk._wechsel(m, Milbenvolk.T.JUBELT if k % 9 == 4 else Milbenvolk.T.BRINGT if k % 9 == 7 else Milbenvolk.T.SCHAUT, 999.0)
+		m.laeuft = k % 5 == 2 or k % 9 == 7
+		m.warten = 999.0
+	var vorher := 0.0
+	for t: String in str(_arg.get("zeiten", "2.5")).split(","):
+		await warte(float(t) - vorher)
+		vorher = float(t)
+		await knips("milben_%s_%d_%05.1f" % [_arg.get("name", "a"), Spiel.stand.schicht_nr, float(t)])
+	if _arg.has("mess"): # Millisekunden je Bild, das mittlere von vielen
+		var l2: Array[float] = []
+		for k in int(_arg["mess"]):
+			var ab := Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			l2.append((Time.get_ticks_usec() - ab) / 1000.0)
+		l2.sort()
+		print("Bild Milben %.0f ms, schnellstes %.0f ms" % [l2[l2.size() / 2], l2[0]])
 
 func szene_moor() -> void:
 	var sw := welt.schichtwelt
