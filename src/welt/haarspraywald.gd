@@ -15,6 +15,7 @@ enum Grau {NEIN, STEHT, WEG}
 var welt: Welt
 var wald: Stachelwald
 var tolle := Tolle.new()
+var stylisten := Stylisten.new()
 var grau := Grau.NEIN
 var finger_vorbei := false
 var _sound := 200.0
@@ -45,6 +46,10 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	tolle.name = "Tolle"
 	add_child(tolle)
 	tolle.aufbauen(int(d.get("tolle", 0)))
+	stylisten.welt = w
+	stylisten.wald = wald
+	add_child(stylisten)
+	stylisten.aufbauen()
 	for k in 2:
 		var l := OmniLight3D.new()
 		l.light_color = [Color("ff4fa8"), Color("2fd0d8")][k]
@@ -152,6 +157,7 @@ func _gekauft(id: String, _stufe: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _umkaemmen() -> void:
 	wald.umkaemmen()
+	stylisten.kommen()
 	Klang.spiele_flach("milben_tragen", 1.2, 0.8)
 	welt.hinweis.emit("Die Stylisten haben umgekämmt: Jetzt stehen acht Haare in jeder Reihe.")
 
@@ -339,8 +345,8 @@ func _finger(reihen: PackedInt32Array) -> void:
 func _schwarz_lackieren() -> void:
 	for m: MeshInstance3D in _finger_bild.find_children("*agel*", "MeshInstance3D", true, false):
 		m.material_override = Look.stoff("Kohle")
-	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.reif(3.1, 0.45), "Stahl", Vector3(0, 11.0, 0))
-	RockoPlatzhalter.teil(_finger_bild, RockoPlatzhalter.kugel(1.1), "Creme", Vector3(0, 11.2, -3.4))
+	_finger_bild.add_child(Modelle.laden("rocko_ring"))
+	(_finger_bild.find_child("Pflaster", true, false) as Node3D).visible = false # das ist Brunos
 
 func _finger_haare() -> PackedInt32Array:
 	var l := PackedInt32Array()

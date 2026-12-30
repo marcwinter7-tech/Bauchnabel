@@ -192,12 +192,12 @@ static func modell(id: String) -> Node3D:
 	var alle: Node3D
 	var name: String = "Fund_" + id
 	if signiert(id):
-		alle = RockoPlatzhalter.modell("autogramme")
-		name = "Autogramm_" + id.trim_prefix(SIGNIERT)
+		name = Haarspray.AUTOGRAMM_BILD[int(id.trim_prefix(SIGNIERT))]
+		alle = Modelle.laden("autogramme" if name.begins_with("Auto_") else "funde_11")
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:
-				alle = Modelle.laden("funde_%d" % nr) if nr != 11 else RockoPlatzhalter.modell("funde_11")
+				alle = Modelle.laden("funde_%d" % nr)
 				name = "Fund_" + str(a[2])
 	var n := alle.find_child(name, true, false) as Node3D
 	n.owner = null

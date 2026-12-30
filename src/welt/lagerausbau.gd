@@ -12,7 +12,7 @@ const TEILE := {
 	"fundbuero": [Vector2(-2.2, 43.9), 5.6, 6, 2.9],
 	"fundregal": [Vector2(-7.7, 42.9), 4.6, 6, 1.7],
 	"milbenviertel": [Vector2(-17.6, 40.2), 6.2, 7, 0.0],
-	"friseursalon": [Vector2(17.5, 25.5), 4.2, 11, 2.0],
+	"friseursalon": [Vector2(-14.0, 49.0), 4.6, 11, 2.4],
 	"grossfund_uhr": [Vector2(4.6, 38.3), 2.6, 99, 1.2],
 	"grossfund_ritter": [Vector2(2.3, 43.0), 2.6, 99, 1.0],
 	"grossfund_kreisel": [Vector2(-12.6, 43.8), 3.2, 99, 1.5],

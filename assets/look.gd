@@ -36,7 +36,7 @@ const STOFFE := {
 	"Creme": ["#efe3cc", 0.30, 0.0, 0.7, "#8d8378", 0.8, {}], "Petrol": ["#0f5c63", 0.30, 0.0, 0.7, "#c9b48a", 0.8, {}], "Koralle": ["#e2502f", 0.34, 0.0, 0.6, "#f2c9a5", 0.8, {}],
 	"Weiss": ["#f4efe6", 0.45, 0.0, 0.2, "#b9ab98", 0.5, {}], "Gelb": ["#f0ab3c", 0.34, 0.0, 0.6, "#fbe3ae", 0.8, {}],
 	"Messing": ["#c8913f", 0.26, 1.0, 0.0, "#f3cf86", 0.7, {}], "Stahl": ["#8f979c", 0.30, 1.0, 0.0, "#dfe5e8", 0.7, {}], "Gold": ["#f7b84a", 0.16, 1.0, 0.0, "#ffe3a0", 0.4, {}],
-	"Gummi": ["#23262b", 0.62, 0.0, 0.0, "#5a5d62", 0.4, {}], "Leder": ["#a9592a", 0.58, 0.0, 0.0, "#dba067", 0.75, {"narbung": 0.45}], "LederDunkel": ["#5c3420", 0.6, 0.0, 0.0, "#a06a3e", 0.75, {"narbung": 0.45}],
+	"StoffSchwarz": ["#1d1a26", 0.86, 0.0, 0.15, "#4a4458", 0.4, {"weben": 0.4}], "DoseSchwarz": ["#1f1b2a", 0.24, 0.0, 0.9, "#5b5470", 0.35, {}], "Gummi": ["#23262b", 0.62, 0.0, 0.0, "#5a5d62", 0.4, {}], "Leder": ["#a9592a", 0.58, 0.0, 0.0, "#dba067", 0.75, {"narbung": 0.45}], "LederDunkel": ["#5c3420", 0.6, 0.0, 0.0, "#a06a3e", 0.75, {"narbung": 0.45}],
 	"Overall": ["#d9502f", 0.86, 0.0, 0.0, "#f08a62", 0.35, {"weben": 1.0}], "OverallPetrol": ["#17616a", 0.86, 0.0, 0.0, "#5aa0a2", 0.35, {"weben": 1.0}],
 	"Holz": ["#b9804a", 0.62, 0.0, 0.0, "#e2bb84", 0.6, {"maser": 1.0}], "HolzHell": ["#dcbd8a", 0.66, 0.0, 0.0, "#f6e3bd", 0.5, {"maser": 0.55}], "HolzDunkel": ["#6d4226", 0.6, 0.0, 0.0, "#a87647", 0.6, {"maser": 1.0}], "Papier": ["#efe6d2", 0.9, 0.0, 0.0, "#fffaf0", 0.4, {"durchschein": 0.3}],
 	"Kork": ["#b98a58", 0.95, 0.0, 0.0, "#d9b285", 0.5, {"poren": 1.0}], "Pappe": ["#c9a273", 0.92, 0.0, 0.0, "#ead1ac", 0.6, {"weben": 0.3}], "Kohle": ["#2a2220", 0.95, 0.0, 0.0, "#5b4a42", 0.4, {"poren": 0.6}], "Kupfer": ["#b8633a", 0.26, 1.0, 0.0, "#f0ab80", 0.7, {}],
@@ -350,6 +350,7 @@ static func stoff(name: String, werkzeug := false) -> Material:
 	if name == "Salzglas": var sg := shader_material("salzglas", {"rausch": load(T + "rausch3d.res"), "werkzeug": werkzeug, "sichtfeld": WERKZEUG_SICHTFELD}); _mat[k] = sg; return sg
 	if name == "Laserlinse": var ll: StandardMaterial3D = stoff("GlasRot", werkzeug).duplicate(); ll.resource_name = name; ll.albedo_color = Color(1.0, 0.25, 0.18, 0.9); ll.emission_enabled = true; ll.emission = Color(1.0, 0.22, 0.12); ll.emission_energy_multiplier = 0.6; _mat[k] = ll; return ll
 	if name == "Strick": var sr := shader_material("strick", {}); _mat[k] = sr; return sr
+	if name == "Sprayflamme": var spf := shader_material("sprayflamme", {"rausch": load(T + "rausch3d.res")}); _mat[k] = spf; return spf
 	if name == "Flamme": var fl := shader_material("flamme", {"rausch": load(T + "rausch3d.res")}); _mat[k] = fl; return fl
 	if name == "GlasRot" or name == "GlasBlau": var gf: StandardMaterial3D = stoff("Glas", werkzeug).duplicate(); gf.resource_name = name; gf.albedo_color = Color(1.0, 0.16, 0.10, 0.55) if name == "GlasRot" else Color(0.10, 0.45, 1.0, 0.55); gf.rim = 0.2; _mat[k] = gf; return gf
 	if name == "Glas" or name == "Lampe":
@@ -530,6 +531,22 @@ static func nest_schein(an: float, ort: Vector3) -> void:
 	var u: ShaderMaterial = material("urfell"); var b: ShaderMaterial = material("nest_boden"); u.set_shader_parameter("schein", an); u.set_shader_parameter("schein_ort", ort); b.set_shader_parameter("gold", an); b.set_shader_parameter("schein_ort", ort)
 	stoff("Ehering").set_shader_parameter("warm", an); material("wand").set_shader_parameter("urfilz", 1.0); var e: Dictionary = TIEFEN[10]; _tiefe.merge({"nabel_glut": _v3(e.glut) * lerpf(e.glut_kraft, 0.42, an), "nabel_rest": lerpf(e.rest, 0.16, an)}, true)
 	for m in _mat.values(): if m is ShaderMaterial: for q in ["nabel_glut", "nabel_rest"]: m.set_shader_parameter(q, _tiefe[q])
+# Haarspray-Fackel (Schicht 11): zwei gemalte Schlaeuche laengs -Z ab der Duese. Danach sprayflamme_setzen(rueckgabe, ...) je Bild oder bei Aenderung
+static func sprayflamme_bauen(eltern: Node, laenge := 9.0) -> Node3D:
+	var w := Node3D.new(); w.name = "Sprayflamme"; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 40; var k := 44
+	for i in k + 1:
+		var h := float(i) / k; var r := 0.05 + 0.95 * pow(h, 0.85) * (1.0 - 0.62 * pow(h, 3.0)); var h2 := h + 0.01; var steig := (0.05 + 0.95 * pow(h2, 0.85) * (1.0 - 0.62 * pow(h2, 3.0)) - r) / (0.01 * laenge)
+		for j in n: var a := TAU * j / n; st.set_normal(Vector3(cos(a), sin(a), steig).normalized()); st.add_vertex(Vector3(cos(a) * r, sin(a) * r, -h))
+	for i in k:
+		for j in n: var a := i * n + j; var b := i * n + (j + 1) % n; for x in [a, a + n, b, b, a + n, b + n]: st.add_index(x)
+	var netz_ := st.commit()
+	for l in 2:
+		var m := MeshInstance3D.new(); m.name = ["Aussen", "Kern"][l]; m.mesh = netz_; var sm: ShaderMaterial = stoff("Sprayflamme").duplicate(); sm.set_shader_parameter("lage", float(l)); sm.set_shader_parameter("laenge", laenge); sm.render_priority = l; m.material_override = sm; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-4, -4, -laenge - 1.0), Vector3(8, 8, laenge + 2.0)); w.add_child(m)
+	eltern.add_child(w); return w
+# an 0..1 = Anzuenden und Loslassen weich fahren; frei 0..1 = Anteil der Laenge bis zum Aufprall (1 = trifft nichts); lack 0..1 = dort wird sie blau
+static func sprayflamme_setzen(flamme: Node3D, an: float, frei := 1.0, lack := 0.0) -> void:
+	flamme.visible = an > 0.01
+	for m: MeshInstance3D in flamme.get_children(): m.material_override.set_shader_parameter("an", an); m.material_override.set_shader_parameter("frei", frei); m.material_override.set_shader_parameter("lack", lack)
 # Rundbild aus drei Ebenen (texturen/<name>_hinten, _mitte, _vorn.webp), gewoelbt, Mitte bei -Z in abstand m. name = "hochzeit" oder "rocko_band". Material: rundbild_bauen(...).material_override
 static func rundbild_bauen(eltern: Node, name: String, abstand := 90.0, breite_grad := 96.0) -> MeshInstance3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var b := deg_to_rad(breite_grad); var h := abstand * b * 9.0 / 16.0

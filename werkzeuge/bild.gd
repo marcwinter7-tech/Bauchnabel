@@ -1739,8 +1739,31 @@ func szene_rocko() -> void:
 			"friseur":
 				welt.lager.zuwachs._stellen("friseursalon")
 				Spiel.frisur_setzen(int(_arg.get("frisur", "2")))
-				stelle(13.6, 27.4, Vector3(17.2, 2.0, 25.6))
+				stelle(-11.9, 43.6, Vector3(-14.0, 3.2, 49.0))
 				await warte(1.2)
+			"friseurstuhl":
+				var platz: Vector3 = welt.lager.zuwachs.friseur._helm.global_position
+				var tuer := (Vector3(-4, 0, 36) - Vector3(-14, 0, 49)).normalized() * 2.9
+				stelle(-14.0 + tuer.x, 49.0 + tuer.z, platz)
+				await warte(1.0)
+			"leine":
+				Spiel.stand.nachwirkung_wahl.clear()
+				Spiel.stand.nachwirkung.assign([Spiel.bal.roh["nachwirkungen"][0]["id"]])
+				stelle(-5.2, 33.2, Vector3(-7.2, welt.gelaende.hoehe(-7.2, 36.4) + 1.6, 36.4))
+				await warte(1.0)
+			"stylisten":
+				kaufen(["stylisten_milben"])
+				welt.schichtwelt.haarspray.stylisten.kommen()
+				await warte(1.0)
+				var m: Stylisten.Milbe = welt.schichtwelt.haarspray.stylisten._liste[0]
+				var h := Vector2(w.liste[m.haar].x, w.liste[m.haar].z)
+				var weg := (m.ort - h).normalized()
+				stelle(m.ort.x + weg.x * 1.6 + weg.y, m.ort.y + weg.y * 1.6 - weg.x, m.bild.global_position + Vector3.UP * 0.3)
+				await warte(0.6)
+			"finger":
+				stelle(4.0, 9.0, Vector3(0.0, -12.0, -6.0))
+				welt.schichtwelt.haarspray._finger(welt.schichtwelt.haarspray._reihen_suchen(2))
+				await warte(3.6)
 			"hand":
 				stelle(7.5, 8.0, Vector3(0.0, 6.0, -14.0))
 				welt.schichtwelt.haarspray._nachspruehen()
