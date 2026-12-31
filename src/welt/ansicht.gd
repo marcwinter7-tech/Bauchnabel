@@ -22,6 +22,7 @@ var _muendung: Dictionary = {}     # Name -> Node3D
 var _nachlauf: Dictionary = {}     # Name -> Nachlauf
 var _traeg := Feder.new(90.0, 11.0)
 var _rueck := Feder.new(260.0, 17.0)
+var _stemmt := 0.0                   # wie sehr man sich gerade gegen den Hammer lehnt
 var _dreh := Feder.new(220.0, 15.0)
 var _hoch := 1.0                   # 1 = weggesteckt, 0 = oben
 var _naechstes := ""
@@ -302,6 +303,10 @@ func _process(dt: float) -> void:
 		zittern += Vector3(sin(_uhr * 120.0), cos(_uhr * 133.0), 0) * (0.0016 + 0.004 * spieler.schneiden.last) * spieler.schneiden.anlauf
 	if spieler.gabel.ton > 0.0:
 		zittern += Vector3(sin(_uhr * 88.0), cos(_uhr * 101.0), 0) * 0.0035 * spieler.gabel.ton
+	var h := spieler.hammer
+	_stemmt = lerpf(_stemmt, 1.0 if h.an and (h.ziel >= 0 or h.riss >= 0) else 0.0, 1.0 - exp(-dt * 9.0))
+	if h.an or _stemmt > 0.01: # man lehnt sich hinein, jeder Schlag wirft das Gerät ein Stück zurück
+		zittern += Vector3(0.0, -0.012, -0.05) * _stemmt + Vector3(0.0, 0.006, 0.034) * h.prall() * (0.35 + 0.65 * _stemmt)
 	if spieler.hammer.an:
 		zittern += Vector3(sin(_uhr * 140.0), cos(_uhr * 151.0), sin(_uhr * 90.0) * 2.0) * 0.003 * spieler.hammer.tempo()
 	if _griff > 0.0:
@@ -317,7 +322,7 @@ func _hinstellen(zittern: Vector3) -> void:
 	var atem := Vector3(0, sin(_uhr * 1.7) * 0.0035, 0)
 	var auf := 1.0 - pow(1.0 - _hoch, 3.0) # schnell weg, weich an
 	position = _traeg.x + _rueck.x * 0.1 + wippen + atem + zittern + Vector3(0.05, -0.55, 0.12) * auf + Vector3(0.1, -1.1, 0.1) * smoothstep(0.0, 1.0, _gesenkt)
-	rotation = Vector3(_dreh.x.x * 0.1 - auf * 0.7 - _traeg.x.y * 0.9, _dreh.x.y * 0.1 + _traeg.x.x * 1.1, _dreh.x.z * 0.1 - _traeg.x.x * 0.8)
+	rotation = Vector3(_dreh.x.x * 0.1 + (0.022 * spieler.hammer.prall() - 0.03) * _stemmt - auf * 0.7 - _traeg.x.y * 0.9, _dreh.x.y * 0.1 + _traeg.x.x * 1.1, _dreh.x.z * 0.1 - _traeg.x.x * 0.8)
 
 func _animieren(dt: float) -> void:
 	_arm_zeigen(dt)
