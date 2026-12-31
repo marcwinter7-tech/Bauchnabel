@@ -48,7 +48,7 @@ func _ready() -> void:
 	_wort.modulate.a = 0.0
 	_wort.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_wort)
-	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_seit = 0)
+	Spiel.runde_neu.connect(_neue_welt)
 	Netz.getrennt.connect(func(_g: String) -> void: _weg())
 
 func weiss(anteil: float) -> void:
@@ -76,6 +76,12 @@ func halten(dunkel := false, wort := "") -> void:
 		_uhr = 0.0
 		_welle.visible = false
 		_flaeche.color.a = 1.0
+
+## Beim Mitspieler kann die neue Welt einen Wimpernschlag vor dem Ende seines eigenen Niesers ankommen. Der alte wird dann
+## abgebaut und ruft halten() nicht mehr, das Bild bliebe für immer weiß.
+func _neue_welt(_hatschis: int) -> void:
+	_neu_seit = 0
+	halten()
 
 func _weg() -> void:
 	if da == self:

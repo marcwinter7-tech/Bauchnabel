@@ -9,6 +9,7 @@ if [ "$1" = admin ]; then # jeder mit eigenem Ordner für Spielstände
 fi
 gaeste=$(printf '%s\n' "$@" | sed -n 's/^gaeste=//p') # gaeste="3 3.2 20 45/geht=30": Jeder Gast tritt nach so vielen Sekunden bei, hinter dem Strich seine eigenen Angaben
 rm -f /tmp/koop_gast*.txt
+# versatz=-1.5 (auch je Gast): Der Große Nieser läuft dort so viele Sekunden nach, die neue Welt kommt also zu früh an.
 # ordner=1: derselbe Rechner wie Gast 1, kommt also als alter Freund wieder
 start() { o=$(printf '%s\n' "${@:2}" | sed -n 's/^ordner=/gast/p' | tail -1); XDG_DATA_HOME=/tmp/koop_${o:-$1} timeout ${ZEIT:-90} godot --headless --path . --max-fps ${FPS:-60} res://tests/$s.tscn -- "${@:2}" > /tmp/koop_$1.txt 2>&1 & }
 start gastgeber rolle=gastgeber "$@"
