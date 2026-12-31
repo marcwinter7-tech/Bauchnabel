@@ -107,17 +107,17 @@ Sie hängen nur am Fortschritt, nicht an der Uhr. Weil man immer schneller wird,
 
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
-| Wirbelsturm im Glas | Werkzeuge | Neues Können | 740 Brd. € | 1 | Glas öffnen, werfen, in Deckung gehen. Er schluckt ganze Berge und trägt sie zum Trichter. |
-| Sturmritt | Bewegung | Neues Können | 3,8 Trio. € | 1 | Springt in den Wirbel und lenkt ihn von innen. |
-| Hochzeitsglocken | Mühle und Fusion | Neues Können | 4,7 Trio. € | 1 | Jeder perfekte Schuss läutet eine Glocke. Klingen alle fünf, regnet es Reis, und Reis ist viel wert. |
-| Zwillingssturm (Entweder-oder) | Werkzeuge | Andere Spielweise | 5 Trio. € | 1 | Zwei kleinere Wirbel, die sich gegenseitig anziehen. |
-| Riesenrüssel (Entweder-oder) | Werkzeuge | Andere Spielweise | 5 Trio. € | 1 | Ein einziger Wirbel, der bis zum Nabelrand reicht. |
-| Ringschlitten | Bewegung | Neues Können | 5,4 Trio. € | 1 | Setzt euch auf ein Goldfussel-Kissen und rodelt die Kesselwand hinunter, immer schneller im Kreis. |
-| Überdruck | Sauger | Neues Können | 5,8 Trio. € | 1 | Haltet die Luft an, zählt bis drei, dann saugt der Sauger eine Sekunde lang alles. |
-| Milbenarmee | Helfer und Milben | Neues Können | 6,6 Trio. € | 1 | Tausende Milben stürmen gemeinsam, wenn ihr die Fahne schwenkt. |
-| Volle Ladung | Mühle und Fusion | Andere Spielweise | 8,5 Trio. € | 1 | Ein ganz gefüllter Tank geht als eine einzige Riesenkugel in die Mühle. |
-| Lachanfall | Der Riese | Neues Können | 12 Trio. € | 1 | Zwei Räusche direkt nacheinander werden zum Lachanfall: doppelt so stark. |
-| Urfund | Glück und Funde | Neues Können | 15 Trio. € | 1 | In jeder Schicht liegt ein uralter Fund, den man erst jetzt erkennt. |
+| Wirbelsturm im Glas | Werkzeuge | Neues Können | 600 Brd. € | 1 | Glas öffnen, werfen, in Deckung gehen. Er schluckt ganze Berge und trägt sie zum Trichter. |
+| Sturmritt | Bewegung | Neues Können | 1,15 Trio. € | 1 | Springt in den Wirbel und lenkt ihn von innen. |
+| Hochzeitsglocken | Mühle und Fusion | Neues Können | 1,9 Trio. € | 1 | Jeder perfekte Schuss läutet eine Glocke. Klingen alle fünf, regnet es Reis, und Reis ist viel wert. |
+| Zwillingssturm (Entweder-oder) | Werkzeuge | Andere Spielweise | 2,4 Trio. € | 1 | Zwei kleinere Wirbel, die sich gegenseitig anziehen. |
+| Riesenrüssel (Entweder-oder) | Werkzeuge | Andere Spielweise | 2,4 Trio. € | 1 | Ein einziger Wirbel, der bis zum Nabelrand reicht. |
+| Ringschlitten | Bewegung | Neues Können | 2,7 Trio. € | 1 | Setzt euch auf ein Goldfussel-Kissen und rodelt die Kesselwand hinunter, immer schneller im Kreis. |
+| Überdruck | Sauger | Neues Können | 3,2 Trio. € | 1 | Haltet die Luft an, zählt bis drei, dann saugt der Sauger eine Sekunde lang alles. |
+| Milbenarmee | Helfer und Milben | Neues Können | 4,1 Trio. € | 1 | Tausende Milben stürmen gemeinsam, wenn ihr die Fahne schwenkt. |
+| Volle Ladung | Mühle und Fusion | Andere Spielweise | 6 Trio. € | 1 | Ein ganz gefüllter Tank geht als eine einzige Riesenkugel in die Mühle. |
+| Lachanfall | Der Riese | Neues Können | 8 Trio. € | 1 | Zwei Räusche direkt nacheinander werden zum Lachanfall: doppelt so stark. |
+| Urfund | Glück und Funde | Neues Können | 11,5 Trio. € | 1 | In jeder Schicht liegt ein uralter Fund, den man erst jetzt erkennt. |
 | Brunos Dank (nach dem 5. Nieser) | Der Riese | Neues Können | 5 Trio. € | 1 | Bruno wirft euch ein Stück Hochzeitstorte herüber. Euer neuer Riese träumt davon und lacht zwanzig Sekunden lang. |
 | Umzugskiste (nach dem 5. Nieser) | Glück und Funde | Andere Spielweise | 54 Trio. € | 1 | Was ihr bei Bruno gefunden habt, zieht mit um und bringt bei Rocko weiter Glück. |
 
