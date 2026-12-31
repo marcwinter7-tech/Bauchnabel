@@ -19,7 +19,8 @@ var _textur: ImageTexture
 var _maske_uhr := 0.0
 var _geaendert := false
 var _felder: Array[MultiMeshInstance3D] = []
-var _zellen: Dictionary = {}            # Meterzelle -> Array[[MultiMesh nah, MultiMesh fern, Platz, Schnittort, Eigenes, Stoppellänge]]
+var _zellen: Dictionary = {}            # Meterzelle -> Array[[MultiMesh nah, MultiMesh fern, Platz, Schnittort, Eigenes, Stoppellänge, Lage]], nur was noch steht
+var _wurzeln: Dictionary = {}           # Meterzelle, in der es wirklich wächst -> Array[Büschel wie oben], auch gemähte
 var _fallend: Array[Array] = []         # [Büschel, Uhr]
 var _kahl := PackedByteArray()          # je Meterzelle: 1 = hier ist alles gemäht, nichts mehr zu tun
 var _kahle := 0
@@ -91,7 +92,13 @@ func _art_pflanzen(art: String, freie_orte: Array[Vector3], zufall: RandomNumber
 			var m := Vector2i(floori(o.x), floori(o.z))
 			if not _zellen.has(m):
 				_zellen[m] = []
-			_zellen[m].append([nah, fern, i, o, l[i][1], STOPPEL[art]])
+			var b := [nah, fern, i, o, l[i][1], STOPPEL[art], l[i][0]]
+			_zellen[m].append(b)
+			var t: Vector3 = (l[i][0] as Transform3D).origin
+			var w := Vector2i(floori(t.x), floori(t.z))
+			if not _wurzeln.has(w):
+				_wurzeln[w] = []
+			_wurzeln[w].append(b)
 
 ## Wo man mähen muss, damit ein Büschel fällt. Am Rand der Spielfläche kommt niemand bis an die Wurzel heran,
 ## dort zählt der nächste Fleck, den man erreicht.
@@ -210,7 +217,45 @@ func _process(dt: float) -> void:
 		else:
 			i += 1
 
+## Hier wird etwas hingestellt: Das Fell fällt, und wo beim nächsten Laden keines mehr wächst, bleiben auch jetzt keine Stoppeln,
+## sonst stechen sie durch flache Platten. sofort = beim Aufbau, das Fell drum herum bleibt lang.
+func roden(ort: Vector3, radius: float, sofort := false) -> void:
+	var platz: Array[Vector3] = [Vector3(ort.x, radius, ort.z)]
+	var rand := radius + 2.1 # so weit reicht dichte()
+	for zz in range(floori(ort.z - rand), floori(ort.z + rand) + 1):
+		for zx in range(floori(ort.x - rand), floori(ort.x + rand) + 1):
+			var bleibt: Array = []
+			for b: Array in _wurzeln.get(Vector2i(zx, zz), []):
+				var o: Vector3 = (b[6] as Transform3D).origin
+				var d := dichte(o.x, o.z, platz)
+				if d >= 0.02 and randf() <= d * 1.6:
+					bleibt.append(b)
+					continue
+				var steht: Array = _zellen.get(Vector2i(floori((b[3] as Vector3).x), floori((b[3] as Vector3).z)), [])
+				var nr := steht.find_custom(func(x: Array) -> bool: return is_same(x, b))
+				b[5] = 0.0
+				if nr >= 0:
+					steht.remove_at(nr)
+				if nr >= 0 and not sofort:
+					_fallend.append([b, randf() * -0.05])
+				else:
+					_kuerzen(b, 0.0)
+			if _wurzeln.has(Vector2i(zx, zz)):
+				_wurzeln[Vector2i(zx, zz)] = bleibt
+	if not sofort:
+		maehen(ort, radius)
+	for y in range(maxi(0, int((ort.z - rand + 50.0) * 4.0)), mini(MASKE_N, int((ort.z + rand + 50.0) * 4.0) + 1)):
+		for x in range(maxi(0, int((ort.x - rand + 50.0) * 4.0)), mini(MASKE_N, int((ort.x + rand + 50.0) * 4.0) + 1)):
+			var alt := _maske.get_pixel(x, y).r
+			if alt > 0.0:
+				_maske.set_pixel(x, y, Color.WHITE * minf(alt, dichte((x + 0.5) * 0.25 - 50.0, (y + 0.5) * 0.25 - 50.0, platz)))
+	_geaendert = true
+
 func _kuerzen(b: Array, lang: float) -> void:
+	if lang <= 0.0: # ganz weg
+		(b[0] as MultiMesh).set_instance_transform(b[2], Transform3D(Basis.from_scale(Vector3.ZERO), (b[6] as Transform3D).origin))
+		(b[1] as MultiMesh).set_instance_transform(b[2], Transform3D(Basis.from_scale(Vector3.ZERO), (b[6] as Transform3D).origin))
+		return
 	var e: Color = b[4]
 	e.a = lang
 	(b[0] as MultiMesh).set_instance_custom_data(b[2], e)

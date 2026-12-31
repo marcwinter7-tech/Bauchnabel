@@ -58,7 +58,7 @@ func _bauen() -> void:
 	var neigung := Vector3(g.hoehe(ORT.x - 1.0, ORT.y) - g.hoehe(ORT.x + 1.0, ORT.y), 2.0, g.hoehe(ORT.x, ORT.y - 1.0) - g.hoehe(ORT.x, ORT.y + 1.0)).normalized()
 	basis = Basis(Quaternion(Vector3.UP, neigung)) * Basis(Vector3.UP, atan2(Gelaende.LAGER.x - ORT.x, Gelaende.LAGER.y - ORT.y))
 	welt.haarfeld.raeumen(Vector3(ORT.x, 0, ORT.y), PLATZ_R + 0.4)
-	welt.flaum.maehen(_ruhe, PLATZ_R + 0.4)
+	welt.flaum.roden(_ruhe, PLATZ_R + 0.4)
 	welt.hindernis_dazu(hindernis())
 	visible = true
 	if _alter > 3.0: # gerade gekauft, nicht geladen

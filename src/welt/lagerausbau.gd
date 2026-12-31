@@ -31,6 +31,15 @@ const TIEF := {"milbenviertel": -0.1, "ringplatz": 0.06, "dankesbrief": 0.06, "e
 const KLEINER := {"grossfund_uhr": 0.62, "grossfund_ritter": 0.55, "grossfund_kreisel": 0.62} # im Lager handlicher
 const VIERTEL: Array[Vector3] = [Vector3(-2.6, 1.3, -1.1), Vector3(-0.2, 1.3, -1.6), Vector3(-2.9, 1.2, 1.5), Vector3(-0.4, 0.8, 1.0), Vector3(2.6, 1.3, 1.9), Vector3(2.9, 1.0, -2.2)] # Zelte, Feuer, Bühne, Bergstation: x, Radius, z
 const STERNWAND: Array[Vector3] = [Vector3(-1.75, 0.7, 1.1), Vector3(-2.0, 0.7, 0.0), Vector3(-1.6, 0.7, -1.2), Vector3(-0.6, 0.7, -1.95), Vector3(0.6, 0.7, -1.95), Vector3(1.6, 0.7, -1.2), Vector3(2.0, 0.7, 0.0), Vector3(1.75, 0.7, 1.1), Vector3(0, 0.45, -0.4)] # ringsum Wand, vorn die Tür, in der Mitte das Stativ
+const FLACH := { # siehe flache_stellen: x, Radius, z
+	"": [Vector3(-2.1, 1.9, 30.8), Vector3(-1.5, 1.4, 33.4), Vector3(9.1, 1.6, 36.9), Vector3(5.5, 1.3, 27.0), Vector3(6.7, 1.6, 26.4), Vector3(1.2, 1.4, 34.1)],
+	"hundehuette": [Vector3(14.4, 1.4, 39.1)],
+	"badeteich": [Vector3(5.9, 1.5, 45.6), Vector3(12.7, 1.4, 38.6)],
+	"lampions": [Vector3(-16.5, 1.6, 37.4), Vector3(-14.9, 1.4, 29.2)],
+	"trampolin": [Vector3(-7.7, 1.8, 37.3), Vector3(-9.1, 1.4, 36.3), Vector3(-10.0, 1.3, 36.0), Vector3(-8.5, 1.4, 39.7)],
+	"fundregal": [Vector3(1.4, 1.9, 37.1)],
+	"gasometer": [Vector3(21.2, 1.7, 21.8)],
+}
 const TUCH_HOCH := 0.92                # Sprungtuch des Trampolins
 const TUCH_R := 1.65
 const WURF := Vector2(8.0, 15.0)       # so schnell wirft es einen mindestens und höchstens hoch
@@ -53,6 +62,16 @@ static func _verdient(name: String, geschafft: int) -> bool:
 	if name in NACH_BRUNO: # Ring, Brief und Eierbecher gibt es erst, wenn Bruno geheiratet hat
 		return Riese.nummer(Spiel.bal, Spiel.stand) != Riese.BRUNO
 	return geschafft >= int(TEILE[name][2]) or name == "fundbuero" and Kaeufe.stufe(Spiel.stand, "versteigerung") > 0
+
+## Hier liegt etwas flach auf der Haut und ragt über den freien Platz hinaus: Dort wächst kein Fell, sonst stechen die Stoppeln durch.
+## Die großen Haare bleiben. "" = von Anfang an
+static func flache_stellen(name: String) -> Array[Vector3]: # x, Radius, z
+	var l: Array[Vector3] = []
+	l.assign(FLACH.get(name, []))
+	if name == "gasometer":
+		for p in Gaslaternen.ORTE:
+			l.append(Vector3(p.x, 1.5, p.y))
+	return l
 
 static func freie_stellen(geschafft: int) -> Array[Vector3]: # x, Radius, z
 	var l: Array[Vector3] = []
@@ -121,13 +140,15 @@ func wachsen() -> bool:
 			if name == "fundregal":
 				for p in Museum.WEG:
 					_platz_machen(p, 1.9)
+			for f in flache_stellen(name):
+				welt.flaum.roden(Vector3(f.x, 0, f.z), f.y)
 			_stellen(name)
 			(_da[name][2] as Feder).x = Vector3.ONE * -1.0
 	return neu
 
 func _platz_machen(o: Vector2, r: float) -> void:
 	welt.haarfeld.raeumen(Vector3(o.x, 0, o.y), r)
-	welt.flaum.maehen(Vector3(o.x, welt.gelaende.hoehe(o.x, o.y), o.y), r)
+	welt.flaum.roden(Vector3(o.x, welt.gelaende.hoehe(o.x, o.y), o.y), r)
 
 ## Höhe des Sprungtuchs an dieser Stelle, -INF daneben
 func tuch(p: Vector3) -> float:
