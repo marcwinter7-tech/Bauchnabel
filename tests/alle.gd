@@ -73,6 +73,8 @@ func test_kaufen() -> void:
 	var w := Kaeufe.werte(b, s, "x")
 	gleich(w["saugkraft"], float(b.grundwerte()["saugkraft"]) * 1.3, "motor wirkt")
 	gleich(w["handsauger"], 1.0, "freigeschaltet")
+	gleich(Kaeufe.bahn(3.0, 6.0, 1.5), 3.0, "schmale bahn wächst voll")
+	wahr(Kaeufe.bahn(7.0, 6.0, 1.5) > 6.0 and Kaeufe.bahn(1300.0, 6.0, 1.5) < 16.0, "breite bahn wächst weiter, aber langsam")
 
 func test_duesenwahl() -> void:
 	var b := Spiel.bal
@@ -203,7 +205,7 @@ func test_ueberstufen_und_angebot() -> void:
 	wahr(Kaeufe.status(b, s, "motor") != Kaeufe.Status.FERTIG, "Stufen enden nie")
 	var voll := Kaeufe.preis(b, s, "rucksacksauger")
 	s.spielzeit = 1000.0
-	s.letzter_knopf = 1000.0 - 300.0 - 60.0
+	s.letzter_knopf = 1000.0 - float(b.roh["angebot"]["wartezeit_s"]) - float(b.roh["angebot"]["halbierung_s"])
 	gleich(Kaeufe.preis(b, s, "rucksacksauger"), voll * 0.5, "Sonderangebot halbiert")
 	gleich(Kaeufe.muerbe(b, s), 1.0, "nicht mürbe, solange es etwas zu kaufen gibt")
 	for x in b.upgrades:

@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqvk2p0ak4dtj"
-path.bptc="res://.godot/imported/gestein_kristall_relief.png-b515d61d2325bdcc385ac104d18e881f.bptc.ctex"
+path="res://.godot/imported/gestein_kristall_relief.png-b515d61d2325bdcc385ac104d18e881f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/texturen/gestein_kristall_relief.png"
-dest_files=["res://.godot/imported/gestein_kristall_relief.png-b515d61d2325bdcc385ac104d18e881f.bptc.ctex"]
+dest_files=["res://.godot/imported/gestein_kristall_relief.png-b515d61d2325bdcc385ac104d18e881f.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=1
 compress/high_quality_mode=1
 compress/lossy_quality=0.7

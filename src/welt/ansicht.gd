@@ -19,8 +19,10 @@ var aktuell := ""
 var _modelle: Dictionary = {}      # Name -> Node3D
 var _animationen: Dictionary = {}  # Name -> AnimationPlayer
 var _muendung: Dictionary = {}     # Name -> Node3D
+var _nachlauf: Dictionary = {}     # Name -> Nachlauf
 var _traeg := Feder.new(90.0, 11.0)
 var _rueck := Feder.new(260.0, 17.0)
+var _stemmt := 0.0                   # wie sehr man sich gerade gegen den Hammer lehnt
 var _dreh := Feder.new(220.0, 15.0)
 var _hoch := 1.0                   # 1 = weggesteckt, 0 = oben
 var _naechstes := ""
@@ -44,16 +46,30 @@ func _modell(name: String) -> Node3D:
 	var m: Node3D
 	m = WolkenPlatzhalter.gabel_in_haenden() if name == "blitzgabel" else FestivalPlatzhalter.lampe_in_der_hand(name == "mottenschwarm") if name in Mottenzug.LAMPEN else Beutelwerk.werkzeug(datei) if name in Lochbeutel.NAMEN else RockoPlatzhalter.werkzeug(datei) if name in ["discokugel"] else Look.werkzeug_laden(datei)
 	_halter.add_child(m)
+	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer # vor dem Laufrad suchen, dessen Milben haben eigene
+	if ap:
+		_animationen[name] = ap
+		_nachlauf[name] = Nachlauf.an(ap, 0.045, true)
+		if name == "schere": # ein Klick, ein Schnitt, sonst schnippelt sie danach endlos in der Luft
+			ap.get_animation("benutzen").loop_mode = Animation.LOOP_NONE
+		if ap.has_animation("lang"):
+			ap.get_animation("lang").loop_mode = Animation.LOOP_LINEAR
 	var klein: float = KLEINER.get(datei, 1.0)
 	m.scale *= klein
 	m.position = m.position * klein + GRIFF * (1.0 - klein) + LAGE.get(datei, Vector3.ZERO)
 	if name == "sauger":
 		_sauger = SaugerTeile.new(spieler, m)
 		Laufrad.anbauen(spieler, m)
-		var schlauch := m.find_child("Schlauch", true, false) as Node3D
+		var schlauch := m.find_child("Schlauch", true, false) as MeshInstance3D
 		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
 			var hier := _halter.global_basis # gedreht wird vor dem Auge, egal wohin man beim Auspacken gerade schaut
-			schlauch.global_basis = hier * Basis(Vector3.BACK, -0.8) * (hier.inverse() * schlauch.global_basis).scaled(Vector3.ONE * 0.8)
+			# Die Bewegungen stellen den Knoten Schlauch jedes Bild neu, darum wird ein Kind gedreht: So schwingt er mit und bleibt an der Schulter
+			var form := schlauch.duplicate() as MeshInstance3D
+			form.name = "Schlauchform"
+			schlauch.mesh = null
+			schlauch.add_child(form)
+			form.position = Vector3.ZERO
+			form.global_basis = hier * Basis(Vector3.BACK, -0.8) * (hier.inverse() * schlauch.global_basis).scaled(Vector3.ONE * 0.8)
 	var gurt := m.find_child("Gurte", true, false) as Node3D
 	if gurt: # sein abgeschnittenes Ende hinge sonst links unten im Bild
 		gurt.visible = false
@@ -61,9 +77,6 @@ func _modell(name: String) -> Node3D:
 	_modelle[name] = m
 	if name in Andenken.meister(Spiel.stand, Spiel.profil):
 		vergolden(name)
-	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if ap:
-		_animationen[name] = ap
 	var mp := m.find_child("Spitze" if name == "angel" else "Muendung*", true, false) as Node3D
 	if name == "angel":
 		(m.find_child("Schwimmer", true, false) as Node3D).visible = false # fliegt als eigenes Teil an der Schnur
@@ -115,7 +128,7 @@ func _gekauft(id: String, _stufe := 1) -> void:
 	if id != "rucksacksauger" or not _modelle.has("sauger"):
 		return
 	(_modelle["sauger"] as Node3D).queue_free()
-	for d: Dictionary in [_modelle, _animationen, _muendung]:
+	for d: Dictionary in [_modelle, _animationen, _muendung, _nachlauf]:
 		d.erase("sauger")
 	if aktuell == "sauger":
 		aktuell = ""
@@ -137,34 +150,41 @@ func _zeigen(name: String) -> void:
 	_naechstes = ""
 	_modell(name).visible = true
 	_hoch = 1.0
+	if _animationen.has(name): # was vom letzten Mal übrig ist, hat hier nichts mehr zu suchen
+		(_animationen[name] as AnimationPlayer).stop()
 	_spiele("ziehen")
+	if _nachlauf.has(name): # sonst steht es ein Bild lang in der falschen Haltung mitten im Bild
+		(_nachlauf[name] as Nachlauf).neu()
+	_hinstellen(Vector3.ZERO)
 	Klang.spiele_flach("werkzeug_ziehen")
 
-func _spiele(anim: String, ueber := 0.08) -> void:
+func _spiele(anim: String, ueber := 0.14) -> void:
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation(anim) and ap.current_animation != anim:
-		ap.play(anim, ueber)
+		Nachlauf.spiele(ap, anim, ueber)
 
 func greifen() -> void:
 	_griff = 0.45
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation("aufheben"):
 		ap.stop()
-		ap.play("aufheben", 0.05)
+		Nachlauf.spiele(ap, "aufheben", 0.14)
 
 func schnippen() -> void:
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation("benutzen"):
 		ap.stop()
-		ap.play("benutzen", 0.03, SCHNITT_S / Spiel.wert("schnitt_dauer_s"))
+		Nachlauf.spiele(ap, "benutzen", 0.14, SCHNITT_S / Spiel.wert("schnitt_dauer_s"))
+		ap.queue("ruhe")
 
 ## Einmal spielen, dann wieder Ruhe
 func anim(name: String) -> void:
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation(name):
 		ap.stop()
-		ap.play(name, 0.03)
-		ap.queue("ruhe")
+		Nachlauf.spiele(ap, name, 0.14)
+		if name != "ausholen":
+			ap.queue("ruhe")
 
 ## Ein Schuss: der Sauger ruckt, die Hand wirft.
 func schuss() -> void:
@@ -174,7 +194,7 @@ func schuss() -> void:
 	for a: String in ["stoss", "werfen"]:
 		if ap.has_animation(a):
 			ap.stop()
-			ap.play(a, 0.04)
+			Nachlauf.spiele(ap, a, 0.14)
 			ap.queue("ruhe")
 
 var _beule: AnimationPlayer
@@ -281,11 +301,6 @@ func _process(dt: float) -> void:
 	_traeg.schritt(dt)
 	_rueck.schritt(dt)
 	_dreh.schritt(dt)
-	var l := spieler.laufanteil()
-	var ph := spieler.schrittphase() * PI
-	var wippen := Vector3(cos(ph) * 0.012, -absf(sin(ph)) * 0.018, 0) * l
-	var atem := Vector3(0, sin(_uhr * 1.7) * 0.0035, 0)
-	var auf := 1.0 - pow(1.0 - _hoch, 3.0) # schnell weg, weich an
 	var zittern := Vector3.ZERO
 	if spieler.saugen.anlauf > 0.0:
 		var voll := 0.4 + 0.8 * spieler.saugen.fuellung()
@@ -294,14 +309,26 @@ func _process(dt: float) -> void:
 		zittern += Vector3(sin(_uhr * 120.0), cos(_uhr * 133.0), 0) * (0.0016 + 0.004 * spieler.schneiden.last) * spieler.schneiden.anlauf
 	if spieler.gabel.ton > 0.0:
 		zittern += Vector3(sin(_uhr * 88.0), cos(_uhr * 101.0), 0) * 0.0035 * spieler.gabel.ton
+	var h := spieler.hammer
+	_stemmt = lerpf(_stemmt, 1.0 if h.an and (h.ziel >= 0 or h.riss >= 0) else 0.0, 1.0 - exp(-dt * 9.0))
+	if h.an or _stemmt > 0.01: # man lehnt sich hinein, jeder Schlag wirft das Gerät ein Stück zurück
+		zittern += Vector3(0.0, -0.012, -0.05) * _stemmt + Vector3(0.0, 0.006, 0.034) * h.prall() * (0.35 + 0.65 * _stemmt)
 	if spieler.hammer.an:
 		zittern += Vector3(sin(_uhr * 140.0), cos(_uhr * 151.0), sin(_uhr * 90.0) * 2.0) * 0.003 * spieler.hammer.tempo()
 	if _griff > 0.0:
 		_griff -= dt
 	_gesenkt = move_toward(_gesenkt, 1.0 if ruht else 0.0, dt / 0.9)
-	position = _traeg.x + _rueck.x * 0.1 + wippen + atem + zittern + Vector3(0.05, -0.55, 0.12) * auf + Vector3(0.1, -1.1, 0.1) * smoothstep(0.0, 1.0, _gesenkt)
-	rotation = Vector3(_dreh.x.x * 0.1 - auf * 0.7 - _traeg.x.y * 0.9, _dreh.x.y * 0.1 + _traeg.x.x * 1.1, _dreh.x.z * 0.1 - _traeg.x.x * 0.8)
+	_hinstellen(zittern)
 	_animieren(dt)
+
+func _hinstellen(zittern: Vector3) -> void:
+	var l := spieler.laufanteil()
+	var ph := spieler.schrittphase() * PI
+	var wippen := Vector3(cos(ph) * 0.012, -absf(sin(ph)) * 0.018, 0) * l
+	var atem := Vector3(0, sin(_uhr * 1.7) * 0.0035, 0)
+	var auf := 1.0 - pow(1.0 - _hoch, 3.0) # schnell weg, weich an
+	position = _traeg.x + _rueck.x * 0.1 + wippen + atem + zittern + Vector3(0.05, -0.55, 0.12) * auf + Vector3(0.1, -1.1, 0.1) * smoothstep(0.0, 1.0, _gesenkt)
+	rotation = Vector3(_dreh.x.x * 0.1 + (0.022 * spieler.hammer.prall() - 0.03) * _stemmt - auf * 0.7 - _traeg.x.y * 0.9, _dreh.x.y * 0.1 + _traeg.x.x * 1.1, _dreh.x.z * 0.1 - _traeg.x.x * 0.8)
 
 func _animieren(dt: float) -> void:
 	_arm_zeigen(dt)
@@ -390,10 +417,14 @@ func _animieren(dt: float) -> void:
 				ap.queue("benutzen")
 			elif ap.has_animation("lang"):
 				ap.queue("lang")
+			return
 		elif not laeuft and jetzt in ["start", "benutzen", "lang"]:
 			_spiele("stopp")
 			if ap.has_animation("ruhe"):
 				ap.queue("ruhe")
+			return
+	if aktuell == "peitsche" and spieler.peitsche.an(): # ausgeholt bleibt sie hinten, bis sie knallt
+		return
 	if _naechstes == "" and (not ap.is_playing() or jetzt in ["ruhe", "halten"]):
 		_spiele("halten" if aktuell == "hand" and spieler.tank.menge > 0.0 and ap.has_animation("halten") else "ruhe", 0.2)
 
@@ -495,7 +526,7 @@ func _laden_zeigen() -> void:
 	var ap: AnimationPlayer = _animationen["splitterschlag"]
 	if spieler.splitter.laedt():
 		if ap.current_animation != "aufladen":
-			ap.play("aufladen", 0.1)
+			Nachlauf.spiele(ap, "aufladen", 0.1)
 		ap.seek(spieler.splitter.ladung * ap.get_animation("aufladen").length * 0.99, true)
 	elif ap.current_animation == "aufladen":
 		_spiele("ruhe", 0.2)
@@ -518,7 +549,7 @@ func _blubbern_zeigen() -> void:
 	var ap: AnimationPlayer = _animationen["blubberbombe"]
 	if spieler.blubber.laedt():
 		if ap.current_animation != "aufladen":
-			ap.play("aufladen", 0.1)
+			Nachlauf.spiele(ap, "aufladen", 0.1)
 		ap.seek(spieler.blubber.ladung * ap.get_animation("aufladen").length * 0.99, true)
 	elif ap.current_animation == "aufladen":
 		_spiele("ruhe", 0.2)
@@ -529,7 +560,7 @@ func _sense_zeigen() -> void:
 	klinge.scale = Vector3.ONE * maxf(0.02, spieler.sense.ladung if spieler.sense.laedt() else float(ap.current_animation == "schwung"))
 	if spieler.sense.laedt():
 		if ap.current_animation != "aufladen":
-			ap.play("aufladen", 0.1)
+			Nachlauf.spiele(ap, "aufladen", 0.1)
 		ap.seek(spieler.sense.ladung * ap.get_animation("aufladen").length * 0.99, true)
 	elif ap.current_animation == "aufladen":
 		_spiele("ruhe", 0.2)
@@ -557,7 +588,7 @@ func ausholen() -> void:
 	var ap: AnimationPlayer = _animationen.get(aktuell)
 	if ap and ap.has_animation("ausholen"):
 		ap.stop()
-		ap.play("ausholen", 0.05)
+		Nachlauf.spiele(ap, "ausholen", 0.14)
 		ap.queue("halten")
 
 func jetzt_benutzt(ap: AnimationPlayer) -> bool:

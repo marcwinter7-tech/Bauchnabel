@@ -195,7 +195,7 @@ func _laufen(i: int, dt: float) -> void:
 		m.gier = lerp_angle(m.gier, atan2(m.r.normale.x, m.r.normale.z), 1.0 - exp(-dt * 9.0))
 	var anim := ("rennen" if m.dran else "laufen") if geht else "ruhe"
 	if m.ap.current_animation != anim:
-		m.ap.play(anim, 0.15)
+		Nachlauf.spiele(m.ap, anim, 0.15)
 	m.bild.position = m.bild.position.lerp(m.ort + Vector3.UP * m.hoch * smoothstep(2.5, 0.0, weg.length()), 1.0 - exp(-dt * 12.0))
 	m.bild.rotation.y = m.gier
 	var vor := Vector3(sin(m.gier), 0, cos(m.gier))

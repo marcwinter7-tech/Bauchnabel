@@ -121,18 +121,18 @@ Aufträge nehmen nur Können, das jeder Spielstand hier sicher hat. Sonst wird e
 |---|---|---|---|---|---|
 | Milbenpfeife | Helfer und Milben | Neues Können | 420 Mrd. € | 1 | Ein Pfiff, und die Milben räumen, wohin ihr zeigt. |
 | Milbenhäuser | Helfer und Milben | Mehr Kraft | 1,1 Bio. € | 2, +2 je Schicht | Platz für 50 % mehr Milben je Stufe. |
-| Zunft der Träger | Helfer und Milben | Neues Können | 2,8 Bio. € | 1 | Träger bilden Ketten und bringen Haufen allein zum Trichter. |
-| Aufträge | Helfer und Milben | Neues Können | 2,9 Bio. € | 1 | Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten. |
-| Zunft der Gräber | Helfer und Milben | Neues Können | 3 Bio. € | 1 | Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst. |
+| Zunft der Träger | Helfer und Milben | Neues Können | 2,3 Bio. € | 1 | Träger bilden Ketten und bringen Haufen allein zum Trichter. |
+| Aufträge | Helfer und Milben | Neues Können | 2,4 Bio. € | 1 | Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten. |
+| Zunft der Gräber | Helfer und Milben | Neues Können | 2,8 Bio. € | 1 | Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst. |
 | Reitmilbe | Bewegung | Neues Können | 3,2 Bio. € | 1 | Sattelt eine große Milbe. Sie klettert Wände hoch und frisst unterwegs Fusseln. |
-| Milbenbahn | Helfer und Milben | Neues Können | 2,9 Bio. € | 1 | Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager. |
+| Milbenbahn | Helfer und Milben | Neues Können | 2,4 Bio. € | 1 | Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager. |
 | Zunft der Händler | Helfer und Milben | Neues Können | 3 Bio. € | 1 | Händler verkaufen besser und feilschen um eure Funde. |
 | Laufrad-Motor | Sauger | Andere Spielweise | 3,2 Bio. € | 1 | Milben rennen im Laufrad eures Saugers. Je voller das Volk, desto stärker, bis +60 %. |
 | Milbenmühle | Mühle und Fusion | Neues Können | 4,9 Bio. € | 1 | Eine zweite Mühle, die nur für die Milben mahlt, mit eigenem Schwung. |
 | Milbenkinder | Helfer und Milben | Andere Spielweise | 7 Bio. € | 1 | Milben vermehren sich doppelt so schnell. Die Kleinen kullern im Weg herum. |
 | Basar | Glück und Funde | Neues Können | 7,4 Bio. € | 1 | Tauscht doppelte Funde gegen Knöpfe und Seltenes. |
-| Kitzelchor | Der Riese | Neues Können | 7,7 Bio. € | 1 | Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst. |
-| Nachtschicht | Helfer und Milben | Andere Spielweise | 8,4 Bio. € | 1 | Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt. |
+| Kitzelchor | Der Riese | Neues Können | 6,6 Bio. € | 1 | Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst. |
+| Nachtschicht | Helfer und Milben | Andere Spielweise | 7,2 Bio. € | 1 | Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt. |
 | Milbenarche (nach dem 3. Nieser) | Helfer und Milben | Neues Können | 12 Mrd. € | 1 | Vor dem Nieser klettern die Milben in eine Nussschale und landen gemeinsam wieder. Unterwegs angeln sie Fusseln. |
 | Flugpost (nach dem 3. Nieser) | Glück und Funde | Neues Können | 12 Bio. € | 1 | Der Nieser hat Funde über den Bauch verstreut. Leuchtraketen zeigen, wo sie gelandet sind. |
 

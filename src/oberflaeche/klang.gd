@@ -393,6 +393,11 @@ func _schleife_schritt(name: String, l: Array, dt: float) -> void:
 func _gruppe(name: String) -> Array:
 	return _tabelle.keys().filter(func(n: String) -> bool: return _tabelle[n].get("gruppe", "") == name)
 
+## Eine Schicht verschwindet: Alle Dauergeräusche klingen aus. Was noch da ist, ruft seines im nächsten Bild wieder.
+func loslassen() -> void:
+	for l: Array in _schleifen.values():
+		l[1] = 0.0
+
 func alle_schleifen_aus() -> void:
 	for l: Array in _schleifen.values():
 		l[1] = 0.0

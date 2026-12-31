@@ -136,7 +136,7 @@ func _junge_kommen(dt: float) -> void:
 		else:
 			j.rotation.y = lerp_angle(j.rotation.y, atan2(-sin(w), -cos(w)), 1.0 - exp(-dt * 6.0))
 			if ap.current_animation != "kuscheln":
-				ap.play("kuscheln", 0.3)
+				Nachlauf.spiele(ap, "kuscheln", 0.3)
 				Klang.spiele("junges_kuschelt", ziel, 1.0 + k * 0.05, 0.6)
 
 # ---------- Haken ----------

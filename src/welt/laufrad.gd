@@ -76,7 +76,7 @@ func _process(dt: float) -> void:
 		var ap := _milben[k]
 		var a := "rennen" if zieht > 0.4 else "ruhe" if pause else "laufen"
 		if ap.current_animation != a:
-			ap.play(a, 0.15)
+			Nachlauf.spiele(ap, a, 0.15)
 		# Beim Hecheln pumpt der ganze Körper, jede in ihrem eigenen Takt
 		var h := absf(sin(_hechelt * 13.0 + k)) * 0.16 if pause else 0.0
 		(ap.get_parent() as Node3D).scale = Vector3(1.0 + h * 0.4, 1.0 - h, 1.0 + h * 0.4) * KLEIN

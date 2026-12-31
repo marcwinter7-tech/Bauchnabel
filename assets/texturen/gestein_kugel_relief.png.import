@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1ye86d1c5gut"
-path.bptc="res://.godot/imported/gestein_kugel_relief.png-16ab1c59a506944f50ab3564b3685437.bptc.ctex"
+path="res://.godot/imported/gestein_kugel_relief.png-16ab1c59a506944f50ab3564b3685437.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/texturen/gestein_kugel_relief.png"
-dest_files=["res://.godot/imported/gestein_kugel_relief.png-16ab1c59a506944f50ab3564b3685437.bptc.ctex"]
+dest_files=["res://.godot/imported/gestein_kugel_relief.png-16ab1c59a506944f50ab3564b3685437.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=1
 compress/high_quality_mode=1
 compress/lossy_quality=0.7

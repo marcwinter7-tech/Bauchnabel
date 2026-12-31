@@ -74,6 +74,7 @@ func aufbauen(w: Welt, d: Dictionary) -> void:
 	_kegel.mesh = c
 	_kegel_stoff = Look.material("lichtstrahl").duplicate()
 	_kegel_stoff.set_shader_parameter("farbe", Color("ffe3a6"))
+	_kegel_stoff.set_shader_parameter("auslauf", 0.0)
 	_kegel.material_override = _kegel_stoff
 	_kegel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_kegel.rotation.x = PI / 2

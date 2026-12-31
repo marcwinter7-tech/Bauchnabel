@@ -123,8 +123,20 @@ static var _halm_index := PackedInt32Array()
 
 ## Der Trichter sinkt beim Saugen ständig, dann wird der Halm neu gebaut. Darum direkt in fertige Listen, das geht schnell.
 static func _halm_netz(c: Curve3D) -> ArrayMesh:
-	var punkte := c.get_baked_points()
-	var hoch := c.get_baked_up_vectors()
+	var grob := c.get_baked_points()
+	var grob_hoch := c.get_baked_up_vectors()
+	var punkte := PackedVector3Array()
+	var hoch := PackedVector3Array()
+	var bis := 0.0
+	for i in grob.size(): # im Knick dreimal so fein, sonst sind die Falten eckig
+		punkte.append(grob[i])
+		hoch.append(grob_hoch[i])
+		if i < grob.size() - 1:
+			if bis > 1.4 and bis < 6.3:
+				for t: float in [1.0 / 3.0, 2.0 / 3.0]:
+					punkte.append(grob[i].lerp(grob[i + 1], t))
+					hoch.append(grob_hoch[i].lerp(grob_hoch[i + 1], t).normalized())
+			bis += grob[i].distance_to(grob[i + 1])
 	var je := HALM_RING + 1
 	var kreis := PackedVector2Array()
 	for k in je:

@@ -57,7 +57,13 @@ func schritt(dt: float) -> void:
 		Spiel.versteigern()
 	if _tauziehen(dt):
 		return
-	if sp.im_nabel() and _bergen(dt):
+	_berg_sperre -= dt
+	if sp.im_nabel() and _berg_sperre <= 0.0 and _bergen(dt):
+		_berg_uhr = 0.0 if sp.steuerung.benutzen else _berg_uhr + dt
+		if _berg_uhr > 30.0: # kommt nicht ans Seil: erst weiterräumen, später noch einmal
+			print("BERGEN später: Ort %s, sitzt %s" % [sp.ort.snappedf(0.1), sp.sitzt])
+			_berg_uhr = 0.0
+			_berg_sperre = 45.0
 		return
 	if wuensche and wuensche.schritt(dt):
 		_freikommen(dt)
@@ -65,6 +71,8 @@ func schritt(dt: float) -> void:
 	_messen_am_ring(dt)
 	if welt.ich.ring.an and modus != M.HARKEN: # zum Saugen steigt man ab
 		welt.ich.steuerung.springen = true
+		return
+	if _aufstehen(dt):
 		return
 	match modus:
 		M.HINUNTER: _geradeaus(Vector3(0, 0, 12), dt)
@@ -113,6 +121,20 @@ func _tanzen() -> void:
 	if Klang.takt.schlag() >= _sprung_bei:
 		sp.steuerung.springen = true
 		_sprung_bei = roundf(Klang.takt.schlag()) + 4.0 + randf_range(-0.22, 0.22)
+
+## Aus Versehen in ein Fahrzeug gestiegen? Beim Saugen und Schießen wieder aussteigen.
+var _sitz_uhr := 0.0
+
+func _aufstehen(dt: float) -> bool:
+	var sp := welt.ich
+	if not sp.sitzt or modus not in [M.SAMMELN, M.LEEREN]:
+		_sitz_uhr = 0.0
+		return false
+	_sitz_uhr += dt
+	if _sitz_uhr < 4.0:
+		return false
+	sp.steuerung.benutzen_neu = fmod(_sitz_uhr, 1.0) < dt
+	return true
 
 ## Festgelaufen? Kurz zur Seite.
 func _freikommen(dt: float) -> void:
@@ -193,6 +215,8 @@ func _einkaufen(dt: float) -> bool:
 
 ## Großfund am Seil herausziehen oder am Kreuz der Karte graben. Drei von vier Schlägen trifft er.
 var _schlag_nr := -1
+var _berg_uhr := 0.0
+var _berg_sperre := 0.0
 
 func _bergen(dt: float) -> bool:
 	var sw := welt.schichtwelt

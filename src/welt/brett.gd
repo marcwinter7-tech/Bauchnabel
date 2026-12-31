@@ -941,7 +941,7 @@ func _bewegen(z: Dictionary, dt: float) -> void:
 			var rennt := lauf.length() > dt * 0.6
 			if lauf.length() > 0.004:
 				b.ding.rotation.y = lerp_angle(b.ding.rotation.y, atan2(lauf.x, lauf.z), 1.0 - exp(-dt * 12.0))
-			b.ap.play("laufen" if rennt else "ruhe", 0.1)
+			Nachlauf.spiele(b.ap, "laufen" if rennt else "ruhe", 0.1)
 			if b.ap.current_animation == "laufen" and not b.ap.is_playing():
 				b.ap.play("laufen")
 			var t := b.ding.get_node("Tarnung") as Node3D # der Schwanzwackler verrät sie

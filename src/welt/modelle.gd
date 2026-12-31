@@ -12,4 +12,7 @@ static func laden(name: String, werkzeug := false) -> Node3D:
 		return null
 	var n: Node3D = (load(ORDNER + name + ".glb") as PackedScene).instantiate()
 	Look.einkleiden(n, werkzeug)
+	var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap:
+		Nachlauf.an(ap, 0.06)
 	return n

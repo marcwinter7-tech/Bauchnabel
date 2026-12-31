@@ -137,7 +137,8 @@ func _kette(dt: float) -> void:
 		_glieder[k].position = _orte[k] + Vector3.UP * v2
 		var hin := (_orte[mini(k + 1, KETTE - 1)] - _orte[maxi(k - 1, 0)])
 		if hin.length() > 0.01:
-			_glieder[k].basis = Basis(Quaternion(Vector3.UP, hin.normalized()))
+			var b := _glieder[k].basis.orthonormalized() # von der letzten Lage aus weiterdrehen, sonst schlägt ein hängendes Glied um
+			_glieder[k].basis = Basis(Quaternion().slerp(Quaternion(b.y, hin.normalized()), 1.0 - exp(-dt * 16.0))) * b
 
 func ziehen_fertig() -> void:
 	if _los >= 0.0:
@@ -160,6 +161,7 @@ func _abfluss(dt: float) -> void:
 	for g in _glieder:
 		g.position.y += dt * 9.0 * exp(-_los * 2.0)
 		g.visible = _los < 0.7
+		g.scale = Vector3.ONE * maxf(0.02, 1.0 - smoothstep(0.4, 0.7, _los))
 	if _los < STILLE_S:
 		return
 	if vorher < STILLE_S:

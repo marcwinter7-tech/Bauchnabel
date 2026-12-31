@@ -6,7 +6,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ablauf.call_deferred()
 
-func sag(s: String) -> void: print("PROBE ", s)
+func sag(s: String) -> void: printerr("PROBE ", s) # Fehlerausgabe, weil die andere erst am Ende erscheint
 
 func _knopf(n: Node, wort: String) -> Button:
 	for b in n.find_children("*", "Button", true, false):
