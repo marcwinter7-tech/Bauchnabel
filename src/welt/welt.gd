@@ -1243,7 +1243,14 @@ func _ereignis(id: String) -> void:
 			Klang.spiele_flach("schnarchen")
 	_rieseln(int(roundf(float(e["fussel"]) * f)), e["text"])
 
+var erklaert := ""                      # solange das gesetzt ist, erklärt jeder Hinweis diesen frischen Kauf (anzeige.gd)
+
 func _gekauft(id: String, _stufe: int) -> void:
+	erklaert = id
+	_kauf_erklaeren(id)
+	erklaert = ""
+
+func _kauf_erklaeren(id: String) -> void:
 	if id == "handsauger" and ich.werkzeug == "hand":
 		ich.werkzeug_waehlen(1)
 	elif id == "rasierer" and Spiel.frei("rasierer"):
@@ -1441,6 +1448,12 @@ func _gekauft(id: String, _stufe: int) -> void:
 		hinweis.emit("Am Barometer neben der Mühle wählt ihr, wovon er als Nächstes träumt.")
 	elif id == "sternschnuppen":
 		hinweis.emit("Haltet Ausschau am Himmel. Wer eine Sternschnuppe im Flug fängt, hat einen Wunsch frei.")
+	elif id == "doppelsprung":
+		hinweis.emit("In der Luft noch einmal Leertaste drücken.")
+	elif id == "sprengbrause":
+		hinweis.emit("G drücken: ein Tütchen Knisterpulver werfen, und dann weglaufen!")
+	elif id == "pfefferkanone":
+		hinweis.emit("Sie steht am Nabelrand und schaut auf Brunos Nase. Ist Schicht %d geschafft, darf geniest werden." % Nieser.noetige_schicht(Spiel.bal, Spiel.stand))
 	elif id == "zweiter_fangtrichter":
 		hinweis.emit("T drücken: Der zweite Trichter kommt dorthin, wo du hinschaust.")
 

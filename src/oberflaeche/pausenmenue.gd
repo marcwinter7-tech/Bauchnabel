@@ -11,6 +11,7 @@ var _inhalt: VBoxContainer
 var _einstellungen: Einstellungsseite
 var _koop: Button
 var _ende: Button
+var _tasten: Tastenliste
 
 func _ready() -> void:
 	layer = 30
@@ -38,6 +39,13 @@ func _ready() -> void:
 	_inhalt = VBoxContainer.new()
 	_inhalt.add_theme_constant_override("separation", 12)
 	rand.add_child(_inhalt)
+	_tasten = Tastenliste.new()
+	g.add_child(_tasten)
+	_tasten.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_tasten.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_tasten.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_tasten.offset_left = -40.0
+	_tasten.offset_right = -40.0
 	var weiter := Stil.knopf("Weiterspielen", 30)
 	weiter.pressed.connect(schliessen)
 	_inhalt.add_child(weiter)
@@ -82,6 +90,7 @@ func oeffnen(grund := "Pause") -> void:
 	var gast := Netz.verbunden and not Spiel.bin_gastgeber() or Netz.war_gast != 0 # öffnen und speichern kann nur, wem das Spiel gehört
 	_koop.visible = not gast
 	_ende.text = "Zum Hauptmenü" if gast else "Speichern und zum Hauptmenü"
+	_tasten.fuellen()
 	visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not Netz.verbunden:

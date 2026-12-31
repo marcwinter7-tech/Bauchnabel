@@ -91,7 +91,6 @@ func _erscheinen() -> void:
 		_wuchs.x = Vector3.ONE * -1.0
 		Klang.spiele("kanone_laden", global_position, 0.8)
 		welt.effekte.zeigen("staub", _boden())
-		welt.hinweis.emit("Die Pfefferkanone steht am Nabelrand und schaut auf Brunos Nase.")
 
 func _boden() -> Vector3:
 	return Vector3(ORT.x, welt.gelaende.hoehe(ORT.x, ORT.y), ORT.y)

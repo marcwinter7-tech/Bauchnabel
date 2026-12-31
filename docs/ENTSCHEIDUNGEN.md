@@ -97,3 +97,4 @@
 - 31.12.2026 Gemischter Tank wird nach der Schicht mit der größten Menge gepresst, nicht nach dem zuletzt eingesaugten Fussel. Sonst zerfiel ein voller Tank in Millionen Krümel und das Spiel fror ein.
 - 31.12.2026 Gemähte Halme haben in `fell.gdshader` eine eigene Farbe und Form (`stumpf`), lange bleiben unverändert. Wo etwas hingestellt wird, verschwindet das Fell ganz (`Flaum.roden`) statt nur kurz zu werden, sonst stechen Stoppeln durch flache Platten.
 - 31.12.2026 Eine Pressung macht höchstens 300 Stücke, und beim Laden werden mehr als 300 einer Sorte zu 60 gebündelt (`Tank.HOECHSTENS`): So werden Spielstände wieder flüssig, in denen das Krümeln schon passiert ist. Menge und Wert bleiben gleich.
+- 31.12.2026 Hinweise stehen in einer Schlange und warten, solange ein Menü davor liegt. Vorher lief die Erklärung zu einem neuen Werkzeug ungesehen hinter der Knopftafel ab. Erklärungen verschwinden, sobald man es einmal getan hat, und das wird gespeichert.

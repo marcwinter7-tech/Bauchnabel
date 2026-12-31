@@ -62,6 +62,21 @@ func _hinweis_nur_einmal(baum: SceneTree) -> void:
 	c.load(Einstellungen.PFAD)
 	pruefe("und ist für den nächsten Start gemerkt", (c.get_value("spiel", "gelernt", {}) as Dictionary).has("feder"))
 
+## Wer auf der Knopftafel etwas kauft und sich dort noch umsieht, muss danach trotzdem lesen können, wie es geht.
+func _kauf_auf_der_tafel(baum: SceneTree) -> void:
+	var a: Anzeige = baum.current_scene.get("anzeige")
+	var geld := Spiel.stand.geld
+	Spiel.stand.geld = 1000.0
+	await taste("tafel")
+	Spiel.kaufen("rasierer")
+	Engine.time_scale = 8.0
+	await warte(20.0)
+	Engine.time_scale = 1.0
+	await taste("tafel")
+	await warte(0.4)
+	pruefe("Erklärung zum Rasierer wartet, bis die Tafel zu ist", is_instance_valid(a._banner) and a._banner.modulate.a > 0.9 and "Linke Maustaste" in (a._banner.get_child(1) as Label).text)
+	Spiel.stand.geld = geld
+
 ## Das Titelmenü klappt erst weg, dann wird geladen. Das dauert je nach Rechner verschieden lang.
 func _bis_welt() -> void:
 	for i in 60:
@@ -118,6 +133,7 @@ func _ablauf() -> void:
 	await _bis_welt()
 	pruefe("Stand ist wieder da", is_equal_approx(Spiel.stand.geld, 188.0) and Kaeufe.stufe(Spiel.stand, "handsauger") == 1)
 	await _hinweis_nur_einmal(baum)
+	await _kauf_auf_der_tafel(baum)
 	await taste("menue")
 	knopf("Für Mitspieler").pressed.emit()
 	await warte(0.2)

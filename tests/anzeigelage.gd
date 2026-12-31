@@ -5,6 +5,8 @@ extends Node
 
 const SCHIRM := Rect2(0, 0, 1920, 1080)
 
+const AUFTRAEGE := ["Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand", "Saugt die fünf alten Spiegel frei und dreht sie zur Mitte!", "Kauft den Presslufthammer für die glühenden Risse!", "Zieht am leuchtenden Wurzelhaar!"]
+
 var fehler := 0
 var geprueft := 0
 var a: Anzeige
@@ -37,7 +39,7 @@ func _saetze(dateien: Array[String]) -> Array[String]:
 	return raus
 
 func _skripte() -> Array[String]:
-	var raus: Array[String] = ["res://src/oberflaeche/anzeige.gd"]
+	var raus: Array[String] = ["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd"]
 	for ordner: String in ["res://src/welt/", "res://src/welt/finale/"]:
 		for datei in DirAccess.get_files_at(ordner):
 			if datei.ends_with(".gd"):
@@ -66,10 +68,23 @@ func _schicht(nr: int, saetze: Array[String]) -> void:
 		await get_tree().process_frame
 	await _messen("Schicht %d, alles zugleich" % nr)
 	a.set_process(false)
-	a._ziel.visible = false # weicht im Spiel jedem Hinweis
-	var lehren := _saetze(["res://src/oberflaeche/anzeige.gd"])
+	for t: String in AUFTRAEGE: # der große Kasten mit Pfeil, auch unter den drei Wünschen
+		a._ziel.zeigen(t)
+		a._ziel.pfeil.visible = true
+		a._ziel.reset_size()
+		await get_tree().process_frame
+		a._wuensche.position.y = a._ziel.position.y + a._ziel.size.y + 10.0
+		if _arg.has("zeig"):
+			print("  ", t, a._ziel.get_global_rect())
+		await _messen("Schicht %d, Auftrag „%s“" % [nr, t])
+		if a._ziel.size.y > 160.0:
+			_melde("Auftrag „%s“ ist %d hoch" % [t, a._ziel.size.y])
+	a._ziel.visible = false # weicht im Spiel jedem Hinweis und jeder Einblendung, siehe Anzeige._ziel_verdeckt
+	var lehren := _saetze(["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd"])
 	for t in saetze:
+		a._hinweise.leeren()
 		a.hinweis(t)
+		a._hinweis_zeichnen(0.0, false)
 		if _arg.has("zeig") and t.length() > 150:
 			print("  ", _kasten(a._hinweis_kasten), t)
 		_paare("Hinweis „%s“" % t, [a._hinweis_kasten], _feste())
@@ -88,7 +103,9 @@ func _schicht(nr: int, saetze: Array[String]) -> void:
 		_paare("Lehre „%s“" % t, [a._lehre_kasten], _feste())
 		a._lehre_kasten.visible = false
 	for u in Spiel.bal.upgrades:
+		a._einblendungen.leeren()
 		a.einblenden(u["name"], u["text"])
+		a._einblendung_zeichnen(0.0, false)
 		a._banner.scale = Vector2.ONE
 		_paare("Einblendung „%s“" % u["name"], [a._banner], _feste())
 	sz.queue_free()
@@ -109,7 +126,7 @@ func _voll(nr: int) -> void:
 	a._je_minute.visible = true
 	a._ruhig_uhr = 1e9
 	a._knopf_ecke.visible = true
-	a._ziel.text = _laengstes_ziel(nr)
+	a._ziel.zeigen(_laengstes_ziel(nr), false)
 	if nr == 7: # die drei längsten Wünsche der Milben
 		var arten: Array = Auftraege.ZETTEL.keys()
 		arten.sort_custom(func(x: String, y: String) -> bool: return Auftraege.ZETTEL[x][1].length() > Auftraege.ZETTEL[y][1].length())

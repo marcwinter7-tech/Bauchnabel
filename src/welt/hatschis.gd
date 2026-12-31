@@ -46,6 +46,9 @@ func aufbauen(w: Welt, n: int) -> void:
 		add_child(m)
 		_tropfen.append([m, p, 0.5 + 0.42 * k, 0, 0.0])
 
+func fehlen() -> int:
+	return _tropfen.size() - schon
+
 ## Beginnt, sobald das Weiß aufreißt.
 func los() -> void:
 	_los = true
