@@ -60,10 +60,16 @@ func _modell(name: String) -> Node3D:
 	if name == "sauger":
 		_sauger = SaugerTeile.new(spieler, m)
 		Laufrad.anbauen(spieler, m)
-		var schlauch := m.find_child("Schlauch", true, false) as Node3D
+		var schlauch := m.find_child("Schlauch", true, false) as MeshInstance3D
 		if schlauch: # läuft weiter rechts über die Schulter statt quer durchs Bild
 			var hier := _halter.global_basis # gedreht wird vor dem Auge, egal wohin man beim Auspacken gerade schaut
-			schlauch.global_basis = hier * Basis(Vector3.BACK, -0.8) * (hier.inverse() * schlauch.global_basis).scaled(Vector3.ONE * 0.8)
+			# Die Bewegungen stellen den Knoten Schlauch jedes Bild neu, darum wird ein Kind gedreht: So schwingt er mit und bleibt an der Schulter
+			var form := schlauch.duplicate() as MeshInstance3D
+			form.name = "Schlauchform"
+			schlauch.mesh = null
+			schlauch.add_child(form)
+			form.position = Vector3.ZERO
+			form.global_basis = hier * Basis(Vector3.BACK, -0.8) * (hier.inverse() * schlauch.global_basis).scaled(Vector3.ONE * 0.8)
 	var gurt := m.find_child("Gurte", true, false) as Node3D
 	if gurt: # sein abgeschnittenes Ende hinge sonst links unten im Bild
 		gurt.visible = false
