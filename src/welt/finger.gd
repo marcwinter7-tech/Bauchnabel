@@ -371,9 +371,13 @@ func _tippen(f: float, hoch: float) -> void:
 		i += 1
 	var nah: int = _saeulen[mini(int(TIPPER[i][1]), _saeulen.size() - 1)]
 	var o := _neben(nah)
+	var dahin := _salz().raum.mitte[nah] - o
+	var blick := atan2(dahin.x, dahin.z)
 	if i > 0: # zur nächsten Säule in einem ruhigen Bogen obenherum
 		var alt := _neben(_saeulen[mini(int(TIPPER[i - 1][1]), _saeulen.size() - 1)])
 		var weg := smoothstep(float(TIPPER[i - 1][0]) + 0.9, float(TIPPER[i][0]) - 0.45, t)
+		var dort := _salz().raum.mitte[_saeulen[mini(int(TIPPER[i - 1][1]), _saeulen.size() - 1)]] - alt
+		blick = lerp_angle(atan2(dort.x, dort.z), blick, weg) # dreht sich unterwegs mit
 		o = alt.lerp(o, weg) + Vector3.UP * sin(weg * PI) * clampf(alt.distance_to(o) * 0.6, 0.0, 9.0)
 	# Der Stupser: ausholen, antippen, zurückfedern
 	var zu := t - float(TIPPER[i][0])
@@ -390,7 +394,7 @@ func _tippen(f: float, hoch: float) -> void:
 		welt.ich.wackeln(0.25)
 		welt.effekte.zeigen("eisstaub", o + hin * DICK * 0.5)
 	_bild.position = o + Vector3.UP * hoch
-	_bild.rotation = Vector3(0, atan2(hin.x, hin.z), 0)
+	_bild.rotation = Vector3(0, blick, 0)
 	_bild.rotate_object_local(Vector3.RIGHT, 0.12 * sin(t * 1.3))
 	_bild.setzen()
 

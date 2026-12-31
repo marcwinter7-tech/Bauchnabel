@@ -539,7 +539,7 @@ func _akkord_los() -> void:
 		if c.schlot < 0:
 			continue
 		c.art = K.FLIEGT
-		c.ort = s.muendung[c.schlot]
+		c.ort = c.bild.position
 		c.weg = Vector3(randf_range(-3, 3), 46.0, randf_range(-3, 3))
 		c.ap.play("plopp")
 		welt.effekte.zeigen("konfetti", c.ort + Vector3.UP)

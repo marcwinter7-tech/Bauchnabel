@@ -191,7 +191,7 @@ func _schweben(dt: float) -> void:
 		_uhr = 0.0
 		_feder.x = Vector3.ONE * -0.12
 		Nachlauf.spiele(_ap, "schaukeln", 0.3)
-		_schirm.visible = false
+		_zusammenfallen()
 		welt.effekte.zeigen("staub", position)
 		Klang.spiele("chor_jubel", position)
 		for k in _milben.size():
@@ -199,7 +199,30 @@ func _schweben(dt: float) -> void:
 		get_tree().create_timer(6.0, false).timeout.connect(func() -> void: # die meisten steigen aus, vier passen aufs Boot auf
 			for k in _milben.size():
 				if k >= 4 and zustand == Z.STEHT:
-					welt.effekte.zeigen("staub", _milben[k].global_position)
-					_milben[k].visible = false
+					_aussteigen(_milben[k], (k - 4) * 0.23)
 				else:
 					_tut(_milben[k], "ruhe"))
+
+## Der Schirm hat keinen Wind mehr: Er sackt in sich zusammen und wird eingeholt.
+func _zusammenfallen() -> void:
+	var ruhe := _schirm.transform
+	var w := create_tween()
+	w.tween_property(_schirm, "scale", ruhe.basis.get_scale() * Vector3(1.15, 0.12, 1.15), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	w.tween_property(_schirm, "scale", ruhe.basis.get_scale() * 0.03, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	w.tween_callback(func() -> void:
+		_schirm.visible = false
+		_schirm.transform = ruhe)
+
+## Eine nach der anderen hüpft über die Bordwand und taucht im Fell unter.
+func _aussteigen(m: Node3D, warten: float) -> void:
+	var von := m.position
+	var hin := von + Vector3(von.x, 0.0, von.z).normalized() * 2.2
+	var hupf := func(f: float) -> void:
+		m.position = von.lerp(hin, f) + Vector3.UP * (4.0 * 1.3 * f * (1.0 - f) - 1.6 * f * f)
+		m.scale = Vector3.ONE * lerpf(1.0, 0.05, smoothstep(0.75, 1.0, f))
+	var w := create_tween()
+	w.tween_interval(warten)
+	w.tween_method(hupf, 0.0, 1.0, 0.6)
+	w.tween_callback(func() -> void:
+		welt.effekte.zeigen("staub", m.global_position)
+		m.visible = false)

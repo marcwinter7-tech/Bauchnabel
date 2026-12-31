@@ -157,9 +157,15 @@ func _oeffnen(dt: float) -> void:
 		Klang.spiele("kugel_auf", _ort)
 		welt.effekte.zeigen("funken", _ort + Vector3.UP * 0.5)
 	var s := _kugel.find_child("Spiel_" + _art, true, false) as Node3D
-	var hoch := clampf((_auf - 0.8) / 0.5, 0.0, 1.0)
-	s.position.y = -0.12 + 1.1 * hoch * (2.0 - hoch)
-	s.rotation.y = _auf * 5.0 * hoch
+	if _auf > OEFFNEN_S: # aufgesprungen, jetzt schwebt das Spielzeug heraus, zeigt sich und fliegt zu einem hin
+		var hoch := smoothstep(0.0, 0.35, _auf - OEFFNEN_S)
+		var hin := smoothstep(0.3, 0.6, _auf - OEFFNEN_S)
+		s.position = Vector3(0, 0.3 + 0.7 * hoch, 0)
+		s.rotation.y += dt * 5.0 * hoch
+		s.global_position = s.global_position.lerp(welt.ich.ort + Vector3.UP * (1.0 + welt.gelaende.versatz(_ort.x, _ort.z)), hin * hin)
+		s.scale = Vector3.ONE * lerpf(1.0, 0.1, hin * hin)
+		for teil: String in ["Oben", "Unten"]:
+			(_kugel.find_child(teil, true, false) as Node3D).scale = Vector3.ONE * lerpf(1.0, 0.02, smoothstep(0.15, 0.5, _auf - OEFFNEN_S))
 	if _auf < OEFFNEN_S + 0.6:
 		return
 	_auf = -1.0

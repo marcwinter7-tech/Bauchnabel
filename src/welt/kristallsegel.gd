@@ -16,6 +16,7 @@ var _druck := 0.0
 var _modell: Node3D
 var _ap: AnimationPlayer
 var _zeigt := false
+var _offen := 0.0                    # 0 = weg, 1 = ganz da
 var _bogen: MeshInstance3D
 
 ## Im Laufen: true = das Segel trägt, Fallen und Lenken übernimmt es.
@@ -64,7 +65,13 @@ func _process(dt: float) -> void:
 	if an != _zeigt:
 		_zeigt = an
 		_umschalten(an)
-	if _bogen and _bogen.visible:
+	if _modell == null:
+		return
+	_offen = move_toward(_offen, float(an), dt / 0.3)
+	_modell.visible = _offen > 0.0 # faltet sich zusammen und schlüpft dabei in den Rucksack
+	_modell.scale = Vector3.ONE * lerpf(0.12, 1.0, smoothstep(0.0, 0.45, _offen))
+	_bogen.visible = _offen > 0.0
+	if _bogen.visible:
 		_schatten(dt)
 
 func _umschalten(an: bool) -> void:
@@ -75,17 +82,11 @@ func _umschalten(an: bool) -> void:
 		_ap.get_animation("gleiten").loop_mode = Animation.LOOP_LINEAR
 		_modell.position = Vector3(0, 2.8, -0.95) if sp.lokal else Vector3(0, 1.45, 0.25) # man selbst sieht die Flügel links und rechts über sich
 		_bogen_bauen()
-	_modell.visible = true
-	_bogen.visible = an
-	_ap.stop()
 	if an:
 		_ap.play("oeffnen")
 		_ap.queue("gleiten")
 	else:
 		_ap.play("schliessen")
-		await _ap.animation_finished
-		if not _zeigt:
-			_modell.visible = false
 
 func _bogen_bauen() -> void:
 	_bogen = MeshInstance3D.new()
@@ -103,4 +104,4 @@ func _schatten(_dt: float) -> void:
 	var o := sp.ort
 	var b := sp.welt.gelaende.hoehe(o.x, o.z)
 	_bogen.global_transform = Transform3D(Basis(Vector3.UP, sp.gier), Vector3(o.x, b + 0.16, o.z))
-	_bogen.set_instance_shader_parameter("kraft", clampf(1.2 - (o.y - b) / 26.0, 0.25, 1.0))
+	_bogen.set_instance_shader_parameter("kraft", clampf(1.2 - (o.y - b) / 26.0, 0.25, 1.0) * _offen)

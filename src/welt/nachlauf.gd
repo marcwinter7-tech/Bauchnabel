@@ -13,6 +13,7 @@ var ap: AnimationPlayer
 var weich := 0.045                    # nach dieser Zeit ist der Abstand auf gut ein Drittel geschrumpft
 var _weich := 0.045                   # gilt für den laufenden Übergang
 var schwung := false
+var von_hand := false
 var _spuren: Dictionary = {}          # Bewegung -> [Knoten, Spur für den Ort, Spur für die Drehung]
 var _alle: Array[Node3D] = []
 var _da: Dictionary = {}              # Knoten -> so war er zuletzt zu sehen
@@ -82,7 +83,20 @@ func _suchen(name: StringName) -> Array:
 				aus[n][1 if art == Animation.TYPE_POSITION_3D else 2] = i
 	return aus.values()
 
+## Für Figuren, die ihre Beine nach der Bewegung selbst stellen: gleich nach advance rufen, dann bleibt das letzte Wort bei ihnen.
+static func weiter(spieler: AnimationPlayer, dt: float) -> void:
+	spieler.advance(dt)
+	var n := spieler.get_meta("nachlauf") as Nachlauf
+	n.von_hand = true
+	n._rechnen(dt)
+
 func _process(dt: float) -> void:
+	if von_hand:
+		set_process(false)
+	else:
+		_rechnen(dt)
+
+func _rechnen(dt: float) -> void:
 	if _schnitt:
 		_schnitt = false
 		_schneiden()

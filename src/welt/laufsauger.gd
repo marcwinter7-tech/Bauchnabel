@@ -412,7 +412,7 @@ func _aufgesetzt(k: int, flott: float) -> void:
 func _zeigen(platz: int, dt: float) -> void:
 	var v := welt.gelaende.versatz(ort.x, ort.z)
 	var f := _koerper.schritt(dt)
-	ap.advance(dt)
+	Nachlauf.weiter(ap, dt)
 	var hoehe := _hoch_weich if haltung == H.STEHT else ort.y
 	bild.transform = Transform3D(neigung * Basis(Vector3.UP, PI), Vector3(ort.x, hoehe + v + f.y * 0.12, ort.z))
 	_ik = move_toward(_ik, 1.0 if haltung == H.STEHT else 0.0, dt * 4.0)
