@@ -50,6 +50,7 @@ X Röntgenbrille, Y halten: Angelhaken, B Schwungfeder, H Fund versteigern (ab d
 2 Gasballon, rechte Maustaste Funken werfen, E Laufsauger und Bohnenkanone am Trichter (ab den Pupsschloten)
 2 Laserpointer, noch einmal 2 Taschenspiegel, E Laser auf den Ständer stellen, Leertaste in der Luft halten: segeln (ab dem Kristallsalz)
 5 umgebautes Werkzeug (Umbaubank im Lager), mittlere Maustaste: Überdruck am Sauger
+Im Nest des Urfussels (Schicht 10) steht jede neue Taste dabei, sobald du sie brauchst.
 Alles nach und nach: Das Spiel sagt dir, wenn etwas Neues dazukommt.
 
 DEN GROSSEN NIESER GLEICH ANSEHEN
@@ -59,7 +60,6 @@ Die Pfefferkanone steht am Nabelrand: E laden, E zielen, linke Maustaste auf Bru
 ALLES AUSPROBIEREN (ADMIN-MODUS)
 Esc, dann Admin-Modus. Dort kannst du fliegen, in jede Schicht springen und den Skilltree freischalten.
 F1 Admin-Menü, F2 fliegen, F4 Anzeige weg. Dein echter Spielstand bleibt dabei unberührt.
-Ab Schicht 11 wartet Rocko. Er ist noch im Bau, darum geht es dort nur im Admin-Modus hin, manche Sachen sind Platzhalter.
 
 F3 zeigt, wie flüssig es läuft: Bilder je Sekunde, Ruckler, Grafikkarte und Prozessor
 
