@@ -95,3 +95,4 @@
 - 31.12.2026 Koop vergleicht Geld und Fusseln im selben Augenblick (Zeilen ZUGLEICH in koop.sh). Die ENDE-Zeilen beider Programme liegen bis zu eine Sekunde auseinander und dürfen sich beim Geld unterscheiden.
 - 31.12.2026 Updates kommen beim Start von selbst aus einem eigenen öffentlichen Repository (Marc: wie Leons Zimmer). Getauscht wird das ganze Programm statt etwas darüberzulegen, damit jeder genau das geprüfte Paket hat; geladen werden nur die geänderten Stücke, unterschrieben und nachgerechnet.
 - 31.12.2026 Gemischter Tank wird nach der Schicht mit der größten Menge gepresst, nicht nach dem zuletzt eingesaugten Fussel. Sonst zerfiel ein voller Tank in Millionen Krümel und das Spiel fror ein.
+- 31.12.2026 Gemähte Halme haben in `fell.gdshader` eine eigene Farbe und Form (`stumpf`), lange bleiben unverändert. Wo etwas hingestellt wird, verschwindet das Fell ganz (`Flaum.roden`) statt nur kurz zu werden, sonst stechen Stoppeln durch flache Platten.
