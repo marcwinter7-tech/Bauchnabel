@@ -6,6 +6,7 @@ render_mode ambient_light_disabled;
 #include "metall.gdshaderinc"
 uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform float einzeln = 0.; uniform vec4 einzelwerte = vec4(1., 0., 0., .3);
 uniform vec3 waende[8]; uniform vec3 staub : source_color = vec3(.42, .37, .42); uniform vec3 fensterlicht : source_color = vec3(1., .62, .24); uniform float kraft = 2.3; uniform float raumlicht_kraft = 2.4; uniform float zeit_faktor = 1.;
+uniform sampler2D filz : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D filzrelief : filter_linear_mipmap_anisotropic, repeat_enable; // der Staub ist derselbe Filz wie die Kruste, sonst sind Daecher von nahem leere graue Flaechen
 varying vec3 wp; varying vec3 op; varying vec3 on; varying mat3 tb; varying flat vec4 iw; varying flat float art; varying flat vec3 wand; varying vec4 vc;
 const mat3 D1 = mat3(vec3(.36, .48, -.80), vec3(-.80, .60, 0.), vec3(.48, .64, .60)); const mat3 D2 = mat3(vec3(.60, 0., .80), vec3(-.64, .60, .48), vec3(-.48, -.80, .36));
 float h1(float x) { return fract(sin(x * 91.7 + 3.1) * 4375.5453); }
@@ -20,7 +21,7 @@ void vertex() {
 float fbm(vec3 p) { return texture(rausch, D1 * p).r * .6 + texture(rausch, D2 * p * 2.13 + .3).r * .4; }
 vec4 t3(float l, vec3 q) { return textureLod(rausch, q, l); }
 float fbl(float l, vec3 p) { return t3(l, D1 * p).r * .6 + t3(l, D2 * p * 2.13 + .3).r * .4; } // feste Stufe: in Verzweigungen kennt die Grafikkarte keine Ableitungen, sonst Kloetzchen
-void fragment() {
+void fragment() { vec3 dpx = dFdx(op) / 1.9, dpy = dFdy(op) / 1.9;
 	vec3 n = normalize(on), p = op; float fern = length(VERTEX), lo = max(0., log2(fern * .0019 * 64. * 5.)), gross = fbm(p * .55 + iw.a * 5.), fein = fbm(p * 2.7), ao = vc.a; vec3 a = vc.rgb; float r = 1. - UV.x, me = UV.y, det = smoothstep(26., 7., fern);
 	if (art == 1. || art == 6.) a *= wand; a *= mix(.86, 1.10, gross);
 	float wi = atan(p.x, p.z), ra = length(p.xz);
@@ -36,8 +37,13 @@ void fragment() {
 	else if (art == 10.) { vec2 u = p.xz * 26. + p.y * 9.; float g = abs(fract(u.x) - .5) + abs(fract(u.y + p.z * 0.) - .5); a *= mix(1., mix(.84, 1.08, g), smoothstep(16., 5., fern)) * mix(.88, 1.06, fbl(lo, p * 1.1)); r = .8; }
 	else if (me > .5) { a *= mix(.72, 1.08, fbl(lo, p * 1.8)); r = clamp(r * mix(.7, 1.8, fein), .12, .7); }
 	// Staub liegt oben und in den Ecken
-	float o = n.y * .55 + .45, st = iw.g * 1.35 - .28 + (o - .55) * .9 * iw.g + (1. - ao) * .35 * iw.g + (gross - .5) * .8 * step(.01, iw.g) + (fein - .5) * .5 * step(.01, iw.g), s = smoothstep(.28, .52, st) * step(.02, iw.g); vec3 sf = staub * mix(.66, 1.2, mix(gross, fbm(p * 2.3), det)) ;
-	a = mix(a, sf, s); r = mix(r, 1., s); me *= 1. - s; n = normalize(n + (vec3(fbm(p * 1.9 + .2), fbm(p * 1.9 + .5), fbm(p * 1.9 + .8)) - .5) * 1.3 * s * mix(.25, 1., det));
+	float o = n.y * .55 + .45, st = iw.g * 1.35 - .28 + (o - .55) * .9 * iw.g + (1. - ao) * .35 * iw.g + (gross - .5) * .8 * step(.01, iw.g) + (fein - .5) * .5 * step(.01, iw.g), s = smoothstep(.28, .52, st) * step(.02, iw.g); vec3 sf = staub * mix(.66, 1.2, mix(gross, fbm(p * 2.3), det)) ; vec3 fk = vec3(0.); float fz_ = smoothstep(46., 20., fern) * s;
+	if (fz_ > .01) { vec3 b = pow(abs(n), vec3(4.)); b /= b.x + b.y + b.z; vec3 q = p / 1.9 + iw.a * 3.; vec4 f = vec4(0.);
+		if (b.x > .03) { f += textureGrad(filz, q.zy, dpx.zy, dpy.zy) * b.x; vec2 k = textureGrad(filzrelief, q.zy, dpx.zy, dpy.zy).rg; fk += vec3(0., 1. - 2. * k.g, k.r * 2. - 1.) * b.x; }
+		if (b.y > .03) { f += textureGrad(filz, q.xz, dpx.xz, dpy.xz) * b.y; vec2 k = textureGrad(filzrelief, q.xz, dpx.xz, dpy.xz).rg; fk += vec3(k.r * 2. - 1., 0., 1. - 2. * k.g) * b.y; }
+		if (b.z > .03) { f += textureGrad(filz, q.xy, dpx.xy, dpy.xy) * b.z; vec2 k = textureGrad(filzrelief, q.xy, dpx.xy, dpy.xy).rg; fk += vec3(k.r * 2. - 1., 1. - 2. * k.g, 0.) * b.z; }
+		float hl = dot(f.rgb, vec3(.35, .45, .2)); sf *= mix(1., .20 + 2.3 * hl, fz_); sf = mix(sf, f.rgb * .8, fz_ * .16 * smoothstep(.50, .62, gross)); fk *= fz_; }
+	a = mix(a, sf, s); r = mix(r, 1., s); me *= 1. - s; n = normalize(n + (vec3(fbm(p * 1.9 + .2), fbm(p * 1.9 + .5), fbm(p * 1.9 + .8)) - .5) * 1.3 * s * mix(.25, 1., det) + fk * 1.1);
 	float le = UV2.x, raumlicht = le < .3 ? le / .28 : 0., an = clamp(iw.r, 0., 1.) * (1. - s * .85), fl = .92 + .08 * sin(TIME * (2.1 + iw.a) + iw.a * 50.) * sin(TIME * 5.3 + iw.a * 20.); vec3 em = a * fensterlicht * raumlicht * raumlicht_kraft * iw.r * fl;
 	if (le > .3) { vec3 aus = vec3(.05, .07, .10) * mix(.7, 1.3, gross); float raum = mix(.45, 1.3, smoothstep(.36, .62, fbl(lo - 2., p * vec3(1.3, 1.9, 1.3) + iw.a * 3.))); a = mix(mix(aus, sf, s), vec3(.25, .13, .05), an); em = (le > .85 ? fensterlicht * raum : fensterlicht * vec3(1., .92, .80) * .95) * kraft * an * fl; r = mix(.18, .5, an); r = mix(r, 1., s); ao = 1.; }
 	vec3 wn = normalize(tb * n); if (!FRONT_FACING) wn = -wn; vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); float ra_ = pow(1. - clamp(dot(wn, vw), 0., 1.), 3.); bool st_ = art == 1. || art == 3. || art == 6. || art > 8.5;

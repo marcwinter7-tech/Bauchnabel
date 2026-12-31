@@ -3,7 +3,7 @@ shader_type spatial;
 // eckdaten (Decke, Faeden: COLOR r = Dicke, g = Falten, a = Schatten; Ton und Frost als Instanzwerte ton, frost, schwingen, risse)
 render_mode ambient_light_disabled, cull_back;
 #include "gemeinsam.gdshaderinc"
-uniform sampler2D bild : filter_linear_mipmap_anisotropic; uniform sampler2D relief : filter_linear_mipmap_anisotropic; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
+uniform sampler2D bild : filter_linear_mipmap_anisotropic; uniform sampler2D relief : filter_linear_mipmap_anisotropic; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable; uniform sampler3D weich : filter_linear_mipmap, repeat_enable; // weich: dasselbe Rauschen feiner abgestuft, fuer Dellen auf grossen Stuecken (sonst Kloetzchen im Glanz)
 uniform bool eckdaten = false; uniform bool boden_folgen = false; uniform vec3 farbe : source_color = vec3(.95, .47, .60); uniform vec3 eisfarbe : source_color = vec3(.80, .92, .98); uniform vec4 lampen[8]; uniform vec3 lampenfarbe : source_color = vec3(1., .86, .70); uniform vec3 schachtfarbe : source_color = vec3(1., .95, .90);
 uniform float tiefe = 2.6; uniform float leuchten = 1.; uniform float nacht = 0.; // tiefe: wie schnell dickes Material dunkler wird; nacht: T-Shirt-Nacht, Eis schimmert blau
 instance uniform vec3 ton : source_color = vec3(1.); instance uniform float frost = 0.; instance uniform float schwingen = 0.; instance uniform float risse = 0.; instance uniform vec3 treffer = vec3(0.); // treffer: Richtung vom Mittelpunkt zum Treffpunkt in Weltachsen, dort beginnt der Reif, null = unbekannt
@@ -20,7 +20,7 @@ void fragment() {
 	if (eckdaten) { t = vec3(COLOR.r, COLOR.g, 0.); ao = COLOR.a; n = normalize(wn); c *= ton; } else { vec4 f = texture(bild, UV); t = f.rgb; ao = f.a; n = normalize(tb * (texture(relief, UV).xyz * 2. - 1.)); c = COLOR.rgb; }
 	vec3 mp = eckdaten ? wp : op * gross + cu.a * 17.; // Meter, fest am Stueck
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz);
-	{ float e = .05; vec3 q = mp * vec3(.55, .55, .55); float b = texture(rausch, q).r; vec3 g = vec3(texture(rausch, q + vec3(e, 0., 0.)).r, texture(rausch, q + vec3(0., e, 0.)).r, texture(rausch, q + vec3(0., 0., e)).r) - b; vec3 gw = eckdaten ? g : tb * g; n = normalize(n - (gw - n * dot(gw, n)) * 1.1); } // weiche Dellen, wie Fingerdruck
+	{ float e = .05; vec3 q = mp * vec3(.55, .55, .55); float b = texture(weich, q).r; vec3 g = vec3(texture(weich, q + vec3(e, 0., 0.)).r, texture(weich, q + vec3(0., e, 0.)).r, texture(weich, q + vec3(0., 0., e)).r) - b; vec3 gw = eckdaten ? g : tb * g; n = normalize(n - (gw - n * dot(gw, n)) * 1.1); } // weiche Dellen, wie Fingerdruck
 	float nv = clamp(dot(n, v), 0., 1.); float dick = clamp(t.r, 0., 1.) * mix(1., clamp(gross, .3, 1.6), eckdaten ? 0. : 1.) ; float weg = dick * mix(.45, 1.15, nv); // am Rand schaut man durch weniger Material
 	// Frost waechst vom Treffpunkt aus. Eis = glatte Kristallflaechen, dazwischen milchiger Reif
 	float eis = 0.; float kante = 0.; float reif = 0.; float naht = 0.; if (cu.g > .004) {

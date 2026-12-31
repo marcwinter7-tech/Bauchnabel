@@ -47,6 +47,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); if (!(dot(NORMAL, NORMAL) > .25)) NORMAL = normalize(VIEW + 1e-5); ALBEDO = clamp(a, vec3(0.), vec3(4.)); ROUGHNESS = .9; SPECULAR = .12; AO = tief; tie = tief; AO_LIGHT_AFFECT = .7;
 	vec3 irr = tal ? vec3(1.04, 1., .95) * vl * vl * 4. * mix(.65, 1.2, wn.y * .5 + .5) : umgebungslicht(wp, wn); float rand = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 2.5);
 	irr *= tal ? 1. : mix(.42, 1.05, smoothstep(-.8, .7, einheit(tb * op, vec3(0., 1., 0.)).y)); // unten dunkler: Fugen zwischen den Fusseln
+	if (!tal) { a += (a * 1.5 + vec3(.020, .024, .036)) * smoothstep(1.6, 3.2, gr) * smoothstep(.13, .01, dot(a, vec3(.3, .55, .15))); ALBEDO = clamp(a, vec3(0.), vec3(4.)); } // grosse dunkle Ballen sahen im Schatten wie schwarze Loecher aus
 	EMISSION = (a + vec3(.04) * rand + a * rand * .5) * irr * licht * mix(.28, 1.08, tief);
 }
 void light() { float n = dot(NORMAL, LIGHT); float r = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 3.); float g = pow(clamp(dot(VIEW, -LIGHT), 0., 1.), 3.) * .8; DIFFUSE_LIGHT += (clamp((n + .35) / 1.35, 0., 1.) + r * (.35 + g) * max(n + .45, 0.)) * ATTENUATION * LIGHT_COLOR / PI * mix(.45, 1., tie); }

@@ -2710,6 +2710,45 @@ func szene_festival() -> void:
 				ich.steuerung.laufen = Vector2(0, 1)
 				ich.steuerung.rutschen = vorher > 0.2
 		await knips("festival_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
+## Bestandsaufnahme aus Spielersicht. blicke=name:x:z:zu_x:über_dem_Boden:zu_z,… frei=Halbmesser um den Spieler ohne Brocken
+## anteil=0..1 so viel ist schon weggeräumt, anzeige=0 blendet die Oberfläche aus
+func szene_blick() -> void:
+	await warte(1.5)
+	var weg := float(_arg.get("anteil", "0"))
+	if welt.schichtwelt and weg > 0.0:
+		for k in welt.schichtwelt.brocken.liste.size():
+			if fmod(k * 0.618034, 1.0) < weg:
+				welt.schichtwelt.brocken.liste[k].rest = 0.001
+	for b: String in str(_arg.get("blicke", "a:0:9:0:1.5:-9")).split(","):
+		var t := b.split(":")
+		var hier := Vector3(float(t[1]), 0, float(t[2]))
+		if welt.schichtwelt:
+			freiraeumen(hier, float(_arg.get("frei", "2.2")))
+		var zu := Vector3(float(t[3]), 0, float(t[5]))
+		zu.y = welt.gelaende.hoehe(zu.x, zu.z) + float(t[4])
+		stelle(hier.x, hier.z, zu)
+		if t.size() > 6: # frei schwebende Kamera, so hoch über dem Boden
+			welt.ich.ort.y += float(t[6])
+		await warte(float(_arg.get("warten", "0.6")))
+		if str(_arg.get("anzeige", "1")) == "0":
+			for n in get_child(0).get_children():
+				if n is CanvasLayer:
+					n.visible = false
+		await knips("%s_%s" % [_arg.get("name", "s%d" % Spiel.stand.schicht_nr), t[0]])
+		# ohne=lichtstrahl,dampf: dasselbe Bild je einmal ohne diesen Stoff, um den Verursacher eines Fehlers zu finden
+		for stoff: String in str(_arg.get("ohne", "")).split(",", false):
+			var weggelassen: Array[GeometryInstance3D] = []
+			for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+				var m := n.material_override as ShaderMaterial
+				if m and m.shader and n.visible and m.shader.resource_path.get_file().get_basename() == stoff:
+					n.visible = false
+					weggelassen.append(n)
+					print("Bild ohne ", stoff, ": ", n.get_path(), " ", n.global_transform)
+			await knips("%s_%s_ohne_%s" % [_arg.get("name", "s%d" % Spiel.stand.schicht_nr), t[0], stoff])
+			for n in weggelassen:
+				n.visible = true
+
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")

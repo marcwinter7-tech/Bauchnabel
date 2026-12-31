@@ -15,7 +15,15 @@ void fragment() {
 	float k = rau3(wp * 9.) ; float fleck = rau3(wp * 1.3);
 	vec3 a = mix(papier, streifen, rot) * mix(.86, 1.06, k) * mix(.88, 1.04, fleck) * (1. - .28 * naht);
 	a = mix(a, a * vec3(.42, .5, .6), (1. - smoothstep(0., 4.5, UV.y + fleck * 2.)) * .55);
-	vec3 n = normalize(wn);
-	ALBEDO = a; ROUGHNESS = mix(.42, .6, k); SPECULAR = .45; CLEARCOAT = .35; CLEARCOAT_ROUGHNESS = .25;
+	// von nahem: Papierfasern längs der Wicklung, leicht geknittert, die Lagen stehen an der Naht etwas über, in den Falten des Knicks ist es dunkler
+	vec3 n = normalize(wn); float nah = smoothstep(11., 2.5, length(VERTEX));
+	vec2 q = vec2(UV.x * 3.9, UV.y); vec2 l = vec2(q.x * .53 - q.y * .85, q.x * .85 + q.y * .53);
+	float falte = (.5 + .5 * sin(UV.y * 14.28)) * smoothstep(1.6, 2.2, UV.y) * (1. - smoothstep(5.6, 6.2, UV.y)); a *= mix(1., .55 + .5 * falte, smoothstep(1.6, 2.2, UV.y) * (1. - smoothstep(5.6, 6.2, UV.y)));
+	if (nah > .01) {
+		float fa = rau3(vec3(l.x * 7., l.y * 75., 1.)) * .6 + rau3(vec3(l.x * 16., l.y * 160., 5.)) * .4; a *= mix(1., .84 + .32 * fa, nah);
+		float e = .05; float k0 = rau3(vec3(q * 3.1, 2.)) + .45 * rau3(vec3(q * 7.3, 8.)); vec2 g = vec2(rau3(vec3((q + vec2(e, 0.)) * 3.1, 2.)) + .45 * rau3(vec3((q + vec2(e, 0.)) * 7.3, 8.)), rau3(vec3((q + vec2(0., e)) * 3.1, 2.)) + .45 * rau3(vec3((q + vec2(0., e)) * 7.3, 8.))) - k0;
+		vec3 lang = normalize(cross(n, vec3(n.z, .3, -n.x) + 1e-4)); vec3 rum = cross(n, lang); float kante = smoothstep(.10, .0, abs(s - .5)) * sign(s - .5) + smoothstep(.10, .0, s) - smoothstep(.90, 1., s);
+		n = normalize(n - (rum * g.x + lang * g.y) * 2.2 * nah + lang * kante * .22 * nah + lang * (fa - .5) * .22 * nah); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz) * (FRONT_FACING ? 1. : -1.); }
+	ALBEDO = a; ROUGHNESS = mix(.50, .68, k); SPECULAR = .4; CLEARCOAT = .22; CLEARCOAT_ROUGHNESS = .35;
 	EMISSION = a * umgebungslicht(wp, n);
 }

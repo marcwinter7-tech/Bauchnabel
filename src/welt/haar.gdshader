@@ -15,6 +15,8 @@ varying float v_laengs;
 varying float v_zufall;
 varying float v_markiert;
 varying vec3 v_ort;
+varying float v_dick; // 1 bei den Baumhaaren
+varying vec2 v_quer;
 
 vec3 kurve(int zeile, float t, out vec3 richtung) {
 	float x = clamp(t, 0.0, 1.0) * 11.0;
@@ -48,6 +50,7 @@ void vertex() {
 	vec3 seite = abs(r.y) < 0.98 ? normalize(cross(r, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0);
 	vec3 vorn = cross(seite, r);
 	float eng = mix(1.0, smoothstep(-0.02, 0.08, t), einzug);
+	v_dick = smoothstep(0.10, 0.22, dicke);
 	// direkt vor den Augen werden stehende Haare dünn, sonst verdecken sie alles
 	float auge = length(mitte + vec3(0.0, boden_versatz(mitte.xz), 0.0) - CAMERA_POSITION_WORLD);
 	dicke *= mix(1.0, smoothstep(0.5, 2.6, auge), step(0.01, wind));
@@ -63,12 +66,18 @@ void vertex() {
 	v.y += boden_versatz(v.xz);
 	v_ort = v;
 	VERTEX = v - wurzel;
+	v_quer = NORMAL.xz;
 	NORMAL = normalize(seite * NORMAL.x + vorn * NORMAL.z + r * NORMAL.y);
 	v_laengs = mix(ab, 1.0, t);
 	v_zufall = zufall;
 }
 void fragment() {
 	vec3 a = haar_farbe(v_laengs, v_zufall);
+	if (v_dick > 0.01) { // Baumhaare waren im Schatten nur noch schwarze Streifen: heller, dazu Längsfasern wie in assets/shader/haar.gdshader
+		float w = atan(v_quer.y, v_quer.x + 0.00001);
+		float faser = rau3(vec3(w * 6.0, v_laengs * 7.0 + v_zufall * 40.0, v_zufall * 9.0)) * 0.6 + rau3(vec3(w * 15.0, v_laengs * 16.0, v_zufall * 5.0)) * 0.4;
+		a = mix(a, (a + haar_mitte.rgb * 0.55 + vec3(0.05, 0.022, 0.010)) * mix(0.6, 1.35, faser), v_dick);
+	}
 	if (UV.y < 0.004 && v_laengs > 0.02) { a = vec3(0.9, 0.48, 0.17); } // helle Schnittfläche
 	ALBEDO = a;
 	ROUGHNESS = 0.34;
@@ -78,7 +87,8 @@ void fragment() {
 	AO = dicht;
 	AO_LIGHT_AFFECT = 0.5;
 	float rand = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = a * umgebungslicht(v_ort, n) * dicht * 1.05 + vec3(1.0, 0.72, 0.4) * v_markiert * (0.05 + rand * 0.5);
+	float saum = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.0) * v_dick;
+	EMISSION = (a * dicht * 1.05 + (haar_mitte.rgb * 0.5 + 0.03) * saum) * umgebungslicht(v_ort, n) + vec3(1.0, 0.72, 0.4) * v_markiert * (0.05 + rand * 0.5);
 }
 void light() {
 	DIFFUSE_LIGHT += haar_streulicht(NORMAL, VIEW, LIGHT) * ATTENUATION * LIGHT_COLOR / PI;
