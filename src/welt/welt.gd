@@ -1654,3 +1654,8 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("boden_luft", 0.0)
 	Klang.alle_schleifen_aus()
 	RenderingServer.global_shader_parameter_set("spieler_ort", Vector4(0, -1000, 0, 0))
+	# Die Stoffe gehören allen Welten: Wer mit Röntgenbrille ins Menü geht, sähe sonst auch das nächste Spiel durchscheinend
+	Look.roentgen_setzen(0.0)
+	for r: Array in [["haut", "glanzlauf", 0.0], ["metallstachel", "magnet", Vector3(0, -999, 0)], ["fundgrube_boden", "huepfen", 0.0], ["kleinkram", "huepfen", 0.0], ["kleinkram_fern", "huepfen", 0.0]]:
+		if Look._mat.has(r[0]):
+			(Look._mat[r[0]] as ShaderMaterial).set_shader_parameter(r[1], r[2])

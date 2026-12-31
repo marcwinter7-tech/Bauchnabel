@@ -95,7 +95,7 @@ func _starten(was: E, haus: int) -> void:
 			welt.volk.tanzen(TANZ_S)
 		E.FINGER:
 			finger_vorbei = true
-			_sonne = welt.kulisse.sonne().light_energy
+			_sonne = welt.kulisse.sonnenkraft()
 			Klang.spiele_flach("sirene")
 			welt.hinweis.emit("Alarm! Alle in die Häuser! Der Finger kommt.")
 			welt.volk.verstecken(true)

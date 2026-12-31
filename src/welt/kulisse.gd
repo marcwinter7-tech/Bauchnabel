@@ -303,6 +303,11 @@ func umgebung() -> Environment:
 func sonne() -> DirectionalLight3D:
 	return get_node("Sonne")
 
+## So hell ist die Sonne ohne Finger, Nacht und andere Schatten. Nie den Wert von gerade eben merken: Läuft dann schon ein
+## anderer Schatten oder bricht mittendrin die Schicht durch, bliebe es für immer dunkel.
+func sonnenkraft() -> float:
+	return float(Look.RIESEN[Look.riese]["staerke"])
+
 ## staerke 1 = normale Brise, 6 = Bruno schnarcht.
 func wind(dt: float, staerke: float) -> void:
 	_wind = lerpf(_wind, staerke, 1.0 - exp(-dt * 2.0))

@@ -1,7 +1,7 @@
 extends Node
 ## Spielt wie ein Mensch vom Startbildschirm aus, ohne Testspieler in der Welt: Weiterspielen drücken, etwas Großes auslösen,
 ## genau dann beenden, wieder Weiterspielen. Danach muss alles stimmen. Nur mit eigenem Ordner für Spielstände:
-## XDG_DATA_HOME=/tmp/echt godot --headless --path . res://tests/echt.tscn -- [teil=bruch|nieser|finale|wechsel|look|tasten] [schicht=3]
+## XDG_DATA_HOME=/tmp/echt godot --headless --path . res://tests/echt.tscn -- [teil=bruch|nieser|finale|wechsel|look|runde|tasten] [schicht=3]
 
 const START := "res://src/oberflaeche/start.tscn"
 var _fehler := 0
@@ -42,6 +42,8 @@ func _los() -> void:
 		"look":
 			for nr: int in ([int(_arg["schicht"])] if int(_arg["schicht"]) > 0 else range(2, 10)):
 				await _hineinfallen(nr)
+		"runde": # nach dem Großen Nieser und nach dem Finale steht dieselbe Welt da wie nach dem Neuladen
+			await _nach_oben(int(_arg["schicht"]) if int(_arg["schicht"]) > 0 else 5)
 		"tasten":
 			await _tasten()
 	print("ECHT %s: %d Fehler" % [_arg["teil"], _fehler])
@@ -94,6 +96,10 @@ func _raus(wie: String) -> void:
 		get_tree().paused = false
 		get_tree().change_scene_to_file(START)
 	await _bilder(4)
+	if wie == "menue":
+		var laut: Array = Klang._schleifen.keys().filter(func(n: String) -> bool: return float(Klang._schleifen[n][1]) > 0.0)
+		if Einstellungen.stille > 0.0 or Engine.time_scale != 1.0 or get_tree().paused or not laut.is_empty():
+			_wahr(false, "im Hauptmenü: stumm %.2f, Tempo %.2f, Pause %s, Dauerklänge %s" % [Einstellungen.stille, Engine.time_scale, get_tree().paused, laut])
 
 func _bruch(nr: int, bilder: int, wie: String) -> void:
 	_hinlegen(nr, func() -> void:
@@ -124,18 +130,83 @@ func _hineinfallen(nr: int) -> void:
 	var w: Welt = await _weiterspielen()
 	if w == null: return
 	await _bilder(60) # die Schicht hat ihre Farben gesetzt
+	if w.schichtwelt and w.schichtwelt.finger: # und Bruno kratzt sich gerade
+		w.schichtwelt.finger.starten()
+		await _bilder(200)
 	w.durchbruch()
 	await _bilder(300)
+	await _hinstellen(w)
 	var gefallen := _stoffe()
+	gefallen.merge(_szene(w))
 	await _raus("menue")
 	for m: Variant in Look._mat.values(): # wie nach einem Neustart: nichts gesetzt
 		if m is ShaderMaterial: (m as ShaderMaterial).set_shader_parameter("schlamm_oben", -999.0)
 	Look._tiefe.clear()
 	w = await _weiterspielen()
 	if w == null: return
-	await _bilder(300)
-	_vergleichen("hineingefallen in Schicht %d" % (nr + 1), _stoffe(), gefallen)
+	await _bilder(100)
+	await _hinstellen(w)
+	var geladen := _stoffe()
+	geladen.merge(_szene(w))
+	for k: String in geladen: # fehlt nach dem Hineinfallen etwas ganz
+		if not gefallen.has(k) and not k.begins_with("Klang/"): gefallen[k] = "fehlt"
+	for k: String in gefallen:
+		if not geladen.has(k) and k.begins_with("Szene/"): geladen[k] = "zu viel"
+	_vergleichen("hineingefallen in Schicht %d" % (nr + 1), geladen, gefallen)
 	await _raus("menue")
+
+func _nach_oben(nr: int) -> void:
+	_hinlegen(nr, func() -> void:
+		Spiel.stand.verdient = 1.0e18
+		if nr < 10: Spiel.stand.geschafft = nr
+		Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+		Spiel.stand.stufen["pfefferkanone"] = 1)
+	var w: Welt = await _weiterspielen()
+	if w == null: return
+	await _bilder(60)
+	if nr == 10:
+		w.schichtwelt.nest._klein_werden()
+		for b in range(1, 9): # jedes Bild darf etwas verstellen
+			w.finale._zeigen(b)
+			await _bilder(150)
+		w.finale.weiter()
+	else:
+		_wahr(Spiel.kann_niesen(), "Nieser möglich, bisher %d, geschafft %d" % [Spiel.stand.nieser, Spiel.stand.geschafft])
+		w.kanone.getroffen.emit()
+	var alt := w
+	for i in 4000:
+		await get_tree().process_frame
+		if not is_instance_valid(alt) and get_tree().current_scene and get_tree().current_scene.has_node("Welt") and not is_instance_valid(Nieserblende.da): break
+	_wahr(not is_instance_valid(alt), "Schicht %d: die neue Runde ist da" % nr)
+	if is_instance_valid(alt): return
+	w = get_tree().current_scene.get_node("Welt")
+	await _bilder(900) # die Hatschis sind herunter
+	await _oben_hin(w)
+	var weiter := _stoffe()
+	weiter.merge(_szene(w))
+	await _raus("menue")
+	w = await _weiterspielen()
+	if w == null: return
+	await _oben_hin(w)
+	var geladen := _stoffe()
+	geladen.merge(_szene(w))
+	for k: String in geladen: if not weiter.has(k): weiter[k] = "fehlt"
+	for k: String in weiter: if not geladen.has(k) and k.begins_with("Szene/"): geladen[k] = "zu viel"
+	_vergleichen("neue Runde nach Schicht %d" % nr, geladen, weiter)
+	await _raus("menue")
+
+func _oben_hin(w: Welt) -> void:
+	w.ich.ort = Vector3(Gelaende.START.x, w.gelaende.hoehe(Gelaende.START.x, Gelaende.START.y) + 0.2, Gelaende.START.y)
+	w.ich.gier = 0.4
+	w.ich.nick = -0.1
+	await _bilder(240)
+
+func _hinstellen(w: Welt) -> void:
+	w.ich.ort = Vector3(3, w.gelaende.hoehe(3, 9) + 0.2, 9)
+	w.ich.tempo = Vector3.ZERO
+	w.ich.gier = 0.4
+	w.ich.nick = -0.1
+	await _bilder(240)
 
 func _nieser(t: float, wie: String) -> void:
 	_hinlegen(1, func() -> void:
@@ -206,6 +277,8 @@ func _wechsel(nr: int, frisch: Dictionary) -> void:
 	Spiel.wunsch_setzen({"saugkraft": 3.0}, 600.0)
 	await _bilder(240)
 	Spiel._echo_dazu(1.0e12)
+	Look.roentgen_setzen(1.0) # mit der Röntgenbrille auf der Nase, im Lichtstreifen der glatten Haut
+	Look.glanzlauf_setzen(0.5)
 	await _raus("menue")
 	_vergleichen("nach Schicht %d ein anderer Stand" % nr, frisch, await _neu_ansehen())
 
@@ -213,7 +286,9 @@ func _vergleichen(name: String, frisch: Dictionary, jetzt: Dictionary) -> void:
 	var anders: Array[String] = []
 	for k: String in jetzt:
 		if (frisch.get(k) == null or jetzt[k] == null) and "/nabel_" in k: continue # bei Look._tiefe erst nach dem ersten Laden gesetzt
-		if k.get_slice("/", 1) in ["wind", "staerke", "schatten", "lampen"]: continue # bewegt sich ständig
+		if name.begins_with("neue Runde") and k.begins_with("Szene/"): continue # Hatschis schweben noch, der Pfropf fliegt, Bruno kratzt sich vielleicht gerade
+		if name.begins_with("hinein") and k in ["haut/fell_maske", "Szene/Sprite3D in Schrubbi", "Szene/Licht Node3D OmniLight3D", "Szene/Licht kicherpunkt OmniLight3D"] or "Gasschein" in k: continue # Haarstoppeln gerundet, Blase, Flackern
+		if k.get_slice("/", 1) in ["wind", "staerke", "schatten", "lampen", "MultiMeshInstance3D in Fusselfeld"] or k.begins_with("Szene/Licht Licht_"): continue # bewegt sich ständig
 		if frisch.has(k) and not _gleich(frisch[k], jetzt[k]): anders.append("%s: %s statt %s" % [k, str(jetzt[k]).left(50), str(frisch[k]).left(50)])
 	_wahr(anders.is_empty(), "%s: %d Werte anders" % [name, anders.size()])
 	for a in anders: print("    ", a)
@@ -222,6 +297,8 @@ func _gleich(a: Variant, b: Variant) -> bool:
 	if a is float and b is float: return absf(a - b) < 0.02 * maxf(1.0, absf(a))
 	if a is Vector4 and b is Vector4: return (a as Vector4).distance_to(b) < 0.05
 	if a is Vector3 and b is Vector3: return (a as Vector3).distance_to(b) < 0.05
+	if a is String or b is String: return a is String and b is String and a == b
+	if a is Vector3 and a.y == -999.0 or b is Vector3 and b.y == -999.0: return a == null or b == null or a == b # kein Magnet
 	if a is float and a == -999.0 or b is float and b == -999.0: return a == null or b == null or a == b # schlammrand: kein Schlamm
 	if a == null or b == null: return not (b if a == null else a) # nie gesetzt heißt: Voreinstellung, bei allen diesen Reglern aus
 	return a == b
@@ -377,4 +454,21 @@ func _stoffe() -> Dictionary:
 			for u: Dictionary in (m as ShaderMaterial).shader.get_shader_uniform_list():
 				var v: Variant = (m as ShaderMaterial).get_shader_parameter(u["name"])
 				if not v is Object: d["%s/%s" % [teil, u["name"]]] = v
+				elif v is Texture2D and u["name"].ends_with("maske"): d["%s/%s" % [teil, u["name"]]] = hash((v as Texture2D).get_image().get_data())
+	return d
+
+## Himmel, Lichter und was wie oft dasteht
+func _szene(w: Welt) -> Dictionary:
+	var d := {}
+	var env := w.get_viewport().find_world_3d().environment
+	for u: Dictionary in env.get_property_list():
+		var v: Variant = env.get(u["name"])
+		if u["usage"] & PROPERTY_USAGE_STORAGE and not v is Object: d["Himmel/" + u["name"]] = v
+	for l: Light3D in w.find_children("*", "Light3D", true, false):
+		var k := "Szene/Licht %s %s" % [l.get_parent().name if not "@" in l.get_parent().name else l.get_parent().get_class(), l.name if not "@" in l.name else l.get_class()]
+		d[k] = float(d.get(k, 0.0)) + (roundf(l.light_energy * 4.0) / 4.0 if l.is_visible_in_tree() else 0.0)
+	for n: Node3D in w.find_children("*", "Node3D", true, false):
+		if n.is_visible_in_tree() and not n is Light3D and n.get_parent() is Node3D and (n.get_parent() == w or n.get_parent().get_parent() == w or w.schichtwelt and n.get_parent() == w.schichtwelt):
+			var k := "Szene/%s in %s" % [n.get_class() if "@" in n.name else str(n.name).rstrip("0123456789"), n.get_parent().get_class() if "@" in n.get_parent().name else str(n.get_parent().name)]
+			d[k] = float(d.get(k, 0.0)) + 1.0
 	return d
