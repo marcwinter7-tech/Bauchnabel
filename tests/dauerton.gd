@@ -100,12 +100,20 @@ func pruefe(was: String, gut: bool) -> void:
 
 # ---------- Eine ganze Schicht ----------
 
-const DRAUSSEN := ["wind", "knurren", "feuer", "laufrad", "muenz_strom", "muehle", "atem", "schnarch", "wurm", "publikum", "musik"] # darf oben auf dem Bauch weiterlaufen
+const DRAUSSEN := ["wind", "schwarm_klirrt", "knurren", "feuer", "laufrad", "muenz_strom", "muehle", "atem", "schnarch", "wurm", "publikum", "musik"] # darf oben auf dem Bauch weiterlaufen, der Schwarm folgt dem Spieler
 var _auto: Autospieler
 
 func _process(dt: float) -> void:
 	if _auto and is_instance_valid(welt) and welt.is_inside_tree() and not get_tree().paused:
 		_auto.schritt(dt)
+
+## Setzt den Fortschritt auf mindestens diesen Anteil, 0 = wieder ganz am Anfang.
+func _geraeumt(nr: int, anteil: float) -> void:
+	if nr == 1:
+		Spiel.stand.geraeumt = maxf(Spiel.stand.geraeumt * signf(anteil), Spiel.stand.gesamt * anteil)
+	else:
+		var l := Spiel.stand.lage()
+		l["geraeumt"] = maxf(float(l["geraeumt"]) * signf(anteil), float(l["noetig"]) * anteil)
 
 func _schicht(nr: int) -> void:
 	var dauer := 150.0
@@ -116,7 +124,7 @@ func _schicht(nr: int) -> void:
 	var ohr := Klangpruefung.new()
 	add_child(ohr)
 	await _spiel(nr)
-	Spiel.stand.lage()["geraeumt"] = 0.0
+	_geraeumt(nr, 0.0)
 	for u in Spiel.bal.upgrades:
 		if int(u["schicht"]) == nr:
 			Spiel.stand.stufen[u["id"]] = 1
@@ -124,9 +132,10 @@ func _schicht(nr: int) -> void:
 	Spiel.stand.geld *= 1000.0
 	_auto = Autospieler.new()
 	_auto.welt = welt
+	_auto.wuensche = Wunschspieler.new(_auto)
 	var schritte := 9 if nr == 10 else 10 # vor Brunos Finale ist Schluss, das prüft finale.tscn
 	for k in schritte: # in Schritten bis vor den Durchbruch, damit jedes Ereignis einmal kommt
-		Spiel.stand.lage()["geraeumt"] = maxf(float(Spiel.stand.lage()["geraeumt"]), float(Spiel.stand.lage()["noetig"]) * (k + 1) / 10.0)
+		_geraeumt(nr, (k + 1) / 10.0)
 		await warte(dauer / 10.0)
 	for k in 260 if nr != 10 else 0:
 		if Spiel.stand.schicht_nr > nr or Spiel.stand.unten_offen():
