@@ -122,7 +122,7 @@ func _process(dt: float) -> void:
 	if _hoch <= 0.0 and (welt.ich.ort.distance_to(ort) < 2.4 or welt.ich.saugen.an and welt.ich.auge().distance_to(ort) < 5.0 and welt.ich.blick().dot((ort - welt.ich.auge()).normalized()) > 0.9):
 		var id := liegt
 		liegt = "" # nicht doppelt melden
-		_bild.visible = false
+		_einstecken()
 		if id != "":
 			_genommen = id
 			welt.schichtwelt.fund_nehmen.rpc()
@@ -205,13 +205,36 @@ func _huegel_bauen(x: float, z: float) -> void:
 	_huegel.position = Vector3(x, welt.gelaende.hoehe(x, z), z)
 	_huegel.scale = Vector3.ONE * 0.01
 
+## Der Fund springt hoch, dreht sich einmal und fliegt dem Nächststehenden in die Tasche.
+func _einstecken() -> void:
+	if _bild == null:
+		return
+	var b := _bild
+	_bild = null
+	var wer: Spieler = welt.ich
+	for s: Spieler in welt.spieler.values():
+		if s.ort.distance_to(ort) < wer.ort.distance_to(ort):
+			wer = s
+	var von := b.position
+	var gross := b.scale
+	var dreht := b.rotation.y
+	var flug := func(f: float) -> void:
+		var hin := smoothstep(0.35, 1.0, f)
+		var tasche := wer.ort + Vector3.UP * (0.7 + welt.gelaende.versatz(wer.ort.x, wer.ort.z)) if is_instance_valid(wer) else von
+		b.position = (von + Vector3.UP * 1.1 * sin(minf(f / 0.45, 1.0) * PI * 0.5)).lerp(tasche, hin * hin)
+		b.rotation.y = dreht + TAU * f * (2.0 - f)
+		b.scale = gross * (1.0 + 0.18 * sin(minf(f / 0.4, 1.0) * PI)) * lerpf(1.0, 0.06, hin)
+	var w := b.create_tween()
+	w.tween_method(flug, 0.0, 1.0, 0.55)
+	w.tween_callback(b.queue_free)
+
 func nehmen() -> void:
 	var id := liegt if liegt != "" else _genommen
 	if id == "":
 		return
 	liegt = ""
 	_genommen = ""
-	_bild.visible = false
+	_einstecken()
 	if _huegel:
 		_huegel.queue_free()
 		_huegel = null
