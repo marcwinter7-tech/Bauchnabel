@@ -366,6 +366,9 @@ func _ziel_zeigen() -> void:
 			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(),
 			10: "Das Mützchen! Setzt es ihm auf.", 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, ""))
 		return
+	if _am_seil():
+		_ziel.zeigen(welt.schichtwelt.nest.tau.ziel())
+		return
 	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.zeigen("")
 		return
@@ -423,6 +426,10 @@ func _ziel_verdeckt() -> bool:
 				return true
 	return false
 
+## Beim Tauziehen im Nest geht das Seil allem anderen vor.
+func _am_seil() -> bool:
+	return welt.ich.im_nabel() and welt.schichtwelt != null and welt.schichtwelt.nest != null and welt.schichtwelt.nest.tau.an
+
 ## Der nächste Trichter, durch dessen Halm es nach oben geht
 func _halm() -> Variant:
 	var best: Variant = null
@@ -465,6 +472,8 @@ func _ziel_ort() -> Variant:
 			return sw.nest.figur.ort
 		orte.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(welt.ich.ort) < b.distance_squared_to(welt.ich.ort))
 		return null if orte.is_empty() else orte[0]
+	if _am_seil():
+		return sw.nest.tau.wohin(welt.ich.ort)
 	if welt.anfall.laeuft:
 		return null
 	if welt.ich.im_nabel(): # wer oben etwas zu tun hat, muss erst einmal hinauf

@@ -74,6 +74,18 @@ func nah(p: Vector3) -> int:
 func seil_ort(k: int) -> Vector3:
 	return _enden[k]
 
+## Was gerade dran ist, für die Zielzeile. Leer = kein Seil liegt aus
+func ziel() -> String:
+	return "Packt ein Seil und zieht im Takt!" if an else ""
+
+## Das nächste Seilende, dorthin zeigt der Pfeil neben dem Ziel
+func wohin(von: Vector3) -> Vector3:
+	var best := _enden[0]
+	for o in _enden:
+		if Vector2(o.x - von.x, o.z - von.z).length() < Vector2(best.x - von.x, best.z - von.z).length():
+			best = o
+	return Vector3(best.x, welt.gelaende.hoehe(best.x, best.z), best.z)
+
 func aufforderung() -> String:
 	return "E im Takt: Hau ruck!" if _zieher.has(welt.ich.id) else "E: Am Seil ziehen, immer beim Trommelschlag"
 
