@@ -3010,3 +3010,57 @@ func szene_fall() -> void:
 		var o := Vector2(3.0, 7.0)
 		stelle(o.x, o.y, Vector3(-6.0, welt.gelaende.hoehe(o.x, o.y) + 9.0, -14.0))
 		await knips("fall_%s_%s" % [nr, t])
+
+## Jedes Werkzeug einmal in die Hand: namen=schere,harke,... [vor=0.8]
+func szene_werkzeugschau() -> void:
+	var ich := welt.ich
+	var o: PackedFloat64Array = str(_arg.get("ort", "0,0,6,-2")).split_floats(",") # Ort x,z und Blickziel x,z
+	stelle(o[0], o[1], Vector3(o[2], welt.gelaende.hoehe(o[0], o[1]) + float(_arg.get("blick", "1.2")), o[3]))
+	await warte(0.4)
+	ich.ansicht.visible = true
+	for n in str(_arg["namen"]).split(","):
+		ich.werkzeug = n
+		ich.ansicht._zeigen(n)
+		await warte(float(_arg.get("vor", "0.9")))
+		await knips("%s%s" % [_arg.get("vorsatz", ""), n])
+
+## Alle Fundstücke einer Schicht nebeneinander vor der Kamera: von=2 bis=10
+func szene_fundschau() -> void:
+	var ich := welt.ich
+	var o: PackedFloat64Array = str(_arg.get("ort", "0,0,6,-2")).split_floats(",")
+	stelle(o[0], o[1], Vector3(o[2], welt.gelaende.hoehe(o[0], o[1]) + 1.2, o[3]))
+	ich.ansicht.visible = false # nur für die Fundstücke
+	await warte(0.4)
+	for nr in range(int(_arg.get("von", "2")), int(_arg.get("bis", "10")) + 1):
+		var da: Array[Node] = []
+		for k in (Fundstuecke.ARTEN[nr] as Array).size():
+			var f := Fundstuecke.new()
+			f.welt = welt
+			welt.add_child(f)
+			f.set_process(false)
+			f.legen(Fundstuecke.ARTEN[nr][k][0], 3.0, 7.0)
+			var kb := get_viewport().get_camera_3d().global_transform
+			f._bild.global_position = kb * Vector3(-1.75 + 1.75 * (k % 3), 0.75 - 1.35 * (k / 3), -4.2)
+			f._bild.global_basis = Basis(Vector3.UP, kb.basis.get_euler().y + float(_arg.get("dreh", "0.35"))).scaled(f._bild.global_basis.get_scale())
+			for l in f.find_children("*", "Light3D", true, false):
+				(l as Light3D).visible = false
+			da.append(f)
+		await warte(0.15)
+		await knips("funde_%d" % nr)
+		for f in da:
+			f.queue_free()
+
+
+## Blick von oben in den Trichter der Fusselmühle
+func szene_muehlentrichter() -> void:
+	var m: Vector3 = welt.muehle.ruhe + Vector3.UP * Muehle.HOEHE
+	stelle(3.0, 35.0, m)
+	welt.ich.ansicht.visible = false
+	var kam := Camera3D.new()
+	welt.add_child(kam)
+	kam.fov = 50.0
+	kam.global_position = m + Vector3(float(_arg.get("kx", "4.5")), float(_arg.get("ky", "4.5")), float(_arg.get("kz", "6.5")))
+	kam.look_at(m + Vector3.UP * float(_arg.get("zy", "-0.8")))
+	kam.current = true
+	await warte(0.6)
+	await knips("muehlentrichter")
