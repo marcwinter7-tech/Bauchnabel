@@ -6,7 +6,7 @@ python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe <Ordner mit den Inhalt
 import hashlib, json, os, re, shutil, struct, sys
 from pathlib import Path
 
-NEU_AB, HOECHSTENS = 200e6, 480e6 # der Projektordner nimmt höchstens 524 MB je Datei
+NEU_AB, HOECHSTENS = 300e6, 480e6 # der Projektordner nimmt höchstens 524 MB je Datei. Bei 300 bleibt die ZIP unter 450 MB, und Marc lädt nur sie neu
 ENDEN = (".scn", ".ctex", ".sample", ".oggvorbisstr")
 
 def anfang(pfad: Path) -> int:
