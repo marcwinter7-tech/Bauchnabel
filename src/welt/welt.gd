@@ -159,7 +159,7 @@ func _ready() -> void:
 		Klang.spiele_flach("bereit"))
 	Spiel.gekauft.connect(_gekauft)
 	Spiel.lose_zaehlen = func() -> int: return fusselfeld.lose if schichtwelt == null else fusselfeld.lose_von(1)
-	Spiel.lage_abfragen = func() -> Dictionary: return schichtwelt.packen() if schichtwelt else {}
+	Spiel.lage_abfragen = func() -> Dictionary: return schichtwelt.packen() if schichtwelt and schichtwelt.thema.nr == Spiel.stand.schicht_nr else {}
 	Spiel.tank_abfragen = func() -> Array: return ich.tank.als_liste() if ich else []
 	Spiel.flaum_abfragen = flaum.als_text
 	Netz.mitspieler_da.connect(_mitspieler_da)
