@@ -392,7 +392,7 @@ func szene_lernen() -> void:
 				Spiel.stand.durchbruch = false
 				Spiel.stand.geraeumt = Spiel.stand.gesamt
 				stelle(-19.0, 24.0, Vector3(-30, 2.0, 40))
-				await warte(6.5)
+				await warte(9.0)
 			"kauf": # auf der Knopftafel gekauft, noch kurz umgesehen, dann zu
 				Spiel.stand.geld = 40000.0
 				stelle(3.0, 9.0, Vector3(-4, -14.0, -6))

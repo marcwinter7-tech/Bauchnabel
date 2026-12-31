@@ -8,8 +8,7 @@ var _wurzel: Control
 var _geld_kasten: PanelContainer
 var _geld: Label
 var _je_minute: Label
-var _ziel: Label
-var _ziel_pfeil: Wunschzettel.Pfeil     # wohin es geht, wenn das Ziel ein Ort ist
+var _ziel: Zielzeile
 var _hinweis: Label
 var _hinweis_kasten: PanelContainer
 var _hinweise := Meldungen.new()
@@ -86,13 +85,9 @@ func _oben_links() -> void:
 	_geld_kasten = k
 	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wurzel.add_child(k)
-	_ziel = Stil.schrift("", 24, Stil.CREME, false, 8)
-	_ziel.position = Vector2(44, 174)
+	_ziel = Zielzeile.new()
+	_ziel.position = Vector2(Zielzeile.LINKS, 174)
 	_wurzel.add_child(_ziel)
-	_ziel_pfeil = Wunschzettel.Pfeil.new()
-	_ziel_pfeil.frei = true
-	_ziel_pfeil.visible = false
-	_wurzel.add_child(_ziel_pfeil)
 
 var _oben: VBoxContainer
 
@@ -169,19 +164,9 @@ const BREIT := 1150.0                   # breitere Kästen lägen über Geld und
 func _platz(sonst: float) -> float:
 	return minf(sonst, _wurzel.size.x - 2.0 * (_wuensche.position.x + _wuensche.size.x + 50.0)) if _wuensche.haengt() else sonst
 
-## Zu lange Texte in gleich lange Zeilen teilen
 func _umbrochen(l: Label, text: String, breit := BREIT) -> String:
-	var zeilen := ceili(l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x / breit)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for k in range(1, zeilen):
-		var mitte := text.length() * k / zeilen
-		for d in 30:
-			for i: int in [mitte - d, mitte + d]:
-				if i > 0 and i < text.length() and text[i] == " ":
-					text[i] = "\n"
-					break
-			if text.count("\n") >= k: break
-	return text
+	return Stil.umbrochen(l, text, breit)
 
 ## Solange der Basar offen ist, liegt sein Schild über allem.
 func fundkarte_verdecken(weg: bool) -> void:
@@ -305,9 +290,8 @@ func _process(dt: float) -> void:
 	_hinweis_zeichnen(dt, zu)
 	_einblendung_zeichnen(dt, zu)
 	_ziel.position.y = maxf(174.0, _geld_kasten.position.y + _geld_kasten.size.y + 8.0) # die Milben machen den Kasten eine Zeile höher
-	_ziel_pfeil_stellen()
-	_ziel.visible = not (_hinweis_kasten.visible and _hinweis_kasten.get_global_rect().intersects(Rect2(_ziel.position, _ziel.get_minimum_size()).grow(12.0))) # lange Hinweise lägen sonst darüber
-	_ziel_pfeil.visible = _ziel_pfeil.visible and _ziel.visible
+	_ziel.weisen(welt.ich, _ziel_ort())
+	_ziel.visible = _ziel.text != "" and not _ziel_verdeckt()
 	_wunsch.zeigen(welt.schnuppen if not welt.schnuppen.wahl.is_empty() else welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
 	if _wunsch.visible:
 		_mittig(_wunsch, 0.0)
@@ -315,7 +299,7 @@ func _process(dt: float) -> void:
 	_blatt.zeigen(welt.schichtwelt.karte if welt.schichtwelt else null, dt)
 	_fundkarte.zeigen(dt)
 	_wuensche.zeigen()
-	_wuensche.position.y = maxf(222.0, _ziel.position.y + 44.0)
+	_wuensche.position.y = maxf(222.0, _ziel.position.y + _ziel.size.y + 10.0)
 	_aufforderung_zeigen()
 	if welt.gebaute_schicht() == Spiel.stand.schicht_nr: # beim Durchbruch zählt der Stand beim Gast ein Bild früher weiter als die Welt
 		_lehre_zeigen()
@@ -332,7 +316,7 @@ func _finale_zeigen() -> void:
 	_im_finale = an
 	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank, _band]:
 		n.visible = not an
-	for n: Control in [_ziel, _ziel_pfeil, _lehre_kasten, _wunsch]:
+	for n: Control in [_ziel, _lehre_kasten, _wunsch]:
 		n.visible = n.visible and not an
 	_kreuz.visible = not welt.ich.ansicht.ruht # wer nur schaut, braucht kein Fadenkreuz
 
@@ -373,45 +357,46 @@ func _ziel_schnitt() -> String:
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
 	if Spiel.ist_bereit():
-		_ziel.text = {1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
+		_ziel.zeigen({1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
 			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(),
-			10: "Das Mützchen! Setzt es ihm auf.", 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, "")
+			10: "Das Mützchen! Setzt es ihm auf.", 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, ""))
 		return
 	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
-		_ziel.text = ""
+		_ziel.zeigen("")
 		return
 	# Vor dem Sprung: Wer den Nieser übersieht, kommt in der neuen Schicht kaum voran
 	if Spiel.kann_niesen():
-		_ziel.text = Riese.beim_namen("Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand")
+		_ziel.zeigen(Riese.beim_namen("Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand"))
 		return
 	if Nieser.bereit(Spiel.bal, st) and not Spiel.frei("nieser"): # ohne die Kanone kommt der Nieser nie
 		_ziel_kauf("pfefferkanone" if Kaeufe.stufe(st, "hungriger_bauch") > 0 else "hungriger_bauch")
 		return
 	if is_instance_valid(welt.hatschis) and welt.hatschis.fehlen() > 0:
-		_ziel.text = "Fangt die leuchtenden Hatschis: noch %d" % welt.hatschis.fehlen()
+		_ziel.zeigen("Fangt die leuchtenden Hatschis: noch %d" % welt.hatschis.fehlen())
 		return
 	if _nieswurz_wartet():
-		_ziel.text = "Im Lager den Nieswurz gießen: %d Hatschis" % st.hatschi_frei
+		_ziel.zeigen("Im Lager den Nieswurz gießen: %d Hatschis" % st.hatschi_frei)
 		return
 	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
-		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
+		_ziel.zeigen("Springt in den Nabel, zu Schicht %d!" % st.schicht_nr)
 		return
 	if Spiel.wunsch_rest() > 0.0:
-		_ziel.text = "%s %d Sekunden" % [Riese.beim_namen(Spiel.wunsch_text()), ceili(Spiel.wunsch_rest())]
+		_ziel.zeigen("%s %d Sekunden" % [Riese.beim_namen(Spiel.wunsch_text()), ceili(Spiel.wunsch_rest())], false)
 		return
 	if st.umschlag > 0.0:
-		_ziel.text = "Auf dem Tisch im Lager liegt ein Umschlag für euch"
+		_ziel.zeigen("Auf dem Tisch im Lager liegt ein Umschlag für euch")
 		return
 	var id := Kaeufe.naechstes_ziel(Spiel.bal, st)
 	if id == "":
-		_ziel.text = ""
+		_ziel.zeigen("")
 		return
-	_ziel_kauf(id)
-	if Kaeufe.stufe(st, id) >= Kaeufe.hoechststufe(Spiel.bal, st, id) and not st.unten_offen() and st.anteil(Spiel.bal) > 0.3 and Kaeufe.preis(Spiel.bal, st, id) > st.geld: # alles Neue ist gekauft, jetzt zählt nur noch das Aufräumen
-		_ziel.text = "Weiter aufräumen: noch %d %%, dann geht es tiefer" % ceili((1.0 - st.anteil(Spiel.bal)) * 100.0)
 	if st.schicht_nr == 8 and st.unten_offen():
-		_ziel.text = "Noch eine Schicht bis zum nächsten Nieser"
+		_ziel.zeigen("Noch eine Schicht bis zum nächsten Nieser", false)
+	elif Kaeufe.stufe(st, id) >= Kaeufe.hoechststufe(Spiel.bal, st, id) and not st.unten_offen() and st.anteil(Spiel.bal) > 0.3 and Kaeufe.preis(Spiel.bal, st, id) > st.geld: # alles Neue ist gekauft, jetzt zählt nur noch das Aufräumen
+		_ziel.zeigen("Weiter aufräumen: noch %d %%, dann geht es tiefer" % ceili((1.0 - st.anteil(Spiel.bal)) * 100.0), false)
+	else:
+		_ziel_kauf(id)
 
 ## Beim ersten Mal weiß niemand, wofür Hatschis gut sind.
 func _nieswurz_wartet() -> bool:
@@ -420,7 +405,19 @@ func _nieswurz_wartet() -> bool:
 func _ziel_kauf(id: String) -> void:
 	var fehlt := Kaeufe.preis(Spiel.bal, Spiel.stand, id) - Spiel.stand.geld
 	var name: String = Spiel.bal.nach_id[id]["name"]
-	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
+	_ziel.zeigen("Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name, false)
+
+## Lange Hinweise und Namen großer Käufe reichen bis nach links: So lange macht das Ziel Platz.
+func _ziel_verdeckt() -> bool:
+	var r := _ziel.get_global_rect().grow(8.0)
+	if _hinweis_kasten.visible and _hinweis_kasten.get_global_rect().intersects(r):
+		return true
+	if is_instance_valid(_banner):
+		for l: Label in _banner.get_children():
+			var breit := l.get_theme_font("font").get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+			if Rect2((_wurzel.size.x - breit) * 0.5, _banner.position.y + l.position.y, breit, l.size.y).intersects(r):
+				return true
+	return false
 
 ## Der Ort zum Ziel, das gerade links steht, oder null
 func _ziel_ort() -> Variant:
@@ -449,14 +446,6 @@ func _ziel_ort() -> Variant:
 	if st.schicht_nr > st.tiefste:
 		return Vector3.ZERO
 	return null
-
-func _ziel_pfeil_stellen() -> void:
-	var o: Variant = _ziel_ort() if _ziel.text != "" else null
-	_ziel_pfeil.visible = o != null and welt.ich.ort.distance_to(o) > 4.0
-	_ziel.position.x = 98.0 if _ziel_pfeil.visible else 44.0
-	if _ziel_pfeil.visible:
-		_ziel_pfeil.position = Vector2(44.0, _ziel.position.y - 6.0)
-		_ziel_pfeil.richten(welt.ich, o)
 
 func _ziel_fest() -> String:
 	var fest := welt.schichtwelt.fest if welt.schichtwelt else null

@@ -36,6 +36,19 @@ static func schrift(t: String, groesse: int, farbe := CREME, gross := false, umr
 		l.add_theme_color_override("font_outline_color", Color(TINTE, 0.85))
 	return l
 
+## Zu lange Texte in gleich lange Zeilen teilen
+static func umbrochen(l: Label, text: String, breit: float) -> String:
+	var zeilen := ceili(l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x / breit)
+	for k in range(1, zeilen):
+		var mitte := text.length() * k / zeilen
+		for d in 30:
+			for i: int in [mitte - d, mitte + d]:
+				if i > 0 and i < text.length() and text[i] == " ":
+					text[i] = "\n"
+					break
+			if text.count("\n") >= k: break
+	return text
+
 static func knopf(t: String, groesse := 28, farbe := KORALLE) -> Button:
 	var b := Button.new()
 	b.text = t

@@ -5,6 +5,8 @@ extends Node
 
 const SCHIRM := Rect2(0, 0, 1920, 1080)
 
+const AUFTRAEGE := ["Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand", "Saugt die fünf alten Spiegel frei und dreht sie zur Mitte!", "Kauft den Presslufthammer für die glühenden Risse!", "Zieht am leuchtenden Wurzelhaar!"]
+
 var fehler := 0
 var geprueft := 0
 var a: Anzeige
@@ -66,7 +68,18 @@ func _schicht(nr: int, saetze: Array[String]) -> void:
 		await get_tree().process_frame
 	await _messen("Schicht %d, alles zugleich" % nr)
 	a.set_process(false)
-	a._ziel.visible = false # weicht im Spiel jedem Hinweis
+	for t: String in AUFTRAEGE: # der große Kasten mit Pfeil, auch unter den drei Wünschen
+		a._ziel.zeigen(t)
+		a._ziel.pfeil.visible = true
+		a._ziel.reset_size()
+		await get_tree().process_frame
+		a._wuensche.position.y = a._ziel.position.y + a._ziel.size.y + 10.0
+		if _arg.has("zeig"):
+			print("  ", t, a._ziel.get_global_rect())
+		await _messen("Schicht %d, Auftrag „%s“" % [nr, t])
+		if a._ziel.size.y > 160.0:
+			_melde("Auftrag „%s“ ist %d hoch" % [t, a._ziel.size.y])
+	a._ziel.visible = false # weicht im Spiel jedem Hinweis und jeder Einblendung, siehe Anzeige._ziel_verdeckt
 	var lehren := _saetze(["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd"])
 	for t in saetze:
 		a._hinweise.leeren()
@@ -113,7 +126,7 @@ func _voll(nr: int) -> void:
 	a._je_minute.visible = true
 	a._ruhig_uhr = 1e9
 	a._knopf_ecke.visible = true
-	a._ziel.text = _laengstes_ziel(nr)
+	a._ziel.zeigen(_laengstes_ziel(nr), false)
 	if nr == 7: # die drei längsten Wünsche der Milben
 		var arten: Array = Auftraege.ZETTEL.keys()
 		arten.sort_custom(func(x: String, y: String) -> bool: return Auftraege.ZETTEL[x][1].length() > Auftraege.ZETTEL[y][1].length())
@@ -133,7 +146,7 @@ func _laengstes_ziel(nr: int) -> String:
 	return "Noch 888,88 Mrd. €: " + bestes
 
 func _feste() -> Array[Control]:
-	var l: Array[Control] = [a._geld_kasten, a._titel, a._band, a._bestzeit, a._glatt, a._knopf_ecke, a._tank, a._ziel, a._ziel_pfeil, a._wunsch, a._blatt]
+	var l: Array[Control] = [a._geld_kasten, a._titel, a._band, a._bestzeit, a._glatt, a._knopf_ecke, a._tank, a._ziel, a._wunsch, a._blatt]
 	l.append_array(a._wuensche._reihen)
 	for c in a._fundkarte.get_children():
 		if c is Control:
@@ -175,7 +188,7 @@ func _paare(wo: String, links: Array, rechts: Array) -> void:
 				_melde("%s: %s liegt %d x %d über %s" % [wo, _name(c), s.size.x, s.size.y, _name(d)])
 
 func _name(c: Control) -> String:
-	for n: String in ["_geld_kasten", "_titel", "_band", "_bestzeit", "_glatt", "_knopf_ecke", "_tank", "_ziel", "_ziel_pfeil", "_wunsch", "_blatt", "_hinweis_kasten", "_lehre_kasten", "_aufforderung", "_banner"]:
+	for n: String in ["_geld_kasten", "_titel", "_band", "_bestzeit", "_glatt", "_knopf_ecke", "_tank", "_ziel", "_wunsch", "_blatt", "_hinweis_kasten", "_lehre_kasten", "_aufforderung", "_banner"]:
 		if a.get(n) == c:
 			return n.trim_prefix("_")
 	return "%s/%s" % [c.get_parent().get_class(), c.get_class()]

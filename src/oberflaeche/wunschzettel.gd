@@ -38,7 +38,10 @@ class Pfeil extends Control:
 	var winkel := 0.0
 	var meter := 0
 	var da := true
-	var frei := false                    # steht ohne Zettel direkt vor der Welt: hell mit dunklem Rand
+	var gross := false:                  # auf dunklem Filz neben dem Auftrag: hell und fast doppelt so groß
+		set(an):
+			gross = an
+			custom_minimum_size = Vector2(74, 84) if an else Vector2(44, 52)
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(44, 52)
@@ -52,28 +55,18 @@ class Pfeil extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var m := Vector2(22, 20)
-		var c := Stil.GARN if frei else Stil.KORALLE
+		var m := Vector2(37, 28) if gross else Vector2(22, 20)
 		if not da:
-			draw_circle(m, 6.0, c)
+			draw_circle(m, 6.0, Stil.KORALLE)
 			return
 		var l := PackedVector2Array()
 		for p: Vector2 in [Vector2(0, -16), Vector2(11, 11), Vector2(0, 5), Vector2(-11, 11)]:
-			l.append(m + p.rotated(winkel))
-		if frei:
-			var rand := l.duplicate()
-			rand.append(l[0])
-			draw_polyline(rand, Stil.TINTE, 9.0, true)
-			for p in l:
-				draw_circle(p, 4.5, Stil.TINTE)
-		draw_colored_polygon(l, c)
-		var t := "%d m" % meter
-		var f := Stil.anzeige()
-		if frei:
-			draw_string_outline(f, Vector2(0, 54), t, HORIZONTAL_ALIGNMENT_CENTER, 44, 16, 8, Stil.TINTE)
-			draw_string(f, Vector2(0, 54), t, HORIZONTAL_ALIGNMENT_CENTER, 44, 16, Stil.CREME)
-			return
-		draw_string(f, Vector2(0, 52), t, HORIZONTAL_ALIGNMENT_CENTER, 44, 15, Stil.TINTE)
+			l.append(m + p.rotated(winkel) * (1.75 if gross else 1.0))
+		draw_colored_polygon(l, Stil.GARN if gross else Stil.KORALLE)
+		if gross: # weiche Ränder, sonst treppt der große Pfeil
+			l.append(l[0])
+			draw_polyline(l, Stil.GARN, 2.0, true)
+		draw_string(Stil.anzeige(), Vector2(0, 78 if gross else 52), "%d m" % meter, HORIZONTAL_ALIGNMENT_CENTER, custom_minimum_size.x, 24 if gross else 15, Stil.CREME if gross else Stil.TINTE)
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
