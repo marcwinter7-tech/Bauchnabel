@@ -95,6 +95,7 @@ func _nest_schlafen() -> void:
 	var sw := welt.schichtwelt
 	if sw and sw.process_mode != Node.PROCESS_MODE_DISABLED:
 		sw.process_mode = Node.PROCESS_MODE_DISABLED
+		Klang.loslassen()
 		for n in sw.get_children(): # nur die Nabelwand bleibt, in die sieht man von oben hinein
 			if n != sw.raum and "visible" in n:
 				n.visible = false
