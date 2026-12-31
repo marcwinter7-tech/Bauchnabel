@@ -28,10 +28,12 @@ class Stelle:
 
 var welt: Welt
 var liste: Array[Stelle] = []
+var form := Vector2.ONE           # Breite und Höhe, siehe Thema.trichter_form
 var fahrt: Dictionary = {}        # Spieler -> [Stelle, Zeit]
 
-func aufbauen(w: Welt, orte: Array) -> void:
+func aufbauen(w: Welt, orte: Array, form_ := Vector2.ONE) -> void:
 	welt = w
+	form = form_
 	for o: Array in (orte if not orte.is_empty() else [[ERSTER.x, ERSTER.y]]):
 		_dazu(float(o[0]), float(o[1]))
 
@@ -39,7 +41,7 @@ func _dazu(x: float, z: float) -> void:
 	var s := Stelle.new()
 	s.x = x
 	s.z = z
-	s.y = welt.gelaende.hoehe(x, z) + UEBER
+	s.y = welt.gelaende.hoehe(x, z) + UEBER * form.y
 	s.bild = Node3D.new()
 	var modell := Modelle.laden("fangtrichter")
 	modell.position.y = -OEFFNUNG
@@ -64,10 +66,14 @@ func setzen(nr: int, x: float, z: float) -> void:
 		return
 	liste[nr].x = x
 	liste[nr].z = z
-	liste[nr].y = welt.gelaende.hoehe(x, z) + UEBER
+	liste[nr].y = welt.gelaende.hoehe(x, z) + UEBER * form.y
 	liste[nr].halm_y = INF
 	liste[nr].stoss.stoss(Vector3(0, 3, 0))
 	_melden()
+
+## Um so viel ist der Rand niedriger als beim großen Trichter.
+func _fehlt() -> float:
+	return UEBER * (1.0 - form.y)
 
 func _melden() -> void:
 	var o: Array[Vector3] = [welt.fusselfeld.trichter[0]]
@@ -98,8 +104,8 @@ func _halm_legen(s: Stelle) -> void:
 	var c := Curve3D.new()
 	c.bake_interval = 0.11
 	var zur := Vector3(-s.x, 0, 25.0 - s.z).normalized()
-	var unten := Vector3(s.x, s.y - OEFFNUNG + 1.72, s.z) + zur * 1.9
-	var seite := Vector3(s.x, s.y - 1.0, s.z) + zur * 4.0
+	var unten := Vector3(s.x, s.y - (OEFFNUNG - 1.72) * form.y, s.z) + zur * 1.9 * form.x
+	var seite := Vector3(s.x, s.y + _fehlt() - 1.0, s.z) + zur * 4.0
 	c.add_point(unten, Vector3.ZERO, zur * 0.9)
 	c.add_point(seite, -zur * 1.2 + Vector3.DOWN * 0.5, zur * 0.4 + Vector3.UP * 1.6)
 	var oben := Vector3(lerpf(s.x, 0.0, 0.5), maxf(4.2, s.y + 5.0), 19.0)
@@ -116,15 +122,27 @@ func _halm_legen(s: Stelle) -> void:
 		var st2 := ShaderMaterial.new()
 		st2.shader = load("res://src/welt/halm.gdshader")
 		s.halm.material_override = st2
-	s.halm.mesh = _halm_netz(c)
+	s.halm.mesh = _halm_netz(c, form.y)
 
 const HALM_RING := 24
 static var _halm_index := PackedInt32Array()
 
 ## Der Trichter sinkt beim Saugen ständig, dann wird der Halm neu gebaut. Darum direkt in fertige Listen, das geht schnell.
-static func _halm_netz(c: Curve3D) -> ArrayMesh:
-	var punkte := c.get_baked_points()
-	var hoch := c.get_baked_up_vectors()
+static func _halm_netz(c: Curve3D, anfang := 1.0) -> ArrayMesh:
+	var grob := c.get_baked_points()
+	var grob_hoch := c.get_baked_up_vectors()
+	var punkte := PackedVector3Array()
+	var hoch := PackedVector3Array()
+	var bis := 0.0
+	for i in grob.size(): # im Knick dreimal so fein, sonst sind die Falten eckig
+		punkte.append(grob[i])
+		hoch.append(grob_hoch[i])
+		if i < grob.size() - 1:
+			if bis > 1.4 and bis < 6.3:
+				for t: float in [1.0 / 3.0, 2.0 / 3.0]:
+					punkte.append(grob[i].lerp(grob[i + 1], t))
+					hoch.append(grob_hoch[i].lerp(grob_hoch[i + 1], t).normalized())
+			bis += grob[i].distance_to(grob[i + 1])
 	var je := HALM_RING + 1
 	var kreis := PackedVector2Array()
 	for k in je:
@@ -140,7 +158,7 @@ static func _halm_netz(c: Curve3D) -> ArrayMesh:
 		var vorn := (punkte[mini(i + 1, punkte.size() - 1)] - punkte[maxi(i - 1, 0)]).normalized()
 		var quer := vorn.cross(hoch[i]).normalized()
 		var auf := quer.cross(vorn)
-		var r := HALM_R + BALG_TIEFE * _balg(lang)
+		var r := HALM_R * lerpf(anfang, 1.0, smoothstep(0.0, 2.4, lang)) + BALG_TIEFE * _balg(lang) # am kleinen Trichter fängt er dünner an
 		var kipp := vorn * ((_balg(lang + 0.04) - _balg(lang - 0.04)) * BALG_TIEFE / 0.08)
 		for k in je:
 			var nrm := quer * kreis[k].x + auf * kreis[k].y
@@ -175,8 +193,8 @@ func getroffen(nr: int, menge: float) -> void:
 ## Der Trichter steht im Weg, höher als sein Rand ist man drüber. Um den Halm geht man herum.
 func hindernis_weg(p: Vector3, r: float) -> Vector3:
 	for s in liste:
-		if p.y < s.y - 0.4:
-			p = welt._raus(p, s.x, s.z, 1.55 + r)
+		if p.y < s.y + _fehlt() - 0.4:
+			p = welt._raus(p, s.x, s.z, 1.55 * form.x + r)
 		if Vector2(p.x - s.x, p.z - s.z).length() < HALM_WEIT:
 			for q in s.bahn.get_baked_points():
 				if q.y > p.y - 0.3 and q.y < p.y + KOPF_FREI:
@@ -200,13 +218,13 @@ func einsteigen(sp: Spieler, nr: int) -> void:
 func _process(dt: float) -> void:
 	for k in liste.size():
 		var s := liste[k]
-		var soll := welt.gelaende.hoehe(s.x, s.z) + UEBER
+		var soll := welt.gelaende.hoehe(s.x, s.z) + UEBER * form.y
 		s.y = lerpf(s.y, soll, 1.0 - exp(-dt * (4.0 if soll > s.y else 1.6)))
 		welt.fusselfeld.trichter[k + 1] = Vector3(s.x, s.y, s.z)
 		var f := s.stoss.schritt(dt)
 		var v := welt.gelaende.versatz(s.x, s.z)
 		s.bild.position = Vector3(s.x, s.y + v + f.y * 0.12, s.z)
-		s.bild.scale = Vector3(1.0 - f.y * 0.04, 1.0 + f.y * 0.06, 1.0 - f.y * 0.04)
+		s.bild.scale = Vector3(1.0 - f.y * 0.04, 1.0 + f.y * 0.06, 1.0 - f.y * 0.04) * Vector3(form.x, form.y, form.x)
 		s.halm.position.y = v
 		if absf(s.halm_y - s.y) > 0.5:
 			_halm_legen(s)

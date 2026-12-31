@@ -195,6 +195,25 @@ func szene_see() -> void:
 		for k in 40:
 			sw.stoepsel.zieht(welt.ich.id)
 			await warte(0.03)
+	if _arg.has("spritzer"): # Schlammspritzer so viele Meter vor dem Auge. ecken=8-4,16-7: dasselbe mit so vielen Seiten und Ringen
+		var platsch := welt.ich.auge() + welt.ich.blick() * float(_arg["spritzer"]) + Vector3.DOWN * 0.5
+		for e: String in str(_arg.get("ecken", "16-7")).split(","):
+			for p: GPUParticles3D in welt.effekte._vorrat["schlammspritzer"]:
+				(p.draw_pass_1 as SphereMesh).radial_segments = int(e.get_slice("-", 0))
+				(p.draw_pass_1 as SphereMesh).rings = int(e.get_slice("-", 1))
+				p.use_fixed_seed = true # in allen Bildern dieselben Tropfen
+				p.seed = 7
+			await warte(1.2)
+			for n in 12: # so viele fliegen höchstens zugleich
+				welt.effekte.zeigen("schlammspritzer", platsch)
+			await warte(0.18)
+			await knips("see_spritzer_" + e)
+			get_viewport().disable_3d = false
+			var t0 := Time.get_ticks_msec()
+			for i in 2: await RenderingServer.frame_post_draw
+			print("Bild Spritzer %s rechnet %d ms" % [e, (Time.get_ticks_msec() - t0) / 2])
+			get_viewport().disable_3d = true
+		return
 	var vorher := 0.0
 	for t: String in str(_arg.get("zeiten", "0.5")).split(","):
 		await warte(float(t) - vorher)
@@ -1199,6 +1218,9 @@ func szene_stadt() -> void:
 	var kr := sw.brocken as Kruste
 	var ich := welt.ich
 	stadt_freilegen(int(_arg.get("frei", "0")))
+	if _arg.has("trichter"): # trichter=x,z: anderen Platz ausprobieren
+		var platz: PackedStringArray = str(_arg["trichter"]).split(",")
+		sw.trichter.setzen(0, float(platz[0]), float(platz[1]))
 	var von: PackedStringArray = str(_arg.get("von", "1,6.4")).split(",")
 	var zu: PackedStringArray = str(_arg.get("zu", "-1,-8")).split(",")
 	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1])))
@@ -2771,20 +2793,121 @@ func szene_festival() -> void:
 				ich.steuerung.laufen = Vector2(0, 1)
 				ich.steuerung.rutschen = vorher > 0.2
 		await knips("festival_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
+
+## gemaeht=x,z,radius: dort liegt das Fell, die großen Haare sind bis auf ihre Stümpfe weg
+func _bahn_maehen() -> void:
+	if str(_arg.get("gemaeht", "")) == "":
+		return
+	var m := str(_arg["gemaeht"]).split_floats(",")
+	for h in welt.haarfeld.haare:
+		if Vector2(h.wurzel.x - m[0], h.wurzel.z - m[1]).length() < m[2]:
+			welt.haarfeld._stoppel_setzen(h)
+	welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
+	for k in 500:
+		var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
+		welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
+
+## Alles Sichtbare, das diesen Shader trägt
+func _mit_stoff(stoff: String) -> Array:
+	return get_tree().root.find_children("*", "GeometryInstance3D", true, false).filter(func(n: GeometryInstance3D) -> bool:
+		var m := n.material_override as ShaderMaterial
+		return m and m.shader and n.visible and m.shader.resource_path.get_file().get_basename() == stoff)
+
+## Bestandsaufnahme aus Spielersicht. blicke=name:x:z:zu_x:über_dem_Boden:zu_z,… frei=Halbmesser um den Spieler ohne Brocken
+## anteil=0..1 so viel ist schon weggeräumt, anzeige=0 blendet die Oberfläche aus
+func szene_blick() -> void:
+	_bahn_maehen()
+	await warte(1.5)
+	var weg := float(_arg.get("anteil", "0"))
+	if welt.schichtwelt and weg > 0.0:
+		for k in welt.schichtwelt.brocken.liste.size():
+			if fmod(k * 0.618034, 1.0) < weg:
+				welt.schichtwelt.brocken.liste[k].rest = 0.001
+	for b: String in str(_arg.get("blicke", "a:0:9:0:1.5:-9")).split(","):
+		var t := b.split(":")
+		var hier := Vector3(float(t[1]), 0, float(t[2]))
+		if welt.schichtwelt:
+			freiraeumen(hier, float(_arg.get("frei", "2.2")))
+		var zu := Vector3(float(t[3]), 0, float(t[5]))
+		zu.y = welt.gelaende.hoehe(zu.x, zu.z) + float(t[4])
+		stelle(hier.x, hier.z, zu)
+		if t.size() > 6: # frei schwebende Kamera, so hoch über dem Boden
+			welt.ich.ort.y += float(t[6])
+		await warte(float(_arg.get("warten", "0.6")))
+		if str(_arg.get("anzeige", "1")) == "0":
+			for n in get_child(0).get_children():
+				if n is CanvasLayer:
+					n.visible = false
+		if _arg.has("zeit"): # Rechenzeit von genau diesem Blick, der kleinste von fünf Werten (messungen=5). Mit ohne=… dasselbe noch einmal ohne diesen Stoff
+			get_viewport().disable_3d = false
+			for stoff: String in [""] + Array(str(_arg.get("ohne", "")).split(",", false)):
+				var weg_damit := _mit_stoff(stoff) if stoff != "" else []
+				for n: GeometryInstance3D in weg_damit: n.visible = false
+				for i in 2: await RenderingServer.frame_post_draw
+				var kurz := 1 << 30
+				for i in int(_arg.get("messungen", "5")):
+					var ab := Time.get_ticks_msec()
+					await RenderingServer.frame_post_draw
+					kurz = mini(kurz, Time.get_ticks_msec() - ab)
+				print("Bild %s%s rechnet %d ms" % [t[0], " ohne " + stoff if stoff != "" else "", kurz])
+				for n: GeometryInstance3D in weg_damit: n.visible = true
+			# gegen=milbenhaus: im selben Lauf abwechselnd mit alt_milbenhaus.gdshader daneben (vorher selbst hinlegen), nur so ist der Unterschied verlässlich
+			for stoff: String in str(_arg.get("gegen", "")).split(",", false):
+				var stoffe := Look._mat.values().filter(func(m: Variant) -> bool: return m is ShaderMaterial and m.shader.resource_path.get_file() == stoff + ".gdshader")
+				for n: GeometryInstance3D in _mit_stoff(stoff):
+					if not n.material_override in stoffe: stoffe.append(n.material_override)
+				var neue := stoffe.map(func(m: ShaderMaterial) -> Shader: return m.shader)
+				for runde in 4:
+					for k in stoffe.size():
+						stoffe[k].shader = neue[k] if runde % 2 == 0 else load(neue[k].resource_path.get_base_dir() + "/alt_" + stoff + ".gdshader")
+					for i in 2: await RenderingServer.frame_post_draw
+					var ab := Time.get_ticks_msec()
+					for i in int(_arg.get("messungen", "5")): await RenderingServer.frame_post_draw
+					print("Bild %s %s %s rechnet %d ms (%d Stoffe, Runde %d)" % [t[0], stoff, "neu" if runde % 2 == 0 else "alt", (Time.get_ticks_msec() - ab) / int(_arg.get("messungen", "5")), stoffe.size(), runde])
+				for k in stoffe.size(): stoffe[k].shader = neue[k]
+			get_viewport().disable_3d = true
+			continue
+		await knips("%s_%s" % [_arg.get("name", "s%d" % Spiel.stand.schicht_nr), t[0]])
+		# ohne=lichtstrahl,dampf: dasselbe Bild je einmal ohne diesen Stoff, um den Verursacher eines Fehlers zu finden
+		for stoff: String in str(_arg.get("ohne", "")).split(",", false):
+			var weggelassen := _mit_stoff(stoff)
+			for n: GeometryInstance3D in weggelassen:
+				n.visible = false
+				print("Bild ohne ", stoff, ": ", n.get_path(), " ", n.global_transform)
+			await knips("%s_%s_ohne_%s" % [_arg.get("name", "s%d" % Spiel.stand.schicht_nr), t[0], stoff])
+			for n: GeometryInstance3D in weggelassen:
+				n.visible = true
+
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
+## kanone=1 lässt die Pfefferkanone auftauchen, wachsen=N das Lager wie nach Schicht N (Haare standen schon), hoch=0.6 eigene Kamera so hoch über der Haut, ziel=0.1, anzeige=0
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
 	var von: PackedFloat64Array = zahlen.call("von", "-2,37")
 	var hin: PackedFloat64Array = zahlen.call("hin", "-9,28")
 	welt.haare_gesaugt = 1
-	if _arg.has("gemaeht"):
-		var m: PackedFloat64Array = zahlen.call("gemaeht", "")
-		welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
-		for k in 500:
-			var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
-			welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
-	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
+	_bahn_maehen()
+	if _arg.has("kanone"):
+		kaufen(["pfefferkanone"])
+		welt.kanone._erscheinen()
+	if _arg.has("wachsen"):
+		Spiel.stand.geschafft = int(_arg["wachsen"])
+		welt.lager_wachsen()
+	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + float(_arg.get("ziel", "0.6")), hin[1]))
+	if str(_arg.get("anzeige", "1")) == "0":
+		for n in get_child(0).get_children():
+			if n is CanvasLayer:
+				n.visible = false
+		welt.ich.ansicht.visible = false
 	await warte(0.8)
+	if _arg.has("hoch"):
+		var kam := Camera3D.new()
+		add_child(kam)
+		kam.fov = welt.ich.kamera.fov
+		kam.near = 0.02
+		kam.environment = welt.ich.kamera.environment
+		kam.attributes = welt.ich.kamera.attributes
+		kam.look_at_from_position(Vector3(von[0], welt.gelaende.hoehe(von[0], von[1]) + float(_arg["hoch"]), von[1]), Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + float(_arg.get("ziel", "0.6")), hin[1]))
+		kam.make_current()
 	await knips("bauch_" + str(_arg.get("name", "1")))
 
 ## Einstellungsfenster. wo=pause|menue, seiten=0,1,2,3, rollen=Punkte nach unten, zeigen=Nummer der Zeile unter der Maus

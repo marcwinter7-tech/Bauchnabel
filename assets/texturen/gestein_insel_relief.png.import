@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brqxgtkglwiwl"
-path.bptc="res://.godot/imported/gestein_insel_relief.png-8997b0d7f4c572ece0e347d9e2a1b982.bptc.ctex"
+path="res://.godot/imported/gestein_insel_relief.png-8997b0d7f4c572ece0e347d9e2a1b982.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/texturen/gestein_insel_relief.png"
-dest_files=["res://.godot/imported/gestein_insel_relief.png-8997b0d7f4c572ece0e347d9e2a1b982.bptc.ctex"]
+dest_files=["res://.godot/imported/gestein_insel_relief.png-8997b0d7f4c572ece0e347d9e2a1b982.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=1
 compress/high_quality_mode=1
 compress/lossy_quality=0.7

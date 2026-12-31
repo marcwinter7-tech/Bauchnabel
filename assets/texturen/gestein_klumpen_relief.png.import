@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctplcrbl4baj8"
-path.bptc="res://.godot/imported/gestein_klumpen_relief.png-c5944f5035e9bd02a9d4a0ca87d95691.bptc.ctex"
+path="res://.godot/imported/gestein_klumpen_relief.png-c5944f5035e9bd02a9d4a0ca87d95691.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/texturen/gestein_klumpen_relief.png"
-dest_files=["res://.godot/imported/gestein_klumpen_relief.png-c5944f5035e9bd02a9d4a0ca87d95691.bptc.ctex"]
+dest_files=["res://.godot/imported/gestein_klumpen_relief.png-c5944f5035e9bd02a9d4a0ca87d95691.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=1
 compress/high_quality_mode=1
 compress/lossy_quality=0.7

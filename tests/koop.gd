@@ -28,6 +28,7 @@ var _geht := 1e9                  # bei dieser Spielzeit steigt er aus, ohne sic
 var _neubau := 1e9                # dann tut dieser Gast so, als hätte er die falsche Schicht gebaut
 var _geraeumt := -1.0
 var _laedt := 0.0                 # so lange braucht dieser Gast zum Laden wie auf einem langsamen Rechner, das Spiel geht derweil weiter
+var _versatz := 0.0               # so viele Sekunden liegt der Nieser hier vor (plus) oder hinter (minus) der Uhr der anderen
 var _nr := ""                     # zweiter, dritter Gast
 var _viele := 2                   # erst wenn so viele da sind, geht es los
 var _alt := Vector3.INF
@@ -48,6 +49,7 @@ func _ready() -> void:
 		if a.begins_with("neubau="): _neubau = float(a.substr(7))
 		if a.begins_with("laedt="): _laedt = float(a.substr(6))
 		if a.begins_with("nr="): _nr = a.substr(3)
+		if a.begins_with("versatz="): _versatz = float(a.substr(8))
 		if a.begins_with("spieler="): _viele = int(a.substr(8))
 		if a == "bruch=1": _bruch = true
 		if a == "finger=1": _finger = true
@@ -137,9 +139,11 @@ func _process(dt: float) -> void:
 	if _t > _naechst:
 		_naechst += 10.0
 		_schreiben("Stand")
+		_zugleich_schicken()
 	if _t > dauer + 6.0:
 		_schreiben("ENDE")
 		_gleich()
+		_zugleich_schicken()
 		if _geraeumt >= 0.0: # der Gastgeber ist weg, hier geht es allein weiter
 			var gut := float(Spiel.stand.fussel_gesamt) > _geraeumt and welt.spieler.size() == 1 and Spiel.stand.spielerzahl_preis == 1 and Netz.mitspieler.size() == 1
 			print("%s %s%s allein weiter: %.0f geräumt seitdem, %d Figuren, Preise für %d" % ["ENDE" if gut else "FEHLER", rolle, _nr, float(Spiel.stand.fussel_gesamt) - _geraeumt, welt.spieler.size(), Spiel.stand.spielerzahl_preis])
@@ -199,6 +203,35 @@ func _gleich() -> void:
 		var rest := 0.0
 		for b in w.schichtwelt.brocken.liste: rest += b.rest
 		print("GLEICH Masse %.0f, Brocken Rest %.0f, geräumt %.0f" % [w.schichtwelt.masse.flocken(), rest, s.lage()["geraeumt"]])
+
+## Beide Uhren laufen nie ganz gleich, und die Mühle nimmt weiter ein. Darum schickt der Gastgeber seine Zahlen in derselben
+## Reihe wie jede Buchung hinterher: Was davor gebucht wurde, muss beim Gast schon da sein, was danach kommt, noch nicht.
+func _zugleich_schicken() -> void:
+	if rolle != "gastgeber" or not Netz.verbunden or multiplayer.get_peers().is_empty(): return
+	_zugleich.rpc(_t, _zahlen(), welt.schichtwelt.masse.packen() if welt.schichtwelt else "")
+
+func _zahlen() -> Array:
+	var s := Spiel.stand
+	return [s.geld, s.verdient, s.geraeumt if s.schicht_nr <= 1 else float(s.lage()["geraeumt"]), float(s.fussel_gesamt), s.feder]
+
+@rpc("any_peer", "call_remote", "reliable")
+func _zugleich(wann: float, soll: Array, masse: String) -> void:
+	var ist := _zahlen()
+	var gut := true
+	for i in soll.size():
+		gut = gut and absf(float(ist[i]) - float(soll[i])) <= maxf(0.01, absf(float(soll[i])) * 1e-9)
+	print("%s zugleich bei %.0f s: Geld, verdient, geräumt, Fusseln, Feder %s %s" % ["ZUGLEICH" if gut else "FEHLER", wann, soll, "bei beiden gleich" if gut else "beim Gast aber %s" % [ist]])
+	if masse != "" and welt and welt.schichtwelt:
+		var m := welt.schichtwelt.masse
+		var b := Marshalls.base64_to_raw(masse).decompress(Masse.N * Masse.N * 2, FileAccess.COMPRESSION_ZSTD)
+		var mehr := 0.0
+		var weniger := 0.0
+		for k in m.hoch.size():
+			var d := m.hoch[k] - m.boden[k] - b.decode_u16(k * 2) * 0.01
+			if d > 0.0: mehr += d
+			else: weniger -= d
+		var je := Masse.M * Masse.M / m.flocke_m3
+		print("ZUGLEICH Masse bei %.0f s: Gast %.0f Flocken, davon %.0f zu viel und %.0f zu wenig" % [wann, m.flocken(), mehr * je, weniger * je])
 
 func _schreiben(was: String) -> void:
 	var s := Spiel.stand
@@ -337,6 +370,7 @@ func _nies_schritt(dt: float) -> void:
 			if welt.anfall.laeuft:
 				st.saugen = false
 				print("NIES %s: Bruno holt Luft bei %.1f s" % [rolle, _k_uhr])
+				welt.anfall.t += _versatz
 				_stufe = 4
 			elif _k_uhr > 25.0:
 				print("FEHLER %s: kein Nieser, Kanone Zustand %d, Schütze %d" % [rolle, welt.kanone.zustand, welt.kanone.schuetze])
@@ -375,6 +409,8 @@ func _nies_schritt(dt: float) -> void:
 			if _k_uhr > _weit + 32.0:
 				st.laufen = Vector2.ZERO; st.saugen = false; st.schiessen = false; st.dreh = Vector2.ZERO
 				_stufe = 8
+				var weiss := is_instance_valid(Nieserblende.da)
+				print("%s NIES %s%s: weißes Bild %s, Tempo %.2f, Versatz %.1f s" % ["FEHLER" if weiss or Engine.time_scale != 1.0 else "ENDE", rolle, _nr, "steht noch" if weiss else "ist weg", Engine.time_scale, _versatz])
 		8:
 			if _k_uhr > _weit + 38.0:
 				_schreiben("ENDE")

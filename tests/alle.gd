@@ -46,6 +46,14 @@ func test_zahlen() -> void:
 	gleich(Zahlen.knapp(885427.0), "885 Tsd.", "knapp Hunderttausender")
 	gleich(Zahlen.zeit(3725), "1:02:05", "zeit")
 
+func test_update() -> void:
+	gleich(Update.fassung(), {}, "beim Entwickeln sucht es nie nach Updates")
+	gleich(Update.happen([[900000, 900100], [0, 100], [100, 250]]), [[0, 250], [900000, 900100]], "Nachbarn zusammen, Fernes getrennt")
+	gleich(Update.happen([[0, 100], [200, 9 << 20]]), [[0, 100], [200, 9 << 20]], "keine Anfrage viel größer als ein Happen")
+	gleich(Update.geprueft('{"daten": "{\\"nr\\": 9}", "unterschrift": "AAAA"}'), {}, "ohne unsere Unterschrift gilt nichts")
+	gleich(Update.geprueft("<html>"), {}, "Unsinn statt der Liste")
+	wahr(Schreibtisch.befehl("C:\\Marc's Spiele\\Nabelschau.exe").contains("'C:\\Marc''s Spiele\\Nabelschau.exe'"), "Hochkomma im Ordnernamen")
+
 func test_balancing_vollstaendig() -> void:
 	var bekannt := Spiel.bal.grundwerte()
 	for u in Spiel.bal.upgrades:
@@ -251,6 +259,32 @@ func test_helfer() -> void:
 	gleich(Helfer.wertfaktor(Spiel.bal, w), 6.25, "Helfer pressen mit")
 	w["tank"] = 5000.0
 	gleich(Helfer.wertfaktor(Spiel.bal, w), 2.5, "aber nur, was ein Tank hergibt")
+
+## Ein Fussel von oben im vollen Tank einer tiefen Schicht machte aus einer Ladung hunderttausend winzige Stücke, dann stand das Spiel.
+func test_pressen_gemischt() -> void:
+	for kleiner_zuletzt: bool in [true, false]:
+		var t := Tank.new()
+		var gross := {"menge": 60.0 * Spiel.bal.flocke(10), "wert": 6.0e13, "farbe": Color.RED, "art": Tank.art_fuer(2, 10)}
+		var klein := {"menge": 3.0, "wert": 3.0, "farbe": Color.BLUE, "art": Tank.art_fuer(1, 1)}
+		t.fuellen(gross if kleiner_zuletzt else klein)
+		t.fuellen(klein if kleiner_zuletzt else gross)
+		var vorher := t.menge
+		wahr(t.pressen(1, 100.0, 2.5) > 0, "gemischt gepresst")
+		wahr(t.inhalt.size() < 80, "gemischt bleiben es wenige Stücke, nicht %d" % t.inhalt.size())
+		gleich(t.inhalt.reduce(func(x: float, e: Dictionary) -> float: return x + e["menge"], 0.0) / vorher, 1.0, "gemischt geht nichts verloren")
+		gleich(Tank.schicht_von(t.inhalt[0]["art"]), 10, "die Knäuel gehören zur Schicht mit der größten Menge")
+	# Ein Spielstand, in dem es schon passiert ist: 20000 Krümel, die sich noch dazu für Fusseln von ganz oben halten
+	var liste := [[1.0, 5.0, "ffffff", Tank.ROELLCHEN], [Spiel.bal.flocke(10), 9.0, "ff0000", Tank.art_fuer(2, 10)]]
+	for k in 20000:
+		liste.append([Spiel.bal.flocke(10) * 0.003, 2.0, "0000ff", Tank.art_fuer(0, 1, 1)])
+	var alt := Tank.new()
+	alt.aus_liste(liste)
+	wahr(alt.inhalt.size() < 80, "alter Stand lädt wenige Stücke, nicht %d" % alt.inhalt.size())
+	gleich(alt.inhalt[0]["art"], Tank.ROELLCHEN, "Röllchen bleibt")
+	gleich(alt.inhalt.reduce(func(x: float, e: Dictionary) -> float: return x + e["menge"], 0.0) / alt.menge, 1.0, "Menge bleibt")
+	gleich(snappedf(alt.inhalt.reduce(func(x: float, e: Dictionary) -> float: return x + e["wert"], 0.0), 0.01), 40014.0, "Wert bleibt")
+	alt.pressen(2, 100.0, 2.5)
+	wahr(alt.inhalt.size() <= Tank.HOECHSTENS + 80, "noch einmal gepresst bleiben es wenige, nicht %d" % alt.inhalt.size())
 
 func test_pressen() -> void:
 	var t := Tank.new()
@@ -600,6 +634,15 @@ func test_grosser_nieser() -> void:
 	var t := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
 	for f: String in ["nieser", "hatschi_gesamt", "hatschi_frei", "nieswurz", "hoechst", "tiefste", "geschafft", "runde_ab"]:
 		gleich(str(t.get(f)), str(s.get(f)), "übersteht Speichern und Laden: " + f)
+
+## Zu zweit kommt die neue Welt manchmal vor dem Ende des eigenen Niesers an. Auch dann muss das weiße Bild wieder aufgehen.
+func test_nieserblende_ohne_ende() -> void:
+	await get_tree().process_frame # vorher baut der Baum noch
+	var b := Nieserblende.holen(get_tree())
+	b.weiss(0.3)
+	Spiel.runde_neu.emit(0)
+	wahr(b._uhr >= 0.0 and b._neu_seit >= 0 and b._flaeche.color.a == 1.0, "die Blende läuft von selbst weiter")
+	b._weg()
 
 func test_kaugummi() -> void:
 	for ziel_voll in [false, true]:

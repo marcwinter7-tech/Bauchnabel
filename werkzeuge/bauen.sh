@@ -3,6 +3,7 @@
 # Mit ZIEL=/ein/ordner landet es erst woanders, zum Prüfen vor dem Ausliefern.
 # Mit TEILE=1 kommen Modelle, Bilder und Klänge in eigene Dateien neben die ZIP (werkzeuge/teilen.py), die ZIP bleibt klein.
 # Nur nach bestandenen Tests aufrufen: dort liegt immer der letzte geprüfte Stand.
+# An die Spieler geht es erst danach mit werkzeuge/veroeffentlichen.py.
 set -e
 cd "$(dirname "$0")/.."; Z=${ZIEL:-/mnt/project-files/bauchnabel/export}; mkdir -p bau/Nabelschau $Z
 godot --headless --path . --import > /dev/null 2>&1 || true
@@ -12,15 +13,19 @@ python3 werkzeuge/packen.py # Modelle verlustfrei dichter packen, halbiert ihren
 # Nicht --headless: Nur mit (gerechneter) Grafikkarte übersetzt Godot die Shader schon hier. Sonst muss das jeder Rechner beim ersten Start selbst tun
 VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json} xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --display-driver x11 --rendering-driver vulkan --audio-driver Dummy --export-release Windows bau/Nabelschau/Nabelschau.exe > bau/export.txt 2>&1 || true
 grep -E "ERROR|SCRIPT" bau/export.txt | grep -v "p_pass\|p_name.is_empty" || true # die beiden meldet Godot selbst beim Durchsehen der Partikel, harmlos
-[ -z "$TEILE" ] || python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe $Z
+# Das vorige Programm hilft, das Update klein zu halten
+VORIGES=; rm -rf bau/voriges
+if [ -n "$TEILE" ] && [ -f $Z/Nabelschau-Windows.zip ]; then python3 -c "import sys,zipfile;zipfile.ZipFile(sys.argv[1]).extract('Nabelschau/Nabelschau.exe','bau/voriges')" $Z/Nabelschau-Windows.zip; VORIGES=bau/voriges/Nabelschau/Nabelschau.exe; fi
+[ -z "$TEILE" ] || python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe $Z $VORIGES
+rm -rf bau/voriges
 N=$(ls $Z/Nabelschau-Inhalt-*.pck 2> /dev/null | wc -l)
-ANFANG=; [ -z "$TEILE" ] || ANFANG="Das Spiel besteht jetzt aus $((N + 1)) Dateien: der kleinen ZIP-Datei und $N großen Dateien mit Modellen und Klängen.
-Die großen lädst du nur EINMAL. Beim nächsten Stand brauchst du meistens nur die kleine ZIP-Datei neu.
+ANFANG=; [ -z "$TEILE" ] || ANFANG="Das machst du nur dieses eine Mal von Hand. Danach holt sich das Spiel alles Neue selbst.
 
-1. Alle $((N + 1)) Dateien laden und im Ordner Downloads liegen lassen:
-      Nabelschau-Windows.zip
+1. Nabelschau-Windows.zip laden.
+   Dazu gehören $N große Dateien mit Modellen und Klängen. Hast du sie schon in Downloads, brauchst du sie nicht noch einmal:
 $(cd $Z; ls Nabelschau-Inhalt-*.pck | sed 's/^/      /')
-2. Nabelschau-Windows.zip mit Rechtsklick entpacken (\"Alle extrahieren\"). Die großen Dateien NICHT anfassen, das Spiel findet sie in Downloads.
+   Fehlen sie dir, lade sie einmal dazu. Sie bleiben, wie sie sind, einfach im Ordner Downloads liegen.
+2. Nabelschau-Windows.zip mit Rechtsklick entpacken (\"Alle extrahieren\"). Fragt Windows wegen alter Dateien: \"Ersetzen\".
 "
 [ -z "$TEILE" ] && ANFANG='1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
 2. Am besten in einen neuen Ordner.
@@ -33,6 +38,13 @@ ${ANFANG}3. Im entpackten Ordner Nabelschau.exe doppelklicken.
 4. Zeigt Windows "Der Computer wurde geschützt": auf "Weitere Informationen", dann "Trotzdem ausführen".
    Das kommt, weil das Programm nicht gekauft signiert ist.
 Fehlt eine Datei, sagt dir das Spiel beim Start genau, welche. Dein alter Spielstand läuft weiter.
+
+AB JETZT GEHT ES VON SELBST
+Beim ersten Start legt das Spiel ein Icon "Nabelschau" auf den Desktop. Ab dann reicht ein Doppelklick darauf.
+Gibt es etwas Neues, siehst du kurz einen Ladebalken, das Spiel startet neu, und du spielst weiter. Mehr musst du nicht tun.
+Keine Lust zu warten: Esc drücken, dann lädt es beim nächsten Mal weiter. Ohne Internet startet es ganz normal.
+Dein Spielstand bleibt immer erhalten. Den entpackten Ordner und die großen Dateien bitte liegen lassen und nicht verschieben.
+
 Die Grafik steht auf "Hoch". Umstellen kannst nur du, in den Einstellungen.
 
 STEUERUNG

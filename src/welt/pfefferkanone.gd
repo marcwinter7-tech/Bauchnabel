@@ -86,7 +86,7 @@ func _erscheinen() -> void:
 	if Spiel.frei("nieser") and not _da:
 		_da = true
 		visible = true
-		welt.flaum.maehen(_boden(), PLATZ_R)
+		welt.flaum.roden(_boden(), PLATZ_R)
 		welt.hindernis_dazu(hindernis())
 		_wuchs.x = Vector3.ONE * -1.0
 		Klang.spiele("kanone_laden", global_position, 0.8)

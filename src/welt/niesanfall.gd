@@ -248,3 +248,5 @@ func _blenden() -> void:
 func _exit_tree() -> void:
 	if laeuft:
 		Einstellungen.verstummen(0.0)
+		Klang.schleife("sturm", 0.0) # kommt die neue Welt zu früh, ist ENDE hier nie erreicht
+		Engine.time_scale = 1.0
