@@ -1593,15 +1593,25 @@ func _mitspieler_weg(id: int) -> void:
 	if Spiel.bin_gastgeber():
 		Spiel.spielerzahl_setzen(Netz.mitspieler.size())
 
-## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
+## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht. nr = die Schicht, die er gebaut hat
 @rpc("any_peer", "call_remote", "reliable")
-func welt_anfragen() -> void:
-	Netz.welt_steht(multiplayer.get_remote_sender_id())
+func welt_anfragen(nr: int) -> void:
+	var wer := multiplayer.get_remote_sender_id()
+	Netz.welt_steht(wer)
 	if ich: # er soll gleich sehen, was man schon in der Hand hat
-		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
-	if Spiel.bin_gastgeber():
-		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
-		finale.nachholen(multiplayer.get_remote_sender_id())
+		_werkzeug.rpc_id(wer, ich.werkzeug)
+	if not Spiel.bin_gastgeber():
+		return
+	if nr != Spiel.stand.schicht_nr:
+		Spiel.welt_neu_senden(wer)
+		return
+	var s := Spiel.stand
+	_oben_empfangen.rpc_id(wer, s.haare_duenn, s.haare_dick, s.nester, flaum.als_text())
+	_welt_empfangen.rpc_id(wer, fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
+	finale.nachholen(wer)
+
+func gebaute_schicht() -> int:
+	return schichtwelt.thema.nr if schichtwelt else 1
 
 @rpc("authority", "call_remote", "reliable")
 func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:
@@ -1611,6 +1621,23 @@ func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:
 	if not Spiel.stand.durchbruch:
 		beifussel.leeren()
 		beifussel.streuen(fusselfeld.liegende())
+
+## Was die anderen oben gemäht und gezupft haben, während hier noch gebaut wurde
+@rpc("authority", "call_remote", "reliable")
+func _oben_empfangen(duenn: PackedFloat32Array, dick: PackedFloat32Array, volle: PackedFloat32Array, gemaeht: String) -> void:
+	for h in haarfeld.haare:
+		var reste := dick if h.dick else duenn
+		if h.platz < 0 or h.platz >= reste.size() or is_equal_approx(h.rest, reste[h.platz]):
+			continue
+		if h.dick and h.rest > 0.0 and reste[h.platz] <= 0.0:
+			_dicke_gefaellt += 1
+		haarfeld.nachholen(h, reste[h.platz])
+		_haar_merken(h)
+	for nr in mini(volle.size(), nester.liste.size()):
+		if nester.menge(nr) > int(volle[nr]):
+			nester.abnehmen(nr, nester.menge(nr) - int(volle[nr]))
+			Spiel.stand.nester[nr] = volle[nr]
+	flaum.aus_text(glatthaut.flaum_text(gemaeht))
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0

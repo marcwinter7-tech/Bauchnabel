@@ -487,6 +487,24 @@ func entfernen(h: Haar) -> void:
 	h.zustand = Z.WEG
 	h.rest = -1.0
 
+## Ohne Aufhebens auf den Stand eines anderen bringen: 0 = liegt, unter 0 = eingesaugt
+func nachholen(h: Haar, rest: float) -> void:
+	if h.zustand == Z.STEHT and rest <= 0.0:
+		_stoppel_setzen(h)
+		if rest < 0.0:
+			entfernen(h)
+		else:
+			hinlegen(h)
+	elif rest < 0.0 and h.zustand in [Z.KIPPT, Z.SCHWINGT, Z.LIEGT]:
+		if h.zustand == Z.LIEGT:
+			_austragen_liegend(h)
+		h.zustand = Z.WEG
+	h.rest = rest
+	if h.zustand == Z.WEG:
+		_verbergen(h)
+	else:
+		_schreiben(h)
+
 # ---------- Einsaugen ----------
 
 func ansaugen(h: Haar, spieler: int, dauer: float) -> bool:

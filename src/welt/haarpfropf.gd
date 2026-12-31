@@ -48,6 +48,8 @@ func aufbauen() -> void:
 	if Spiel.stand.durchbruch:
 		offen = true
 		visible = false
+		_haar.zustand = Haarfeld.Z.WEG # sonst hängt nach dem Laden ein loses Wurzelhaar über dem offenen Nabel
+		_haar.glatt = true
 
 func haar_ort() -> Vector3:
 	return Vector3(HAAR_ORT.x, welt.gelaende.hoehe(HAAR_ORT.x, HAAR_ORT.y), HAAR_ORT.y)
