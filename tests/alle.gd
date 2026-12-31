@@ -1191,6 +1191,24 @@ func test_dauerklang_klingt_aus() -> void:
 	wahr((Klang._laden("glas_klappert", Klang._tabelle["glas_klappert"]["dateien"][0]) as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD, "als Dauergeräusch läuft es weiter in der Schleife")
 	p.stop()
 
+func test_viele_gleiche_klaenge() -> void:
+	for p in Klang._flach:
+		p.stop()
+	var laufen := func() -> int: return range(Klang._flach.size()).filter(func(i: int) -> bool: return Klang._flach[i].playing and Klang._wer_flach[i] == "kasse_gross").size()
+	for k in 30:
+		Klang.spiele_flach("kasse_gross")
+	gleich(laufen.call(), Klang.IM_SELBEN_MOMENT, "auf einen Schlag klingen nur wenige gleiche")
+	for k in 10:
+		Klang._eben.erase("kasse_gross")
+		Klang.spiele_flach("kasse_gross")
+	gleich(Klang._weicht.size(), Klang.IM_SELBEN_MOMENT + 10 - Klang.GLEICHE, "die ältesten blenden aus")
+	gleich(laufen.call(), Klang.IM_SELBEN_MOMENT + 10, "statt hart abzureißen")
+	Klang._weichen(Klang.WEICHEN_S * 1.1)
+	gleich(laufen.call(), Klang.GLEICHE, "danach sind sie weg")
+	wahr(Klang._weicht.is_empty(), "und ihre Stimmen wieder frei")
+	for p in Klang._flach:
+		p.stop()
+
 func test_klangregler_wirken() -> void:
 	var vorher := Einstellungen.werte.duplicate(true)
 	Einstellungen.werte = Einstellungen.STANDARD.duplicate(true)

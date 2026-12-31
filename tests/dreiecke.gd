@@ -1,8 +1,9 @@
 extends Node
 ## Zählt ohne Grafikkarte, wie viele Dreiecke jeder Teil der Welt an ein paar Standorten braucht: im Bild und als Schattenwerfer.
-## godot --headless --path . res://tests/dreiecke.tscn -- [grafik=2]
+## godot --headless --path . res://tests/dreiecke.tscn -- [grafik=2] [schicht=8]
 
-const ORTE := [["Start", 1, Vector3(-1.0, 0, 37.5), Vector3(0, 0, 25)], ["Haarwald", 1, Vector3(14, 0, 35), Vector3(22, 1, 32)], ["Tal vom Rand", 2, Vector3(1, 0, 21.5), Vector3(0, -8, 2)], ["Tal unten", 2, Vector3(5, 0, 12.5), Vector3(-6, -8, -6)], ["Krümelbruch", 3, Vector3(5, 0, 12.5), Vector3(-6, -26, -6)], ["Schlammsee", 4, Vector3(4, 0, 14.5), Vector3(-6, -39, -5)]]
+const ORTE := [["Start", 1, Vector3(-1.0, 0, 37.5), Vector3(0, 0, 25)], ["Haarwald", 1, Vector3(14, 0, 35), Vector3(22, 1, 32)], ["Tal vom Rand", 2, Vector3(1, 0, 21.5), Vector3(0, -8, 2)], ["Tal unten", 2, Vector3(5, 0, 12.5), Vector3(-6, -8, -6)], ["Krümelbruch", 3, Vector3(5, 0, 12.5), Vector3(-6, -26, -6)], ["Schlammsee", 4, Vector3(4, 0, 14.5), Vector3(-6, -39, -5)],
+	["Kaugummi", 5, Vector3(4, 0, 13), Vector3(-6, -52, -5)], ["Fundgrube", 6, Vector3(4, 0, 13), Vector3(-6, -66, -5)], ["Milbenstadt", 7, Vector3(4, 0, 13), Vector3(-6, -92, -5)], ["Schlote", 8, Vector3(4, 0, 13), Vector3(-6, -106, -5)], ["Salz", 9, Vector3(4, 0, 13), Vector3(-6, -118, -5)], ["Urnest", 10, Vector3(4, 0, 13), Vector3(-6, -134, -5)]]
 
 var _netz_zahl := {}
 
@@ -12,8 +13,12 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("grafik="): Einstellungen.werte["qualitaet"] = int(a.trim_prefix("grafik="))
 	var schicht := 0
+	var nur := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("schicht="): nur = int(a.trim_prefix("schicht="))
 	var szene: Node
 	for o: Array in ORTE:
+		if nur > 0 and o[1] != nur: continue
 		if o[1] != schicht:
 			schicht = o[1]
 			if szene: szene.free()
@@ -67,7 +72,7 @@ func _zaehlen(name: String, w: Welt) -> void:
 			var p: Node = n
 			while p.get_parent() != eltern: p = p.get_parent()
 			teil = "schicht/" + ((p.get_script() as Script).resource_path.get_file().get_basename() if p.get_script() else str(p.name))
-		if n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		if n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and n.layers != Kulisse.TIEF: # tief unten fällt kein Sonnenschatten hin
 			schatten[teil] = schatten.get(teil, 0.0) + zahl / 1e6
 			s_summe += zahl / 1e6
 		if n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:

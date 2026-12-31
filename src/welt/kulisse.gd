@@ -37,6 +37,7 @@ var _blick := -IMMER              # Steilheit, nach der zuletzt aussortiert wurd
 
 func aufbauen() -> void:
 	Look.tiefe_setzen(1)
+	Look.schlammrand(-999.0, -999.0)
 	_licht = Look.licht_aufbauen(self)
 	Look.riese_setzen(Riese.look(), _licht) # Haut, Licht und Haarwald gehören allen Welten
 	_landschaft = Look.landschaft_bauen(self, false)

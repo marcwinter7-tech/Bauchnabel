@@ -15,6 +15,7 @@ var basarkarte: Basarkarte
 var admin: Adminmenue
 var _ende_gezeigt := false
 var _ende_uhr := 0.0
+var _war_kino := false
 
 func _ready() -> void:
 	Steuerung.tasten_anlegen()
@@ -58,9 +59,7 @@ func _ready() -> void:
 	ende.zum_menue.connect(_zum_menue)
 	ende.von_vorn.connect(welt.finale.weiter)
 	welt.finale.abspann.connect(func() -> void:
-		for t: CanvasLayer in [pause, tafel]:
-			if t.visible:
-				t.call("schliessen")
+		_menues_zu()
 		ende.nach_bruno())
 	_ende_gezeigt = Riese.schluss(Spiel.bal, Spiel.stand)
 	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_aufbauen.call_deferred())
@@ -70,7 +69,7 @@ func _ready() -> void:
 		pause.oeffnen(grund))
 	if Netz.verbunden and not Spiel.bin_gastgeber():
 		Netz.eigene_welt_steht()
-		welt.welt_anfragen.rpc() # der Gastgeber schickt die Welt, alle zeigen ihr Werkzeug
+		welt.welt_anfragen.rpc(welt.gebaute_schicht()) # der Gastgeber schickt die Welt, alle zeigen ihr Werkzeug
 	if Spiel.frische_hatschis > 0:
 		_nach_dem_nieser()
 	if Spiel.stand.spielzeit < 1.0 and Spiel.stand.schicht_nr == 1:
@@ -78,6 +77,15 @@ func _ready() -> void:
 			await Ladebild.da.weg
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			anzeige.einblenden("Der Haardschungel", "Ganz unten im Nabel steckt Brunos Ehering. Heute ist Hochzeit."))
+
+## Ein Mitspieler kann den großen Moment auslösen, während man noch auf die Knopftafel schaut.
+func _menues_zu() -> void:
+	for t: CanvasLayer in [pause, tafel, wurz, umbau, milbenkarte, basarkarte]:
+		if t.visible:
+			t.call("schliessen")
+
+func _kino() -> bool:
+	return welt.anfall.kino() or welt.schichtwelt != null and welt.schichtwelt.orgel != null and welt.schichtwelt.orgel.kino()
 
 func _zum_menue() -> void:
 	Spiel.nieser_still_vollenden() # wer mitten im Nieser geht, hat trotzdem geniest
@@ -135,6 +143,10 @@ func _neu_aufbauen() -> void:
 		baum.current_scene = neu
 
 func _process(dt: float) -> void:
+	if _kino() != _war_kino:
+		_war_kino = not _war_kino
+		if _war_kino:
+			_menues_zu()
 	if not _ende_gezeigt and Riese.schluss(Spiel.bal, Spiel.stand):
 		_ende_uhr += dt
 		if _ende_uhr > ENDE_NACH_S:
@@ -149,7 +161,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			admin.schliessen()
 			get_viewport().set_input_as_handled()
 		return
-	if welt.anfall.kino() or welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.kino():
+	if pause.visible and e.is_action_pressed("menue"): # auch mitten im Nieser: Beim Wechsel in ein anderes Fenster geht die Pause von selbst auf
+		pause.schliessen()
+		get_viewport().set_input_as_handled()
+		return
+	if _kino():
 		return
 	if milbenkarte.visible or basarkarte.visible:
 		return

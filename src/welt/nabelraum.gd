@@ -23,6 +23,7 @@ func aufbauen(w: Welt, t: Thema) -> void:
 	welt = w
 	_nr = t.nr
 	Look.tiefe_setzen(t.nr)
+	Look.schlammrand(-999.0, -999.0) # sonst nimmt man den Schlamm aus Schicht 4 in jede tiefere mit. Der See setzt ihn neu
 	Look.wand_fundgrube(t.fundgrube)
 	w.gelaende.tief = t.nr >= 3
 	w.gelaende.stadt = t.milben
