@@ -136,7 +136,7 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			m.scale_max = g * 1.5 / masse
 		"klecks":
 			var k := SphereMesh.new()
-			k.radius = g * 0.3; k.height = g * 0.75; k.radial_segments = 8; k.rings = 4
+			k.radius = g * 0.3; k.height = g * 0.75; k.radial_segments = 16; k.rings = 7 # gröber sah man dicht vor dem Auge die Ecken
 			netz = k
 			mat.roughness = 0.25
 			m.particle_flag_align_y = true

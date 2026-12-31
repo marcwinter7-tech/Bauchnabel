@@ -91,3 +91,6 @@
 - 31.12.2026 Jede Schicht setzt den Schlammrand beim Aufbau zurück. Vorher nahm man ihn aus Schicht 4 mit, und in allen tieferen Schichten waren die Wände fast schwarz, bis man das Programm neu startete.
 - 31.12.2026 Schatten von Finger, Hosentasche und Nacht rechnen immer von `Kulisse.sonnenkraft()` aus, nie vom Wert von gerade eben. Brach die Schicht durch, während Bruno sich kratzte, blieb es sonst bis zum Neustart dunkel.
 - 31.12.2026 Der Schlauch des Saugers wird über ein Kind (`Schlauchform`) an die Schulter gedreht. Den Knoten `Schlauch` selbst stellen die Bewegungen jedes Bild neu, eine Drehung dort geht verloren.
+- 31.12.2026 Der Fangtrichter der Milbenstadt ist schmaler und nur zwei Drittel so hoch (`Thema.trichter_form`): Er muss mitten auf dem Markt stehen, überall sonst sind Treppen, Häuser oder die Seilbahn.
+- 31.12.2026 Koop vergleicht Geld und Fusseln im selben Augenblick (Zeilen ZUGLEICH in koop.sh). Die ENDE-Zeilen beider Programme liegen bis zu eine Sekunde auseinander und dürfen sich beim Geld unterscheiden.
+- 31.12.2026 Updates kommen beim Start von selbst aus einem eigenen öffentlichen Repository (Marc: wie Leons Zimmer). Getauscht wird das ganze Programm statt etwas darüberzulegen, damit jeder genau das geprüfte Paket hat; geladen werden nur die geänderten Stücke, unterschrieben und nachgerechnet.

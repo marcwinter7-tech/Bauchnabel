@@ -28,6 +28,12 @@ func _ready() -> void:
 	_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_flaeche)
 	_flaeche.add_child(Titelbild.holen())
+	var teile := balken(_flaeche, "Die Schuhe werden geschnürt …")
+	_text = teile[0]
+	_balken = teile[1]
+
+## Schriftzug oben, unten Text und Balken auf dunklem Verlauf. Gibt [Text, Balken] zurück. Das Update sieht genauso aus.
+static func balken(auf: Control, was: String) -> Array:
 	var g := Gradient.new() # nur unten dunkel, wo der Balken steht
 	g.colors = PackedColorArray([Color(Stil.FILZ.darkened(0.55), 0.0), Color(Stil.FILZ.darkened(0.55), 0.85)])
 	var verlauf := GradientTexture2D.new()
@@ -38,25 +44,26 @@ func _ready() -> void:
 	dunkel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	dunkel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dunkel.anchor_top = 0.68
-	_flaeche.add_child(dunkel)
-	_flaeche.add_child(Titelbild.schriftzug())
+	auf.add_child(dunkel)
+	auf.add_child(Titelbild.schriftzug())
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
-	_flaeche.add_child(v)
+	auf.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 90)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_text = Stil.schrift("Die Schuhe werden geschnürt …", 30, Stil.CREME, false, 12)
-	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_text)
-	_balken = ProgressBar.new()
-	_balken.max_value = 1.0
-	_balken.step = 0.001
-	_balken.show_percentage = false
-	_balken.custom_minimum_size = Vector2(620, 26)
-	_balken.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_balken.add_theme_stylebox_override("background", _rund(Color(Stil.FILZ.darkened(0.5), 0.9)))
-	_balken.add_theme_stylebox_override("fill", _rund(Stil.KORALLE))
-	v.add_child(_balken)
+	var text := Stil.schrift(was, 30, Stil.CREME, false, 12)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(text)
+	var b := ProgressBar.new()
+	b.max_value = 1.0
+	b.step = 0.001
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(620, 26)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.add_theme_stylebox_override("background", _rund(Color(Stil.FILZ.darkened(0.5), 0.9)))
+	b.add_theme_stylebox_override("fill", _rund(Stil.KORALLE))
+	v.add_child(b)
+	return [text, b]
 
 static func _rund(farbe: Color) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

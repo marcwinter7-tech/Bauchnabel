@@ -11,6 +11,8 @@ var arten: Array = NIMMT
 var _uhr := 0.0
 var _nr := -1
 var _tankt := false
+var _klavier := Vector3.INF           # wo es zuletzt vorankam
+var _steht := 0.0
 var _lass: Array[int] = []            # aufgegeben
 
 func _init(a: Autospieler) -> void:
@@ -43,7 +45,7 @@ func _tun(z: Dictionary, dt: float) -> bool:
 	var weg := Vector2(o.x - sp.ort.x, o.z - sp.ort.z).length()
 	match z["art"]:
 		"brunnen":
-			var platz := Vector3(sp.ort.x, 0, sp.ort.z).normalized() * 3.7
+			var platz := Vector3(sp.ort.x, 0, sp.ort.z).normalized() * 3.7 + Vector3.UP * o.y # ohne die Höhe suchte er den Brunnen ganz oben
 			if weg < 4.6 or _geh(platz, dt, 0.8):
 				auto._schau(o + Vector3.UP, dt)
 				st.blasen = true
@@ -54,8 +56,13 @@ func _tun(z: Dictionary, dt: float) -> bool:
 		"schule":
 			_geh(z["ziel"] if int(z.get("traegt", 0)) != 0 else o, dt, 0.5)
 		"umzug":
-			if weg > 7.5:
-				_geh(o, dt, 5.0)
+			if o.distance_to(_klavier) > 0.4:
+				_klavier = o
+				_steht = 0.0
+			_steht += dt
+			if weg > 7.5 or _steht > 5.0: # hängt es an einem Haus, holt er es dort ab
+				_geh(o, dt, 1.8 if _steht > 5.0 else 5.0)
+				if weg < 3.0: _steht = 0.0
 			elif weg < 6.0:
 				_geh(z["ziel"], dt, 0.5)
 		"ausreisser":

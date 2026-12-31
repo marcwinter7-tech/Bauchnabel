@@ -578,16 +578,33 @@ func _klavier(z: Dictionary, dt: float) -> void:
 	var d := ((s.ort - o) * Vector3(1, 0, 1))
 	z["traegt"] = 1 if d.length() < 9.0 and d.length() > 2.6 and absf(s.ort.y - o.y) < 6.0 else 0
 	if z["traegt"] == 1:
+		if Vector2(o.x, o.z).distance_to(z.get("war", Vector2.INF)) > 1.8:
+			z["war"] = Vector2(o.x, o.z)
+			z["haengt"] = 0.0
+		z["haengt"] = float(z.get("haengt", 0.0)) + dt
+		if float(z["haengt"]) > 2.0: # kein Durchkommen: Sie heben es übers Dach
+			z["haengt"] = 0.0
+			z["hebt"] = 3.0
+		z["hebt"] = float(z.get("hebt", 0.0)) - dt
 		var p := o + d.normalized() * 3.4 * dt
+		var dach := -INF
 		for q: Array in stadt().sperren: # um die Häuser herum
-			if absf(q[0].y - o.y) < 2.6:
+			if absf(q[0].y - o.y) < 2.8:
 				var ab := Vector3(p.x - q[0].x, 0, p.z - q[0].z)
 				var r := float(q[1]) + 0.7
 				if ab.length() < r:
-					p = Vector3(q[0].x, 0, q[0].z) + ab.normalized() * r + ab.normalized().cross(Vector3.UP) * (3.0 * dt * (1.0 if ab.cross(d).y < 0.0 else -1.0))
-		var h := _hoch(p.x, p.z)
+					dach = maxf(dach, q[0].y + float(q[2]) + 0.2)
+					if float(z["hebt"]) <= 0.0:
+						p = Vector3(q[0].x, 0, q[0].z) + ab.normalized() * r + ab.normalized().cross(Vector3.UP) * (3.0 * dt * (1.0 if ab.cross(d).y < 0.0 else -1.0))
+		if float(z["hebt"]) <= 0.0:
+			dach = -INF
+		elif dach > -INF:
+			z["hebt"] = maxf(float(z["hebt"]), 0.3) # nicht mitten auf dem Dach loslassen
+		var h := maxf(_hoch(p.x, p.z), dach)
 		z["ort"] = Vector3(p.x, move_toward(o.y, h, dt * 4.0), p.z) if absf(h - o.y) < 0.5 else Vector3(o.x, move_toward(o.y, h, dt * 4.0), o.z) if h > o.y else Vector3(p.x, move_toward(o.y, h, dt * 6.0), p.z)
-	if Vector2(z["ort"].x - z["ziel"].x, z["ort"].z - z["ziel"].z).length() < 2.6:
+	else: # abgesetzt wird auf dem Boden, nicht auf halber Höhe an der Stufe
+		z["ort"] = Vector3(o.x, move_toward(o.y, _hoch(o.x, o.z), dt * 6.0), o.z)
+	if Vector2(z["ort"].x - z["ziel"].x, z["ort"].z - z["ziel"].z).length() < 3.4: # sie halten 2,6 m Abstand zu dem, der vor der Tür wartet
 		z["fort"] = 1.0
 
 func _stillhalten(z: Dictionary, dt: float) -> void:

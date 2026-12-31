@@ -16,4 +16,4 @@ if [ -z "$gaeste" ]; then start gast rolle=gast "$@"; else
   n=0; for g in $gaeste; do n=$((n+1)); start gast$n "$@" rolle=gast nr=$n ab=${g%%/*} $(echo "$g/" | cut -d/ -f2 | tr , ' '); done
 fi; wait
 [ -n "$gaeste" ] && { echo "Was nicht bei allen gleich ist:"; grep -h ^GLEICH /tmp/koop_*.txt | sort | uniq -c | awk -v n=$(grep -l ^GLEICH /tmp/koop_*.txt | wc -l) '$1 != n'; echo "Ende erreicht: $(grep -l ^GLEICH /tmp/koop_*.txt | tr '\n' ' ')"; }
-grep -hE "ENDE|RASUR|NEU |NIES|FINGER|FINALE|ERROR|FEHLER|getrennt" /tmp/koop_*.txt | sort | uniq -c | head -${ZEILEN:-20}
+grep -hE "ENDE|ZUGLEICH|RASUR|NEU |NIES|FINGER|FINALE|ERROR|FEHLER|getrennt" /tmp/koop_*.txt | sort | uniq -c | head -${ZEILEN:-20}

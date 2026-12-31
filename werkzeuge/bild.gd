@@ -195,6 +195,25 @@ func szene_see() -> void:
 		for k in 40:
 			sw.stoepsel.zieht(welt.ich.id)
 			await warte(0.03)
+	if _arg.has("spritzer"): # Schlammspritzer so viele Meter vor dem Auge. ecken=8-4,16-7: dasselbe mit so vielen Seiten und Ringen
+		var platsch := welt.ich.auge() + welt.ich.blick() * float(_arg["spritzer"]) + Vector3.DOWN * 0.5
+		for e: String in str(_arg.get("ecken", "16-7")).split(","):
+			for p: GPUParticles3D in welt.effekte._vorrat["schlammspritzer"]:
+				(p.draw_pass_1 as SphereMesh).radial_segments = int(e.get_slice("-", 0))
+				(p.draw_pass_1 as SphereMesh).rings = int(e.get_slice("-", 1))
+				p.use_fixed_seed = true # in allen Bildern dieselben Tropfen
+				p.seed = 7
+			await warte(1.2)
+			for n in 12: # so viele fliegen höchstens zugleich
+				welt.effekte.zeigen("schlammspritzer", platsch)
+			await warte(0.18)
+			await knips("see_spritzer_" + e)
+			get_viewport().disable_3d = false
+			var t0 := Time.get_ticks_msec()
+			for i in 2: await RenderingServer.frame_post_draw
+			print("Bild Spritzer %s rechnet %d ms" % [e, (Time.get_ticks_msec() - t0) / 2])
+			get_viewport().disable_3d = true
+		return
 	var vorher := 0.0
 	for t: String in str(_arg.get("zeiten", "0.5")).split(","):
 		await warte(float(t) - vorher)
@@ -1199,6 +1218,9 @@ func szene_stadt() -> void:
 	var kr := sw.brocken as Kruste
 	var ich := welt.ich
 	stadt_freilegen(int(_arg.get("frei", "0")))
+	if _arg.has("trichter"): # trichter=x,z: anderen Platz ausprobieren
+		var platz: PackedStringArray = str(_arg["trichter"]).split(",")
+		sw.trichter.setzen(0, float(platz[0]), float(platz[1]))
 	var von: PackedStringArray = str(_arg.get("von", "1,6.4")).split(",")
 	var zu: PackedStringArray = str(_arg.get("zu", "-1,-8")).split(",")
 	stelle(float(von[0]), float(von[1]), Vector3(float(zu[0]), welt.gelaende.hoehe(float(zu[0]), float(zu[1])) + float(_arg.get("hoch", "3")), float(zu[1])))

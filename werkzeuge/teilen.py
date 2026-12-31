@@ -2,8 +2,9 @@
 """Teilt die Paketdaten: Modelle, Bilder und Klänge wandern in Nabelschau-Inhalt-1.pck, -2.pck ..., Code und Shader bleiben beim Programm.
 Ein fertiger Inhalt wird nie mehr geändert, Marc lädt ihn also nur einmal. Neues und Geändertes liegt beim Programm und gilt vor dem Inhalt.
 Wird das Programm dadurch zu groß (NEU_AB), entsteht der nächste Inhalt. Im Spiel hängt src/speichern/inhalt.gd die Dateien ein.
-python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe <Ordner mit den Inhalten>"""
-import hashlib, json, os, re, shutil, struct, sys
+Mit dem vorigen Programm als drittem Wort übernimmt es von dort alles, dessen Quelle gleich blieb: Dann lädt ein Update nur, was wirklich neu ist.
+python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe <Ordner mit den Inhalten> [voriges Programm]"""
+import hashlib, json, os, re, shutil, struct, subprocess, sys, time
 from pathlib import Path
 
 NEU_AB, HOECHSTENS = 300e6, 480e6 # der Projektordner nimmt höchstens 524 MB je Datei. Bei 300 bleibt die ZIP unter 450 MB, und Marc lädt nur sie neu
@@ -97,7 +98,22 @@ def inhaltsliste(teil: Path) -> dict:
     with open(teil, "rb") as f:
         f.seek(ort); return json.loads(f.read(gross))
 
-def main(programm: Path, ordner: Path) -> None:
+UPDATES = "https://raw.githubusercontent.com/marcwinter7-tech/nabelschau-updates/main/" # hier sieht das Spiel beim Start nach (src/speichern/update.gd)
+
+def fassung() -> dict:
+    """Die Nummer muss immer wachsen, darum ist sie einfach die Uhrzeit des Bauens."""
+    stand = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).parent, capture_output=True, text=True).stdout.strip()
+    return {"nr": int(time.strftime("%Y%m%d%H%M", time.gmtime())), "name": time.strftime("%d.%m.%Y, ") + stand, "ort": os.environ.get("UPDATES", UPDATES)}
+
+def vom_vorigen(vorher: Path, neu: dict, jetzt: dict) -> dict:
+    alt = lesen(vorher)[1]
+    if "herkunft.json" not in alt: return {}
+    q, ort, gross = alt["herkunft.json"][:3]
+    with open(q, "rb") as f:
+        f.seek(ort); woher = json.loads(f.read(gross))
+    return {n: alt[n] for n in neu if n in alt and woher.get(n) == jetzt[n]}
+
+def main(programm: Path, ordner: Path, vorher: Path | None = None) -> None:
     kopf, alles = lesen(programm)
     teile = sorted(ordner.glob("Nabelschau-Inhalt-*.pck"), key=lambda p: int(p.stem.split("-")[-1]))
     da, fertig, jetzt = {}, {}, herkunft()
@@ -115,10 +131,16 @@ def main(programm: Path, ordner: Path) -> None:
             schreiben(t, kopf, {**s, "liste-%d.json" % nr: eintrag({n: jetzt[n] for n in s})}); teile.append(t); raus |= set(s)
             print("NEU:", t.name, round(t.stat().st_size / 1e6), "MB")
     rest = {n: e for n, e in alles.items() if n not in raus}
+    im_programm = {n: e for n, e in rest.items() if n in neu}
+    if vorher:
+        gleich = vom_vorigen(vorher, im_programm, jetzt); rest.update(gleich)
+        print("Aus dem vorigen Programm übernommen: %d von %d Modellen, Bildern und Klängen" % (len(gleich), len(im_programm)))
+    rest["herkunft.json"] = eintrag({n: jetzt[n] for n in im_programm})
+    rest["fassung.json"] = eintrag(fassung())
     rest["inhalt.json"] = eintrag({"teile": [{"datei": t.name, "bytes": t.stat().st_size, "ende": ende(t)} for t in teile]})
     daten, start = programm.with_suffix(".daten"), anfang(programm)
     schreiben(daten, kopf, rest); anhaengen(programm, start, daten)
     print("Programm %d MB, dazu %d Inhalte mit zusammen %d MB" % (programm.stat().st_size / 1e6, len(teile), sum(t.stat().st_size for t in teile) / 1e6))
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(*map(Path, sys.argv[1:4]))

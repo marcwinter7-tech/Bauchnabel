@@ -46,6 +46,14 @@ func test_zahlen() -> void:
 	gleich(Zahlen.knapp(885427.0), "885 Tsd.", "knapp Hunderttausender")
 	gleich(Zahlen.zeit(3725), "1:02:05", "zeit")
 
+func test_update() -> void:
+	gleich(Update.fassung(), {}, "beim Entwickeln sucht es nie nach Updates")
+	gleich(Update.happen([[900000, 900100], [0, 100], [100, 250]]), [[0, 250], [900000, 900100]], "Nachbarn zusammen, Fernes getrennt")
+	gleich(Update.happen([[0, 100], [200, 9 << 20]]), [[0, 100], [200, 9 << 20]], "keine Anfrage viel größer als ein Happen")
+	gleich(Update.geprueft('{"daten": "{\\"nr\\": 9}", "unterschrift": "AAAA"}'), {}, "ohne unsere Unterschrift gilt nichts")
+	gleich(Update.geprueft("<html>"), {}, "Unsinn statt der Liste")
+	wahr(Schreibtisch.befehl("C:\\Marc's Spiele\\Nabelschau.exe").contains("'C:\\Marc''s Spiele\\Nabelschau.exe'"), "Hochkomma im Ordnernamen")
+
 func test_balancing_vollstaendig() -> void:
 	var bekannt := Spiel.bal.grundwerte()
 	for u in Spiel.bal.upgrades:

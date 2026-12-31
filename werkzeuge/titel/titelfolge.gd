@@ -1,5 +1,5 @@
 extends Node
-## Bilder vom Titelbildschirm in fester Zeit: werkzeuge/titel/titelfolge.sh zeiten=0.5,2,3 [gr=1280x720] [aus=/tmp/titel] [maus=0.5,0.5|wandert] [los=3] [klick=1170,440] [ueber=Neues] [folge=60] [tempo=60]
+## Bilder vom Titelbildschirm in fester Zeit: werkzeuge/titel/titelfolge.sh zeiten=0.5,2,3 [gr=1280x720] [aus=/tmp/titel] [maus=0.5,0.5|wandert] [los=3] [klick=1170,440] [ueber=Neues] [folge=60] [tempo=60] [update=0.4] [meldung=Text]
 ## folge=N knipst ab der ersten Zeit N Bilder hintereinander und zählt, wie viele davon sich unterscheiden.
 
 var _arg := {"zeiten": "2", "aus": "/tmp/titel", "gr": "1280x720"}
@@ -18,9 +18,16 @@ func _ready() -> void:
 	get_window().mode = Window.MODE_WINDOWED
 	get_window().size = Vector2i(int(gr[0]), int(gr[1]))
 	Spiel.speichern_erlaubt = false
-	var menue: Node = load("res://src/oberflaeche/start.tscn").instantiate()
+	Update.meldung = str(_arg.get("meldung", ""))
+	var menue: Node = load("res://src/oberflaeche/%s.tscn" % ("updatebild" if _arg.has("update") else "start")).instantiate()
+	if _arg.has("update"): # update=0.4: Ladebalken eines Updates, ab 1 wird eingebaut
+		menue.nur_zeigen = true
 	add_child(menue)
-	var titel: Object = menue._titel if "_titel" in menue else null
+	if _arg.has("update"):
+		menue._update.zu_laden = 43000000
+		menue._update.geladen = int(43000000 * minf(1.0, float(_arg["update"])))
+		menue._update.baut = maxf(0.0, float(_arg["update"]) - 1.0)
+	var titel: Object = Titelbild.da
 	if titel and not titel.get("fertig"):
 		await Signal(titel, "bereit")
 	if _arg.has("maus") and str(_arg["maus"]) != "wandert":

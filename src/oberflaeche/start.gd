@@ -103,6 +103,8 @@ func _ready() -> void:
 	_meldung = Stil.schrift("", 24, Stil.CREME, false, 10)
 	_meldung.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_meldung)
+	_meldung.text = Update.meldung
+	Update.meldung = ""
 	Netz.beigetreten.connect(func() -> void: Spiel.stand_erbitten())
 	Netz.getrennt.connect(func(grund: String) -> void: _meldung.text = grund)
 	Spiel.stand_ersetzt.connect(func() -> void:
