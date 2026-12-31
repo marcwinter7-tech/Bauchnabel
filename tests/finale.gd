@@ -2,7 +2,7 @@ extends Node
 ## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
 ## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
 ## Normal ist nach Bild 8 Schluss, es geht bei Bruno weiter, und zuletzt springt derselbe Stand zum geöffneten Rocko. rocko=1: gleich zu Rocko
-## Am Stück: spielen=1 [anteil=0.95] [danach=600] [stand=91]: Der Bot räumt erst Schicht 10 leer (ab anteil), dann kommt das Finale, danach
+## Am Stück: spielen=1 [anteil=0.95] [danach=600] [stand=91] [zweites=1]: Der Bot räumt erst Schicht 10 leer (ab anteil), dann kommt das Finale, danach
 ## spielt er danach Sekunden in der neuen Runde bei Bruno weiter. Es wird dabei gesichert wie im echten Spiel (Platz 97).
 ## Zu zweit: werkzeuge/koop.sh finale ab=1 (rolle=gastgeber und rolle=gast)
 ## Mit einem Spielstand aus einem älteren Paket: alt=/pfad/platz93.json. Er wird geladen, landet in Schicht 10, spielt das Finale und
@@ -83,6 +83,9 @@ func _ready() -> void:
 		Spiel.platz = 97
 	else:
 		Ausgangsstand.setzen(10)
+		if OS.get_cmdline_user_args().has("zweites=1"): # das Finale noch einmal, in der Runde nach dem ersten
+			Spiel.stand.geschafft = 10
+			Spiel.stand.bruno_fertig = true
 	Spiel._werte_puffer.clear()
 	assert(_rolle == "" or Netz.gastgeber_werden() == OK)
 	_bauen()
