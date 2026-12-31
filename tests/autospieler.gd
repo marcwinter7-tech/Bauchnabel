@@ -55,6 +55,8 @@ func schritt(dt: float) -> void:
 		modus = M.KNOPF
 	if not Spiel.stand.angebote.is_empty():
 		Spiel.versteigern()
+	if _tauziehen(dt):
+		return
 	if sp.im_nabel() and _bergen(dt):
 		return
 	if wuensche and wuensche.schritt(dt):
@@ -351,6 +353,20 @@ func _voll() -> float:
 	return (sp.tank.menge + sp.saugen._unterwegs) / maxf(1.0, minf(sp.saugen.tankgroesse(), 250.0 if Spiel.stand.schicht_nr == 1 else INF))
 
 # ---------- Im Nabel ----------
+
+## Schicht 10: Sobald der Ring wackelt, ans nächste Seil und E im Trommeltakt.
+func _tauziehen(dt: float) -> bool:
+	var nest := welt.schichtwelt.nest if welt.schichtwelt else null
+	if nest == null or not nest.tau.an or not welt.ich.im_nabel():
+		return false
+	var o := nest.tau.seil_ort(0)
+	for k in 4:
+		if nest.tau.seil_ort(k).distance_to(welt.ich.ort) < o.distance_to(welt.ich.ort):
+			o = nest.tau.seil_ort(k)
+	if _geradeaus(o, dt, 1.6):
+		welt.ich.steuerung.benutzen = true
+		welt.ich.steuerung.benutzen_neu = fmod(nest.tau._uhr, nest.tau._takt()) < 0.034
+	return true
 
 func _geradeaus(ziel: Vector3, dt: float, bis := 0.5) -> bool:
 	var sp := welt.ich
