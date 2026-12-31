@@ -1,10 +1,11 @@
 #!/bin/bash
 # paketprobe.sh <Ordner mit Nabelschau.x86_64 und .pck> <Spielstand.json> <Durchbrüche> [Durchbrüche nach Neuladen]
 # Mit PROBE_BILD=/tmp/x_ davor läuft es mit Bild und legt je Schicht zwei Bilder ab (über 13 GB Speicher, mehrere Minuten, nichts daneben).
+# PROBE_ORDNER=<Ordner> benutzt Einstellungen und fertige Shader von dort weiter, sonst dauert der Start mit Bild viel länger.
 # Arbeitet auf einer Kopie des Spielstands. "LEER" heißt: Die neue Schicht ist kaputt (in Schicht 10 normal, dort folgt das Finale).
-set -e; export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json} # wie in bild.sh
+set -e
 hier=$(cd "$(dirname "$0")" && pwd); ordner=$(cd "$1" && pwd)
-export XDG_DATA_HOME=$(mktemp -d); mkdir -p "$XDG_DATA_HOME/Nabelschau/spielstaende"
+export XDG_DATA_HOME=${PROBE_ORDNER:-$(mktemp -d)}; export XDG_CACHE_HOME=$XDG_DATA_HOME XDG_CONFIG_HOME=$XDG_DATA_HOME; mkdir -p "$XDG_DATA_HOME/Nabelschau/spielstaende"
 cp "$2" "$XDG_DATA_HOME/Nabelschau/spielstaende/platz0.json"
 printf '[autoload]\nProbe="*%s/paketprobe.gd"\n' "$hier" > "$ordner/override.cfg"
 trap 'rm -f "$ordner/override.cfg"' EXIT # darf nie in ein Paket geraten
