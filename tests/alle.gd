@@ -609,6 +609,15 @@ func test_grosser_nieser() -> void:
 	for f: String in ["nieser", "hatschi_gesamt", "hatschi_frei", "nieswurz", "hoechst", "tiefste", "geschafft", "runde_ab"]:
 		gleich(str(t.get(f)), str(s.get(f)), "übersteht Speichern und Laden: " + f)
 
+## Zu zweit kommt die neue Welt manchmal vor dem Ende des eigenen Niesers an. Auch dann muss das weiße Bild wieder aufgehen.
+func test_nieserblende_ohne_ende() -> void:
+	await get_tree().process_frame # vorher baut der Baum noch
+	var b := Nieserblende.holen(get_tree())
+	b.weiss(0.3)
+	Spiel.runde_neu.emit(0)
+	wahr(b._uhr >= 0.0 and b._neu_seit >= 0 and b._flaeche.color.a == 1.0, "die Blende läuft von selbst weiter")
+	b._weg()
+
 func test_kaugummi() -> void:
 	for ziel_voll in [false, true]:
 		for nachbarn in [0, 1, 4]:
