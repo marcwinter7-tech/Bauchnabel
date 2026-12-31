@@ -18,6 +18,7 @@ const NAMEN := ["Fluse", "Knäuel", "Bommel", "Zausel", "Puschel", "Wuschel", "F
 enum Tat {WARTET, KOMMT, LAEUFT, KLETTERT, FLIEGT, FRISST, KUSCHELT}
 
 class Tier:
+	var rest := Vector3.ZERO          # so weit hängt das Bild nach einem Satz noch hinterher
 	var ort := Vector3.INF
 	var vorn := Vector3.BACK          # wohin sie schaut
 	var hoch := Vector3.UP
@@ -124,7 +125,7 @@ func rufen() -> void:
 	t.hoch = Vector3.UP
 	t.tempo = Vector3.ZERO
 	t.tat = Tat.KOMMT
-	t.ap.play("kommen", 0.1)
+	Nachlauf.spiele(t.ap, "kommen", 0.1)
 	Klang.spiele("reitmilbe_kommt", t.ort)
 
 func aufsteigen() -> void:
@@ -167,7 +168,7 @@ func springen(t: Tier) -> void:
 	else:
 		t.tempo.y = SPRUNG
 	_in_luft = true
-	t.ap.play("springen", 0.08)
+	Nachlauf.spiele(t.ap, "springen", 0.08)
 	Klang.spiele("federsprung", t.ort, 0.75, 0.6)
 	welt.effekte.zeigen("staub", t.ort)
 
@@ -187,11 +188,16 @@ func _reiten(t: Tier, dt: float) -> void:
 	else:
 		_am_boden(t, wunsch * float(zahlen()["tempo_m_s"]), dt)
 	geritten_m += vorher.distance_to(t.ort)
+	# Über die Kante oder an die Wand geht es mit einem Satz. Zu sehen ist davon ein weicher Schwung, kein Sprung von einem Bild aufs nächste
+	var satz := t.ort - vorher - t.tempo * dt
+	if satz.length() > 0.3 and satz.length() < 6.0:
+		t.rest -= satz
+	t.rest *= exp(-dt * 7.0)
 	# Der Reiter sitzt oben auf dem Rücken und wippt im Takt der Schritte
 	_schritt += vorher.distance_to(t.ort)
 	var wippt := absf(sin(_schritt * 0.9)) * 0.09 * clampf(t.tempo.length() / 8.0, 0.0, 1.0)
 	var oben := clampf(t.hoch.y, 0.0, 1.0)
-	ich.ort = t.ort + t.hoch * lerpf(SITZ_WAND, SITZ, oben) - Vector3.UP * (1.0 - oben) * 0.9 + Vector3.UP * wippt
+	ich.ort = t.ort + t.rest + t.hoch * lerpf(SITZ_WAND, SITZ, oben) - Vector3.UP * (1.0 - oben) * 0.9 + Vector3.UP * wippt
 	ich.tempo = Vector3.ZERO
 	ich.am_boden = true
 
@@ -438,7 +444,7 @@ func _zeigen(id: int, t: Tier, dt: float) -> void:
 	var y := t.hoch
 	var z := (t.vorn - y * t.vorn.dot(y))
 	z = z.normalized() if z.length() > 0.01 else Vector3.BACK
-	t.bild.transform = Transform3D(Basis(y.cross(z), y, z), t.ort + Vector3.UP * welt.gelaende.versatz(t.ort.x, t.ort.z))
+	t.bild.transform = Transform3D(Basis(y.cross(z), y, z), t.ort + t.rest + Vector3.UP * welt.gelaende.versatz(t.ort.x, t.ort.z))
 	var a := "ruhe"
 	match t.tat:
 		Tat.LAEUFT: a = "laufen"
@@ -449,7 +455,7 @@ func _zeigen(id: int, t: Tier, dt: float) -> void:
 	if t.kaut > 0.0 and a in ["ruhe", "laufen"]:
 		a = "fressen" if a == "ruhe" else a
 	if t.ap.current_animation != a and not (a in ["springen", "kuscheln"] and t.ap.assigned_animation == a):
-		t.ap.play(a, 0.15)
+		Nachlauf.spiele(t.ap, a, 0.15)
 	var v := t.tempo.length() if id == welt.ich.id else float(zahlen()["tempo_m_s"])
 	t.ap.speed_scale = clampf(v / 9.0, 0.5, 1.6) if a in ["laufen", "klettern"] else 1.0
 

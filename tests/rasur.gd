@@ -43,7 +43,7 @@ func _ready() -> void:
 		if a == "tempo=1": _los_messen = true
 		if a == "spur=1": _spur = true
 	Steuerung.tasten_anlegen()
-	Spiel.speichern_erlaubt = false
+	# gespeichert wird wie im echten Spiel: eigenen Ordner über XDG_DATA_HOME geben
 	if rolle != "gast":
 		Spiel.neues_spiel(97)
 		Ausgangsstand.setzen(_schicht)
@@ -355,5 +355,12 @@ func _schluss() -> void:
 		_karte()
 		print("KARTE Hindernisse ", welt._hindernisse.map(func(h: Vector3) -> String: return "%.0f|%.0f r%.1f" % [h.x, h.z, h.y]))
 	print("ENDE %-9s glatt %d von %d, Felder %s, Maske %s, Röllchen %d, Geld %.0f, stehende Haare %d, Runde %d, Pack %d Zeichen" % [rolle, regel.glatt, regel.gesamt, regel.felder.hex_encode().md5_text().left(8), welt.glatthaut._maske.hex_encode().md5_text().left(8), welt.glatthaut._teile.size(), float(Spiel.stand.glattrasur.get("geld", 0.0)), stehen, Spiel.stand.nieser, JSON.stringify(welt.glatthaut.als_daten()).length()])
+	if rolle != "gast": # was auf der Platte liegt, muss dem Bauch gleichen
+		Spiel.stand_sofort_sichern()
+		var s := Speicher.laden(97)
+		var platte: Dictionary = s.glattrasur
+		var jetzt: Dictionary = JSON.parse_string(JSON.stringify(Spiel.stand.glattrasur))
+		var anders := jetzt.keys().filter(func(k: String) -> bool: return JSON.stringify(platte.get(k)) != JSON.stringify(jetzt[k]))
+		print("%s gespeichert: Nieser %d, Geld %.0f, Unterschiede %s" % ["ENDE" if anders.is_empty() and s.nieser == Spiel.stand.nieser else "FEHLER", s.nieser, float(platte.get("geld", 0.0)), anders])
 	await get_tree().create_timer(3.0 if rolle == "gastgeber" else 0.5).timeout
 	get_tree().quit()

@@ -240,12 +240,12 @@ func _milben_rennen() -> void:
 			m.position = p
 			m.rotation = Vector3(0, atan2(ziel.x - von.x, ziel.z - von.z), 0)
 			if ap.current_animation != "rennen":
-				ap.play("rennen", 0.1)
+				Nachlauf.spiele(ap, "rennen", 0.1)
 		else:
 			m.transform = arche.transform * Transform3D(Basis(Vector3.UP, k * 1.7), _platz(HINTEN[k]))
 			var a := "festhalten" if u > HA[1] else "winken" if k % 3 == 0 else "ruhe"
 			if ap.current_animation != a:
-				ap.play(a, 0.15)
+				Nachlauf.spiele(ap, a, 0.15)
 
 func _klein_an_bord(_dt: float) -> void:
 	var x := smoothstep(0.0, 1.0, (f.t - EINSTEIGEN_AB) / 3.0)

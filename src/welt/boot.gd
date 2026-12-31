@@ -86,7 +86,7 @@ func _bewegt(dt: float) -> void:
 	if ap.current_animation != "rammen" or not ap.is_playing():
 		var soll := "paddeln" if paddelt else "ruhe"
 		if ap.current_animation != soll:
-			ap.play(soll, 0.25)
+			Nachlauf.spiele(ap, soll, 0.25)
 	ap.speed_scale = clampf(0.6 + schnell * 0.09, 0.6, 1.8) if ap.current_animation == "paddeln" else 1.0
 	if ap.current_animation == "paddeln":
 		_paddel += dt * ap.speed_scale / 1.2

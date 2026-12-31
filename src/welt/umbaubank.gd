@@ -104,7 +104,7 @@ func _umgebaut(id: String) -> void:
 	baut = 0.0
 	var eltern: Array = Umbau.eintrag(Spiel.bal, id)["aus"]
 	for b in _baenke:
-		b.spieler.play("umbauen", 0.1)
+		Nachlauf.spiele(b.spieler, "umbauen", 0.1)
 		_einspannen(b, "Links", eltern[0])
 		_einspannen(b, "Rechts", eltern[1])
 		Klang.spiele("umbau", b.ort)
@@ -163,7 +163,7 @@ func _process(dt: float) -> void:
 			for t in b.teile:
 				t.queue_free()
 			b.teile.clear()
-			b.spieler.play("ruhe", 0.3)
+			Nachlauf.spiele(b.spieler, "ruhe", 0.3)
 
 func _ausspucken(b: Bank) -> void:
 	for t in b.teile:

@@ -69,7 +69,7 @@ func _process(dt: float) -> void:
 			elif _seit > 30.0:
 				_wahr(false, "sie schwebt am Schirm herab")
 		5:
-			if a.zustand == Milbenarche.Z.STEHT:
+			if a.zustand == Milbenarche.Z.STEHT and a._uhr > 1.2: # der Schirm fällt erst noch zusammen
 				_wahr(not a._schirm.visible and a._fusseln.visible, "gelandet, Deck voll Fusseln")
 			elif _seit > 20.0:
 				_wahr(false, "gelandet")

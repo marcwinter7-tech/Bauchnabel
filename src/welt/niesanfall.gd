@@ -121,6 +121,13 @@ func _process(dt: float) -> void:
 		wetter.sog.speed_scale = 0.03       # der Staub bleibt in der Luft stehen
 		wetter.sog.emitting = false
 		gesicht.pose("haaa", 60.0, 0.0)
+	for k in 3: # alles steht, nur die Nase hält es kaum noch aus
+		if _jetzt(vor, STILLE + [0.55, 0.95, 1.2][k]):
+			gesicht.zucken(0.35 + 0.3 * k)
+	if _jetzt(vor, TSCHI - 0.35):
+		gesicht.pose("haaa", 60.0, 2.2)
+	if _jetzt(vor, TSCHI + 1.35): # er sackt zurück und schaut verdutzt
+		gesicht.pose("danach", 14.0)
 	if _jetzt(vor, TSCHI):
 		_knall()
 	if _jetzt(vor, TSCHI + 0.13): # erst blitzt es, dann sieht man das Gesicht
@@ -210,7 +217,7 @@ func _kamera(dt: float, k: Camera3D) -> void:
 	var auf := smoothstep(0.0, 1.0, _blick)
 	var wo := Vector3(KINO.x, welt.gelaende.hoehe(KINO.x, KINO.z) + welt.gelaende.versatz(KINO.x, KINO.z) + KINO.y, KINO.z)
 	var zittern := k.position - Vector3.UP * Spieler.AUGE
-	wo += zittern * 2.0 + Vector3(0, 0, -1.2) * smoothstep(STILLE, TSCHI, t)
+	wo += zittern * (2.0 if t < TSCHI else 0.9) + Vector3(0, 0, -1.2) * smoothstep(STILLE, TSCHI, t)
 	var her := maxf(0.0, t - TSCHI)
 	if her > 0.0: # der Knall wirft einen zurück, wer nicht hält, fliegt richtig
 		wo += Vector3(0, 0.5, 2.6) * (1.0 - exp(-her * 7.0)) if haelt else Vector3(-1.5 * her, 5.0 * her - 1.1 * her * her, 9.0 * (1.0 - exp(-her * 2.0)))
@@ -222,7 +229,7 @@ func _kamera(dt: float, k: Camera3D) -> void:
 		k.global_basis = ziel * Basis.from_euler(Vector3(her * 1.5, sin(her * 2.0) * 0.4, her * 1.6))
 	var nah := smoothstep(STILLE - 0.6, TSCHI, t)
 	var weit := float(Einstellungen.hole("sichtfeld"))
-	k.fov = lerpf(weit, 42.0, nah) if t < TSCHI else lerpf(weit + 26.0, weit, smoothstep(0.0, 2.4, t - TSCHI))
+	k.fov = lerpf(weit, 42.0, nah) if t < TSCHI + 0.035 else lerpf(weit + 26.0, weit, smoothstep(0.0, 2.4, t - TSCHI))
 
 func _blenden() -> void:
 	var a := 0.0

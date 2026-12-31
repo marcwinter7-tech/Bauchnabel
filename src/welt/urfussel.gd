@@ -94,13 +94,13 @@ func gemach() -> float:
 
 func ruhe(a: String, ueber := 0.6) -> void:
 	_ruhe = a
-	ap.play(a, ueber)
+	Nachlauf.spiele(ap, a, ueber)
 
 ## Einmal spielen, danach zurück in die Ruhe
 func tut(a: String, ueber := 0.3, danach := "") -> float:
 	if danach != "":
 		_ruhe = danach
-	ap.play(a, ueber)
+	Nachlauf.spiele(ap, a, ueber)
 	ap.queue(_ruhe)
 	return ap.get_animation(a).length / gemach()
 

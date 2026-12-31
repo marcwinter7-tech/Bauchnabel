@@ -1093,7 +1093,7 @@ func _figur_spielen(f: Figur) -> void:
 	elif m.tat == T.HANDELT:
 		a = zuenfte.gebaerde(m)
 	if f.ap.current_animation != a and not (a == "kopfdrehen" and f.ap.assigned_animation == a):
-		f.ap.play(a, 0.12)
+		Nachlauf.spiele(f.ap, a, 0.12)
 
 # ---------- Klang ----------
 

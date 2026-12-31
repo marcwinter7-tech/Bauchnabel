@@ -89,7 +89,7 @@ func _bote_holen() -> void:
 
 func _zeigt(a: String) -> void:
 	if _ap.current_animation != a:
-		_ap.play(a, 0.15)
+		Nachlauf.spiele(_ap, a, 0.15)
 
 func _geht(zu: Vector3, tempo: float, dt: float, bis: float) -> bool:
 	var hin := (zu - _ort) * Vector3(1, 0, 1)

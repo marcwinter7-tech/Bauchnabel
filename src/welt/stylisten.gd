@@ -93,4 +93,4 @@ func _process(dt: float) -> void:
 
 func _spielen(m: Milbe, was: String) -> void:
 	if m.ap.current_animation != was:
-		m.ap.play(was, 0.15)
+		Nachlauf.spiele(m.ap, was, 0.15)

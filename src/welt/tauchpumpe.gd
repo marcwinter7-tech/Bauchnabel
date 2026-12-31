@@ -262,7 +262,7 @@ func _zeigen(p: Pumpe, s: Spieler, dt: float) -> void:
 		p.bild.rotation = Vector3(p.uhr * 5.0, p.bild.rotation.y, 0.4) * (1.0 if p.zustand == Z.FLIEGT else 0.4)
 	var soll := "pumpen" if p.zug > 0.1 else "ruhe"
 	if p.ap.current_animation != soll:
-		p.ap.play(soll, 0.25)
+		Nachlauf.spiele(p.ap, soll, 0.25)
 	p.licht.light_energy = 0.8 + 1.6 * p.zug * (0.6 + 0.4 * sin(p.uhr * TAU / 0.8))
 	# Der Schlauch: von der Hüfte über den Schlamm bis zur Pumpe
 	var rechts := Vector3(cos(s.gier), 0, -sin(s.gier))

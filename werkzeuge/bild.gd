@@ -695,7 +695,7 @@ func szene_folge() -> void:
 		var a := kn.ende_ort(0) * 1.22
 		stelle(a.x, a.z, kn._ball.position)
 	else:
-		if was in ["finger", "gitarre", "schnipsen"]: # Höhen zählen ab dem Boden in der Mitte
+		if was in ["finger", "gitarre", "schnipsen", "fund"]: # Höhen zählen ab dem Boden in der Mitte
 			var unten := welt.gelaende.hoehe(6.0, 0.0)
 			z[1] += unten
 			z[4] += unten
@@ -716,6 +716,9 @@ func szene_folge() -> void:
 	match was:
 		"rollen": kn.rollen()
 		"finger": welt.schichtwelt.finger.starten()
+		"fund": # vor den eigenen Füßen, nach 0,4 s eingesteckt
+			var vor := welt.ich.ort + (welt.ich.blick() * Vector3(1, 0, 1)).normalized() * 3.2
+			welt.schichtwelt.funde.legen(Fundstuecke.ARTEN[welt.schichtwelt.thema.nr][0][0], vor.x, vor.z)
 		"gitarre": welt.schichtwelt.haarspray._finger(welt.schichtwelt.haarspray._reihen_suchen(2))
 		"schnipsen": welt.schichtwelt.moor.ereignisse._starten(Moorereignisse.E.SCHNIPSEN, welt.schichtwelt.moor.ereignisse._naechste_eins(6), PackedInt32Array())
 	var t := 0.0
@@ -726,8 +729,37 @@ func szene_folge() -> void:
 			elif was == "pfropf" and not welt.pfropf.offen:
 				welt.pfropf.zieher[welt.ich.id] = 0.3
 			await get_tree().process_frame
+			if was == "fund" and t < 0.4 and t + get_process_delta_time() >= 0.4:
+				welt.schichtwelt.funde.nehmen()
 			t += get_process_delta_time()
 		await knips("%s_%05.2f" % [was, float(wann)])
+
+## Werkzeuge mit den eigenen Augen: nehmen, tippen, halten, loslassen, Bild für Bild. haelt=sauger,schere zeiten=0.2,0.35 (Ablauf: tests/griffablauf.gd)
+func szene_griff() -> void:
+	for n: CanvasLayer in get_child(0).find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	if welt.schichtwelt and welt.schichtwelt.finger:
+		welt.schichtwelt.finger.vorbei = true
+	if _arg.has("nah"):
+		for n: Node3D in [welt.haarfeld, welt.flaum, welt.lager, welt.muehle, welt.nester, welt.beifussel]:
+			n.visible = false
+	Griffablauf.hin(welt, "hand")
+	Griffablauf.nehmen(welt.ich, "hand")
+	await warte(1.0)
+	for name: String in str(_arg.get("haelt", "sauger")).split(","):
+		Griffablauf.hin(welt, name)
+		Griffablauf.nehmen(welt.ich, name)
+		var t := 0.0
+		for wann: String in str(_arg.get("zeiten", "0.2,0.3,0.45,0.8,1.3,1.45,2.5,2.6,2.8,3.2,3.6,4.1,4.25,4.5")).split(","):
+			while t < float(wann):
+				Griffablauf.schritt(welt.ich, t)
+				await get_tree().process_frame
+				t += get_process_delta_time()
+			await knips("%s_%05.2f" % [name, t])
+		while t < 5.0:
+			Griffablauf.schritt(welt.ich, t)
+			await get_tree().process_frame
+			t += get_process_delta_time()
 
 func szene_halm() -> void:
 	stelle(0.0, 13.5, Vector3(5.2, -4, 9.6))
