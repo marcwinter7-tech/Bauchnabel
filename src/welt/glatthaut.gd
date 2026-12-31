@@ -387,7 +387,7 @@ func _spalte_glaetten(x: int) -> void:
 		var p := Glattrasur.mitte(fz * Glattrasur.BREIT + x)
 		welt.flaum.maehen(Vector3(p.x, 0, p.y), 0.36)
 		if fehlt and randf() < 0.1:
-			welt.effekte.zeigen("schaum", _auf(p, 0.2))
+			welt.effekte.zeigen("schaumwolke", _auf(p, 0.2))
 	if x % 2 == 0:
 		var mx := floori(Glattrasur.ECKE.x + x * Glattrasur.FELD)
 		for mz in range(int(Glattrasur.ECKE.y), int(Glattrasur.ECKE.y + Glattrasur.TIEF * Glattrasur.FELD)):

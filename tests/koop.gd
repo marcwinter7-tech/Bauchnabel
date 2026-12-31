@@ -303,6 +303,7 @@ func _nies_schritt(dt: float) -> void:
 	if ich == null: return
 	var st := ich.steuerung
 	st.benutzen_neu = false
+	_nies_ablauf()
 	match _stufe:
 		0:
 			if welt.spieler.size() < _viele and rolle != "allein":
@@ -382,6 +383,17 @@ func _nies_schritt(dt: float) -> void:
 				await get_tree().create_timer(10.0 if rolle == "gastgeber" else 6.0).timeout
 				get_tree().quit()
 
+## Jede halbe Sekunde Nieser eine Zeile mit der Uhrzeit des Rechners: So sieht man, ob alle dasselbe zur selben Zeit sehen.
+var _ablauf_k := 0
+
+func _nies_ablauf() -> void:
+	var a := welt.anfall
+	if not a.laeuft or a.t < _ablauf_k * 0.5:
+		return
+	_ablauf_k = int(a.t / 0.5) + 1
+	var k := get_viewport().get_camera_3d()
+	print("ABLAUF %s%s t %.1f um %.2f Bauch %.2f Luft %.2f Kino %s hält %s Tempo %.2f Kamera %s Blick %s" % [rolle, _nr, floorf(a.t * 2.0) / 2.0, fmod(Time.get_unix_time_from_system(), 1000.0) - (a.t - floorf(a.t * 2.0) / 2.0), a._hub.wert if "wert" in a._hub else 0.0, welt.gelaende.luft, a.kino(), a.haelt, Engine.time_scale, k.global_position.snappedf(0.1), (-k.global_basis.z).snappedf(0.01)])
+
 ## Einer geht mitten im Nieser. Beim Gastgeber muss der Nieser zählen, wer bleibt, darf nicht hängen.
 func _weg_schritt() -> bool:
 	if _stufe == 4 and is_instance_valid(welt) and welt.anfall.laeuft and welt.anfall.t < _weg_t:
@@ -400,7 +412,7 @@ func _weg_schritt() -> bool:
 			print("%s %s: gespeichert mit Nieser %d, Hatschis %d, Schicht %d, einmalige Käufe %d, Geld %.0f" % ["ENDE" if s.nieser == int(_vorher["nieser"]) + 1 else "FEHLER", rolle, s.nieser, s.hatschi_gesamt, s.schicht_nr, _einmalige(s), s.geld])
 			get_tree().quit()
 			return true
-	if _k_uhr < float(_vorher["uhr"]) + 16.0:
+	if _k_uhr < float(_vorher["uhr"]) + 22.0:
 		return false
 	_stufe = 9
 	var blende := is_instance_valid(Nieserblende.da)
