@@ -399,6 +399,8 @@ func _gutschreiben(r: Robo) -> void:
 	Spiel.helfer_buchen(menge, menge * float(Spiel.bal.schicht(nr)["wert"]) * Helfer.wertfaktor(Spiel.bal, Spiel.werte()), nr)
 	if _im_nabel():
 		var rest := (menge - r.gefressen) / Spiel.bal.flocke(nr)
+		if welt.schichtwelt.piercing and rest > 0.0:
+			rest -= welt.schichtwelt.piercing.helfer_trug(rest)
 		var n := 1 if welt.schichtwelt.see else 6
 		for k in n if rest > 0.0 else 0:
 			var a := randf() * TAU
@@ -431,12 +433,12 @@ func _abgeben(nr: int, saat: int) -> void:
 # ---------- Wettrennen ----------
 
 func _rennen_planen(dt: float) -> void:
-	if liste.size() < 2 or Spiel.stand.unten_offen():
+	if liste.size() < 2 or Spiel.stand.unten_offen() or welt.finale.laeuft():
 		_rennt = false
 		return
 	if not _rennt:
 		_rennen_in -= dt
-		if _rennen_in <= 0.0 and liste.all(func(r: Robo) -> bool: return r.zustand == Z.SUCHT):
+		if _rennen_in <= 0.0 and not welt.finale.laeuft() and liste.all(func(r: Robo) -> bool: return r.zustand == Z.SUCHT):
 			_rennen_in = WETTRENNEN_S * randf_range(0.8, 1.2)
 			_rennt = true
 			_start_uhr = 0.0

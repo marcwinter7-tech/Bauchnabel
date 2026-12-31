@@ -101,7 +101,8 @@ func auffrischen() -> bool:
 	elif _faellt_in < 0.0:
 		_lose = 1.0
 	# Was der nächste Nieser bringt, zeigt sich vorher als Rätsel
-	wartet_auf_nieser = status == Kaeufe.Status.VERSTECKT and int(u.get("nach_nieser", 0)) == Spiel.stand.nieser + 1 and int(u["schicht"]) <= Spiel.stand.tiefste
+	wartet_auf_nieser = status == Kaeufe.Status.VERSTECKT and int(u.get("nach_nieser", 0)) == Spiel.stand.nieser + 1 and int(u["schicht"]) <= Spiel.stand.tiefste \
+		and Riese.offen(Riese.nach_nieser(Spiel.bal, Spiel.stand.nieser + 1)) # was erst bei einem verschlossenen Riesen herausfliegt, sieht man nicht
 	if wartet_auf_nieser:
 		status = Kaeufe.Status.RAETSEL
 	var gruppe: String = u.get("wahlgruppe", "")

@@ -24,6 +24,9 @@ func _ready() -> void:
 	anzeige.welt = welt
 	add_child(anzeige)
 	welt.eingetaucht.connect(func() -> void: add_child(Schlammblende.new()))
+	var atem := Atemblende.new()
+	atem.welt = welt
+	add_child(atem)
 	welt.verrusst.connect(func() -> void: add_child(Russblende.new()))
 	welt.geplatzt.connect(func() -> void: add_child(Kaugummiblende.new()))
 	tafel = Tafel.new()
@@ -53,6 +56,12 @@ func _ready() -> void:
 	pause.zum_menue.connect(_zum_menue)
 	pause.einstellungen_offen.connect(func(ja: bool) -> void: anzeige.visible = not ja and not Admin.anzeige_weg) # freie Sicht auf die Grafik
 	ende.zum_menue.connect(_zum_menue)
+	ende.von_vorn.connect(welt.finale.weiter)
+	welt.finale.abspann.connect(func() -> void:
+		for t: CanvasLayer in [pause, tafel]:
+			if t.visible:
+				t.call("schliessen")
+		ende.nach_bruno())
 	_ende_gezeigt = Riese.schluss(Spiel.bal, Spiel.stand)
 	Spiel.runde_neu.connect(func(_h: int) -> void: _neu_aufbauen.call_deferred())
 	if welt.autospieler == null:
@@ -92,20 +101,24 @@ func _nach_dem_nieser() -> void:
 	if not is_inside_tree():
 		return
 	if Riese.bei_rocko() and not Spiel.stand.rocko.get("angekommen", false):
-		await _ankommen()
+		await _ankommen(Rockoankunft.new())
+	elif Riese.bei_groesstem() and not Spiel.stand.groesster.get("angekommen", false):
+		await _ankommen(Riesenankunft.new())
 	await get_tree().create_timer(1.8, false).timeout
 	anzeige.einblenden("Angenäht ist angenäht.", "Nur die Stufen fallen ab. Alles, was ihr könnt, bleibt.")
 	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(welt.hatschis):
 		welt.hatschis.los()
+	if Spiel.stand.goldschicht > 0:
+		await get_tree().create_timer(4.0, false).timeout
+		anzeige.einblenden("Goldener Staub", "Diese Runde ist Schicht %d vergoldet: %s." % [Spiel.stand.goldschicht, Spiel.bal.schicht(Spiel.stand.goldschicht)["name"]])
 
-## Der Umzug zu Rocko, einmal je Spielstand
-func _ankommen() -> void:
-	var a := Rockoankunft.new()
-	a.welt = welt
+## Der Umzug zum nächsten Riesen, einmal je Spielstand
+func _ankommen(a: Node) -> void:
+	a.set("welt", welt)
 	add_child(a)
-	a.aufbauen()
-	await a.fertig
+	a.call("aufbauen")
+	await Signal(a, "fertig")
 
 ## Nach dem Großen Nieser steht eine frische Welt da. Der Name bleibt, damit sich alle Mitspieler wiederfinden.
 func _neu_aufbauen() -> void:
@@ -146,7 +159,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				t.call("schliessen")
 				get_viewport().set_input_as_handled()
 			return
-	if e.is_action_pressed("tafel") and not pause.visible:
+	if e.is_action_pressed("tafel") and not pause.visible and not welt.finale.laeuft():
 		tafel.umschalten()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("menue"):
@@ -155,6 +168,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			pause.umschalten()
 		get_viewport().set_input_as_handled()
+	elif welt.finale.laeuft():
+		return
 	elif e.is_action_pressed("benutzen"):
 		if tafel.visible:
 			tafel.schliessen()
@@ -162,6 +177,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			Spiel.umschlag_oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.friseur and welt.lager.zuwachs.friseur.nah(welt.ich.ort):
 			welt.lager.zuwachs.friseur.benutzen()
+		elif not pause.visible and not welt.ich.gebunden and welt.lager.zuwachs.turm and welt.lager.zuwachs.turm.nah(welt.ich.ort):
+			welt.lager.zuwachs.turm.benutzen()
 		elif not pause.visible and not welt.ich.gebunden and welt.nieswurz.nah(welt.ich.ort) and not welt.anfall.laeuft:
 			wurz.oeffnen()
 		elif not pause.visible and not welt.ich.gebunden and welt.leine.nummer() >= 0:

@@ -26,7 +26,7 @@ var _haende := 1.0                # Anteil der Länge, an dem die Hände sitzen
 ## Vor Haarfeld.fertigstellen() rufen, die Haare brauchen dort ihren Platz.
 func aufbauen(w: Welt) -> void:
 	welt = w
-	for k in (0 if Riese.bei_rocko() else ANZAHL): # Rocko lässt sich enthaaren
+	for k in (0 if Riese.glatt() else ANZAHL): # Rocko lässt sich enthaaren
 		var a := (k + 0.5) * TAU / ANZAHL + 0.13 * sin(k * 2.3)
 		var l := Liane.new()
 		l.wurzel = Vector3(sin(a) * 21.6, 0, cos(a) * 21.6)
@@ -59,7 +59,7 @@ func haengt() -> bool:
 	return an >= 0
 
 func _process(dt: float) -> void:
-	var da := Spiel.frei("liane") and welt.schichtwelt != null
+	var da := Spiel.frei("liane") and welt.schichtwelt != null and get_tree().get_first_node_in_group("hemd") == null # sonst stechen sie durchs Hemd
 	if da != _da:
 		_da = da
 		for l in liste:

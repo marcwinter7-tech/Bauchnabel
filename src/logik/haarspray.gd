@@ -23,6 +23,9 @@ const AUTOGRAMME := [
 	["Hotelschlüssel", "Aus Versehen mitgenommen. Und das Bett."],
 	["Postkarte", "Komme Sonntag zum Essen. Roland."],
 ]
+## Welches Modell zu welchem Autogramm gehört. Drei davon gibt es auch als gewöhnlichen Fund.
+const AUTOGRAMM_BILD := ["Fund_blockfloete", "Fund_kassette", "Auto_bandfoto", "Auto_plakat", "Auto_eintrittskarte", "Fund_plektrum", "Auto_dose",
+	"Auto_sonnenbrille", "Auto_schallplatte", "Auto_setliste", "Auto_hotelschluessel", "Auto_postkarte"]
 const FRISUREN := ["Igel", "Tolle", "Irokese", "Locken", "Zopf", "Graues Haar"]
 const GRAU := 5                       # diese Frisur gibt es nur, wenn das graue Haar weg ist
 

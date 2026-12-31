@@ -3,6 +3,8 @@ extends RefCounted
 ## Der Große Nieser: Wann Bruno niesen kann, was er bringt und was danach neu beginnt.
 ## "Angenäht ist angenäht. Nur die Stufen fallen ab."
 
+const BRUNO_ENDE := 10                # nach dieser Schicht ziehen alle um
+
 static func _zahlen(bal: Balancing) -> Dictionary:
 	return bal.roh["nieswurz"]
 
@@ -54,8 +56,10 @@ static func oeffnet_bei(bal: Balancing, stand: Spielstand) -> float:
 
 # ---------- Nieswurz ----------
 
-## Diese Knoten blühen schon. Die anderen wachsen mit den Schichten, die noch gebaut werden.
-const BLUEHT := ["warm_angezogen", "taschentuch", "offene_falten", "muskelgedaechtnis", "nachwirkung"]
+## Diese Knoten blühen schon, mehr kann man bei Bruno nicht bezahlen. Die übrigen sieht man nicht, sie kommen mit den nächsten Riesen.
+const BLUEHT := ["warm_angezogen", "taschentuch", "nachwirkung", "offene_falten", "zweite_tasche", "goldener_staub", "muskelgedaechtnis", "kitzelgedaechtnis"]
+const KITZEL_MAL := 1.3               # Kitzelgedächtnis: so viel stärker wirkt der Rausch
+const GOLD_MAL := 3.0                 # Goldener Staub: so viel mehr ist in der vergoldeten Schicht alles wert
 
 static func hat(stand: Spielstand, id: String) -> bool:
 	return stand.nieswurz.has(id)
@@ -109,19 +113,26 @@ static func neue_runde(bal: Balancing, stand: Spielstand) -> int:
 	var plus := ertrag(bal, stand)
 	stand.hatschi_gesamt += plus
 	stand.hatschi_frei += plus
-	stand.nieser += 1
+	if Riese.offen(Riese.nach_nieser(bal, stand.nieser + 1)):
+		stand.nieser += 1
+	else: # der nächste Riese ist noch zu: Es geht beim selben von vorn los, das Finale kann man wieder erreichen
+		stand.bruno_fertig = true
 	stand.milben = Milben.nach_nieser(stand.milben)
 	stand.runde_ab = stand.verdient
 	stand.geld = 0.0
 	stand.hoechste_merken(bal)
 	for id: String in stand.stufen.keys():
-		if not Kaeufe.ist_einmalig(bal.nach_id[id]):
+		if not Kaeufe.ist_einmalig(bal.nach_id[id]) and not Andenken.behaelt(stand, id):
 			stand.stufen.erase(id)
 	var gratis := startstufen(bal, stand)
 	if gratis > 0:
 		stufen_schenken(bal, stand, gratis)
-	for p: String in stand.spieler:
-		stand.spieler[p]["tank"] = []
+	if not hat(stand, "zweite_tasche"):
+		for p: String in stand.spieler:
+			stand.spieler[p]["tank"] = []
+	stand.goldschicht = randi_range(1, mini(stand.geschafft, BRUNO_ENDE)) if hat(stand, "goldener_staub") and stand.geschafft > 0 else 0
+	if hat(stand, "kitzelgedaechtnis"):
+		stand.kitzel = {"anzeige": float(bal.roh["kitzelrausch"]["voll"])}
 	var riese := Riese.nummer(bal, stand)
 	stand.schicht_nr = Riese.erste_schicht(bal, riese)
 	stand.lagen.clear()
@@ -162,6 +173,24 @@ static func stufen_schenken(bal: Balancing, stand: Spielstand, n: int) -> void:
 		var id: String = u["id"]
 		if not Kaeufe.ist_einmalig(u) and int(u["schicht"]) <= stand.tiefste and Kaeufe.voraussetzung_ok(stand, u):
 			stand.stufen[id] = maxi(Kaeufe.stufe(stand, id), mini(n, Kaeufe.hoechststufe(bal, stand, id)))
+
+## So viele davon sind gerade bezahlbar. Fehlt noch der Knopf aus "reserve_fuer", bleibt sein Preis liegen:
+## Ohne das Loch im Beutel passt beim dritten Riesen kein einziges Teil in den Tank.
+static func bezahlbar(bal: Balancing, stand: Spielstand) -> Array:
+	var geld := stand.geld - reserve(bal, stand)
+	var aus := []
+	for r: Array in rueckkaeufe(bal, stand):
+		if geld < float(r[1]):
+			break
+		geld -= float(r[1])
+		aus.append(r)
+	return aus
+
+static func reserve(bal: Balancing, stand: Spielstand) -> float:
+	var id: String = bal.roh["schlafzimmer"]["reserve_fuer"]
+	if Riese.nummer(bal, stand) != Riese.GROESSTER or Kaeufe.stufe(stand, id) > 0 or not Kaeufe.voraussetzung_ok(stand, bal.nach_id[id]):
+		return 0.0
+	return Kaeufe.preis(bal, stand, id)
 
 ## Stufen, die man schon einmal hatte und jetzt für wenig Geld wiederbekommt: [Kennung, Preis], günstigste zuerst.
 static func rueckkaeufe(bal: Balancing, stand: Spielstand) -> Array:

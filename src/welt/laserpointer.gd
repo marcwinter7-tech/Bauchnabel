@@ -24,8 +24,8 @@ func wahl() -> String:
 func schritt(dt: float) -> void:
 	var l := licht()
 	_gesagt = maxf(0.0, _gesagt - dt)
-	if l == null:
-		an = false
+	if l == null: # in Schicht 10 schaltet ihn krustenwerk.gd
+		an = an and sp.werkzeug == "laserpointer"
 		return
 	var dran := sp.werkzeug == "laserpointer" and sp.im_nabel() and l.mein_staender() == null
 	if _stellt >= 0.0:

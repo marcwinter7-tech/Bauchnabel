@@ -66,6 +66,9 @@ func _init() -> void:
 		add_child(r)
 		_reihen.append(r)
 
+func haengt() -> bool:
+	return _reihen[0].visible
+
 func zeigen() -> void:
 	var b := welt.schichtwelt.brett if welt.schichtwelt else null
 	var an := b != null and b.offen() and welt.ich.im_nabel()

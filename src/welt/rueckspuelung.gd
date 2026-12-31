@@ -41,9 +41,14 @@ func _taste(dt: float) -> void:
 		_gesperrt = true
 	_gesperrt = _gesperrt and st.blasen
 	_gehalten = _gehalten + dt if st.blasen else 0.0
-	an = Spiel.frei("rueckspuelung") and st.blasen and not _gesperrt and _gehalten > 0.12 and not sp.gebunden and not sp.sitzt
+	an = Spiel.frei("rueckspuelung") and st.blasen and not _gesperrt and _gehalten > 0.12 and not sp.gebunden and not sp.sitzt and not _ruft()
 	if an and sp.werkzeug != "sauger":
 		sp.werkzeug_waehlen(1)
+
+## Dieselbe Taste ruft in Schicht 17 „Umdrehen!“, wenn er dafür wach genug ist
+func _ruft() -> bool:
+	var z := sp.welt.schichtwelt.zimmer if sp.welt.schichtwelt else null
+	return z != null and (z.ereignisse.rufbar() or z.ereignisse.dreht_sich())
 
 func _kegel_von() -> Vector3:
 	return sp.auge() - Vector3.UP * 0.7

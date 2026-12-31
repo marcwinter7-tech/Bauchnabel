@@ -80,7 +80,9 @@ func _process(_dt: float) -> void:
 			if _nr > _bis: _ende()
 			else: _naechste()
 		return
-	if _bild == 10:
+	if _bild > 500 and not Riese.geht_tiefer(Spiel.bal, _nr): # darunter ist noch nichts gebaut
+		_ende()
+	elif _bild == 10:
 		_streuen()
 	elif _bild == 500:
 		_pruefen("Schicht %d vor dem Durchbruch" % _nr)
@@ -174,7 +176,9 @@ func _pruefen(wo: String) -> void:
 	if welt.schichtwelt and not welt.schichtwelt.hoehle and not welt.schichtwelt.stadt: # Kaugummi klebt an Fäden, Krusten an Häusern
 		for b in welt.schichtwelt.brocken.liste:
 			var g := welt.schichtwelt.brocken.groesse(b)
-			if b.frei and b.kette == null and b.y - g * b.sorte.dicke > welt.gelaende.hoehe(b.x, b.z) + 0.6:
+			var m := welt.schichtwelt.brocken as Moebel
+			var unten := m._soll(b) if m else welt.gelaende.hoehe(b.x, b.z) + g * b.sorte.dicke # ein Stuhl darf auf der Kommode stehen
+			if b.frei and b.kette == null and b.y > unten + 0.6:
 				bei[Vector3(b.x, b.y, b.z).snappedf(0.1)] = g
 	if welt.schichtwelt and welt.schichtwelt.raum.kram: # in den Falten steckt nur, was man auch erreicht
 		var kram := welt.schichtwelt.raum.kram

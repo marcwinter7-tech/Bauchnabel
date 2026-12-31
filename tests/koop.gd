@@ -43,6 +43,8 @@ func _ready() -> void:
 		Spiel.neues_spiel(97 if _weg == "" else Speicher.PROBE_PLATZ)
 		if _schicht > 1:
 			Ausgangsstand.setzen(_schicht)
+			if _schicht == 17:
+				Ausgangsstand.eingerichtet()
 			Spiel.stand.spielzeit = 0.0
 		assert(rolle == "allein" or Netz.gastgeber_werden() == OK)
 		_los()
@@ -97,6 +99,7 @@ func _process(dt: float) -> void:
 		_schreiben("Stand")
 	if _t > dauer + 6.0:
 		_schreiben("ENDE")
+		_pause_pruefen()
 		set_process(false)
 		await get_tree().create_timer(4.0 if rolle == "gastgeber" else 0.5).timeout
 		get_tree().quit()
@@ -120,6 +123,14 @@ func _finger_schreiben(wann: String) -> void:
 		spitze = maxf(spitze, sw.masse.hoch[k] - sw.masse.boden[k])
 	print("FINGER %s %-9s Uhr %.1f, Hand bei %s, Masse %.0f, höchster Haufen %.2f, geworfen %d, lose %d" % [wann, rolle, _t, sw.finger._bild.position.snapped(Vector3.ONE * 0.1), sw.masse.flocken(), spitze, sw.finger._geworfen, welt.fusselfeld.lose])
 
+## Öffnen und speichern kann nur der Gastgeber, beim Gast stehen die Knöpfe gar nicht erst da.
+func _pause_pruefen() -> void:
+	var p: Pausenmenue = welt.get_parent().get("pause")
+	p.oeffnen()
+	var stimmt := p._koop.visible == (rolle != "gast") and p._ende.text.begins_with("Zum") == (rolle == "gast")
+	print("%s Pausenmenü %s: „%s“" % ["ENDE" if stimmt else "FEHLER", rolle, p._ende.text])
+	p.schliessen()
+
 func _schreiben(was: String) -> void:
 	var s := Spiel.stand
 	var st := 0
@@ -128,6 +139,8 @@ func _schreiben(was: String) -> void:
 	var n := 0
 	for k in welt.nester.liste.size(): n += welt.nester.menge(k)
 	print("%s %-9s geld %.2f geräumt %.1f steht %d weg %d nester %d lose %d stufen %d spieler %d preis×%d gebuckelt %.0f" % [was, rolle, s.geld, s.geraeumt, st, s.haare_duenn.count(-1.0), n, welt.fusselfeld.lose, s.stufen.size(), welt.spieler.size(), s.spielerzahl_preis, welt.ich.tank.menge])
+	for q: Spieler in welt.spieler.values():
+		print("%s %-9s Werkzeug von %s: %s%s" % [was, rolle, "Gastgeber" if q.id == 1 else "Gast", q.werkzeug, "" if q.lokal else ", sichtbar %s, Hand %.0f cm daneben" % [q.figur.werkzeug._aktuell, q.figur.werkzeug.daneben * 100.0]])
 	if welt.schichtwelt:
 		var sw := welt.schichtwelt
 		var rest := 0.0
@@ -414,7 +427,7 @@ const KRAM_5: Array[String] = ["frostsprueher", "kaugummi_trampolin", "splitterk
 var _k5: Array[int] = []
 
 var _kram6: KoopKram6
-var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9, 11: KoopKram11, 12: KoopKram12}
+var KRAM := {7: KoopKram7, 8: KoopKram8, 9: KoopKram9, 11: KoopKram11, 12: KoopKram12, 13: KoopKram13, 17: KoopKram17, 19: KoopKram19, 15: KoopKram15}
 var _kramspiel: RefCounted
 
 func _kramspiel_schritt(dt: float) -> void:

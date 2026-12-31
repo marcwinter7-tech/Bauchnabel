@@ -80,7 +80,7 @@ func schritt(dt: float) -> void:
 	if _still > VERLOREN_S:
 		_unterwegs = 0.0
 	var eigene := _schwarm()
-	an = (st.saugen or not eigene.is_empty()) and sp.werkzeug == "sauger" and not sp.spuelung.an and (st.saugen or _platz())
+	an = (st.saugen or not eigene.is_empty()) and (sp.werkzeug == "sauger" or sp.beutel.aussen and st.saugen) and not sp.spuelung.an and (st.saugen or _platz())
 	anlauf = move_toward(anlauf, 1.0 if an else 0.0, dt / (0.25 if an else 0.5))
 	stopfen.schritt(dt, an and anlauf > 0.35 and _platz())
 	_schiessen(dt)
@@ -91,7 +91,7 @@ func schritt(dt: float) -> void:
 	if schiesst and not Spiel.frei("gegenstrom"):
 		_nest_loslassen()
 		return
-	if sp.werkzeug == "sauger":
+	if sp.werkzeug == "sauger" or sp.beutel.aussen:
 		if anlauf > 0.35 and an:
 			_sog(dt)
 		else:
@@ -101,6 +101,8 @@ func schritt(dt: float) -> void:
 
 ## Sogschweif: Im Laufen zieht man alles Lose in 3 m Umkreis hinter sich her, es wandert von selbst in den Tank.
 func _schweif(dt: float) -> void:
+	if Andenken.hat(Spiel.stand, "bartlocke") and not an and sp.werkzeug != "hand" and _platz(): # Alles Lose kommt von selbst
+		einholen(sp.ort + Vector3.UP * 0.6, 7.0, 0.5, dt)
 	if not Spiel.frei("sogschweif") or Vector2(sp.tempo.x, sp.tempo.z).length() < 2.0 or an or sp.werkzeug == "hand" or not _platz():
 		return
 	einholen(sp.ort + Vector3.UP * 0.6, 3.0, 0.35, dt, -0.2) # nicht, was vor einem liegt
@@ -122,6 +124,29 @@ func einholen(ort: Vector3, weit: float, anteil: float, dt: float, wohin := -1.0
 		if _angefragt.has(nr) or (Tank.form_von(teil["art"]) == 5 and Spiel.wert("schluckgroesse") < 2.0):
 			continue
 		_schweif_vorrat -= teil["menge"]
+		_unterwegs += teil["menge"]
+		_angefragt[nr] = 0.8
+		_wie_viel[nr] = teil["menge"]
+		sp.welt.teil_ansaugen(nr)
+		n += 1
+	return n
+
+func voll() -> bool:
+	return not _platz()
+
+## Überdruck: Loses im ganzen Umkreis, das Nächste zuerst, bis so viel unterwegs ist. Liefert die Zahl der Teile.
+func alles_holen(ort: Vector3, weit: float, hoechstens: float) -> int:
+	var feld := sp.welt.fusselfeld
+	var n := 0
+	var menge := 0.0
+	for i in feld.im_kegel(ort, sp.blick(), weit, -1.0):
+		if menge >= hoechstens or not _platz():
+			break
+		var teil := feld.teil(i)
+		var nr := feld.kennung(i)
+		if _angefragt.has(nr) or (Tank.form_von(teil["art"]) == 5 and Spiel.wert("schluckgroesse") < 2.0):
+			continue
+		menge += teil["menge"]
 		_unterwegs += teil["menge"]
 		_angefragt[nr] = 0.8
 		_wie_viel[nr] = teil["menge"]
@@ -160,6 +185,8 @@ func _sog(dt: float) -> void:
 	var hin := sp.blick()
 	var andere := sp.welt.schichtwelt.sogquelle(sp.id) if sp.welt.schichtwelt else {}
 	var taucht := not andere.is_empty()
+	if sp.beutel.aussen: # dort ist jetzt die Düse, auch für das Zappeln
+		m = andere
 	if taucht: # der Sog kommt aus der Tauchpumpe oder dem Rüssel des Saugmobils
 		von = andere["ort"]
 		hin = andere["richtung"]
@@ -185,6 +212,8 @@ func _sog(dt: float) -> void:
 	var alle := PackedInt32Array(_schwarm())
 	var schwarm := alle.size()
 	alle.append_array(funde)
+	if Spiel.frei("baendchen"):
+		alle = _einlass(alle, schwarm)
 	for k in mini(alle.size(), 60):
 		var i := alle[k]
 		var teil := feld.teil(i)
@@ -220,6 +249,22 @@ func _sog(dt: float) -> void:
 		_unterwegs += sp.welt.glatthaut.ansaugen(von, hin, weite + 1.2, c, _platz_rest(), dt)
 	if not taucht:
 		_nest_ziehen(dt, von, weite, c, kraft)
+
+## Bändchenkontrolle: Goldenes und Großes darf vor, Staub stellt sich hinten an. Der eigene Schwarm kommt trotzdem zuerst.
+var _kontrolle := 0.0
+
+func _einlass(alle: PackedInt32Array, schwarm: int) -> PackedInt32Array:
+	var feld := sp.welt.fusselfeld
+	var schlange := Array(alle.slice(schwarm, schwarm + 160))
+	if schlange.size() < 2:
+		return alle
+	schlange.sort_custom(func(a: int, b: int) -> bool: return feld._wert[a] > feld._wert[b])
+	if feld._wert[schlange[0]] > feld._wert[schlange[-1]] * 6.0 and Time.get_ticks_msec() * 0.001 > _kontrolle:
+		_kontrolle = Time.get_ticks_msec() * 0.001 + 14.0
+		Klang.spiele_flach("bitte_sehr", 1.0, 0.6)
+	var aus := alle.slice(0, schwarm)
+	aus.append_array(PackedInt32Array(schlange))
+	return aus
 
 ## Trockener Schlamm bleibt im Hals stecken: "Blörb". Kostet nichts, erklärt aber, wozu man Schaum braucht.
 var _bloerb := 0.0
@@ -334,23 +379,33 @@ func _schiessen(dt: float) -> void:
 	if stopfen.sperrt():
 		schiesst = false
 		return
-	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and sp.werkzeug in ["hand", "sauger"]
-	if sp.werkzeug == "magnet" and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
+	schiesst = sp.steuerung.schiessen and sp.tank.menge > 0.0 and (sp.werkzeug in ["hand", "sauger"] or sp.beutel.in_der_hand())
+	if schiesst and sp.im_nabel() and sp.welt.schichtwelt.zimmer and sp.welt.schichtwelt.zimmer.kissen.haelt():
+		schiesst = false # erst fliegt das Kissen
+		return
+	if sp.werkzeug == "magnet" and sp.magnet.schwarm() and (sp.magnet._wurf >= 0.0 or not sp.magnet.schwarm().von(sp.id).is_empty()):
 		return # die rechte Taste wirft jetzt den Schwarm
 	if sp.werkzeug in ["gasballon", "zuender"] and sp.im_nabel():
 		return # die rechte Taste setzt den Ballon ab oder wirft den Funken
 	if sp.werkzeug in ["taschenspiegel", "peitsche"] and sp.im_nabel():
 		return # die rechte Taste nimmt den Spiegel zurück oder zieht am Haar
+	if sp.werkzeug == "blitzgabel" and sp.im_nabel():
+		return # die rechte Taste fängt jetzt einen Blitz
 	if sp.werkzeug == "pfeife":
 		return # die rechte Taste trillert oder schwenkt die Fahne
 	if sp.steuerung.schiessen and sp.tank.menge > 0.0 and not schiesst:
 		sp.werkzeug_waehlen(1) # wer schießen will, bekommt von selbst den Sauger in die Hand
 	_schuss_uhr = maxf(-0.1, _schuss_uhr - dt)
+	if _laden(dt):
+		return
 	if not schiesst:
 		return
-	var rate := Spiel.wert("schussrate") if sp.werkzeug == "sauger" else 5.0
+	var rate := Spiel.wert("schussrate") if sp.werkzeug != "hand" else 5.0
 	while _schuss_uhr <= 0.0 and sp.tank.menge > 0.0:
-		var teil := sp.tank.entnehmen(rate / STROM_JE_S)
+		var am_stueck := sp.windhose.am_stueck()
+		var teil := sp.tank.bausch() if am_stueck else sp.tank.entnehmen(rate / STROM_JE_S)
+		if am_stueck:
+			sp.windhose.abgeschossen()
 		# Gleiche Menge je Sekunde, egal wie groß die Stücke sind. Gepresstes fliegt etwas schneller heraus.
 		var stufe := Tank.stufe_von(teil["art"])
 		_schuss_uhr += maxf(1.0, teil["menge"]) / rate / pow(float(Spiel.bal.roh["fusion"]["schuss_faktor"]), stufe)
@@ -363,7 +418,44 @@ func _schiessen(dt: float) -> void:
 			sp.welt.schichtwelt.mobil.schuss()
 		geschossen.emit()
 
-func flugbahn(ort: Vector3) -> Vector3:
+## Volle Ladung: Ein fast voller Tank ballt sich beim Halten zu einer einzigen Riesenkugel. true = es wird noch geballt.
+var ladung := 0.0                     # 0 bis 1
+var _ladung_vorbei := false           # erst loslassen, dann die nächste
+
+func _laden(dt: float) -> bool:
+	if not sp.steuerung.schiessen:
+		_ladung_vorbei = false
+		ladung = 0.0
+		return false
+	var z: Dictionary = Urnest.zahlen(Spiel.bal)["volle_ladung"]
+	if ladung <= 0.0 and (_ladung_vorbei or not schiesst or sp.werkzeug != "sauger" or not Spiel.frei("volle_ladung") or fuellung() < float(z["ab_fuellung"])):
+		_ladung_vorbei = _ladung_vorbei or schiesst # wer schon mitten im Schießen ist, ballt nicht mehr
+		return false
+	if ladung <= 0.0:
+		Klang.spiele_flach("volle_ladung")
+	schiesst = false
+	ladung += dt / float(z["schuss_s"])
+	sp.wackeln(0.25 * ladung)
+	if ladung < 1.0:
+		return true
+	ladung = 0.0
+	_ladung_vorbei = true
+	var teil := sp.tank.ballen()
+	if teil.is_empty():
+		return false
+	var ort: Vector3 = sp.muendung()["ort"]
+	sp.welt.teil_schiessen(ort, flugbahn(ort, true), teil)
+	sp.welt.effekte.zeigen("staub", ort + sp.blick())
+	sp.ansicht.rueckstoss(Vector3(0.1, 0.4, 3.0), Vector3(2.2, 0, 0))
+	sp.wackeln(0.9)
+	if not sp.sitzt and not sp.schlitten.an: # der Rückstoß schiebt einen ein paar Meter zurück
+		var weg := Vector3(sin(sp.gier), 0, cos(sp.gier))
+		sp.schleudern(weg * 7.0 + Vector3.UP * 2.6)
+	geschossen.emit()
+	return false
+
+## genau = ohne Streuung mitten hinein. Wer den Trichter mit den Hochzeitsglocken wirklich ansieht, trifft auch genauer.
+func flugbahn(ort: Vector3, genau := false) -> Vector3:
 	var g := Fusselfeld.SCHWERKRAFT
 	var weite := Spiel.wert("schussweite")
 	var feld := sp.welt.fusselfeld
@@ -377,13 +469,16 @@ func flugbahn(ort: Vector3) -> Vector3:
 	for tr in feld.trichter:
 		var d := tr - ort
 		var l := Vector2(d.x, d.z).length()
-		var schief := absf(wrapf(atan2(-d.x, -d.z) - sp.gier, -PI, PI))
-		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and sp.nick > -0.75:
+		var schief := absf(wrapf(atan2(-d.x, -d.z) - atan2(-b.x, -b.z), -PI, PI))
+		if l < weite and absf(d.y) < weite and schief < 0.24 + 1.2 / maxf(l, 1.0) and b.y > sin(-0.75):
 			# Blick zum Trichter genügt: schöner Bogen genau hinein
 			var oben := maxf(d.y, 0.0) + 1.3 + l * 0.11 + randf() * 0.5
 			var vy := sqrt(2.0 * g * oben)
 			var t := (vy + sqrt(maxf(vy * vy - 2.0 * g * d.y, 0.0))) / g
-			var in_radius := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * feld.trichter_radius * 0.5
+			var streut := 0.05 if genau else 0.5
+			if not genau and schief < 0.09 and Spiel.frei("hochzeitsglocken"):
+				streut = 0.3
+			var in_radius := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * feld.trichter_radius * streut
 			return Vector3((d.x + in_radius.x) / t, vy, (d.z + in_radius.y) / t)
 	var v := (b + Vector3.UP * 0.28).normalized() * sqrt(weite * g) * randf_range(0.95, 1.05)
 	v += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.35

@@ -93,6 +93,11 @@ static func kopie_vor_nieser(platz: int, nieser: int) -> void:
 	if FileAccess.file_exists(pfad(platz)):
 		DirAccess.copy_absolute(pfad(platz), "%s.vor_nieser%d" % [pfad(platz), nieser + 1])
 
+## Vor dem Umzug auf den nächsten Riesen bleibt der alte Stand ebenfalls daneben liegen.
+static func kopie_vor_umzug(platz: int) -> void:
+	if FileAccess.file_exists(pfad(platz)):
+		DirAccess.copy_absolute(pfad(platz), "%s.vor_rocko" % pfad(platz))
+
 ## Version 2: ab Schicht 2 hat jede Schicht ihren eigenen Block. Wer schon durch den Haarpfropf war, steht jetzt in Schicht 2.
 static func _von_1_auf_2(d: Dictionary) -> Dictionary:
 	var s1: Dictionary = d.get("schicht1", {})

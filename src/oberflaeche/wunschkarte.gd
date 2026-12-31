@@ -2,7 +2,9 @@ class_name Wunschkarte
 extends VBoxContainer
 ## Der Zettel aus dem Glückskeks: ein Spruch und drei Wünsche, gewählt mit 1, 2 oder 3.
 
-var _glueck: Glueckskeks
+const SPRUCH_BREIT := 830.0
+
+var _glueck: Node3D                 # Glückskeks oder Sternschnuppe
 var _offen := false
 var _knoepfe: Array[PanelContainer] = []
 var _balken: ProgressBar
@@ -13,9 +15,9 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
-func zeigen(g: Glueckskeks, dt: float) -> void:
+func zeigen(g: Node3D, dt: float) -> void:
 	_glueck = g
-	var soll := g != null and not g.wahl.is_empty()
+	var soll: bool = g != null and not g.wahl.is_empty()
 	if soll and not _offen:
 		_bauen()
 	_offen = soll
@@ -39,6 +41,10 @@ func _bauen() -> void:
 	var zettel := Stil.kasten(Stil.CREME, 6.0)
 	var s := Stil.schrift("„%s“" % _glueck.spruch, 30, Color("7a2f1c"), true, 0)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var breit := Stil.anzeige().get_string_size(s.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	if breit > SPRUCH_BREIT: # rechts daneben liegt vielleicht gerade ein Fund zum Versteigern
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.custom_minimum_size.x = breit * 0.6 # zwei etwa gleich lange Zeilen
 	zettel.add_child(s)
 	zettel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(zettel)
@@ -47,16 +53,16 @@ func _bauen() -> void:
 	reihe.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(reihe)
 	for k in _glueck.wahl.size():
-		var w: Array = Glueckskeks.WUENSCHE[_glueck.wahl[k]]
+		var w: Array = _glueck.texte[_glueck.wahl[k]]
 		var kasten := Stil.kasten(Stil.FILZ, 20.0)
-		kasten.custom_minimum_size = Vector2(300, 190)
+		kasten.custom_minimum_size = Vector2(286, 190)
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		for z: Array in [[str(k + 1), 46, Stil.GARN], [w[0], 30, Stil.CREME], [w[1], 21, Color(Stil.CREME, 0.85)]]:
 			var l := Stil.schrift(z[0], z[1], z[2], z[1] > 25, 6)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.custom_minimum_size.x = 260
+			l.custom_minimum_size.x = 230
 			v.add_child(l)
 		kasten.add_child(v)
 		reihe.add_child(kasten)

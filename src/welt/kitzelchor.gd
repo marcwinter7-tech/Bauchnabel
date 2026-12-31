@@ -70,6 +70,10 @@ func _vielfach(netz: Mesh, stoff: Material) -> MultiMesh:
 	i.material_override = stoff
 	i.custom_aabb = AABB(Vector3(-21, -8, -21), Vector3(42, 16, 42))
 	add_child(i)
+	for k in m.instance_count:
+		m.set_instance_color(k, Color.WHITE)
+	if stoff:
+		welt.volk.naehe.menge(i, "nuss")
 	return m
 
 ## Wo sie sitzen: neben Treppen, Leitern und Trichtern

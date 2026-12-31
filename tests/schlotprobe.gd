@@ -9,6 +9,7 @@ var _szene: Node
 var _teil := 0
 var _seit := 0.0
 var _fehler := 0
+var _ohr := Klangpruefung.new()
 var _m := 0.0
 var _n := 0
 var _o := Vector3.ZERO
@@ -16,6 +17,7 @@ var _stand := ""
 var _bis := 99
 
 func _ready() -> void:
+	add_child(_ohr)
 	Steuerung.tasten_anlegen()
 	Spiel.speichern_erlaubt = false
 	Spiel.neues_spiel(97)
@@ -313,6 +315,7 @@ func _process(dt: float) -> void:
 			if _seit > 4.0:
 				_wahr(true, "Laternen %d" % g.size())
 		_:
+			_fehler += _ohr.bericht()
 			print("SCHLOTPROBE fertig, %d Fehler" % _fehler)
 			get_tree().quit()
 

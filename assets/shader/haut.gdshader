@@ -5,7 +5,7 @@ render_mode ambient_light_disabled;
 #include "glatthaut.gdshaderinc"
 uniform sampler2D fein : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D daten : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler3D rausch : filter_linear_mipmap, repeat_enable;
 uniform vec3 dunkel : source_color; uniform vec3 mitte : source_color; uniform vec3 hell : source_color; uniform vec3 tief : source_color; uniform vec3 fleck : source_color; uniform vec3 ader : source_color;
-uniform float kachel = 4.4; uniform float furchen = .30; uniform float flecken = .5; uniform float struktur = .75; uniform float glanz = 1.; uniform float licht = 1.; uniform bool wand = false; uniform bool objekt = false; uniform vec3 nabel_wand = vec3(1.); uniform float abdruecke = 0.; uniform float lichtflecken = 0.; uniform float salzreif = 0.; uniform float urfilz = 0.; uniform float reif_licht = 1.; /* Schicht 9: Salz blueht auf der Wand */ uniform vec3 fleckfarbe : source_color = vec3(1., .80, .42); // ab Schicht 6: Muenzen haben sich eingedrueckt, das Gold wirft wandernde Flecken
+uniform float kachel = 4.4; uniform float furchen = .30; uniform float flecken = .5; uniform float struktur = .75; uniform float glanz = 1.; uniform float licht = 1.; uniform bool wand = false; uniform bool objekt = false; uniform vec3 nabel_wand = vec3(1.); uniform vec3 nabel_wandton = vec3(1.); uniform vec3 wandrest = vec3(0.); /* ab Schicht 12: Restlicht, damit die Falten auch weit weg von der Lampe zu ahnen sind */ uniform float rotstreu = 1.; /* wie rot die Haut weit weg von der Lampe wird */ uniform float abdruecke = 0.; uniform float lichtflecken = 0.; uniform float salzreif = 0.; uniform float urfilz = 0.; uniform float reif_licht = 1.; /* Schicht 9: Salz blueht auf der Wand */ uniform vec3 fleckfarbe : source_color = vec3(1., .80, .42); // ab Schicht 6: Muenzen haben sich eingedrueckt, das Gold wirft wandernde Flecken
 uniform sampler2D fell_maske : filter_linear, repeat_disable, hint_default_black; global uniform vec4 haar_mitte;
 varying float fv; varying vec3 w; varying vec3 wo; varying float nassglanz; varying vec4 vc; varying vec3 wn; varying float glatt_; varying float salz_;
 #ifdef ROCKO
@@ -43,6 +43,7 @@ void fragment() {
 #else
 	vec4 gh = (wand || objekt) ? vec4(0.) : glatt_haut(rausch, w, a, kn, hell, dt.g);
 #endif
+	if (wand && !objekt && rotstreu < 1.) a = mix(vec3(dot(a, vec3(.35, .45, .2))), a, nabel_wand.z) * nabel_wandton; // ab Schicht 12: eigener Farbton statt Hautrot
 	dt.g *= 1. - .70 * gh.x; fv *= 1. - gh.x;
 #ifdef ROCKO
 	if (!wand) dt.g *= .35;
@@ -60,6 +61,7 @@ void fragment() {
 	if (objekt) irr = mix(irr, vec3(dot(irr, vec3(.4, .4, .2))) * vec3(1.22, 1.08, 1.0), .80); if (objekt) a = mix(vec3(dot(a, vec3(.35, .45, .2))), a, 1.05) * 1.18; ALBEDO = a; EMISSION = a * irr * (1. + .6 * dot(N - normalize(wn), vec3(-.3, .8, -.5))) * mix(1.03, mix(1.03, .72, furchen), dt.g) * mix(1., .45, fv);
 	ROUGHNESS = mix(clamp(.30 + .42 * dt.b, .25, .8), mix(.75, .16, nassglanz), nass); SPECULAR = .45; SSS_STRENGTH = (objekt ? .10 : .30) * (1. - nass);
 	if (wand && salzreif > 0.) SPECULAR *= reif_licht;
+	if (wand && !objekt) EMISSION += wandrest * (.35 + 2.2 * dot(a, vec3(.35, .45, .2))) * (.30 + .70 * vc.r) * clamp(.42 + .75 * dot(N, vec3(-.35, .78, .52)), .05, 1.2);
 	SSS_STRENGTH *= 1. - salz_; if (wand && salzreif > 0.) { float un = smoothstep(nabel_boden + 44., nabel_boden + 4., w.y) * salzreif; ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(.35, .45, .2))) * vec3(1.06, .94, 1.04), (1. - salz_) * un * .86); EMISSION += mix(mix(a, vec3(.56, .50, .62), .75), a, salz_) * vec3(.34, .40, .56) * un * reif_licht * mix(.42, .62, salz_) * (.75 - .35 * N.y); }
 #ifdef ROCKO
 	const float rg_ = .58;
@@ -80,8 +82,8 @@ void fragment() {
 	ALBEDO = clamp(ALBEDO, 0., 1.); EMISSION = clamp(EMISSION, 0., 12.); // an winzigen, schraeg gesehenen Dreiecken rechnet die Karte Eckpunktwerte weit ueber den Rand hinaus: ein negativer Bildpunkt wurde von der Hautstreuung zu einem schwarzen Fleck verschmiert
 }
 void light() { float at = clamp(ATTENUATION, 1e-6, 3.); // dicht an einer Lampe wuerde die Helligkeit sonst unendlich und die Hautstreuung verschmiert das zu einem schwarzen Fleck
-	float so = sonne_da(LIGHT_IS_DIRECTIONAL, w.y); float n = dot(NORMAL, LIGHT); vec3 wr = objekt ? vec3(.28, .20, .16) : wand ? mix(vec3(.16, .11, .09), vec3(.34, .13, .07), nabel_wand.z) : vec3(.34, .13, .07); wr = mix(wr, vec3(.30, .32, .36), max(salz_, max(salzreif, urfilz) * .75)); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);
-	vec3 sch = vec3(pow(at, mix(objekt ? .85 : .6, 1., max(salz_, wand && !objekt ? urfilz * .85 : 0.))), pow(at, .92), at); DIFFUSE_LIGHT += so * d * sch * LIGHT_COLOR / PI * mix(1., .55, fv);
+	float so = sonne_da(LIGHT_IS_DIRECTIONAL, w.y); float n = dot(NORMAL, LIGHT); vec3 wr = objekt ? vec3(.28, .20, .16) : wand ? mix(vec3(.16, .11, .09), vec3(.34, .13, .07), nabel_wand.z * rotstreu) : vec3(.34, .13, .07); wr = mix(wr, vec3(.30, .32, .36), max(salz_, max(salzreif, urfilz) * .75)); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);
+	vec3 sch = vec3(pow(at, mix(objekt ? .85 : wand ? mix(1., .6, rotstreu) : .6, 1., max(salz_, wand && !objekt ? urfilz * .85 : 0.))), pow(at, .92), at); DIFFUSE_LIGHT += so * d * sch * LIGHT_COLOR / PI * mix(1., .55, fv);
 	vec3 H = normalize(VIEW + LIGHT + 1e-5); float nh = clamp(dot(NORMAL, H), 0., 1.), r2 = max(ROUGHNESS * ROUGHNESS, .02), a2 = r2 * r2, q = nh * nh * (a2 - 1.) + 1.; float fr = .035 + .965 * pow(clamp(1. - dot(VIEW, H), 0., 1.), 5.);
 	SPECULAR_LIGHT += so * LIGHT_COLOR / PI * at * max(n, 0.) * min(a2 / (4. * q * q * mix(.25, 1., r2)) * fr, 3.) * glanz * (1. + .25 * glatt_);
 }

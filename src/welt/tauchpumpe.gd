@@ -139,7 +139,7 @@ func _wurf(von: Vector3, ziel: Vector3) -> void:
 	add_child(p.schlauch)
 	p.schlauch.legen(von, von)
 	pumpen[wer] = p
-	Klang.spiele("wurf" if Klang.kennt("wurf") else "federsprung", von, 0.7)
+	Klang.spiele("federsprung", von, 0.7)
 
 @rpc("any_peer", "call_local", "reliable")
 func _holen() -> void:
@@ -220,7 +220,7 @@ func _landen(p: Pumpe) -> void:
 		welt.schichtwelt.see.anstossen(Vector3(p.ziel.x - p.von.x, 0, p.ziel.z - p.von.z).normalized() * 1.5)
 		if p.wer == welt.ich.id and not _erklaert:
 			_erklaert = true
-			welt.hinweis.emit("Linke Maustaste halten: Die Pumpe saugt, egal wohin ihr schaut. V holt sie zurück.")
+			welt.hinweis.emit("Linke Maustaste halten: Die Pumpe saugt, egal wohin du schaust. V holt sie zurück.")
 	else:
 		Klang.spiele("landen", p.ort)
 		if p.wer == welt.ich.id:

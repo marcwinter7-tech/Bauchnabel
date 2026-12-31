@@ -21,6 +21,10 @@ static func eintrag(bal: Balancing, id: String) -> Dictionary:
 static func hat(stand: Spielstand, id: String) -> bool:
 	return stand.nachwirkung.has(id)
 
+## Sind alle Haare aus Gold? Durch die Nachwirkung oder weil der Goldene Staub gerade auf Schicht 1 liegt
+static func haare_gold(stand: Spielstand) -> bool:
+	return hat(stand, "goldstaub") or stand.goldschicht == 1
+
 ## Zieht drei verschiedene. Was letzte Runde galt, ist diesmal nicht dabei.
 static func ziehen(stand: Spielstand, zufall: RandomNumberGenerator) -> void:
 	var topf: Array = GEBAUT.filter(func(id: String) -> bool: return not stand.nachwirkung.has(id))

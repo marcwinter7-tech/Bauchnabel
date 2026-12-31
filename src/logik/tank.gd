@@ -3,6 +3,7 @@ extends RefCounted
 ## Inhalt von Hand oder Sauger. Ein Eintrag: {"menge", "wert", "farbe", "art"}. Zuerst rein, zuerst raus.
 
 ## art = Form (0 bis 9) + 10 × (Schicht - 1) + 1000 × Fusionsstufe. So reisen Herkunft und Pressung überall mit.
+const LADUNG := 9                  # Stufe der Riesenkugel aus einem vollen Tank. Wieder eingesaugt ist sie ein gewöhnliches Knäuel
 const ROELLCHEN := -1              # art eines Schaumröllchens: zählt nicht als Fussel, lässt sich nicht pressen, Wert steht fest
 static var flocke: Dictionary = {}  # Schicht -> Fusseln je sichtbarer Flocke, gefüllt aus balancing.json
 
@@ -18,9 +19,37 @@ func fuellen(teil: Dictionary) -> void:
 	var n := maxi(1, int(roundf(teil["menge"] / float(flocke.get(schicht_von(teil["art"]), 1.0)))))
 	if stufe_von(teil["art"]) > 0 or teil["art"] == ROELLCHEN:
 		n = 1
+	if stufe_von(teil["art"]) == LADUNG:
+		teil["art"] = teil["art"] % 1000 + 1000
 	for i in n:
 		inhalt.append({"menge": teil["menge"] / n, "wert": teil["wert"] / n, "farbe": teil["farbe"], "art": teil["art"]})
 	menge += teil["menge"]
+
+## Volle Ladung: Alles aus der Schicht, die den größten Teil ausmacht, wird eine Kugel. Röllchen und Reste anderer Schichten bleiben.
+func ballen() -> Dictionary:
+	var je: Dictionary = {}
+	for t in inhalt:
+		if t["art"] != ROELLCHEN:
+			var s := schicht_von(t["art"])
+			je[s] = float(je.get(s, 0.0)) + t["menge"]
+	if je.is_empty():
+		return {}
+	var beste: int = je.keys()[0]
+	for s: int in je:
+		if je[s] > je[beste]:
+			beste = s
+	var rest: Array[Dictionary] = []
+	var kugel := {"menge": 0.0, "wert": 0.0, "farbe": Color.TRANSPARENT, "art": art_fuer(0, beste, LADUNG)}
+	for t in inhalt:
+		if t["art"] == ROELLCHEN or schicht_von(t["art"]) != beste:
+			rest.append(t)
+			continue
+		kugel["menge"] += t["menge"]
+		kugel["wert"] += t["wert"]
+		kugel["farbe"] = t["farbe"]
+	inhalt = rest
+	menge = maxf(0.0, menge - kugel["menge"]) if not rest.is_empty() else 0.0
+	return kugel
 
 static func art_fuer(form: int, schicht: int, stufe := 0) -> int:
 	return form + 10 * (schicht - 1) + 1000 * stufe
@@ -102,6 +131,25 @@ func entnehmen(hoechstens := INF) -> Dictionary:
 	if inhalt.is_empty():
 		menge = 0.0
 	return t
+
+## Wolkenwolle: Alles Lose einer Schicht fliegt als ein einziger Bausch. Gepresstes, Gold und Röllchen bleiben für danach.
+func bausch() -> Dictionary:
+	var vorn := inhalt[0]
+	if vorn["art"] == ROELLCHEN or stufe_von(vorn["art"]) > 0:
+		return entnehmen()
+	var aus := vorn.duplicate()
+	aus["menge"] = 0.0
+	aus["wert"] = 0.0
+	var rest: Array[Dictionary] = []
+	for t in inhalt:
+		if t["art"] != ROELLCHEN and stufe_von(t["art"]) == 0 and schicht_von(t["art"]) == schicht_von(vorn["art"]):
+			aus["menge"] += t["menge"]
+			aus["wert"] += t["wert"]
+		else:
+			rest.append(t)
+	inhalt = rest
+	menge = maxf(0.0, menge - aus["menge"]) if not rest.is_empty() else 0.0
+	return aus
 
 func anteil(groesse: float) -> float:
 	return clampf(menge / maxf(groesse, 1.0), 0.0, 1.0)

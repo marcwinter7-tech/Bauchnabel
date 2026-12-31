@@ -36,9 +36,13 @@ func _ready() -> void:
 	auto.tanzt = _arg.get("tanz", "1") == "1"
 	if _arg.has("schicht"): # gleich in einer späteren Schicht beginnen, mit dem üblichen Stand
 		Ausgangsstand.setzen(int(_arg["schicht"]), float(_arg.get("geld", "-1")))
+		if int(_arg["schicht"]) == 15: # Gravur, Glockenschlag und Taktmühle aus 13 und 14 fehlen auf diesem Zweig: ihr Geld ersetzen
+			Spiel.wunsch_setzen({"preis": 1.9}, 1e9)
 		Spiel.stand.spielzeit = 0.0 # alle Zeiten zählen ab hier
 		if _arg.has("fast"): # kurz vor dem Durchbruch beginnen
 			(func() -> void: Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]).call_deferred()
+	if _arg.has("anteil"): # mitten in der Schicht beginnen, zum Beispiel anteil=0.25
+		Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"]) * float(_arg["anteil"])
 	for id: String in String(_arg.get("kauf", "")).split(",", false): # zum Beispiel kauf=bohnenkanone,laufsauger
 		Spiel.stand.stufen[id] = 1
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
@@ -119,6 +123,13 @@ func _abdruck() -> Dictionary:
 		var mo := sw.moor.packen()
 		for k: String in mo:
 			z["moor_" + k] = JSON.stringify(mo[k], "", true) if k != "karte" else "%d %% trocken, %s" % [roundi(sw.moor.karte.anteil() * 100.0), str(mo[k]).sha1_text().left(8)]
+	if sw and sw.piercing:
+		z["ring"] = JSON.stringify(sw.piercing.packen(), "", true)
+		z["rocko"] = JSON.stringify(Spiel.stand.rocko, "", true)
+	if sw and sw.zimmer:
+		z.merge({"zimmer": JSON.stringify(sw.zimmer.packen()), "groesster": JSON.stringify(Spiel.stand.groesster, "", true)})
+	if sw and sw.festplatz:
+		z.merge({"festplatz": JSON.stringify(sw.festplatz.packen(), "", true), "rocko": JSON.stringify(Spiel.stand.rocko, "", true)})
 	if sw and sw.gross:
 		z.merge({"gross": sw.gross.packen(), "karte": sw.karte.packen(), "maus": roundf(sw.maus.uhr), "tasche": sw.tasche.vorbei, "trommel": roundf(sw.trommel.wartet), "auktionen": Spiel.stand.auktionen.size(), "feder": roundf(Spiel.stand.feder)})
 	if sw and sw.stadt:
@@ -126,6 +137,8 @@ func _abdruck() -> Dictionary:
 	if sw and sw.haarspray:
 		var w := sw.brocken as Stachelwald
 		z.merge({"haarspray": sw.haarspray.packen(), "haare": hash(w.packen()), "reihen": hash(w.reihen), "rocko": JSON.stringify(Spiel.stand.rocko, "", true), "umschlag": Spiel.stand.umschlag})
+	if sw and sw.wolken:
+		z.merge({"wolken": JSON.stringify(JSON.parse_string(JSON.stringify(sw.wolken.packen())), "", true), "himmel": JSON.stringify(JSON.parse_string(JSON.stringify(Spiel.stand.himmel)), "", true), "türme": hash(sw.wolken.berge.liste.map(func(b: Brocken.Berg) -> Array: return [roundf(b.rest * 100.0), roundf(b.arbeit * 1000.0)]))})
 	z["kitzel"] = welt.kitzel.regel.als_daten()
 	return z
 
@@ -168,7 +181,7 @@ func _process(dt: float) -> void:
 	var z := Spiel.stand.spielzeit
 	if z >= _naechste_zeile:
 		_naechste_zeile += 60.0
-		print("%s  -- geräumt %d von %d nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), (Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), (Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
+		print("%s  -- geräumt %s von %s nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), Zahlen.kurz(Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), Zahlen.kurz(Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
 	if z - _haenger_zeit > (float(_arg.get("geduld", "45")) if Spiel.stand.schicht_nr == 1 else 100.0) and Spiel.stand.fussel_gesamt == _haenger_menge:
 		var i := welt.ich
 		print("HÄNGER bei %s: Modus %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
@@ -237,8 +250,20 @@ func _zeiten() -> String:
 		t.append("ein Kristall allein %.0f s, am weitesten %d %%" % [ks.noetig() / maxf(1.0, Lichtwerk.kraft_von(Spiel.profil)), 100 * am])
 		for w: String in m:
 			m[w] = 0.0
+	if welt.schichtwelt and welt.schichtwelt.zimmer:
+		var mb := welt.schichtwelt.brocken as Moebel
+		var flocke := Spiel.bal.flocke(17)
+		t.append("Möbel weg %d von %d, eines allein %.0f s, Beutel draußen %.0f s, Tank %.0f Teile, lose %.0f" % [mb.liste.filter(func(b: Brocken.Berg) -> bool: return not b.frei).size(), mb.liste.size(), mb.voll * flocke * mb.haerte / Schlafzimmer.beutel_kraft(Spiel.bal, Spiel.wert("loesekraft")), welt.ich.beutel.draussen_s, welt.ich.saugen.tankgroesse() / flocke, welt.schichtwelt.masse.flocken()])
+		welt.ich.beutel.draussen_s = 0.0
 	var mo := welt.schichtwelt.moor if welt.schichtwelt else null
 	if mo:
 		var kn := mo.kugeln
 		t.append("Moor: Stampfer %d, trocken %d %%, Klumpen frei %d weg %d, Kugel dreht %d von %d s, Tänze %d" % [mo.stampfer, mo.karte.anteil() * 100.0, welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.frei).size(), welt.schichtwelt.brocken.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), kn.gedreht_s, kn.gedreht_s + kn.gestanden_s, mo.ereignisse.gewonnen])
+	var pr := welt.schichtwelt.piercing if welt.schichtwelt else null
+	if pr:
+		t.append("Boden %d Flocken, Ring: blank %d %%, Platten frei %d, Felsen %d, senkrecht oder kopfüber %d %%, im Bauch %d %% der Gabelzeit (%d s), Glocke %d, gestimmt %d, Rad %s" % [welt.schichtwelt.masse.flocken(), pr.rost.sauber() * 100.0, pr.rost.erreichbare().size(), pr.rost.felsen().size(), 100.0 * auto.schraeg_s / maxf(1.0, auto.am_ring_s), 100.0 * auto.bauch_s / maxf(1.0, auto.gabel_s), auto.gabel_s, welt.glocke.schlaege, pr.ereignisse.gestimmt, pr.ereignisse.rad_war])
+	var fp := welt.schichtwelt.festplatz if welt.schichtwelt else null
+	if fp:
+		var br := welt.schichtwelt.brocken
+		t.append("Festival: Nester weg %d von %d, geführt %d mal %d s, abgelegt %d, nah am Trichter %d, Wellen %d, Raketen %d, Verstecke %d" % [br.liste.filter(func(b: Brocken.Berg) -> bool: return b.rest <= 0.0).size(), br.liste.size(), auto.fuehrte[0], auto.fuehrte[1], fp.zug.abgelegt, fp.zug.abgelegt_nah, welt.surfen.geritten, welt.schichtwelt.rakete.gezuendet, fp.ereignisse.gefunden])
 	return ", ".join(t)

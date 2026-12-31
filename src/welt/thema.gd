@@ -16,6 +16,8 @@ class Sorte:
 	func netz(stufe: int) -> Mesh:
 		return Thema._netz(datei, namen[stufe], mass)
 
+const ROSTTOENE := [Color("6e2f14"), Color("9a4a1e"), Color("b9622a"), Color("4c2415"), Color("83401f")]
+
 var nr := 2
 var titel := ""
 var unter := ""                    # zweite Zeile der Einblendung
@@ -26,10 +28,15 @@ var schlamm := false               # zäh: löst sich mit Schaum und fließt dav
 var fundgrube := false             # Metall und Spielzeug: Magnet statt Hammer, siehe geruempel.gd
 var kaugummi := false              # klebt und friert: Klumpen hängen auch an Wand und Fäden, siehe klumpen.gd
 var milben := false                # die Stadt: Häuser bleiben stehen, nur die Kruste geht, siehe stadt.gd und kruste.gd
+var urnest := false                # Schicht 10: Kessel, in der Mitte der Urfussel, siehe nest.gd
 var schlote := false               # Gas, Wind und Krustenplatten, siehe schlote.gd und platten.gd
 var salz := false                  # Kristalle, die nur Licht schneidet, siehe kristalle.gd und lichtwerk.gd
 var lack := false                  # Rockos Haarspraywald: Stachelhaare in Reihen, siehe stachelwald.gd
+var zimmer := false                # Brunos Haus beim dritten Riesen: Möbel falten sich in den Beutel, siehe moebel.gd und zimmer.gd
 var moor := false                  # Rockos Glitzermoor: Klumpen trocknen im Licht, siehe moor.gd
+var rost := false                  # Rockos Piercingring: Platten sitzen am Ring, siehe piercingring.gd
+var himmel := false                # Wolkenwolle: eine Insel im Freien, siehe wolkenwolle.gd und gewitterberge.gd
+var festival := false              # Milben-Festival: Mottennester hängen über einer Menge, siehe festplatz.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
@@ -48,7 +55,13 @@ const MUENZEN := [Color("d9a441"), Color("b9c4cc"), Color("b5673c")] # Gold, Sil
 
 const LACK := [Color("ff4fa0"), Color("1fb5bd"), Color("ffc93c"), Color("4a3a66"), Color("4a3a66")] # Spitzen in Pink, Petrol und Gelb, dazwischen Schwarz
 const GLITZER := [Color("b04fe0"), Color("ff5fc0"), Color("6f7bff"), Color("e8c1ff"), Color("ffd76a")] # Pailletten im Moor
+const HAUSRAT := [Color("d8674a"), Color("2f8f94"), Color("e6b64c"), Color("e9dcc4"), Color("8f6a4a"), Color("7f8fb8"), Color("c9a0a8")] # Socken, Bücher und Löffel aus Brunos Schränken
+const FESTMUELL := [Color("fff0c8"), Color("ffd88a"), Color("ff8fb4"), Color("48b8bc"), Color("e8603c")] # Popcorn, Becher, Konfetti
 const STAUB := [Color(1.0, 0.97, 0.94), Color(0.88, 0.86, 0.95), Color(1.0, 0.9, 0.88), Color(0.84, 0.92, 0.92)] # Milbenstadt: helle, staubige Töne
+
+const FELLTON := [Color("8f9199"), Color("a9abb2"), Color("c6c5c4"), Color("75767f")]
+const KESSEL_AB := 8.5                 # ab hier steigt der Boden rund zur Wand an
+const KESSEL_HOCH := 6.5
 
 static var _netze: Dictionary = {}
 
@@ -171,6 +184,22 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -110.8
 			t.trichter = Vector2(3.0, 2.4)
+		10:
+			t.titel = "Schicht 10: Das Nest des Urfussels"
+			t.unter = "Ganz unten. Hier atmet etwas."
+			t.urnest = true
+			for k in 5:
+				t.sorten.append(_sorte("fussel", ["FusselNah%d" % k, "FusselFern%d" % k, "Knubbel%d" % k], "fussel", "fussel", 1.0))
+			for k in 3:
+				t.grosse.append(_sorte("fusselballen", ["Ballen%d" % k, "Ballen%d" % k, "Ballen%dFern" % k], "fussel", "fussel", 1.0))
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.45, 0.85)
+			t.groesse_mittel = Vector2(1.1, 1.6)
+			t.klang_bruch = "fell_loest"
+			t.tiefe = 140.0
+			t.rand = 19.0
+			t.frisch = -138.8
+			t.trichter = Vector2(0.0, 9.4)
 		9:
 			t.titel = "Schicht 9: Die Salzkristalle"
 			t.unter = "Ganz still. Nur Licht, Farben und ein Ton."
@@ -230,6 +259,90 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 17.0
 			t.frisch = -38.0
 			t.trichter = Vector2(4.6, 11.4)
+		13:
+			t.titel = "Schicht 13: Der Piercingring"
+			t.unter = "Oben ist, wo die Füße sind."
+			t.stein = true
+			t.rost = true
+			for n: String in ["Rostkrume%s0", "Rostkrume%s2", "Rostschuppe%s0", "Rostkrume%s4", "Rostschuppe%s1"]: # Krümel, dazwischen dünnes Laub
+				var stoff := "rostkrume" if n.begins_with("Rostkrume") else "rostschuppe"
+				t.sorten.append(_sorte("gestein_rostkrume", [n % "Nah", n % "Mittel", n % "Fern"], stoff, stoff, 1.0))
+				t.sorten[-1].dicke = 0.6 if stoff == "rostkrume" else 0.2
+			for k in 3:
+				t.grosse.append(_sorte("gestein_rostplatte", ["RostfelsNah%d" % k, "RostfelsMittel%d" % k, "RostfelsFern%d" % k], "rostfels", "rostfels", 2.7))
+				t.grosse[-1].dicke = 0.6
+			t.stoff_boden = "rost_boden"
+			t.je_m2 = 1.4
+			t.groesse = Vector2(0.35, 0.65)
+			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "splitter_rollen"
+			t.klang_bruch = "rost_springt"
+			t.tiefe = 56.0
+			t.rand = 17.0
+			t.frisch = -54.0
+			t.trichter = Vector2(1.6, 11.4)
+		17:
+			t.titel = "Schicht 17: Brunos Schlafzimmer"
+			t.unter = "Das war mal ein Horizont."
+			t.stein = true
+			t.zimmer = true
+			for form: String in Moebelform.HAUSRAT:
+				t.sorten.append(_sorte("moebelform", [form, form + "|grob", form + "|grob"], "hausrat", "hausrat", 1.0))
+				t.sorten[-1].dicke = 0.4
+			var s := _sorte("moebelform", ["schublade", "schublade|grob", "schublade|grob"], "moebel", "moebel", 1.0)
+			t.grosse.append(s)
+			t.stoff_boden = "zimmer_boden"
+			t.je_m2 = 1.35
+			t.groesse = Vector2(0.4, 0.75)
+			t.groesse_mittel = Vector2(1.0, 1.4)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "falten_1"
+			t.tiefe = 24.0
+			t.rand = 17.0
+			t.frisch = -22.9
+			t.trichter = Hausplan.TRICHTER # vor dem Haus, so bleibt das Zimmer ein Zimmer
+		19:
+			WolkenPlatzhalter.anmelden()
+			t.titel = "Schicht 19: Die Wolkenwolle"
+			t.unter = "Hier ist zum ersten Mal ganz viel Platz."
+			t.himmel = true
+			for k in 5: # drei Flocken, zwei Ballen
+				var name := "Watte%s" if k < 3 else "Ballen%s"
+				t.sorten.append(_sorte("wolken", [name % "Nah%d" % k, name % "Fern%d" % k, name % "Fern%d" % k], "watte", "watte", 1.0))
+			t.grosse.append(_sorte("wolken", ["GewitterNah0", "GewitterFern0", "GewitterFern0"], "gewitter", "gewitter", 1.0))
+			t.stoff_boden = "wolken_boden"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.55, 1.0)
+			t.groesse_mittel = Vector2(1.5, 2.0)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "gewitter_schub_0"
+			t.tiefe = 96.0
+			t.rand = 17.0
+			t.frisch = -90.0
+			t.trichter = Vector2(3.0, 3.4)
+		15:
+			t.titel = "Schicht 15: Das Milben-Festival"
+			t.unter = "Alle sind da. Und die Motten klauen, was nicht festgebunden ist."
+			t.stein = true
+			t.festival = true
+			# Platzhalter, bis es gestein_festmuell gibt: Popcorn, Becher, Kronkorken und verschnürte Säcke
+			t.sorten = [_stein("kugel", 0), _stein("kleinkram", 4), _stein("kugel", 2), _stein("kleinkram", 0)]
+			t.sorten.append(_sorte("staubfluse", ["BuendelNah0", "BuendelMittel0", "BuendelFern0"], "fluse", "fluse", 1.0))
+			t.grosse.append(_stein("kugel", 0)) # nur für Maße, die Nester zeichnet mottennester.gd
+			t.stoff_boden = "samtwiese"
+			t.je_m2 = 1.5
+			t.groesse = Vector2(0.35, 0.7)
+			t.groesse_mittel = Vector2(0.95, 1.3)
+			t.klang_weg = "plopp_klein"
+			t.klang_rutsch = "lawine"
+			t.klang_bruch = "nest_schub_0"
+			t.tiefe = 98.0
+			t.rand = 17.0
+			t.frisch = -95.6
+			t.trichter = Vector2(3.4, 9.4)
 		_:
 			if nr_ == 2:
 				t.titel = "Schicht 2: Das Fusseltal"
@@ -262,8 +375,12 @@ static func _netz(datei: String, name: String, mass: float) -> Mesh:
 	if _netze.has(k):
 		return _netze[k]
 	var m: Mesh
-	if name.begins_with("Knubbel"):
+	if datei == "moebelform": # Platzhalter aus dem Programm statt aus Blender
+		m = Moebelform.netz(name.get_slice("|", 0), not name.contains("|"))
+	elif name.begins_with("Knubbel"):
 		m = Fusselfeld.knubbel(int(name[-1]))
+	elif datei == "wolken":
+		m = WolkenPlatzhalter.netz(name)
 	else:
 		m = Look.netz(datei, name)
 		if mass != 1.0:
@@ -286,6 +403,8 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Look.kaugummi_farbe(z)
 	if fundgrube:
 		return MUENZEN[mini(2, int(z.randf() * 3.0))]
+	if urnest: # sehr alt, grau und silbrig, dazwischen Reste aus allen Schichten
+		return Look.fussel_farbe(z) if z.randf() < 0.14 else FELLTON[mini(3, int(z.randf() * 4.0))]
 	if milben:
 		return STAUB[mini(3, int(z.randf() * 4.0))]
 	if salz:
@@ -294,13 +413,21 @@ func farbe(z: RandomNumberGenerator) -> Color:
 		return Color("4a403c").lerp(Color("2c2624"), z.randf())
 	if lack:
 		return (LACK[mini(4, int(z.randf() * 5.0))] as Color).srgb_to_linear() * z.randf_range(1.1, 1.6)
+	if himmel:
+		return Color.WHITE.lerp(Color(0.86, 0.91, 1.0), z.randf())
+	if zimmer:
+		return (HAUSRAT[mini(HAUSRAT.size() - 1, int(z.randf() * HAUSRAT.size()))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.25)
 	if moor:
 		return (GLITZER[mini(4, int(pow(z.randf(), 1.4) * 5.0))] as Color).srgb_to_linear() * z.randf_range(0.9, 1.4)
+	if rost:
+		return ROSTTOENE[mini(ROSTTOENE.size() - 1, int(z.randf() * ROSTTOENE.size()))]
+	if festival:
+		return (FESTMUELL[mini(4, int(pow(z.randf(), 1.3) * 5.0))] as Color).srgb_to_linear()
 	return Look.keks_farbe(z.randf()) if stein else Look.fussel_farbe(z)
 
 ## Damit wird das Netz eingefärbt: Steine bringen ihre Farbe selbst mit, nur Gold bleibt Gold.
 func toenung(f: Color, gold: bool) -> Color:
-	return f if not stein or kaugummi or lack or moor else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
+	return f if not stein or kaugummi or lack or moor or rost or zimmer or festival else (Color(2.2, 1.35, 0.3) if gold else Color.WHITE)
 
 ## Münzen gibt es in drei Metallen, alles andere behält seine Farbe.
 static func muenzton(f: Color) -> Color:
@@ -308,8 +435,21 @@ static func muenzton(f: Color) -> Color:
 		return Color(0.95, 1.15, 1.9)
 	return Color.WHITE if f.g > 0.5 else Color(0.92, 0.62, 0.62)
 
+## Fester Grund unter der Masse, ab Schicht 5.
+func grund(x: float, z: float) -> float:
+	if not urnest:
+		return -tiefe
+	var r := maxf(0.0, sqrt(x * x + z * z) - KESSEL_AB) / (rand - KESSEL_AB)
+	return -tiefe + KESSEL_HOCH * r * r
+
 ## Höhe der frischen Oberfläche.
 func oberflaeche(x: float, z: float) -> float:
+	if urnest: # der Nestwall: ein lockerer Ring, in der Mitte und am Trichter flach
+		var r := sqrt(x * x + z * z)
+		var w := atan2(x, z)
+		var wall := exp(-pow((r - 12.6 - 0.8 * sin(w * 3.0)) / 2.6, 2.0)) * (1.5 + 0.5 * sin(w * 5.0 + 1.0))
+		wall *= smoothstep(0.12, 0.45, absf(w))
+		return grund(x, z) + 0.35 + wall + 0.12 * sin(x * 1.3) * cos(z * 1.1)
 	if nr == 9: # eine dünne Schicht Körner auf glattem Grund
 		return Look.salz_hoehe(x, z) + 0.5
 	if nr == 8:
@@ -322,6 +462,14 @@ func oberflaeche(x: float, z: float) -> float:
 		return _gekaemmt(x, z)
 	if moor:
 		return _wackelpudding(x, z)
+	if rost:
+		return _staubkringel(x, z)
+	if himmel:
+		return _bruch(x, z) # drei Bänke mit einer Rampe, dieselbe Form wie im Steinbruch
+	if zimmer:
+		return _flusen(x, z)
+	if festival:
+		return _festwiese(x, z)
 	return _becken(x, z) if nr == 4 else (_bruch(x, z) if nr == 3 else _tal(x, z))
 
 ## Fusseltal: Hügel im Kreis, in der Mitte eine Mulde, zum Eingang (+Z) eine sanfte Rutsche.
@@ -404,7 +552,22 @@ func _gekaemmt(x: float, z: float) -> float:
 	var wall := 0.5 + 0.5 * cos((r - 5.7) * TAU / 2.55)
 	return frisch - 0.45 + 0.75 * wall + 0.25 * sin(atan2(x, z) * 9.0 + r * 0.7) + 0.5 * smoothstep(12.0, 17.0, r)
 
+## Brunos Haus: Hausrat und Staub, knöcheltief in der Mitte, zu den Außenwänden hin in Wehen
+func _flusen(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	return frisch - 0.35 + 0.25 * sin(x * 0.55 + 1.3) * cos(z * 0.5) + 0.18 * sin(x * 1.1 - z * 0.8) + 0.9 * smoothstep(9.0, 16.5, r)
+
 ## Glitzermoor: weite, weiche Wellen wie Wackelpudding, am Rand etwas höher
 func _wackelpudding(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
 	return frisch - 0.3 + 0.35 * sin(x * 0.42 + 0.7) * cos(z * 0.38) + 0.2 * sin(x * 0.9 - z * 0.7) + 0.7 * smoothstep(12.0, 17.0, r)
+
+## Piercingring: eine flache Mulde aus Roststaub, in Kringeln gelegt wie Sand auf einer klingenden Platte
+func _staubkringel(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	return frisch - 0.2 + 0.22 * cos(r * 1.9 + 0.6 * sin(atan2(x, z) * 6.0)) + 0.9 * smoothstep(9.0, 17.0, r)
+
+## Festwiese: eine weite, sanfte Senke. Zum Rand steigt sie an wie die Ränge eines Stadions, dort steht die Menge.
+func _festwiese(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	return frisch - 0.25 + 0.3 * sin(x * 0.31 + 1.1) * cos(z * 0.27) + 0.12 * sin(x * 0.8 + z * 0.6) + 2.6 * smoothstep(9.0, 17.5, r)

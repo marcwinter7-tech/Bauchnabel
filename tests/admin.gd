@@ -92,7 +92,7 @@ func teil_stand() -> void:
 	await bilder(20)
 	var fertig := true
 	for u in Spiel.bal.upgrades:
-		if int(u["schicht"]) <= Spiel.LETZTE_SCHICHT and Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) != Kaeufe.Status.FERTIG:
+		if int(u["schicht"]) <= Spiel.LETZTE_SCHICHT and int(u.get("nach_nieser", 0)) <= Adminwerk.nieser_bei(Spiel.bal, Spiel.stand.schicht_nr).y and Kaeufe.ist_einmalig(u) and Kaeufe.status(Spiel.bal, Spiel.stand, u["id"]) != Kaeufe.Status.FERTIG:
 			fertig = false
 			print("   offen: ", u["id"])
 	wahr(fertig, "ganzer Skilltree angenäht, nichts versteckt")
@@ -100,7 +100,7 @@ func teil_stand() -> void:
 	wahr(not (Admin.szene.get("anzeige") as CanvasLayer).visible, "Anzeige bleibt weg")
 	Admin.anzeige_setzen(false)
 	await Admin.extras_voll()
-	wahr(Spiel.stand.umbauten.size() == Umbau.GEBAUT.size() and Spiel.stand.nieswurz.size() == Nieser.BLUEHT.size(), "Umbauten und Nieswurz")
+	wahr(Spiel.stand.umbauten.size() == Umbau.liste(Spiel.bal).filter(func(u: Dictionary) -> bool: return u["id"] in Umbau.GEBAUT and Riese.offen(Riese.von_schicht(Spiel.bal, int(u["schicht"])))).size() and Spiel.stand.nieswurz.size() == Nieser.BLUEHT.size(), "Umbauten und Nieswurz")
 	Admin.geld_geben(1e9)
 	Admin.knoepfe_geben()
 	wahr(Spiel.stand.geld >= 1e9 and Spiel.stand.perlmutt >= 50, "Geld und Knöpfe")
@@ -129,7 +129,8 @@ func teil_stand() -> void:
 	await Admin.zur_schicht(2)
 	wahr(Admin.szene == alt, "mitten im Nieser springt niemand weg")
 	await bilder(30 * 18)
-	wahr(Spiel.stand.nieser == n + 1 and Spiel.stand.schicht_nr == Riese.beginnt_in(Spiel.bal, Spiel.stand) and Admin.szene != alt and Admin.an, "Großer Nieser, danach immer noch Admin-Modus, Schicht %d" % Spiel.stand.schicht_nr)
+	print("       Nieser vorher %d, jetzt %d, beginnt in %d, neue Szene %s, Admin %s" % [n, Spiel.stand.nieser, Riese.beginnt_in(Spiel.bal, Spiel.stand), Admin.szene != alt, Admin.an])
+	wahr(Spiel.stand.nieser == (n if not Riese.offen(Riese.nach_nieser(Spiel.bal, n + 1)) else n + 1) and Spiel.stand.schicht_nr == Riese.beginnt_in(Spiel.bal, Spiel.stand) and Admin.szene != alt and Admin.an, "Großer Nieser, danach immer noch Admin-Modus, Schicht %d" % Spiel.stand.schicht_nr)
 	await Admin.skilltree_leer()
 	wahr(Spiel.stand.stufen.is_empty() and w().ich.werkzeug == "hand", "Skilltree leer, wieder mit bloßen Händen")
 	Spiel.sichern()

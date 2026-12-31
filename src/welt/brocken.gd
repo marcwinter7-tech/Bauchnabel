@@ -400,6 +400,29 @@ func im_blick(auge: Vector3, blick: Vector3, weite: float) -> int:
 			bestes = k
 	return bestes
 
+## Alles Freie in einem Umkreis, für Stürme
+func in_reichweite(o: Vector3, r: float) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	for k in liste.size():
+		var b := liste[k]
+		if b.frei and Vector2(b.x - o.x, b.z - o.z).length() < r + groesse(b) and b.y > o.y - 3.0:
+			l.append(k)
+	return l
+
+## Manches Festes gibt einem bestimmten Werkzeug leichter nach (Krusten in Schicht 10)
+func werkzeug_mal(_k: int, _werkzeug: String) -> float:
+	return 1.0
+
+## Der nächste Brocken rund um einen Ort, gemessen bis zu seiner Oberfläche. -1 = keiner
+func im_umkreis(o: Vector3, r: float) -> int:
+	var aus := -1
+	for k in liste.size():
+		var d := ort(k).distance_to(o) - groesse(liste[k]) if liste[k].frei else INF
+		if d <= r:
+			r = d
+			aus = k
+	return aus
+
 func ort(k: int) -> Vector3:
 	return Vector3(liste[k].x, liste[k].y, liste[k].z)
 
@@ -499,7 +522,8 @@ func schub(k: int, flocken: float, letzter: bool, von: Vector3, basis: int, teil
 		Klang.spiele("chip_gong", o)
 	elif thema.stein:
 		Klang.spiele(thema.klang_bruch, o, 1.1 - 0.4 * anteil)
-	Klang.spiele(thema.klang_rutsch if letzter else thema.klang_rutsch + "_klein", o, randf_range(0.92, 1.08), 1.0 if letzter else 0.45 + anteil)
+	var klein := not letzter and Klang.kennt(thema.klang_rutsch + "_klein")
+	Klang.spiele(thema.klang_rutsch + ("_klein" if klein else ""), o, randf_range(0.92, 1.08) * (1.0 if letzter or klein else 1.25), 1.0 if letzter else 0.45 + anteil)
 	welt.ich.wackeln((1.1 if letzter else 0.25 + anteil) * nah)
 	if letzter:
 		for q in 4:

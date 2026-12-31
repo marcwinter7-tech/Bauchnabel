@@ -29,6 +29,10 @@ var hoehle: Hoehle                # Schicht 5
 var blase: Riesenblase            # Ende von Schicht 5
 var murmel: Riesenmurmel          # Ende von Schicht 6
 var raum := Nabelraum.new()
+var armee: Milbenarmee               # ab Schicht 10: stürmt, wenn jemand die Fahne schwenkt
+var glocken: Hochzeitsglocken        # ab Schicht 10 über dem ersten Trichter
+var stuerme: Stuerme                  # ab Schicht 10: Wirbel aus dem Glas
+var nest: Urfusselnest                    # Schicht 10
 var ringe := Feuerring.new()
 var glueck := Glueckskeks.new()
 var schlitten := Schlitten.new()
@@ -45,6 +49,13 @@ var ereignisse: Stadtereignisse
 var fest: Strassenfest            # Ende von Schicht 7
 var haarspray: Haarspraywald     # Schicht 11
 var moor: Moor                    # Schicht 12
+var piercing: Piercingring        # Schicht 13
+var wolken: Wolkenwolle            # Schicht 19
+var zimmer: Zimmer                # Schicht 17
+var beutelwerk: Beutelwerk        # ab Schicht 17: alle Teebeutel, die draußen hängen
+var festplatz: Festplatz          # Schicht 15
+var rakete := Feuerwerk.new()
+var stand := Essensstand.new()
 var brett: Brett                  # Wünsche der Milben
 var schlote: Schlote              # Schicht 8: Schlote, Wind und Gaswolken
 var gas: Gas                      # Ballons, Funken, Knalle
@@ -91,10 +102,20 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brocken = Stachelwald.new()
 	elif thema.moor:
 		brocken = Moorklumpen.new()
+	elif thema.rost:
+		brocken = Rostplatten.new()
+	elif thema.himmel:
+		brocken = Gewitterberge.new()
+	elif thema.zimmer:
+		brocken = Moebel.new()
+	elif thema.festival:
+		brocken = Mottennester.new()
 	elif thema.milben:
 		brocken = Kruste.new()
 		stadt = Stadt.new()
 		Stadt.staub_stoff()
+	elif thema.urnest:
+		brocken = Fell.new()
 	elif thema.schlote:
 		brocken = Platten.new()
 	elif thema.salz:
@@ -113,7 +134,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	elif thema.salz:
 		masse.anlegen(Look.salz_hoehe, thema.oberflaeche, lose * menge)
 	elif nr >= 5:
-		masse.anlegen(func(_x: float, _z: float) -> float: return -thema.tiefe, thema.oberflaeche, lose * menge)
+		masse.anlegen(thema.grund, thema.oberflaeche, lose * menge)
 	else:
 		masse.anlegen(g.haut, thema.oberflaeche, lose * menge)
 	if nr in [3, 6]: # Die Hälfte des Raums gehört den Felsen: Er sinkt ein, wo einer herausbricht
@@ -157,7 +178,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 	brause.welt = w
 	add_child(funde)
 	add_child(brause)
-	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, muehlen, roadies, nebel]:
+	for n: Node in [ringe, glueck, schlitten, pumpen, boot, mobil, kugel, bahnen, rutschen, werk, trommel, muehlen, roadies, nebel, rakete, stand]:
 		n.set("welt", w)
 		n.name = (n.get_script() as Script).get_global_name()
 		add_child(n)
@@ -229,6 +250,27 @@ func aufbauen(w: Welt, nr: int) -> void:
 		moor = Moor.new()
 		add_child(moor)
 		moor.aufbauen(w, d.get("moor", {}))
+	if thema.rost:
+		piercing = Piercingring.new()
+		add_child(piercing)
+		piercing.aufbauen(w, d.get("piercing", {}))
+	if thema.himmel:
+		wolken = Wolkenwolle.new()
+		add_child(wolken)
+		wolken.aufbauen(w, d.get("wolken", {}))
+	if nr >= 17:
+		beutelwerk = Beutelwerk.new()
+		add_child(beutelwerk)
+		beutelwerk.aufbauen(w)
+	if thema.zimmer:
+		zimmer = Zimmer.new()
+		add_child(zimmer)
+		zimmer.aufbauen(w, d.get("zimmer", {}))
+	if thema.festival:
+		festplatz = Festplatz.new()
+		add_child(festplatz)
+		schwarm = festplatz.zug
+		festplatz.aufbauen(w, d.get("festplatz", {}))
 	if stadt:
 		fest = Strassenfest.new()
 		add_child(fest)
@@ -240,6 +282,27 @@ func aufbauen(w: Welt, nr: int) -> void:
 		brett.name = "Brett"
 		add_child(brett)
 		brett.aufbauen(w, d.get("brett", {}))
+	if thema.nr >= 10:
+		stuerme = Stuerme.new()
+		stuerme.name = "Stuerme"
+		add_child(stuerme)
+		stuerme.aufbauen(w)
+		armee = Milbenarmee.new()
+		armee.name = "Milbenarmee"
+		add_child(armee)
+		armee.welt = w
+		glocken = Hochzeitsglocken.new()
+		glocken.name = "Hochzeitsglocken"
+		add_child(glocken)
+		glocken.aufbauen(w, d.get("glocken", {}))
+	if thema.urnest:
+		nest = Urfusselnest.new()
+		nest.name = "Urfusselnest"
+		add_child(nest)
+		nest.aufbauen(w, brocken as Fell, d.get("nest", {}))
+		var strahl := Krustenstrahl.new()
+		add_child(strahl)
+		strahl.aufbauen(w)
 	if schlote:
 		gas = Gas.new()
 		add_child(gas)
@@ -309,6 +372,12 @@ func packen() -> Dictionary:
 		d["ereignisse"] = ereignisse.packen()
 		d["fest"] = fest.packen()
 		d["brett"] = brett.packen()
+	if nest:
+		d["nest"] = nest.packen()
+	if welt.finale.bild > 0:
+		d["finale"] = welt.finale.packen()
+	if glocken:
+		d["glocken"] = glocken.packen()
 	if schlote:
 		d["schlote"] = schlote.packen()
 		d["gas"] = gas.packen()
@@ -323,6 +392,14 @@ func packen() -> Dictionary:
 		d["haarspray"] = haarspray.packen()
 	if moor:
 		d["moor"] = moor.packen()
+	if piercing:
+		d["piercing"] = piercing.packen()
+	if wolken:
+		d["wolken"] = wolken.packen()
+	if zimmer:
+		d["zimmer"] = zimmer.packen()
+	if festplatz:
+		d["festplatz"] = festplatz.packen()
 	if see:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
@@ -339,7 +416,7 @@ func sogquelle(id: int) -> Dictionary:
 		return laeufer.quelle(id)
 	if pumpen.bereit(id):
 		return {"ort": pumpen.quelle(id), "richtung": Vector3.UP, "weite": Tauchpumpe.SOG, "cos": -1.0}
-	return {}
+	return beutelwerk.quelle(id) if beutelwerk else {}
 
 ## Beim Orgelakkord gehen Korken und Zündschnur vor: Dann steigt E nirgends ein.
 func e_vergeben(p: Vector3) -> bool:
@@ -387,9 +464,11 @@ func laeufer_rufbar() -> bool:
 func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 	if knoten:
 		p = knoten.hindernis_weg(p, r)
-	if haufen or hoehle or stadt or thema.salz or haarspray: # Klumpen hängen im Weg, liegende Haufen besteigt man
+	if haufen or hoehle or stadt or thema.salz or haarspray or wolken or zimmer: # Klumpen hängen im Weg, liegende Haufen besteigt man
 		p = brocken.hindernis_weg(p, r)
 	p = trommel.hindernis_weg(trichter.hindernis_weg(p, r), r)
+	if nest:
+		p = nest.hindernis_weg(p, r)
 	p = muehlen.hindernis_weg(p, r)
 	if schnitt:
 		p = schnitt.hindernis_weg(p, r)
@@ -401,6 +480,13 @@ func hindernis_weg(p: Vector3, r: float, haufen := true) -> Vector3:
 		p = tasche.hindernis_weg(gross.hindernis_weg(murmel.hindernis_weg(p, r), r), r)
 	if haarspray:
 		p = haarspray.tolle.hindernis_weg(p, r)
+	if piercing:
+		p = Ringlauf.hindernis_weg(p, r)
+	if zimmer:
+		p = zimmer.hindernis_weg(p, r)
+	if festplatz:
+		p = festplatz.hindernis_weg(p, r)
+	p = stand.hindernis_weg(p, r)
 	return see.ente.hindernis_weg(p) if see else p
 
 ## Nach dem Laden: was lose herumlag, liegt wieder da. Mitspieler bekommen es vom Gastgeber.
@@ -452,7 +538,7 @@ func _process(dt: float) -> void:
 
 ## Gerade kein anderes Ereignis: Es kommt nie zweierlei zugleich.
 func ruhig() -> bool:
-	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or welt.takt.droppt())
+	return not (welt.nacht.laeuft() or finger and finger.laeuft() or regen and regen.laeuft() or maus and maus.da or tasche and tasche.laeuft() or ereignisse and ereignisse.laeuft() or fest and fest.laeuft() or schlote and schlote.laeuft() or orgel and orgel.laeuft() or kathedrale and kathedrale.laeuft() or schnitt and schnitt.laeuft() or haarspray and haarspray.laeuft() or moor and moor.laeuft() or piercing and piercing.laeuft() or wolken and wolken.laeuft() or festplatz and festplatz.laeuft() or welt.takt.droppt() or nest and nest.beschaeftigt() or zimmer and zimmer.laeuft())
 
 ## Die Bauchtrommel hat ihn geweckt. Das nächste Knurren von selbst rückt etwas weg.
 func knurren_ausloesen() -> void:
@@ -541,10 +627,11 @@ func _lose_abgleichen(l: PackedInt64Array) -> void:
 # ---------- Brocken lösen ----------
 
 func arbeit_melden(k: int, geleistet: float, kraft: float) -> void:
+	geleistet *= Andenken.mal(Spiel.bal, Spiel.stand, Spiel.profil, welt.ich.werkzeug)
 	geleistet *= welt.takt.arbeit_mal()
 	if Spiel.bin_gastgeber():
 		_haus_wunsch(k, geleistet, welt.ich)
-		brocken.arbeiten(k, geleistet, kraft, welt.ich.ort)
+		brocken.arbeiten(k, geleistet * brocken.werkzeug_mal(k, welt.ich.werkzeug), kraft, welt.ich.ort)
 	else:
 		_arbeit.rpc_id(1, k, geleistet, kraft)
 	if Netz.verbunden:
@@ -556,7 +643,7 @@ func _arbeit(k: int, geleistet: float, kraft: float) -> void:
 	if Spiel.bin_gastgeber() and s and k >= 0 and k < brocken.liste.size() and geleistet > 0.0 and is_finite(geleistet) and is_finite(kraft):
 		geleistet = minf(geleistet, Spiel.wert("loesekraft") * 6.0)
 		_haus_wunsch(k, geleistet, s)
-		brocken.arbeiten(k, geleistet, kraft, s.ort)
+		brocken.arbeiten(k, geleistet * brocken.werkzeug_mal(k, s.werkzeug), kraft, s.ort)
 
 ## Manche Milben wünschen sich ein bestimmtes Werkzeug
 func _haus_wunsch(k: int, geleistet: float, s: Spieler) -> void:
@@ -569,13 +656,16 @@ func _zieht_an(k: int) -> void:
 	if s and k >= 0 and k < brocken.liste.size():
 		brocken.zieht_an(k, s.ort)
 
-func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3) -> void:
+func schub_senden(k: int, flocken: float, letzter: bool, von: Vector3, hoechstens := 26) -> void:
 	var mittel := 3.0 if Spiel.frei("lawinenspalter") else 12.0
 	var teile := clampi(roundi(flocken * 0.45 / mittel), 1, 26 if Spiel.frei("lawinenspalter") else 12)
 	if thema.schlamm: # das meiste läuft als Bach davon
 		teile = clampi(roundi(flocken * 0.08), 1, 5)
+	elif thema.festival: # jede Motte trägt ein Stück
+		teile = clampi(roundi(flocken / 3.0), 2, mini(40, welt.fusselfeld.plaetze_frei() - 300))
 	elif thema.stein: # Fels zerfällt ganz in Stücke
 		teile = clampi(roundi(flocken / 4.5), 2, mini(26, welt.fusselfeld.plaetze_frei() - 300))
+	teile = mini(teile, hoechstens)
 	_schub.rpc(k, flocken, letzter, von, welt.fusselfeld.kennungen_holen(maxi(teile, 0)), maxi(teile, 0))
 
 @rpc("authority", "call_local", "reliable")
@@ -990,8 +1080,8 @@ func knoten_rollt() -> void:
 	knoten.rollen()
 
 @rpc("authority", "call_local", "reliable")
-func fund_legen(id: String, x: float, z: float) -> void:
-	funde.legen(id, x, z)
+func fund_legen(id: String, x: float, z: float, uralt := false) -> void:
+	funde.legen(id, x, z, uralt)
 
 @rpc("authority", "call_local", "reliable")
 func fund_innen(id: String, x: float, z: float, tiefe: int) -> void:
@@ -1004,7 +1094,7 @@ func fund_nehmen() -> void:
 # ---------- Beitritt ----------
 
 func welt_packen() -> Dictionary:
-	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}}
+	return {"masse": masse.packen(), "decke": decke.packen(), "see": see.packen() if see else {}, "schlote": schlote.packen() if schlote else {}, "gas": gas.packen() if gas else {}, "orgel": orgel.packen() if orgel else {}, "licht": licht.packen() if licht else {}, "kathedrale": kathedrale.packen() if licht else {}, "schnitt": schnitt.packen() if licht else {}, "moor": moor.welt_packen() if moor else {}, "piercing": piercing.welt_packen() if piercing else {}, "wolken": wolken.welt_packen() if wolken else {}, "zimmer": zimmer.packen() if zimmer else {}, "festplatz": festplatz.welt_packen() if festplatz else {}}
 
 func welt_auspacken(d: Dictionary) -> void:
 	masse.auspacken(d["masse"])
@@ -1022,5 +1112,13 @@ func welt_auspacken(d: Dictionary) -> void:
 		schnitt.auspacken(d["schnitt"])
 	if moor:
 		moor.welt_auspacken(d["moor"])
+	if piercing:
+		piercing.welt_auspacken(d["piercing"])
+	if wolken:
+		wolken.welt_auspacken(d["wolken"])
+	if zimmer:
+		zimmer.auspacken(d["zimmer"])
+	if festplatz:
+		festplatz.welt_auspacken(d["festplatz"])
 	bild.alles_neu()
 	decke.auspacken(d["decke"])

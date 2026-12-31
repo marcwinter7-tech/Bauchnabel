@@ -74,7 +74,7 @@ func _ready() -> void:
 	var b := Stil.knopf("Beitreten", 26, Color("2d6b52"))
 	var beitreten := func() -> void:
 		if _geht_los: return
-		_meldung.text = "Verbinde ..."
+		_meldung.text = "Verbinde …"
 		if Netz.beitreten(adresse.text) != OK:
 			_meldung.text = "Diese Adresse funktioniert nicht."
 	b.pressed.connect(beitreten)

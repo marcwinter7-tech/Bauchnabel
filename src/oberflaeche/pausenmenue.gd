@@ -9,6 +9,8 @@ signal zum_admin
 var _titel: Label
 var _inhalt: VBoxContainer
 var _einstellungen: Einstellungsseite
+var _koop: Button
+var _ende: Button
 
 func _ready() -> void:
 	layer = 30
@@ -39,11 +41,12 @@ func _ready() -> void:
 	var weiter := Stil.knopf("Weiterspielen", 30)
 	weiter.pressed.connect(schliessen)
 	_inhalt.add_child(weiter)
-	var koop := Stil.knopf("Für Mitspieler öffnen", 26, Color("2d6b52"))
+	_koop = Stil.knopf("Für Mitspieler öffnen", 26, Color("2d6b52"))
+	var koop := _koop
 	koop.pressed.connect(func() -> void:
 		if Netz.verbunden:
 			return
-		koop.text = "Offen. Andere treten bei: " + _adresse() if Netz.gastgeber_werden() == OK else "Das hat nicht geklappt, Port 24517 ist belegt."
+		koop.text = "Offen! Adresse: " + _adresse() if Netz.gastgeber_werden() == OK else "Das hat nicht geklappt, Port 24517 ist belegt."
 		get_tree().paused = false)
 	_inhalt.add_child(koop)
 	var ein := Stil.knopf("Einstellungen", 26, Stil.FILZ_HELL)
@@ -59,7 +62,8 @@ func _ready() -> void:
 	var admin := Stil.knopf("Admin-Modus: alles ausprobieren", 26, Stil.FILZ_HELL)
 	admin.pressed.connect(func() -> void: zum_admin.emit())
 	_inhalt.add_child(admin)
-	var ende := Stil.knopf("Speichern und zum Hauptmenü", 26, Stil.FILZ_HELL)
+	_ende = Stil.knopf("Speichern und zum Hauptmenü", 26, Stil.FILZ_HELL)
+	var ende := _ende
 	ende.pressed.connect(func() -> void: zum_menue.emit())
 	_inhalt.add_child(ende)
 
@@ -67,7 +71,7 @@ static func _adresse() -> String:
 	for a in IP.get_local_addresses():
 		if a.begins_with("192.168.") or a.begins_with("10."):
 			return a
-	return "deine Adresse im Heimnetz"
+	return "die von deinem PC im Heimnetz"
 
 func umschalten() -> void:
 	if visible: schliessen()
@@ -75,6 +79,9 @@ func umschalten() -> void:
 
 func oeffnen(grund := "Pause") -> void:
 	_titel.text = grund
+	var gast := Netz.verbunden and not Spiel.bin_gastgeber() # öffnen und speichern kann nur, wem das Spiel gehört
+	_koop.visible = not gast
+	_ende.text = "Zum Hauptmenü" if gast else "Speichern und zum Hauptmenü"
 	visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not Netz.verbunden:

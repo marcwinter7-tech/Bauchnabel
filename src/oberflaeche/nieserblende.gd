@@ -6,6 +6,7 @@ signal klar                           # die neue Welt ist zu sehen
 
 const WEISS := Color("fff6e6")
 const MINDESTENS := 2.6               # so lange steht "Gesundheit."
+const WORT_S := 5.2
 const AUF_S := 3.2
 const RING := [2.9, 5.6, 9.4]         # nur nach dem vierten Nieser: Bruno murmelt, tastet, schläft weiter
 
@@ -17,6 +18,7 @@ var _wort: Label
 var _uhr := -1.0                      # ab dem weißen Bild
 var _neu_seit := -1
 var _bilder := 0
+var _bis := MINDESTENS
 
 static func holen(baum: SceneTree) -> Nieserblende:
 	if not is_instance_valid(da):
@@ -62,9 +64,15 @@ func welle(mitte: Vector2, her: float) -> void:
 		m.set_shader_parameter("her", her)
 		m.set_shader_parameter("breit", _welle.size.x / maxf(1.0, _welle.size.y))
 
-## Ganz weiß: ab jetzt läuft die Blende allein weiter.
-func halten() -> void:
+## Ganz weiß: ab jetzt läuft die Blende allein weiter. dunkel: nach dem Finale, da ist das Bild schon schwarz und niemand sagt Gesundheit.
+## wort: Bei Bruno beginnt es nach dem Finale von vorn, dann steht das statt "Gesundheit." da.
+func halten(dunkel := false, wort := "") -> void:
 	if _uhr < 0.0:
+		if dunkel:
+			_flaeche.color = Color("0a0709")
+			_wort.text = wort
+			_wort.add_theme_font_size_override("font_size", 46)
+		_bis = WORT_S if wort != "" else MINDESTENS
 		_uhr = 0.0
 		_welle.visible = false
 		_flaeche.color.a = 1.0
@@ -81,9 +89,9 @@ func _process(dt: float) -> void:
 	if _uhr < 0.0:
 		return
 	_uhr += minf(dt, 0.05)
-	_wort.modulate.a = smoothstep(0.5, 1.3, _uhr) * (1.0 - smoothstep(MINDESTENS - 0.3, MINDESTENS + 0.5, _uhr))
-	var bis := MINDESTENS
-	if Spiel.stand.nieser == 4:
+	_wort.modulate.a = smoothstep(0.5, 1.3, _uhr) * (1.0 - smoothstep(_bis - 0.3, _bis + 0.5, _uhr))
+	var bis := _bis
+	if Spiel.stand.nieser == 4 and _bis == MINDESTENS and not Spiel.stand.bruno_fertig:
 		bis = RING[2]
 		_ring(dt)
 	if _neu_seit >= 0:

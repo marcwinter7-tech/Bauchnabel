@@ -121,7 +121,7 @@ func _klappe(sitzt: bool) -> void:
 	var o: Vector3 = (_teile["niesmuehle"] as Node3D).position
 	klappe_offen = 1.4 if sitzt else 0.5
 	_spiele("niesmuehle", "auf")
-	Klang.spiele("ui_knopf", o, 0.7)
+	Klang.spiele("ui_klick", o, 0.7)
 	if sitzt and Spiel.stand.spielzeit - _gefangen > 4.0:
 		_gefangen = Spiel.stand.spielzeit
 		Spiel.muehlenwerk.schwung = 1.0

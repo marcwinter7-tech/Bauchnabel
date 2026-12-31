@@ -9,6 +9,7 @@ const RENNT := 4.2
 const KLETTERT := 3.4
 const ECHTE := 12                     # so viele Milben in der Nähe sind richtige Figuren
 const ECHT_M := 6.0
+const SCHOENE := 40                   # so viele der nächsten haben Augen und Fell, die Figuren mitgezählt
 const TRUPPS := 4
 const TRUPP_S := 22.0
 const HAUS_ANTEIL := 0.6              # so viel ihrer Arbeit geht an ein verschüttetes Haus
@@ -50,6 +51,9 @@ class Milbe:
 	var fach := -1                    # wo sie zuletzt gezeichnet wurde und wie sie dabei aussah
 	var gezeigt := Transform3D()
 	var gangart := Color()
+	var nah := 0.0                    # 1 = schöne Fassung, 0 = einfache, dazwischen wird übergeblendet
+	var soll_nah := false
+	var deckung := 1.0
 
 class Trupp:
 	var ort := Vector3.INF
@@ -88,6 +92,7 @@ var arche := Milbenarche.new()
 var post := Flugpost.new()
 var zuenfte := Zuenfte.new()
 var sogmilbe := Sogmilbe.new()
+var naehe := Milbennaehe.new()
 var _schirme: MultiMesh
 var _mm: Array[MultiMesh] = []
 var _last: MultiMesh
@@ -115,7 +120,7 @@ func _ready() -> void:
 	zuenfte.volk = self
 	sogmilbe.volk = self
 	add_child(sogmilbe)
-	for n: Node in [chor, kleine_muehle, kinder, basar, ankunft, arche, post, zuenfte]:
+	for n: Node in [naehe, chor, kleine_muehle, kinder, basar, ankunft, arche, post, zuenfte]:
 		n.set("welt", welt)
 		add_child(n)
 	for k in TRUPPS:
@@ -181,6 +186,8 @@ func _multi(netz: Mesh, stoff: Material, n: int) -> MultiMesh:
 	m.use_colors = true
 	m.mesh = netz
 	m.instance_count = n
+	for k in n:                        # ohne das ist die Farbe 0, und mit ihr verschwinden Augen, Hutfarbe und Beinschwung
+		m.set_instance_color(k, Color.WHITE)
 	m.visible_instance_count = 0
 	var i := MultiMeshInstance3D.new()
 	i.multimesh = m
@@ -210,6 +217,8 @@ func kruste() -> Kruste:
 func soll() -> int:
 	if welt.schichtwelt == null or not welt.ich.im_nabel() or welt.ich.ort.y > Masse.rand - 40.0 and welt.ich.ort.y > _boden() + 45.0:
 		return 0
+	if welt.schichtwelt.zimmer and welt.schichtwelt.zimmer.auszug.laeuft(): # sie gehen leise, einer nach dem anderen
+		return maxi(0, liste.size() - 2)
 	var n := int(Spiel.stand.milben)
 	if stadt():
 		n = maxi(n, EINWOHNER + 2 * stadt().befreite())
@@ -472,6 +481,8 @@ func buchen(dt: float) -> void:
 	for t in fest_da:
 		kr.volk_arbeitet(t.haus, am_haus / fest_da.size())
 	var lose := stuecke - am_haus
+	if welt.schichtwelt.piercing:
+		lose -= welt.schichtwelt.piercing.helfer_trug(lose)
 	_budget = minf(_budget + lose, lose * 4.0)
 	var masse := welt.schichtwelt.masse
 	var n := 4
@@ -540,6 +551,7 @@ func _process(dt: float) -> void:
 	if liste.is_empty():
 		_zeichnen()
 		Klang.schleife("trappeln", 0.0)
+		Klang.schleife("trappeln_viele", 0.0)
 		return
 	_huch -= dt
 	_feier -= dt
@@ -577,7 +589,8 @@ func _nachtschicht(dt: float) -> float:
 	var n := welt.nacht.dunkel() if Spiel.frei("nachtschicht") else 0.0
 	if absf(n - _leuchtet) > 0.004 or n == 0.0 and _leuchtet > 0.0:
 		_leuchtet = n
-		(Look.material("milbe") as ShaderMaterial).set_shader_parameter("nachtglanz", lerpf(0.35, 3.2, n))
+		for name: String in ["milbe", "milbe_nah"]:
+			(Look.material(name) as ShaderMaterial).set_shader_parameter("nachtglanz", lerpf(0.35, 3.2, n))
 		if _gluehen.is_empty() and n > 0.0:
 			for k in GLUEHT:
 				var l := OmniLight3D.new()
@@ -886,6 +899,7 @@ func _zeichnen() -> void:
 	var ballons := 0
 	var maske := mit_maske()
 	klammern = klammern or schlote() != null and not maske
+	naehe.klammern = klammern
 	var offen_schirm := ankunft.schirme()
 	var n_schirm := 0
 	for m in liste:
@@ -915,13 +929,23 @@ func _zeichnen() -> void:
 			_last.set_instance_color(lasten, Color.from_hsv(0.6, 0.06, 0.7 + 0.25 * m.zufall))
 			_last.set_instance_custom_data(lasten, Color(m.zufall, 0.5, 0, 0))
 			lasten += 1
+		m.nah = move_toward(m.nah, 1.0 if m.soll_nah and m.bild == null else 0.0, get_process_delta_time() / Milbennaehe.BLENDET_S)
+		if m.nah > 0.0:
+			naehe.zeigen(huete[m.nr % 6], t, _gangart(m), m.nah)
 		if m.bild:
 			m.bild.transform = t
+			continue
+		if m.nah >= 1.0:
+			m.fach = -1
 			continue
 		var h := huete[m.nr % 6]
 		var fach := h * FACH + n[h]
 		var gleich := m.fach == fach and _inhaber[fach] == m.nr
-		var gangart := Color(m.gang, (2.2 if m.rennt else 1.3) if m.laeuft else 0.001, m.zufall, fmod(m.nr * 0.381966, 1.0))
+		var gangart := _gangart(m)
+		var deckung := Milbennaehe.deckung(m.nah)
+		if not gleich or m.deckung != deckung:
+			_mm[h].set_instance_color(n[h], Color(1, 1, 1, deckung))
+			m.deckung = deckung
 		if not gleich or m.gezeigt != t: # wer still steht, muss nicht neu geschrieben werden
 			_mm[h].set_instance_transform(n[h], t)
 			m.gezeigt = t
@@ -936,6 +960,9 @@ func _zeichnen() -> void:
 	_last.visible_instance_count = lasten
 	_ballons.visible_instance_count = ballons
 	_schirme.visible_instance_count = n_schirm
+
+func _gangart(m: Milbe) -> Color:
+	return Color(m.gang, (2.2 if m.rennt else 1.3) if m.laeuft else 0.001, m.zufall, fmod(m.nr * 0.381966, 1.0))
 
 ## Gleich knallt es: Wer nah dran ist, wird weggepustet, die anderen klappen Schirme auf. Es kommt nie eine zu Schaden.
 func ducken(o: Vector3, weit: float) -> void:
@@ -952,22 +979,50 @@ func ducken(o: Vector3, weit: float) -> void:
 			_wechsel(m, T.SCHAUT, randf_range(0.9, 1.5))
 			m.ziel = o
 
+## Niemand steht im Bild: Wer zwischen diesen beiden Orten ist, kullert zur Seite.
+func gasse(von: Vector3, nach: Vector3, breit := 1.3) -> void:
+	var a := Vector2(von.x, von.z)
+	var b := Vector2(nach.x, nach.z)
+	for m in liste:
+		if m.tat in [T.KUGELT, T.TRAEGT, T.INNEN, T.SOG]:
+			continue
+		var o := Vector2(m.ort.x, m.ort.z)
+		var ab := o - Geometry2D.get_closest_point_to_segment(o, a, b)
+		if absf(m.ort.y - nach.y) < 3.0 and ab.length() < breit:
+			var quer := (b - a).orthogonal().normalized() * (1.0 if (b - a).orthogonal().dot(ab) >= 0.0 else -1.0)
+			_wechsel(m, T.KUGELT, 0.55)
+			m.ziel = _auf(m.ort + Vector3(quer.x, 0, quer.y) * (breit - ab.length() + 0.9))
+			m.steigt = 2.4
+
 ## Die nächsten Milben sind richtige Figuren mit Augen, Händen und Mienen.
 func _figuren_verteilen(auge: Vector3, dt: float) -> void:
 	_nah_uhr -= dt
 	if _nah_uhr <= 0.0:
 		_nah_uhr = 0.25
-		for f in _figuren:
-			if f.von and f.von.ort.distance_to(auge) > ECHT_M + 1.2:
-				_figur_weg(f.von)
-		var nah: Array = []
-		for m in liste:
+		var nah := PackedInt64Array()  # Abstand in mm und Platz in der Liste in einer Zahl, das sortiert schnell
+		for i in liste.size():
+			var m := liste[i]
 			var d := m.ort.distance_to(auge)
-			if m.bild == null and d < ECHT_M and m.tat != T.INNEN:
-				nah.append([d, m])
-		nah.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-		for p: Array in nah.slice(0, 3): # höchstens drei neue auf einmal, sonst ruckelt es
-			_figur_geben(p[1])
+			if d < Milbennaehe.WEIT_M and m.tat != T.INNEN:
+				nah.append(int(d * 1000.0 + (0.0 if m.soll_nah or m.bild else 1000.0)) * 1000 + i) # wer schon schön ist, bleibt es etwas länger
+			m.soll_nah = false
+		nah.sort()
+		var frei := ECHTE
+		var neue: Array[Milbe] = []
+		var alte: Array[Milbe] = []
+		for r in mini(SCHOENE, nah.size()):
+			var m := liste[nah[r] % 1000]
+			m.soll_nah = true
+			if frei > 0 and m.ort.distance_to(auge) < ECHT_M + (1.2 if m.bild else 0.0):
+				frei -= 1
+				alte.append(m)
+				if m.bild == null:
+					neue.append(m)
+		for f in _figuren:
+			if f.von and f.von not in alte:
+				_figur_weg(f.von)
+		for m: Milbe in neue.slice(0, 3): # höchstens drei neue auf einmal, sonst ruckelt es
+			_figur_geben(m)
 	for f in _figuren:
 		if f.von:
 			_figur_spielen(f)
@@ -1015,6 +1070,7 @@ func _figur_weg(m: Milbe) -> void:
 		if f.von == m:
 			f.von = null
 			f.knoten.visible = false
+			m.nah = 1.0
 	m.bild = null
 
 func _figur_spielen(f: Figur) -> void:

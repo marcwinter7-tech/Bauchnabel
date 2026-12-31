@@ -9,10 +9,15 @@ const ARTEN := {
 	6: [["zinnsoldat", "Zinnsoldat", "zinnsoldat"], ["sechserwuerfel", "Würfel mit lauter Sechsen", "wuerfel"], ["medaille", "Medaille fürs Seepferdchen", "medaille"], ["schluessel", "Schlüssel, der nirgends passt", "schluessel"], ["kirmeskarte", "Freikarte für die Kirmes", "kirmeskarte"], ["matroschka", "Matroschka", "matroschka"]],
 	9: [["salzstreuer", "Salzstreuer in Hahnform", "salzstreuer"], ["brillenglas", "Brillenglas", "brillenglas"], ["teddyauge", "Glasauge eines Teddys", "teddyauge"], ["christbaumkugel", "Christbaumkugel", "christbaumkugel"], ["schneekugel", "Schneekugel mit Brunos Haus", "schneekugel"], ["kronleuchter", "Prisma aus einem Kronleuchter", "kronleuchter"]],
 	8: [["duftbaum", "Duftbaum ohne Duft", "duftbaum"], ["bohnendose", "Leere Bohnendose", "bohnendose"], ["kohleherz", "Kohle in Herzform", "kohleherz"], ["gasrechnung", "Gasrechnung von 1987", "gasrechnung"], ["troete", "Verschmorte Tröte", "troete"], ["wunderkerze", "Wunderkerze", "wunderkerze"]],
+	10: [["schnuller", "Brunos Schnuller", "schnuller"], ["zahnkette", "Milchzahnkette", "zahnkette"], ["schleife", "Stück Nabelschnur mit Schleife", "schleife"], ["mammut", "Mammutfigur", "mammut"], ["kinderfoto", "Brunos erstes Kinderfoto", "kinderfoto"], ["einladung", "Einladungskarte zur Hochzeit", "einladung"]],
 	4: [["badesalz", "Badesalzkugel", "badesalz"], ["schwammrest", "Schwammrest", "schwamm"], ["haargummi", "Haargummi", "haargummi"], ["entchen", "Quietscheentchen", "entchen"], ["seifenstueck", "Seifenstück mit Abdruck", "seife"], ["anker", "Büroklammer-Anker", "anker"]],
 	11: [["blockfloete", "Blockflöte", "blockfloete"], ["kassette", "Kassette", "kassette"], ["plektrum", "Zerbrochenes Plektrum", "plektrum"], ["spraydeckel", "Haarspraydeckel", "spraydeckel"], ["ohrstoepsel", "Ohrstöpsel", "ohrstoepsel"], ["buehnenpass", "Bühnenpass", "buehnenpass"]],
 	7: [["zeitung", "Milbenzeitung", "zeitung"], ["geige", "Geige aus einer Erdnussschale", "geige"], ["briefmarke", "Briefmarke mit der Königin", "briefmarke"], ["pokal", "Pokal im Kullern", "pokal"], ["fernrohr", "Fernrohr aus einer Nudel", "fernrohr"], ["liebesbrief", "Liebesbrief ohne Namen", "liebesbrief"]],
+	13: [["nietenarmband", "Nietenarmband", "nietenarmband"], ["sicherheitsnadel", "Sicherheitsnadel", "sicherheitsnadel"], ["dietrich", "Dietrich", "dietrich"], ["saite", "Gitarrensaite", "saite"], ["lochmuenze", "Münze mit Loch", "lochmuenze"], ["ohrstecker", "Rockos erster Ohrstecker", "ohrstecker"]],
+	19: [["drachenschnur", "Drachenschnur", "drachen"], ["pilotenbrille", "Pilotenbrille", "pilotenbrille"], ["luftballon", "Verirrter Luftballon", "ballon"], ["wetterhahn", "Wetterhahn", "wetterhahn"], ["schirm", "Regenschirm von innen nach außen", "schirm_umgeklappt"], ["flaschenpost", "Flaschenpost mit einer Wolke darin", "flaschenpost"]],
 	12: [["plateauschuh", "Plateauschuh", "plateauschuh"], ["mikrofon", "Mikrofon", "mikrofon"], ["discobrille", "Discobrille", "discobrille"], ["stirnband", "Stirnband", "stirnband"], ["rollschuh", "Einzelner Rollschuh", "rollschuh"], ["gaesteliste", "Gästeliste mit eurem Namen", "gaesteliste"]],
+	17: [["zahnbuerste", "Brunos Zahnbürste", "zahnbuerste"], ["pantoffel", "Pantoffel, der linke", "pantoffel"], ["tuerschluessel", "Haustürschlüssel", "schluessel"], ["ringschachtel", "Leere Ringschachtel", "ringschachtel"], ["schnarchtasse", "Tasse „Bester Schnarcher“", "tasse"], ["fernbedienung", "Fernbedienung. Weit weg geht etwas an", "fernbedienung"]],
+	15: [["gummistiefel", "Einzelner Gummistiefel", "gummistiefel"], ["hering", "Zelthering", "hering"], ["festivalhut", "Festivalhut", "hut"], ["grillzange", "Grillzange", "grillzange"], ["sofortbild", "Sofortbild von euch", "sofortbild"], ["stempel", "Stempel „Einlass“", "stempel"]],
 }
 
 const SIGNIERT := "autogramm_"
@@ -25,9 +30,13 @@ var _zeit := 0.0
 var _bild: Node3D
 var _licht: OmniLight3D
 var _schein: MeshInstance3D
+var uralt := false                # Urfund: einer je Schicht, zählt so viel wie der größte Glückstreffer
 var _hoch := 0.0                  # hüpft gerade heraus
 
 func _ready() -> void:
+	Spiel.gekauft.connect(func(id: String, _s: int) -> void:
+		if id == "urfund":
+			_uhr = minf(_uhr, 4.0)) # gleich der erste
 	_uhr = float(Spiel.bal.roh["funde"]["alle_s"]) * 0.6
 	Spiel.fund_gemacht.connect(_gemacht)
 
@@ -36,6 +45,8 @@ static func name_von(id: String) -> String:
 		return "Ein graues Haar"
 	if signiert(id):
 		return Haarspray.AUTOGRAMME[int(id.trim_prefix(SIGNIERT))][0] + ", signiert"
+	if id.begins_with(Erinnerungen.VORNE):
+		return Erinnerungen.LISTE[int(id.trim_prefix(Erinnerungen.VORNE))][0]
 	if Hauruck.TITEL.has(id):
 		return Hauruck.TITEL[id]
 	if id == "russdiamant":
@@ -57,6 +68,10 @@ func vorziehen(x: float, z: float) -> void:
 func ueberspringen() -> void:
 	_uhr += float(Spiel.bal.roh["funde"]["alle_s"])
 
+## Steckt in dieser Schicht noch der uralte Fund?
+func urfund_da() -> bool:
+	return Spiel.frei("urfund") and Spiel.stand.lagen.has(welt.schichtwelt.thema.nr) and not Spiel.stand.lage().get("urfund", false)
+
 func art_ziehen() -> String:
 	return _art()[0]
 
@@ -77,7 +92,7 @@ func _naechster() -> String:
 
 func _art() -> Array:
 	var nr := welt.schichtwelt.thema.nr
-	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12]) else 2]
+	var arten: Array = ARTEN[nr if ARTEN.has(nr) and (Modelle.da("funde_%d" % nr) or nr in [11, 12, 13, 15, 17, 19]) else 2]
 	return arten[randi() % arten.size()]
 
 func _process(dt: float) -> void:
@@ -89,14 +104,17 @@ func _process(dt: float) -> void:
 				_uhr = float(Spiel.bal.roh["funde"]["alle_s"])
 				var a := randf() * TAU
 				var r := randf_range(7.0, 15.0)
-				welt.schichtwelt.fund_legen.rpc(_naechster(), sin(a) * r, cos(a) * r)
+				if urfund_da(): # nimmt den Platz des nächsten gewöhnlichen ein. Der erste im Nest ist Brunos Schnuller
+					welt.schichtwelt.fund_legen.rpc("schnuller" if welt.schichtwelt.thema.nr == 10 else str(_art()[0]), sin(a) * r, cos(a) * r, true)
+				else:
+					welt.schichtwelt.fund_legen.rpc(_naechster(), sin(a) * r, cos(a) * r)
 		return
 	# Steckt halb im Haufen und dreht sich langsam heraus
 	_hoch = move_toward(_hoch, 0.0, dt * 4.0)
 	ort.y = welt.gelaende.hoehe(ort.x, ort.z) + 0.75 + sin(minf(_hoch / 2.6, 1.0) * PI) * 1.8
 	_bild.position = ort + Vector3.UP * (welt.gelaende.versatz(ort.x, ort.z) + 0.12 * sin(_zeit * 2.2))
 	_bild.rotation.y += dt * 1.1
-	_schein.visible = Spiel.frei("spuernase")
+	_schein.visible = Spiel.frei("spuernase") or uralt
 	if _huegel:
 		_huegel.position = Vector3(ort.x, welt.gelaende.hoehe(ort.x, ort.z) + welt.gelaende.versatz(ort.x, ort.z), ort.z)
 		_huegel.scale = Vector3.ONE * move_toward(_huegel.scale.x, 1.0, dt / HUEGEL_S)
@@ -122,8 +140,9 @@ func innen(id: String, x: float, z: float, tiefe: int) -> void:
 	welt.effekte.zeigen("funken", Vector3(x, welt.gelaende.hoehe(x, z) + 1.0, z))
 	welt.hinweis.emit(["", "", "Doppelter Boden! Da steckt noch einer drin.", "Und noch einer!", "Schon wieder einer. Das ist der letzte."][tiefe])
 
-func legen(id: String, x: float, z: float) -> void:
+func legen(id: String, x: float, z: float, alt := false) -> void:
 	liegt = id
+	uralt = alt
 	_tiefe = 1
 	_hoch = 0.0
 	_genommen = ""
@@ -132,6 +151,8 @@ func legen(id: String, x: float, z: float) -> void:
 		_bild.queue_free()
 	_bild = modell(id)
 	add_child(_bild)
+	if alt:
+		_versteinern()
 	_licht = OmniLight3D.new()
 	_licht.light_color = Color("ffe08a")
 	_licht.omni_range = 4.5
@@ -152,7 +173,22 @@ func legen(id: String, x: float, z: float) -> void:
 	_schein.material_override = m
 	_bild.add_child(_schein)
 	_huegel_bauen(x, z)
-	Klang.spiele("fund", Vector3(x, welt.gelaende.hoehe(x, z), z))
+	Klang.spiele("fund", Vector3(x, welt.gelaende.hoehe(x, z), z), 0.6 if alt else 1.0)
+	if alt:
+		welt.hinweis.emit("Der Stein da glüht ja. Das ist gar kein Stein!")
+
+## Uralt: größer als die anderen und mit einer Kruste aus Stein, durch die es golden schimmert.
+func _versteinern() -> void:
+	for n: MeshInstance3D in _bild.find_children("*", "MeshInstance3D", true, false):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.42, 0.37, 0.33, 0.62)
+		m.roughness = 0.95
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color("7a4a12")
+		m.emission_energy_multiplier = 0.5
+		n.material_overlay = m
+	(_bild.get_child(0) as Node3D).scale *= 1.7
 
 ## Schatzglanz: Glitzer sammelt sich über dem Fund zu einem funkelnden Hügel, darüber steht ein Schimmer, den man von überall sieht.
 const HUEGEL_S := 6.0
@@ -181,11 +217,17 @@ func nehmen() -> void:
 		_huegel = null
 		welt.effekte.zeigen("glitzer", ort)
 	welt.effekte.zeigen("funken", ort)
+	var alt := uralt
+	uralt = false
+	if alt:
+		Spiel.stand.lage()["urfund"] = true
+		welt.effekte.zeigen("muenzen", ort + Vector3.UP)
+		welt.einblendung.emit("Ein Urfund!", "%s, älter als alles hier" % name_von(id))
 	if signiert(id):
 		var a: Array = Haarspray.AUTOGRAMME[int(id.trim_prefix(SIGNIERT))]
 		welt.einblendung.emit(a[0], "„%s“" % a[1])
 	if Spiel.bin_gastgeber():
-		Spiel.fund_auszahlen(wert() * (float(Haarspray.zahlen(Spiel.bal)["autogramme"]["wert_mal"]) if signiert(id) else 1.0), id)
+		Spiel.fund_auszahlen(wert(float(Spiel.bal.roh["funde"]["hoechstens_mal"]) if alt else 0.0) * (float(Haarspray.zahlen(Spiel.bal)["autogramme"]["wert_mal"]) if signiert(id) else 1.0), id)
 		if signiert(id):
 			Spiel.rocko_merken("autogramme", int(Spiel.stand.rocko.get("autogramme", 0)) + 1)
 		if Fundgrube.noch_einer(Spiel.bal, Spiel.werte("gastgeber"), _tiefe, randf()):
@@ -220,12 +262,12 @@ static func modell(id: String) -> Node3D:
 	var alle: Node3D
 	var name: String = "Fund_" + id
 	if signiert(id):
-		alle = RockoPlatzhalter.modell("autogramme")
-		name = "Autogramm_" + id.trim_prefix(SIGNIERT)
+		name = Haarspray.AUTOGRAMM_BILD[int(id.trim_prefix(SIGNIERT))]
+		alle = Modelle.laden("autogramme" if name.begins_with("Auto_") else "funde_11")
 	for nr: int in ARTEN:
 		for a: Array in ARTEN[nr]:
 			if a[0] == id:
-				alle = RockoPlatzhalter.modell("funde_%d" % nr)
+				alle = WolkenPlatzhalter.funde() if nr == 19 else RockoPlatzhalter.modell("funde_%d" % nr)
 				name = "Fund_" + str(a[2])
 	var n := alle.find_child(name, true, false) as Node3D
 	n.owner = null
