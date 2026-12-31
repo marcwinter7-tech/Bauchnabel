@@ -61,7 +61,7 @@ func los(von: Vector3, nach: Vector3) -> void:
 func _tut(m: Node3D, a: String) -> void:
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap.current_animation != a:
-		ap.play(a, 0.12)
+		Nachlauf.spiele(ap, a, 0.12)
 
 func _drehen_zu(v: Vector3, wie: float) -> void:
 	if Vector2(v.x, v.z).length() > 0.05:

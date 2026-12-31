@@ -78,7 +78,7 @@ func _process(dt: float) -> void:
 	var will := "" if _lenkt() else sp.werkzeug
 	if will != _aktuell:
 		if _zug > 0.0 and _ap and _ap.current_animation != "wegstecken" and _ap.has_animation("wegstecken"):
-			_ap.play("wegstecken", 0.05)
+			Nachlauf.spiele(_ap, "wegstecken", 0.14)
 		_zug = move_toward(_zug, 0.0, dt / WEG_S)
 		if _zug <= 0.0:
 			_nehmen(will)
@@ -163,7 +163,7 @@ func _arbeiten() -> void:
 	var a: Array = ABLAUF.get(_aktuell, ["start", "benutzen", "stopp"])
 	var jetzt: String = a[0] if _tat else a[2]
 	if jetzt != "" and _ap.has_animation(jetzt):
-		_ap.play(jetzt, 0.08)
+		Nachlauf.spiele(_ap, jetzt, 0.14)
 	if _tat and a[1] != "":
 		_ap.queue(a[1])
 	elif not _tat or a[0] in ["benutzen", "setzen", "losschicken"]:
@@ -204,7 +204,7 @@ func _maul_zeigen() -> void:
 	var ap := _maul.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	var soll := "auf" if figur.arbeitet else "ruhe"
 	if ap.assigned_animation != soll:
-		ap.play(soll, 0.15)
+		Nachlauf.spiele(ap, soll, 0.15)
 
 func _process_modification_with_delta(_dt: float) -> void:
 	var nick := clampf(figur.spieler.nick, -1.1, 1.0)

@@ -28,12 +28,12 @@ func _ready() -> void:
 func ruhe(a: String, ueber := 0.4) -> void:
 	_ruhe = a
 	if ap:
-		ap.play(a, ueber)
+		Nachlauf.spiele(ap, a, ueber)
 
 func tut(a: String, ueber := 0.2, danach := "") -> float:
 	if danach != "":
 		_ruhe = danach
-	ap.play(a, ueber)
+	Nachlauf.spiele(ap, a, ueber)
 	ap.queue(_ruhe)
 	return ap.get_animation(a).length
 

@@ -20,6 +20,7 @@ var punkt := Vector3.INF          # leuchtende Schwachstelle (Spitzmeißel)
 var punkt_getroffen := false
 var _punkt_uhr := 0.0
 var _takt := 0.0
+var _schlaege := 0
 var _uhr := 0.0
 var _puffer := 0.0
 var _riss_puffer := 0.0
@@ -30,6 +31,10 @@ func _init(s: Spieler) -> void:
 ## 0,6 bis 1,4
 func tempo() -> float:
 	return lerpf(0.6, 1.4, lauf)
+
+## Wie weit der letzte Schlag das Gerät gerade zurückwirft, 1 = eben getroffen, 0 = wieder vorn
+func prall() -> float:
+	return pow(clampf(_takt / TAKT_S, 0.0, 1.0), 2.0) if an else 0.0
 
 func meissel() -> String:
 	return Kaeufe.gewaehlt(Spiel.bal, Spiel.stand, Spiel.profil, "hammer")
@@ -47,6 +52,8 @@ func schritt(dt: float) -> void:
 	riss = sw.chip.im_blick(sp.auge(), sp.blick(), REICHWEITE) if sw.chip else -1
 	var neu := sw.brocken.im_blick(sp.auge(), sp.blick(), REICHWEITE) if riss < 0 else -1
 	if neu != ziel:
+		if an and ziel >= 0 and ziel < sw.brocken.liste.size() and sw.brocken.liste[ziel].rest <= 0.0: # er ist durch: Der Widerstand ist weg, man sackt nach vorn
+			sp.ansicht.rueckstoss(Vector3(0, -0.7, -1.9), Vector3(-1.1, 0, 0.3))
 		ziel = neu
 		_punkt_uhr = 0.0
 	_punkt_setzen(sw, dt)
@@ -129,4 +136,7 @@ func _schlagen(sw: Schichtwelt) -> void:
 		o = sw.chip.riss_ort(riss)
 	if sp.am_boden and trifft: # der Rückstoß schiebt leicht nach hinten
 		sp.tempo -= Vector3(sp.blick().x, 0, sp.blick().z) * 0.16
+	_schlaege += 1
+	if trifft and _schlaege % 7 == 0: # ab und zu verkantet der Meißel und bockt
+		sp.ansicht.rueckstoss(Vector3(randf_range(-0.5, 0.5), 0.35, 0.7), Vector3(0.5, randf_range(-0.4, 0.4), randf_range(-0.7, 0.7)))
 	schlag.emit(o, trifft)

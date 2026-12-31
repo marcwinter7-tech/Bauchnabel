@@ -3,6 +3,8 @@ extends Fahrzeug
 ## Laufsauger: ein Haus auf vier Kugelschreiberbeinen. Man sitzt im Kopf, er läuft dorthin, wohin der Fahrer schaut.
 ## Die Füße stehen fest auf dem Boden, bis sie den nächsten Schritt machen. Der Körper federt nach.
 
+const ZEIGER_ACHSE := Vector3(0, 0.58168, -0.81342) # Blickrichtung des Zifferblatts im Modell
+const ZEIGER_WEG := deg_to_rad(250.0) # von leer bis voll
 const SITZT_TIEF := 1.32              # Füße so weit unter dem Sitz, dass man mitten durchs Kopfglas schaut
 const L1 := 2.55                      # Hüfte bis Knie
 const L2 := 6.12                      # Knie bis Knöchel
@@ -46,6 +48,9 @@ var _zeigt := -1
 var _ruessel: Array[Node3D] = []
 var _muendung: Array[Node3D] = []
 var _kopf: Node3D
+var _tankzeiger: Node3D
+var _tankstand := 0.0                  # was der Zeiger am Lenkrad gerade anzeigt
+var _tankschwung := 0.0
 var _flamme: GPUParticles3D
 var _brenner: Node3D
 var _ik := 0.0
@@ -84,6 +89,7 @@ func _gebaut() -> void:
 	for n: String in ["Ruessel_1", "Ruessel_2", "Ruessel_3"]:
 		_ruessel.append(bild.find_child(n, true, false))
 	_kopf = bild.find_child("Kopf", true, false)
+	_tankzeiger = bild.find_child("Tankzeiger", true, false)
 	_brenner = bild.find_child("kauf_nachbrenner", true, false)
 	var l := SpotLight3D.new()
 	l.light_color = Color("ffe2ad")
@@ -172,14 +178,14 @@ func _haltung(h: H) -> void:
 			ap.queue("verbeugen")
 			ap.queue("ruhe")
 			Klang.spiele("laeufer_huch", ort + Vector3.UP * 4.0, 0.8)
-		H.SITZT: ap.play("sitzen", 0.35)
-		H.SCHLAEFT: ap.play("schlafen", 0.6)
+		H.SITZT: Nachlauf.spiele(ap, "sitzen", 0.35)
+		H.SCHLAEFT: Nachlauf.spiele(ap, "schlafen", 0.6)
 		H.SCHLOT:
-			ap.play("sitzen", 0.25)
+			Nachlauf.spiele(ap, "sitzen", 0.25)
 			Klang.spiele("laeufer_huch", ort + Vector3.UP * 5.0)
 		H.GEPUSTET:
-			ap.play("aufgeblasen", 0.1)
-		_: ap.play("ruhe", 0.35)
+			Nachlauf.spiele(ap, "aufgeblasen", 0.1)
+		_: Nachlauf.spiele(ap, "ruhe", 0.35)
 
 @rpc("any_peer", "call_local", "reliable")
 func _haltung_setzen(h: H, schlot: int) -> void:
@@ -386,7 +392,7 @@ func _bewegt(dt: float) -> void:
 	if haltung == H.STEHT and ap.current_animation in ["ruhe", "saugen", ""]:
 		var soll := "saugen" if saugt else "ruhe"
 		if ap.current_animation != soll:
-			ap.play(soll, 0.4)
+			Nachlauf.spiele(ap, soll, 0.4)
 	_brenner.visible = Spiel.frei("nachbrenner")
 	_flamme.emitting = saugt and _brenner.visible and (not fahrer.lokal or fahrer.saugen.brennt())
 	if fahrer and fahrer.lokal:
@@ -395,6 +401,7 @@ func _bewegt(dt: float) -> void:
 			_zeigt = voll
 			for i in _fuellung.size():
 				_fuellung[i].visible = i < voll
+		_zeiger_stellen(fahrer.saugen.fuellung(), dt)
 	if haltung == H.SCHLAEFT and randf() < dt * 0.12 and weg < 16.0:
 		Klang.spiele("laeufer_huch", ort + Vector3.UP * 3.0, 0.45, 0.25) # schnarcht
 
@@ -412,7 +419,7 @@ func _aufgesetzt(k: int, flott: float) -> void:
 func _zeigen(platz: int, dt: float) -> void:
 	var v := welt.gelaende.versatz(ort.x, ort.z)
 	var f := _koerper.schritt(dt)
-	ap.advance(dt)
+	Nachlauf.weiter(ap, dt)
 	var hoehe := _hoch_weich if haltung == H.STEHT else ort.y
 	bild.transform = Transform3D(neigung * Basis(Vector3.UP, PI), Vector3(ort.x, hoehe + v + f.y * 0.12, ort.z))
 	_ik = move_toward(_ik, 1.0 if haltung == H.STEHT else 0.0, dt * 4.0)
@@ -448,6 +455,16 @@ func _bein_stellen(b: Bein, v: float) -> void:
 	b.ober.global_basis = alt_o.slerp(o.orthonormalized(), _ik)
 	b.unter.global_basis = alt_u.slerp(u.orthonormalized(), _ik)
 	b.fuss.global_basis = b.fuss.global_basis.orthonormalized().slerp(Basis(Vector3.UP, gier + PI), _ik)
+
+## Der Zeiger am Lenkrad folgt dem Tank und federt dabei ein wenig nach.
+func _zeiger_stellen(fuellung: float, dt: float) -> void:
+	var rest := minf(dt, 0.1)
+	while rest > 0.0: # in kleinen Schritten, damit er auch bei wenigen Bildern ruhig bleibt
+		var h := minf(rest, 0.01)
+		_tankschwung += ((clampf(fuellung, 0.0, 1.0) - _tankstand) * 90.0 - _tankschwung * 9.0) * h
+		_tankstand += _tankschwung * h
+		rest -= h
+	_tankzeiger.basis = Basis(ZEIGER_ACHSE, -ZEIGER_WEG * clampf(_tankstand, -0.03, 1.04))
 
 ## Der große Rüssel zeigt dorthin, wo der Fahrer hinschaut.
 func _ruessel_lenken() -> void:
