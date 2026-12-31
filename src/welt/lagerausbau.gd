@@ -34,9 +34,10 @@ const STERNWAND: Array[Vector3] = [Vector3(-1.75, 0.7, 1.1), Vector3(-2.0, 0.7, 
 const FLACH := { # siehe flache_stellen: x, Radius, z
 	"": [Vector3(-2.1, 1.9, 30.8), Vector3(-1.5, 1.4, 33.4), Vector3(9.1, 1.6, 36.9), Vector3(5.5, 1.3, 27.0), Vector3(6.7, 1.6, 26.4), Vector3(1.2, 1.4, 34.1)],
 	"hundehuette": [Vector3(14.4, 1.4, 39.1)],
-	"badeteich": [Vector3(5.9, 1.5, 45.6), Vector3(12.7, 1.4, 38.6)],
+	"badeteich": [Vector3(5.9, 1.9, 45.6), Vector3(12.7, 1.4, 38.6)],
 	"lampions": [Vector3(-16.5, 1.6, 37.4), Vector3(-14.9, 1.4, 29.2)],
 	"trampolin": [Vector3(-7.7, 1.8, 37.3), Vector3(-9.1, 1.4, 36.3), Vector3(-10.0, 1.3, 36.0), Vector3(-8.5, 1.4, 39.7)],
+	"fundbuero": [Vector3(1.4, 1.5, 41.1)],
 	"fundregal": [Vector3(1.4, 1.9, 37.1)],
 	"gasometer": [Vector3(21.2, 1.7, 21.8)],
 }
