@@ -353,6 +353,12 @@ func _abschluss() -> void:
 	if _einmal("tafel"):
 		_wahr(tafel._weiter.visible == Spiel.bin_gastgeber(), "Endtafel nach Bruno ist da")
 		_wahr(Spiel.stand.schicht_nr == 10 and welt.finale.packen()["bild"] == 8, "ein Stand von hier beginnt beim Laden mit Bild 8")
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("ablegen="): # Stand für die Startprobe des fertigen Pakets
+				Spiel.speichern_erlaubt = true
+				Spiel.sichern()
+				Spiel.speichern_erlaubt = false
+				DirAccess.copy_absolute(ProjectSettings.globalize_path(Speicher.pfad(97)), arg.substr(8))
 		if _laden:
 			_speichern_und_laden(8)
 			return
