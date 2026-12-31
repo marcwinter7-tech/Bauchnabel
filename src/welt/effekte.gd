@@ -20,6 +20,7 @@ const ARTEN := {
 	"seife": {"n": 14, "zeit": 0.7, "tempo": 3.4, "streu": 180.0, "schwere": 5.0, "gross": 0.12, "farbe": Color("d8f0f5"), "vorrat": 10, "form": "klecks"},
 	"schweiss": {"n": 7, "zeit": 0.45, "tempo": 3.6, "streu": 55.0, "schwere": 12.0, "gross": 0.11, "farbe": Color("cfe6ea"), "vorrat": 24, "form": "klecks"},
 	"schaumwolke": {"n": 12, "zeit": 0.9, "tempo": 2.4, "streu": 70.0, "schwere": 1.5, "gross": 0.5, "farbe": Color("f3ece0"), "vorrat": 10, "form": "schaum"},
+	"wellenschaum": {"n": 24, "zeit": 0.8, "tempo": 3.6, "streu": 40.0, "schwere": 7.0, "gross": 0.26, "farbe": Color("f3ece0"), "vorrat": 60, "form": "flocke", "herkunft": 0.55, "hin": Vector3(1.0, 0.75, 0.0)}, # fliegt mit dem Lichtstreifen nach rechts
 	"kaugummi": {"n": 12, "zeit": 0.8, "tempo": 4.0, "streu": 110.0, "schwere": 9.0, "gross": 0.26, "farbe": Color("ef7fb8"), "vorrat": 10, "form": "klecks"},
 	"frost": {"n": 18, "zeit": 0.9, "tempo": 3.0, "streu": 180.0, "schwere": 0.4, "gross": 0.7, "farbe": Color(0.86, 0.95, 1.0, 0.5), "vorrat": 12, "form": "wolke"},
 	"eisstaub": {"n": 26, "zeit": 1.1, "tempo": 6.5, "streu": 180.0, "schwere": 8.0, "gross": 0.09, "farbe": Color("dff4ff"), "vorrat": 12, "form": "funke"},
@@ -64,6 +65,9 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 		m.spread = 180.0
 		m.flatness = 0.94
 		m.initial_velocity_min = float(a["tempo"]) * 0.8
+	if a.has("hin"):
+		m.direction = a["hin"]
+		m.initial_velocity_min = float(a["tempo"]) * 0.35
 	m.damping_min = 0.8
 	m.damping_max = 1.8
 	m.scale_min = 0.6
@@ -141,6 +145,13 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 			k.radius = g * 0.4; k.height = g * 0.75; k.radial_segments = 10; k.rings = 5
 			netz = k
 			fertig = Schaumstrahl.stoff()
+		"flocke": # Schaum in Klümpchen aus mehreren Blasen, einzelne Kugeln sähen aus wie Perlen
+			netz = _flocke(g)
+			fertig = _flockenstoff()
+			m.scale_min = 0.3
+			m.scale_max = 1.5
+			m.angular_velocity_min = -160.0
+			m.angular_velocity_max = 160.0
 		"funke":
 			var k := SphereMesh.new()
 			k.radius = g * 0.4; k.height = g * 0.8; k.radial_segments = 6; k.rings = 3
@@ -162,6 +173,26 @@ func _bauen(a: Dictionary) -> GPUParticles3D:
 	p.draw_pass_1 = netz
 	add_child(p)
 	return p
+
+static var _flocken: Mesh
+static func _flocke(g: float) -> Mesh:
+	if _flocken == null:
+		var st := SurfaceTool.new()
+		for b: Array in [[Vector3.ZERO, 0.42], [Vector3(0.36, 0.06, 0.1), 0.3], [Vector3(-0.27, 0.13, 0.2), 0.32], [Vector3(-0.1, 0.22, -0.28), 0.27], [Vector3(0.1, -0.1, 0.36), 0.22]]:
+			var k := SphereMesh.new()
+			k.radius = float(b[1]) * g; k.height = k.radius * 1.8; k.radial_segments = 7; k.rings = 3
+			st.append_from(k, 0, Transform3D(Basis(), (b[0] as Vector3) * g))
+		_flocken = st.commit()
+	return _flocken
+
+static var _flockenstoff_da: StandardMaterial3D
+static func _flockenstoff() -> StandardMaterial3D:
+	if _flockenstoff_da == null: # so weiß wie der Schaum, der auf der Haut liegt
+		_flockenstoff_da = Schaumstrahl.stoff().duplicate()
+		_flockenstoff_da.albedo_color = Color("fbf9f6")
+		_flockenstoff_da.emission = Color("b9bcc4")
+		_flockenstoff_da.emission_energy_multiplier = 0.45
+	return _flockenstoff_da
 
 static func _bunt() -> Texture2D:
 	var g := Gradient.new()

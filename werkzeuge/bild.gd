@@ -1547,7 +1547,7 @@ func szene_grube() -> void:
 		await get_tree().process_frame
 		ich.steuerung.brille_neu = false
 
-## Glattrasur oben auf dem Bauch. teil=halten|hobel|trocken|schaum|bahn|roellchen|welle nick=-0.2 vorher=1.0 von=-16,33 gier=2.2
+## Glattrasur oben auf dem Bauch. teil=halten|hobel|trocken|schaum|bahn|roellchen|welle [schaum=1] nick=-0.2 vorher=1.0 von=-16,33 gier=2.2
 func szene_rasur() -> void:
 	Spiel.wunsch_setzen({"glattrasur": 1.0}, 1e9)
 	kaufen(["schaumkanone"])
@@ -1579,6 +1579,26 @@ func szene_rasur() -> void:
 	st.saugen = teil in ["hobel", "trocken", "schaum"]
 	st.laufen = Vector2(0, 1.0 if teil in ["hobel", "trocken"] else 0.0)
 	if teil == "welle":
+		if _arg.has("schaum"): # Reste von Schaum, durch die der Lichtstreifen läuft; malt jedes Bild, sonst stehen die Teilchen still
+			for k in 30:
+				var a := ort + vorn * (k / 6 * 3.0) + quer * (k % 6 * 3.0 - 7.5)
+				welt.flaum.maehen(Vector3(a.x, 0, a.y), 2.6)
+			for k in 5:
+				var a: Vector2 = ort + vorn * (3.4 + k * 2.4) + quer * [-3.0, 2.5, -0.5, -4.5, 3.5][k]
+				haut.einschaeumen(a, a + quer * 2.5, 1.6)
+			await warte(0.3)
+			haut._ganz_glatt(1e8)
+			(welt.get_parent().get("anzeige") as CanvasLayer).visible = false # sonst verdeckt der Schriftzug die Welle
+			var uhr := 0.5
+			await warte(uhr)
+			get_viewport().disable_3d = false
+			for halt: String in str(_arg.get("zeiten", "0.6,0.8,1.0,1.2,1.4,1.6,1.8,2.0,2.4")).split(","):
+				while uhr < float(halt):
+					await RenderingServer.frame_post_draw
+					uhr += get_process_delta_time()
+				get_viewport().get_texture().get_image().save_png("%s/welle_%s.png" % [_arg["aus"], halt])
+				print("Bild: welle_%s" % halt)
+			return
 		haut._ganz_glatt(1e8)
 	await warte(float(_arg.get("vorher", "1.0")))
 	if teil == "schaum": # Teilchen laufen nur auf gezeichneten Bildern, also den Strahl vorspulen
