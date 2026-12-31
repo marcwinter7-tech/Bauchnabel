@@ -23,6 +23,7 @@ var _hoehen := PackedFloat32Array()
 var _uhr := 0.0
 var _rutscht := -1.0
 var _frei := false                # der Schutt ist weg, die Risse leuchten
+var _nochmal := false             # nach dem Laden liegen die Brocken wieder an ihrem alten Platz: noch einmal an den Rand
 var _bruch := -1.0
 var _treib_uhr := 0.0
 
@@ -71,6 +72,7 @@ func aufbauen(w: Welt, m: Masse, gesichert: Dictionary) -> void:
 	for k in mini(5, (gesichert.get("risse", []) as Array).size()):
 		arbeit[k] = float(gesichert["risse"][k])
 	_frei = bool(gesichert.get("frei", false))
+	_nochmal = _frei
 	gebrochen = Spiel.stand.unten_offen()
 	position.y = HOEHE
 	var modell := Modelle.laden("keks_boden")
@@ -159,12 +161,21 @@ func _process(dt: float) -> void:
 		welt.hinweis.emit("Der ganze Bruch rutscht! Darunter ist … EIN Kartoffelchip.")
 		Klang.spiele_flach("geroell", 0.7)
 		welt.ich.wackeln(1.2)
-		welt.schichtwelt.brocken.an_den_rand(RADIUS + 1.2, RUTSCHEN_S)
-		welt.schichtwelt.decke.ausduennen(RADIUS - 0.8)
+		_an_den_rand()
+	elif _nochmal and Spiel.ist_bereit():
+		_rutscht = 0.0
+		_an_den_rand()
+	_nochmal = false
+	if _frei and Spiel.bin_gastgeber() and _uhr > 1.5 and arbeit.min() >= 1.0: # gespeichert, als der letzte Riss schon offen war
+		welt.schichtwelt.chip_bricht.rpc()
 	if _rutscht >= 0.0:
 		_rutschen(dt)
 	for k in 5:
 		_lichter[k].light_energy = (2.6 + 1.6 * sin(_uhr * 5.0 + k * 1.7)) * (0.5 + arbeit[k]) if offen(k) else (0.5 if _frei else 0.0)
+
+func _an_den_rand() -> void:
+	welt.schichtwelt.brocken.an_den_rand(RADIUS + 1.2, RUTSCHEN_S)
+	welt.schichtwelt.decke.ausduennen(RADIUS - 0.8)
 
 ## Der Rest der Schicht rutscht vom Chip herunter und bleibt als Halde an der Wand liegen.
 func _rutschen(dt: float) -> void:
@@ -185,6 +196,8 @@ func _rutschen(dt: float) -> void:
 		welt.fusselfeld.hinaustreiben(RADIUS - 0.4, 5.0)
 	if _rutscht > RUTSCHEN_S + 1.0:
 		_rutscht = -1.0
+		if _frei:
+			return
 		_frei = true
 		_risse_zeigen()
 		Klang.spiele_flach("bereit")
@@ -235,4 +248,4 @@ func tiefe_oeffnen() -> void:
 	welt.schichtwelt.bild.alles_neu()
 
 func packen() -> Dictionary:
-	return {"risse": arbeit.map(func(a: float) -> float: return snappedf(a, 0.01)), "frei": _frei or _rutscht >= 0.0}
+	return {"risse": arbeit.map(func(a: float) -> float: return snappedf(a, 0.01)), "frei": _frei}

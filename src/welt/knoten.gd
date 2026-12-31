@@ -248,6 +248,8 @@ func los(k: int) -> void:
 	welt.hinweis.emit("Noch %d Fadenende%s!" % [offen, "n" if offen > 1 else ""] if offen > 0 else "Der Knoten bewegt sich. Weg da!")
 
 func rollen() -> void:
+	if _roll >= 0.0:
+		return
 	_roll = 0.0
 	_wartet = WICKEL_S * 0.8 if _wickelt.any(func(w: float) -> bool: return w >= 0.0) else 0.0
 	Klang.schleife("ziehen", 0.0)
@@ -312,9 +314,13 @@ func _process(dt: float) -> void:
 			_anrollen()
 	_y = lerpf(_y, _soll(), 1.0 - exp(-dt * 2.0))
 	var bereit := Spiel.ist_bereit()
+	var alle_los := geloest.count(false) == 0
 	if bereit and not _bereit_vorher:
-		welt.hinweis.emit("Der Große Knoten ist locker! Zieht an den drei leuchtenden Fadenenden.")
+		welt.hinweis.emit("Der Knoten bewegt sich. Weg da!" if alle_los else "Der Große Knoten ist locker! Zieht an den drei leuchtenden Fadenenden.")
 	_bereit_vorher = bereit
+	if bereit and alle_los and _roll < 0.0 and _uhr > 1.5 and Spiel.bin_gastgeber(): # gespeichert, als er schon losrollte
+		welt.schichtwelt.knoten_rollt.rpc()
+		return
 	var fest := 0.0
 	var hin := Vector3.ZERO
 	var achse := Vector3.ZERO

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Zwei Programme spielen 45 s zusammen und vergleichen ihren Stand. `koop.sh tafel`: gemeinsam auf der Knopftafel nähen. `koop.sh rasur schnell=1`: zu zweit den Bauch glatt ziehen. `koop.sh admin`: Admin-Modus zu zweit. `finger=1` (ZEILEN=60): Bruno kratzt sich bei beiden gleich. `bruch=1`: Schicht bricht zu zweit durch.
+# Zwei Programme spielen 45 s zusammen und vergleichen ihren Stand. `koop.sh tafel`: gemeinsam auf der Knopftafel nähen. `koop.sh rasur schnell=1`: zu zweit den Bauch glatt ziehen. `koop.sh admin`: Admin-Modus zu zweit. `finger=1` (ZEILEN=60): Bruno kratzt sich bei beiden gleich. `bruch=1`: Schicht bricht zu zweit durch. `ende=1 schicht=2`: gemeinsam das Schlussrätsel lösen.
 cd "$(dirname "$0")/.."
 s=koop; [ "$1" = tafel ] && { s=koop_tafel; shift; }; [ "$1" = rasur ] && { s=rasur; shift; }
 [ "$1" = finale ] && { s=finale; shift; }
