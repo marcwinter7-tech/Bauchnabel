@@ -40,7 +40,7 @@ func _los() -> void:
 			for nr: int in ([int(_arg["schicht"])] if int(_arg["schicht"]) > 0 else range(2, 11)):
 				await _wechsel(nr, frisch)
 		"look":
-			for nr: int in ([int(_arg["schicht"])] if int(_arg["schicht"]) > 0 else range(2, 10)):
+			for nr: int in ([int(_arg["schicht"])] if int(_arg["schicht"]) > 0 else range(1, 10)):
 				await _hineinfallen(nr)
 		"runde": # nach dem Großen Nieser und nach dem Finale steht dieselbe Welt da wie nach dem Neuladen
 			await _nach_oben(int(_arg["schicht"]) if int(_arg["schicht"]) > 0 else 5)
@@ -126,7 +126,9 @@ func _bruch(nr: int, bilder: int, wie: String) -> void:
 
 ## Der Look einer Schicht muss derselbe sein, ob man hineinfällt oder neu lädt. nr = die Schicht, die durchbricht
 func _hineinfallen(nr: int) -> void:
-	_hinlegen(nr, func() -> void: Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"]))
+	_hinlegen(nr, func() -> void:
+		if nr > 1: Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+		else: Spiel.stand.geraeumt = Spiel.stand.gesamt)
 	var w: Welt = await _weiterspielen()
 	if w == null: return
 	await _bilder(60) # die Schicht hat ihre Farben gesetzt
@@ -288,7 +290,7 @@ func _vergleichen(name: String, frisch: Dictionary, jetzt: Dictionary) -> void:
 		if (frisch.get(k) == null or jetzt[k] == null) and "/nabel_" in k: continue # bei Look._tiefe erst nach dem ersten Laden gesetzt
 		if name.begins_with("neue Runde") and k.begins_with("Szene/"): continue # Hatschis schweben noch, der Pfropf fliegt, Bruno kratzt sich vielleicht gerade
 		if name.begins_with("hinein") and k in ["haut/fell_maske", "Szene/Sprite3D in Schrubbi", "Szene/Licht Node3D OmniLight3D", "Szene/Licht kicherpunkt OmniLight3D"] or "Gasschein" in k: continue # Haarstoppeln gerundet, Blase, Flackern
-		if k.get_slice("/", 1) in ["wind", "staerke", "schatten", "lampen", "MultiMeshInstance3D in Fusselfeld"] or k.begins_with("Szene/Licht Licht_"): continue # bewegt sich ständig
+		if k.get_slice("/", 1) in ["wind", "staerke", "schatten", "lampen", "MultiMeshInstance3D in Fusselfeld Fusselfeld", "MultiMeshInstance3D in Node3D Fusselfeld", "MultiMeshInstance3D in Node3D Beifussel"] or k.begins_with("Szene/Licht Licht_"): continue # bewegt sich ständig
 		if frisch.has(k) and not _gleich(frisch[k], jetzt[k]): anders.append("%s: %s statt %s" % [k, str(jetzt[k]).left(50), str(frisch[k]).left(50)])
 	_wahr(anders.is_empty(), "%s: %d Werte anders" % [name, anders.size()])
 	for a in anders: print("    ", a)
@@ -470,5 +472,6 @@ func _szene(w: Welt) -> Dictionary:
 	for n: Node3D in w.find_children("*", "Node3D", true, false):
 		if n.is_visible_in_tree() and not n is Light3D and n.get_parent() is Node3D and (n.get_parent() == w or n.get_parent().get_parent() == w or w.schichtwelt and n.get_parent() == w.schichtwelt):
 			var k := "Szene/%s in %s" % [n.get_class() if "@" in n.name else str(n.name).rstrip("0123456789"), n.get_parent().get_class() if "@" in n.get_parent().name else str(n.get_parent().name)]
+			if n.get_parent().get_script(): k += " " + str((n.get_parent().get_script() as Script).get_global_name())
 			d[k] = float(d.get(k, 0.0)) + 1.0
 	return d
