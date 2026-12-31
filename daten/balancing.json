@@ -34,7 +34,8 @@
   "ereignis_menge": 1.0,
   "startstufen": 0,
   "groesse": 1.0,
-  "mahd_breite_max": 6.0,
+  "mahd_breite_voll_bis": 6.0,
+  "mahd_breite_danach": 1.5,
   "schussweite_max": 30.0,
   "schussweite_je_druckkessel": 1.0
  },
@@ -357,7 +358,7 @@
    "name": "Scharfe Klinge",
    "zweig": "werkzeuge",
    "art": "zahl",
-   "text": "+50 % Schnittkraft und 20 % breitere Bahn je Stufe.",
+   "text": "+50 % Schnittkraft und eine breitere Bahn je Stufe.",
    "schicht": 1,
    "preis": 90,
    "stufen": 3,
