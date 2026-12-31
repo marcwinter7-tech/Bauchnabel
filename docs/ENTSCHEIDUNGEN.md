@@ -81,5 +81,5 @@
 - 31.12.2026 Ruckler: Mähen lässt kahle Meterzellen aus (die Bahn wird spät breiter als der Bauch), und ob ein neuer Knopf kaufbar ist, wird einmal je Bild geprüft statt bei jedem Treffer einer Salve.
 - 31.12.2026 Durchbruch ohne langen Stillstand: `Look.netz` merkt sich die Netze einer Datei bis zur nächsten Schicht, und der Stadtgrund von Schicht 7 wird schon in Schicht 6 nebenher gerechnet.
 - 31.12.2026 Feinschliff Aussehen: Der Lichtkegel in den Nabel prüft die Tiefe selbst (`lichtstrahl.gdshader`), statt sich von der Wand abschneiden zu lassen. Sonst wandert mit dem Atmen eine Fläche mit harter Kante über die Wand.
-- 31.12.2026 Relief-Bilder glänzender Brocken (Kaugummi, Schlamm, Zucker, Ente) liegen unkomprimiert, zusammen rund 18 MB mehr Grafikspeicher. Komprimiert bestand der Glanz aus Klötzchen.
+- 31.12.2026 Relief-Bilder glänzender Brocken (Kaugummi, Schlamm, Schlammberg, Zucker, Ente) liegen unkomprimiert, zusammen rund 47 MB mehr Grafikspeicher. Komprimiert bestand der Glanz aus Klötzchen.
 - 31.12.2026 Shader, die in vertex() selbst `POSITION` setzen und in fragment() `VERTEX` lesen, brauchen `skip_vertex_transform`. Im Dunst von Schicht 4 fehlte das, dort war der Abstand zur Kamera falsch.

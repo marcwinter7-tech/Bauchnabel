@@ -23,7 +23,7 @@ void fragment() {
 		float fa = rau3(vec3(l.x * 7., l.y * 75., 1.)) * .6 + rau3(vec3(l.x * 16., l.y * 160., 5.)) * .4; a *= mix(1., .84 + .32 * fa, nah);
 		float e = .05; float k0 = rau3(vec3(q * 3.1, 2.)) + .45 * rau3(vec3(q * 7.3, 8.)); vec2 g = vec2(rau3(vec3((q + vec2(e, 0.)) * 3.1, 2.)) + .45 * rau3(vec3((q + vec2(e, 0.)) * 7.3, 8.)), rau3(vec3((q + vec2(0., e)) * 3.1, 2.)) + .45 * rau3(vec3((q + vec2(0., e)) * 7.3, 8.))) - k0;
 		vec3 lang = normalize(cross(n, vec3(n.z, .3, -n.x) + 1e-4)); vec3 rum = cross(n, lang); float kante = smoothstep(.10, .0, abs(s - .5)) * sign(s - .5) + smoothstep(.10, .0, s) - smoothstep(.90, 1., s);
-		n = normalize(n - (rum * g.x + lang * g.y) * 2.2 * nah + lang * kante * .22 * nah + lang * (fa - .5) * .22 * nah); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz) * (FRONT_FACING ? 1. : -1.); }
+		n = normalize(n - (rum * g.x + lang * g.y) * 1.0 * nah + lang * kante * .22 * nah + lang * (fa - .5) * .22 * nah); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz) * (FRONT_FACING ? 1. : -1.); }
 	ALBEDO = a; ROUGHNESS = mix(.50, .68, k); SPECULAR = .4; CLEARCOAT = .22; CLEARCOAT_ROUGHNESS = .35;
 	EMISSION = a * umgebungslicht(wp, n);
 }
