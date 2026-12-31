@@ -80,7 +80,7 @@
 - 31.12.2026 Runden nach Brunos Finale: Geniest wird erst wieder am Ende des Finales, solange Rocko zu ist (`Nieser.nur_im_finale`). Sonst zählte Schicht 10 schon als geschafft, und man konnte oben sofort und beliebig oft niesen.
 - 31.12.2026 Ruckler: Mähen lässt kahle Meterzellen aus (die Bahn wird spät breiter als der Bauch), und ob ein neuer Knopf kaufbar ist, wird einmal je Bild geprüft statt bei jedem Treffer einer Salve.
 - 31.12.2026 Durchbruch ohne langen Stillstand: `Look.netz` merkt sich die Netze einer Datei bis zur nächsten Schicht, und der Stadtgrund von Schicht 7 wird schon in Schicht 6 nebenher gerechnet.
-- 31.12.2026 Beim Durchbruch gehört die Welt noch zur alten Schicht, der Stand schon zur neuen: Gespeichert wird die Welt nur, wenn beide zusammenpassen. Vorher war jede Schicht ab 3 im echten Spiel leer. Alte Stände füllt `Schichtwelt.leer_gespeichert()` beim Laden auf.
+- 31.12.2026 Die Schichtwelt darf nur in einen Stand gespeichert werden, zu dessen Schicht sie gehört. Beim Durchbruch zählt der Stand schon die neue Schicht, während die alte Welt noch steht: So landete ab Schicht 3 eine leere Schicht im Spielstand. Betroffene Stände füllen sich beim Laden neu.
 - 31.12.2026 Ein Gast wird an einer Kennung auf seinem Rechner (`user://kennung`) wiedererkannt und findet Tank, Wahl, Reitmilbe und goldenes Werkzeug beim nächsten Mal wieder. Vorher war er jedes Mal ein Fremder.
 - 31.12.2026 Wer beitritt, holt sich den Stand noch einmal, kurz bevor seine Welt gebaut wird. Ist trotzdem gerade eine Schicht durchgebrochen, baut er neu.
 - 31.12.2026 Beim Laden gelten die Preise für einen Spieler, erst wer beitritt, hebt sie. Vorher zahlte man nach einem gemeinsamen Abend allein weiter die Preise für alle.
