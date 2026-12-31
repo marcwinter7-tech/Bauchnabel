@@ -1336,6 +1336,7 @@ func test_rocko_zu() -> void:
 	wahr(Array(Adminwerk.gebaute()) == range(1, 11), "sichtbar sind genau zehn Schichten")
 	Nieser.neue_runde(b, s)
 	wahr(s.nieser == 4 and s.bruno_fertig and s.schicht_nr == 1 and Riese.nummer(b, s) == Riese.BRUNO, "nach dem Finale beginnt Bruno von vorn")
+	wahr(not Nieser.bereit(b, s) and Nieser.reiz(b, s) < 0.01, "und niesen geht erst wieder am Ende des Finales")
 	wahr(Andenken.hat(s, "bartlocke") and s.spieler_daten("ich")["tank"].size() == 1 and s.goldschicht in range(1, 11) and float(s.kitzel["anzeige"]) == 100.0, "Andenken, Tank, Goldschicht und Kitzelgedächtnis wirken")
 	var g := Spielstand.aus_daten(JSON.parse_string(JSON.stringify(s.als_daten())))
 	wahr(g.bruno_fertig and g.goldschicht == s.goldschicht, "und stehen im Spielstand")

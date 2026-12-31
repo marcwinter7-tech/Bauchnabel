@@ -405,6 +405,12 @@ func _abschluss() -> void:
 	if _einmal("tafel"):
 		_wahr(tafel._weiter.visible == Spiel.bin_gastgeber(), "Endtafel nach Bruno ist da")
 		_wahr(Spiel.stand.schicht_nr == 10 and welt.finale.packen()["bild"] == 8, "ein Stand von hier beginnt beim Laden mit Bild 8")
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("ablegen="): # Stand für die Startprobe des fertigen Pakets
+				Spiel.speichern_erlaubt = true
+				Spiel.sichern()
+				Spiel.speichern_erlaubt = false
+				DirAccess.copy_absolute(ProjectSettings.globalize_path(Speicher.pfad(97)), arg.substr(8))
 		if _laden:
 			_speichern_und_laden(8)
 			return
@@ -417,6 +423,7 @@ func _weiter_bei_bruno() -> void:
 	_wahr(s.bruno_fertig and s.nieser == 4 and s.schicht_nr == 1 and Riese.nummer(Spiel.bal, s) == Riese.BRUNO, "neue Runde bei Bruno: Nieser %d, Schicht %d" % [s.nieser, s.schicht_nr])
 	_wahr(_ab > 7 or not s.andenken.is_empty(), "Andenken bleibt")
 	_wahr(Nieser.noetige_schicht(Spiel.bal, s) == 10 and s.anteil(Spiel.bal) < 0.02, "Schicht 1 liegt voll da, der nächste Nieser kommt wieder nach Schicht 10")
+	_wahr(not Spiel.kann_niesen(), "oben kann man nicht gleich wieder niesen")
 	_wahr(not Adminwerk.gebaute().has(11) and Adminwerk.gebaute().size() == 10, "im Admin-Modus stehen zehn Schichten")
 	await get_tree().create_timer(14.0).timeout
 	welt = (get_children() if _rolle == "" else get_tree().root.get_children()).back().get_node_or_null("Welt")
