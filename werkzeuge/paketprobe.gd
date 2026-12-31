@@ -36,6 +36,7 @@ func _ablauf() -> void:
 	sag("geladen: speichern_erlaubt %s, Platz %s" % [sp.speichern_erlaubt, sp.platz])
 	_zeig(w, "nach dem Laden")
 	await _bild(w)
+	if OS.get_environment("PROBE_PRESSEN") == "1": await _pressen(w)
 	for k in int(OS.get_environment("PROBE_BRUECHE")):
 		_ausraeumen(w)
 		w.durchbruch()
@@ -78,3 +79,26 @@ func _bild(w: Node) -> void:
 			await get_tree().process_frame
 		var datei := "%s%d_%d.png" % [wohin, w.schichtwelt.thema.nr, k]
 		sag("Bild %s %s" % [datei, get_viewport().get_texture().get_image().save_png(datei)])
+
+## PROBE_PRESSEN=1: voller Tank aus dieser Schicht, zuletzt ein kleiner Fussel von oben, dann die Presse halten. Der Spielstand braucht die Handpresse.
+func _pressen(w: Node) -> void:
+	var tank: Object = w.ich.tank
+	sag("im Tank nach dem Laden: %d Stücke, Menge %.0f" % [tank.inhalt.size(), tank.menge])
+	var nr: int = get_node("/root/Spiel").stand.schicht_nr
+	tank.fuellen({"menge": 60.0 * tank.flocke[nr], "wert": 6.0e6, "farbe": Color.RED, "art": 2 + 10 * (nr - 1)})
+	tank.fuellen({"menge": 1.0, "wert": 1.0, "farbe": Color.BLUE, "art": 1})
+	var vorher: float = tank.menge
+	w.autospieler = self # ohne Fenster gibt es keine gefangene Maus, die Tasten kommen von hier
+	w.ich.steuerung.pressen = true
+	var laengstes := 0
+	var t := Time.get_ticks_usec()
+	var ende := t + 6000000
+	while t < ende:
+		await get_tree().process_frame
+		laengstes = maxi(laengstes, Time.get_ticks_usec() - t)
+		t = Time.get_ticks_usec()
+	w.ich.steuerung.pressen = false
+	w.autospieler = null
+	var gut: bool = tank.inhalt.size() < 500 and tank.inhalt.any(func(e: Dictionary) -> bool: return int(e["art"]) >= 1000 + 10 * (nr - 1))
+	if not gut: _fehler += 1
+	sag("%s gemischt gepresst: %d Stücke, Menge %.0f von %.0f, längstes Bild %d ms" % ["gut" if gut else "FEHLER", tank.inhalt.size(), tank.menge, vorher, laengstes / 1000])

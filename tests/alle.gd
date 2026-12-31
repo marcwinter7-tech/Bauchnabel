@@ -273,6 +273,18 @@ func test_pressen_gemischt() -> void:
 		wahr(t.inhalt.size() < 80, "gemischt bleiben es wenige Stücke, nicht %d" % t.inhalt.size())
 		gleich(t.inhalt.reduce(func(x: float, e: Dictionary) -> float: return x + e["menge"], 0.0) / vorher, 1.0, "gemischt geht nichts verloren")
 		gleich(Tank.schicht_von(t.inhalt[0]["art"]), 10, "die Knäuel gehören zur Schicht mit der größten Menge")
+	# Ein Spielstand, in dem es schon passiert ist: 20000 Krümel, die sich noch dazu für Fusseln von ganz oben halten
+	var liste := [[1.0, 5.0, "ffffff", Tank.ROELLCHEN], [Spiel.bal.flocke(10), 9.0, "ff0000", Tank.art_fuer(2, 10)]]
+	for k in 20000:
+		liste.append([Spiel.bal.flocke(10) * 0.003, 2.0, "0000ff", Tank.art_fuer(0, 1, 1)])
+	var alt := Tank.new()
+	alt.aus_liste(liste)
+	wahr(alt.inhalt.size() < 80, "alter Stand lädt wenige Stücke, nicht %d" % alt.inhalt.size())
+	gleich(alt.inhalt[0]["art"], Tank.ROELLCHEN, "Röllchen bleibt")
+	gleich(alt.inhalt.reduce(func(x: float, e: Dictionary) -> float: return x + e["menge"], 0.0) / alt.menge, 1.0, "Menge bleibt")
+	gleich(snappedf(alt.inhalt.reduce(func(x: float, e: Dictionary) -> float: return x + e["wert"], 0.0), 0.01), 40014.0, "Wert bleibt")
+	alt.pressen(2, 100.0, 2.5)
+	wahr(alt.inhalt.size() <= Tank.HOECHSTENS + 80, "noch einmal gepresst bleiben es wenige, nicht %d" % alt.inhalt.size())
 
 func test_pressen() -> void:
 	var t := Tank.new()
