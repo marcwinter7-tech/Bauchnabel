@@ -495,7 +495,7 @@ func wahl(wer: int) -> String:
 	return Kaeufe.gewaehlt(Spiel.bal, Spiel.stand, profil_von(wer), "gas")
 
 func profil_von(wer: int) -> String:
-	return Spiel.profil if wer == welt.ich.id else "gastgeber" if wer == 1 else "gast%d" % wer
+	return Spiel.profil_von(wer)
 
 @rpc("any_peer", "call_local", "reliable")
 func _zuenden(art: String, id: int) -> void:

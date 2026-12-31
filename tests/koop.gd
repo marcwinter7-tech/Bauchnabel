@@ -23,23 +23,37 @@ var _weg_t := 8.0
 var _vorher := {}
 var _k_uhr := 0.0
 var _weit := 0.0
+var _ab := 3.0                    # so lange nach dem Start tritt dieser Gast bei
+var _geht := 1e9                  # bei dieser Spielzeit steigt er aus, ohne sich zu verabschieden
+var _neubau := 1e9                # dann tut dieser Gast so, als hätte er die falsche Schicht gebaut
+var _geraeumt := -1.0
+var _laedt := 0.0                 # so lange braucht dieser Gast zum Laden wie auf einem langsamen Rechner, das Spiel geht derweil weiter
+var _nr := ""                     # zweiter, dritter Gast
+var _viele := 2                   # erst wenn so viele da sind, geht es los
 var _alt := Vector3.INF
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("weg=")) else Node.PROCESS_MODE_INHERIT
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("rolle="): rolle = a.substr(6)
+	for a in OS.get_cmdline_user_args():
 		if a.begins_with("dauer="): dauer = float(a.substr(6))
 		if a.begins_with("schicht="): _schicht = int(a.substr(8))
 		if a.begins_with("weg="): _weg = a.substr(4)
 		if a.begins_with("weg_t="): _weg_t = float(a.substr(6))
 		if a == "kram=1": _kram = true
+		if a.begins_with("ab="): _ab = float(a.substr(3))
+		if a.begins_with("geht="): _geht = float(a.substr(5))
+		if a.begins_with("gastgeber_geht=") and rolle == "gastgeber": _geht = float(a.substr(15))
+		if a.begins_with("neubau="): _neubau = float(a.substr(7))
+		if a.begins_with("laedt="): _laedt = float(a.substr(6))
+		if a.begins_with("nr="): _nr = a.substr(3)
+		if a.begins_with("spieler="): _viele = int(a.substr(8))
 		if a == "bruch=1": _bruch = true
 		if a == "finger=1": _finger = true
-		if a == "nieser=1": _nies = true
+		if a.begins_with("nieser="): _nies = a == "nieser=1"
 	Steuerung.tasten_anlegen()
-	Spiel.speichern_erlaubt = false
-	if rolle != "gast":
+	if rolle != "gast": # gespeichert wird wie im echten Spiel, jedes Programm hat seinen eigenen Ordner
 		Spiel.neues_spiel(97 if _weg == "" else Speicher.PROBE_PLATZ)
 		if _schicht > 1:
 			Ausgangsstand.setzen(_schicht)
@@ -49,23 +63,39 @@ func _ready() -> void:
 		assert(rolle == "allein" or Netz.gastgeber_werden() == OK)
 		_los()
 	else:
-		await get_tree().create_timer(3.0).timeout
+		await get_tree().create_timer(_ab).timeout
 		Netz.beigetreten.connect(func() -> void:
-			Spiel.profil = "gast%d" % Netz.eigene_id()
 			Spiel.stand_erbitten())
 		Spiel.stand_ersetzt.connect(_los, CONNECT_ONE_SHOT)
-		Netz.getrennt.connect(func(g: String) -> void: print("GAST getrennt: ", g))
+		Netz.getrennt.connect(func(g: String) -> void:
+			print("GAST getrennt: ", g)
+			_geraeumt = float(Spiel.stand.fussel_gesamt)
+			await get_tree().process_frame
+			(welt.get_parent().get("pause") as Pausenmenue).schliessen())
 		assert(Netz.beitreten("127.0.0.1") == OK)
 
 func _los() -> void:
+	var d: Dictionary = Spiel.stand.spieler_daten(Spiel.profil)
+	print("PROFIL %s%s ist %s, Tank %d Einträge, Milbe %s" % [rolle, _nr, Spiel.profil, d["tank"].size(), d.get("milbe", {})])
+	if _laedt > 0.0:
+		await get_tree().create_timer(_laedt).timeout
 	var sz: Node = load("res://src/oberflaeche/spielszene.tscn").instantiate()
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
 	auto.welt = welt
-	auto.kauft = rolle == "gastgeber"
+	auto.kauft = rolle == "gastgeber" or Array(OS.get_cmdline_user_args()).has("kauf=alle") # sonst kauft nur der Gastgeber
 	auto.kauf.connect(func(id: String, _z: float) -> void: print("%s kauft %s" % [rolle, id]))
 	# In beiden Programmen muss die Welt unter demselben Pfad liegen, wie im echten Spiel
 	get_tree().root.add_child.call_deferred(sz)
+	Spiel.runde_neu.connect(func(_h: int) -> void:
+		if _nies:
+			return
+		print("BAUT NEU %s%s" % [rolle, _nr])
+		for i in 3: await get_tree().process_frame
+		welt = get_tree().root.get_node("Spielszene/Welt")
+		auto = Autospieler.new()
+		auto.kauft = rolle == "gastgeber" or Array(OS.get_cmdline_user_args()).has("kauf=alle") # sonst kauft nur der Gastgeber
+		auto.welt = welt)
 
 func _process(dt: float) -> void:
 	if _nies and (_stufe > 0 or welt != null):
@@ -87,9 +117,19 @@ func _process(dt: float) -> void:
 		_ruhe = true
 		var st := welt.ich.steuerung
 		st.laufen = Vector2.ZERO; st.saugen = false; st.schiessen = false; st.dreh = Vector2.ZERO
+	if _t > _geht:
+		print("GEHT %s%s bei %.0f s, Tank %d Einträge" % [rolle, _nr, _t, welt.ich.tank.inhalt.size()])
+		set_process(false)
+		get_tree().quit()
+		return
+	if _nr == "1" and _t > 12.0 and _t < 12.1:
+		Spiel.milbe_einrichten("Hugo", Reitmilbe.HUETE[1])
+	if _t > _neubau:
+		_neubau = 1e9
+		welt.welt_anfragen.rpc_id(1, 99)
 	if _finger:
 		_finger_schritt()
-	if _bruch and _t > 14.0 and rolle == "gastgeber":
+	if _bruch and _t > (14.0 if _geraeumt < 0.0 else 24.0) and (rolle == "gastgeber" or _geraeumt >= 0.0):
 		_bruch = false
 		if _schicht > 1:
 			Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
@@ -99,9 +139,13 @@ func _process(dt: float) -> void:
 		_schreiben("Stand")
 	if _t > dauer + 6.0:
 		_schreiben("ENDE")
+		_gleich()
+		if _geraeumt >= 0.0: # der Gastgeber ist weg, hier geht es allein weiter
+			var gut := float(Spiel.stand.fussel_gesamt) > _geraeumt and welt.spieler.size() == 1 and Spiel.stand.spielerzahl_preis == 1 and Netz.mitspieler.size() == 1
+			print("%s %s%s allein weiter: %.0f geräumt seitdem, %d Figuren, Preise für %d" % ["ENDE" if gut else "FEHLER", rolle, _nr, float(Spiel.stand.fussel_gesamt) - _geraeumt, welt.spieler.size(), Spiel.stand.spielerzahl_preis])
 		_pause_pruefen()
 		set_process(false)
-		await get_tree().create_timer(4.0 if rolle == "gastgeber" else 0.5).timeout
+		await get_tree().create_timer(10.0 if rolle == "gastgeber" else 6.0).timeout # auch wer später fertig ist, soll noch alle sehen
 		get_tree().quit()
 
 func _finger_schritt() -> void:
@@ -127,9 +171,34 @@ func _finger_schreiben(wann: String) -> void:
 func _pause_pruefen() -> void:
 	var p: Pausenmenue = welt.get_parent().get("pause")
 	p.oeffnen()
+	if _geraeumt >= 0.0:
+		p.schliessen()
+		return
 	var stimmt := p._koop.visible == (rolle != "gast") and p._ende.text.begins_with("Zum") == (rolle == "gast")
 	print("%s Pausenmenü %s: „%s“" % ["ENDE" if stimmt else "FEHLER", rolle, p._ende.text])
 	p.schliessen()
+
+## Jede Zeile hier muss bei allen Programmen genau gleich sein, koop.sh zählt nach.
+func _gleich() -> void:
+	var s := Spiel.stand
+	var w := welt
+	var kauf := s.stufen.keys()
+	kauf.sort()
+	print("GLEICH Schicht %d, tiefste %d, geschafft %d, Nieser %d, Preise für %d" % [s.schicht_nr, s.tiefste, s.geschafft, s.nieser, s.spielerzahl_preis])
+	print("GLEICH Geld %.2f, Käufe %d Prüfzahl %d" % [s.geld, kauf.size(), hash(kauf.map(func(id: String) -> Array: return [id, int(s.stufen[id])]))])
+	print("GLEICH Plätze %s, Profile %d, Figuren %d" % [Netz.sitze, Netz.mitspieler.map(func(id: int) -> String: return Netz.profil_von(id)).reduce(func(a: int, p: String) -> int: return a + hash(p), 0), w.spieler.size()])
+	var arten := {}
+	for h in w.haarfeld.haare: arten[Haarfeld.Z.keys()[h.zustand]] = int(arten.get(Haarfeld.Z.keys()[h.zustand], 0)) + 1
+	arten.sort()
+	print("GLEICH Haare gezählt: %s" % arten)
+	print("GLEICH Haare: %s" % hash(w.haarfeld.haare.map(func(h: Variant) -> int: return h.zustand)))
+	for id: int in w.spieler:
+		var q: Spieler = w.spieler[id]
+		print("ORT %d von %s%s: %s" % [id, rolle, _nr, q.ort.snapped(Vector3.ONE * 0.1)])
+	if w.schichtwelt:
+		var rest := 0.0
+		for b in w.schichtwelt.brocken.liste: rest += b.rest
+		print("GLEICH Masse %.0f, Brocken Rest %.0f, geräumt %.0f" % [w.schichtwelt.masse.flocken(), rest, s.lage()["geraeumt"]])
 
 func _schreiben(was: String) -> void:
 	var s := Spiel.stand
@@ -221,7 +290,7 @@ func _kram_kaufen() -> void:
 ## Der Gast lädt, zielt und feuert die Pfefferkanone, beide halten sich fest. Danach räumen beide in derselben neuen Welt weiter.
 func _nies_schritt(dt: float) -> void:
 	_k_uhr += dt
-	var gast := rolle == "gast" or rolle == "allein"
+	var gast := rolle == "gast" and _nr in ["", "1"] or rolle == "allein" # einer schießt, die anderen sind nur dabei
 	if _weg != "" and _stufe >= 4 and _stufe < 9 and _weg_schritt():
 		return
 	if not is_instance_valid(welt) or not welt.is_inside_tree():
@@ -236,7 +305,7 @@ func _nies_schritt(dt: float) -> void:
 	st.benutzen_neu = false
 	match _stufe:
 		0:
-			if welt.spieler.size() < 2 and rolle != "allein":
+			if welt.spieler.size() < _viele and rolle != "allein":
 				_k_uhr = 0.0
 			elif _k_uhr > 1.0:
 				Spiel.stand.geschafft = 3
@@ -308,8 +377,9 @@ func _nies_schritt(dt: float) -> void:
 		8:
 			if _k_uhr > _weit + 38.0:
 				_schreiben("ENDE")
+				_gleich()
 				_stufe = 9
-				await get_tree().create_timer(4.0 if rolle == "gastgeber" else 0.5).timeout
+				await get_tree().create_timer(10.0 if rolle == "gastgeber" else 6.0).timeout
 				get_tree().quit()
 
 ## Einer geht mitten im Nieser. Beim Gastgeber muss der Nieser zählen, wer bleibt, darf nicht hängen.

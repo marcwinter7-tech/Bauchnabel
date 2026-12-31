@@ -51,7 +51,7 @@ func _starten(saat: int, basis: int) -> void:
 	vorbei = true
 	_t = 0.0
 	_basis = basis
-	_licht_alt = welt.kulisse.sonne().light_energy
+	_licht_alt = welt.kulisse.sonnenkraft()
 	Klang.spiele_flach("finger_kommt", 1.2)
 	welt.hinweis.emit("Bruno wühlt im Schlaf in der Hosentasche … Achtung, von oben!")
 	var z := RandomNumberGenerator.new()

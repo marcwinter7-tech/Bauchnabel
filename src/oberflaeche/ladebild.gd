@@ -81,6 +81,8 @@ func _laden() -> void:
 	_stand(0.82, "Brunos Haare werden gekämmt …")
 	for i in 2:
 		await baum.process_frame
+	if Netz.verbunden and not Spiel.bin_gastgeber(): # das Laden dauert, der Gastgeber hat inzwischen weitergespielt
+		await _stand_holen(baum)
 	baum.change_scene_to_file(SZENE)
 	while baum.current_scene == null or baum.current_scene.scene_file_path != SZENE:
 		await baum.process_frame
@@ -102,3 +104,10 @@ func _laden() -> void:
 	tw.tween_property(_flaeche, "modulate:a", 0.0, 0.7)
 	await tw.finished
 	queue_free()
+
+func _stand_holen(baum: SceneTree) -> void:
+	var da_ist := [false]
+	Spiel.stand_ersetzt.connect(func() -> void: da_ist[0] = true, CONNECT_ONE_SHOT)
+	Spiel.stand_erbitten()
+	while Netz.verbunden and not da_ist[0]:
+		await baum.process_frame
