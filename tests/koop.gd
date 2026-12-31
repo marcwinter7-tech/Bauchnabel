@@ -110,6 +110,7 @@ func _process(dt: float) -> void:
 		return
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	if _t0 < 0.0:
+		if _ende: welt.ich.ort = Vector3(2.0 if rolle == "gastgeber" else -2.0, 1.0, 12.0) # gleich in den Nabel, neben der Mühle klemmt sich der Testspieler fest
 		_t0 = 0.0 if Spiel.stand.spielzeit < 600.0 else roundf(Spiel.stand.spielzeit) # ein Ausgangsstand hat schon Stunden hinter sich
 	_t = Spiel.stand.spielzeit - _t0
 	if _kram and _t < dauer:
