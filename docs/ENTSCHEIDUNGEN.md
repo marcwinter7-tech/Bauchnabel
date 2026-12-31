@@ -77,3 +77,4 @@
 - 30.12.2026 Für die Runden danach gibt es drei weitere Nieswurz-Blüten (zweite Tasche, goldener Staub, Kitzelgedächtnis), sonst wären die Hatschis schnell nichts mehr wert.
 - 30.12.2026 Ist der Große Nieser möglich, nennt ihn die Zielzeile vor dem Sprung in die nächste Schicht. Wer ihn übersah, hing in Schicht 4 rund 20 Minuten fest.
 - 30.12.2026 In Bild 1 und 2 des Finales kullern Milben zur Seite, die zwischen Spieler und dem Kleinen stehen.
+- 31.12.2026 Runden nach Brunos Finale: Geniest wird erst wieder am Ende des Finales, solange Rocko zu ist (`Nieser.nur_im_finale`). Sonst zählte Schicht 10 schon als geschafft, und man konnte oben sofort und beliebig oft niesen.

@@ -1478,7 +1478,7 @@ var _alt_uhr := 0.0
 
 func _alte_schicht(dt: float) -> void:
 	var nr := Spiel.stand.schicht_nr
-	if not Spiel.bin_gastgeber() or not Spiel.ist_bereit() or not Nieser.ist_alt(Spiel.stand, nr):
+	if not Spiel.bin_gastgeber() or not Spiel.ist_bereit() or not Nieser.ist_alt(Spiel.stand, nr) or nr == Nieser.BRUNO_ENDE: # das Mützchen setzt man ihm jedes Mal selbst auf
 		_alt_uhr = 0.0
 		return
 	var vorher := _alt_uhr
