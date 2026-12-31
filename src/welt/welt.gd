@@ -579,12 +579,20 @@ func schicht_oeffnen(nr: int) -> void:
 		schichtwelt.process_mode = Node.PROCESS_MODE_DISABLED # sonst rechnet sie noch ein Bild lang mit der neuen Schicht
 		schichtwelt.queue_free()
 	Look.netze_vergessen()
+	_schichtwelt_bauen(nr)
+	if schichtwelt.leer_gespeichert():
+		Spiel.stand.lagen[nr]["welt"] = {}
+		remove_child(schichtwelt)
+		schichtwelt.free()
+		_schichtwelt_bauen(nr)
+	bank.aufstellen()
+	schichtwelt.lose_zurueck()
+
+func _schichtwelt_bauen(nr: int) -> void:
 	schichtwelt = Schichtwelt.new()
 	schichtwelt.name = "Schichtwelt"
 	add_child(schichtwelt)
 	schichtwelt.aufbauen(self, nr)
-	bank.aufstellen()
-	schichtwelt.lose_zurueck()
 
 func knurren(dauer: float) -> void:
 	_knurr_soll = 0.42
