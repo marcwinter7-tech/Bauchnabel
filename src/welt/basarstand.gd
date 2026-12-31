@@ -142,7 +142,7 @@ func _process(dt: float) -> void:
 		var ap := _haendler[k].find_child("AnimationPlayer", true, false) as AnimationPlayer
 		var soll := "jubeln" if _jubel > 0.0 else "winken" if weit < 7.0 and fmod(_uhr, 6.0) < 2.4 else "ruhe"
 		if ap.current_animation != soll:
-			ap.play(soll, 0.2)
+			Nachlauf.spiele(ap, soll, 0.2)
 			if soll == "winken":
 				Klang.spiele("feilschen", orte[k].origin + Vector3.UP, 1.0, 0.7)
 		_ware[k].transform = orte[k] * Transform3D(Basis(Vector3.UP, _uhr * 0.8), Vector3(0.42, 1.18 + 0.04 * sin(_uhr * 2.0), 0.25))

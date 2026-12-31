@@ -171,7 +171,7 @@ func _zeigen(platz: int) -> void:
 	if not _ap.is_playing() or _ap.current_animation in ["ruhe", "rutschen"]:
 		var soll := "rutschen" if tempo.length() > 2.0 else "ruhe"
 		if _ap.current_animation != soll:
-			_ap.play(soll, 0.2)
+			Nachlauf.spiele(_ap, soll, 0.2)
 	if platz >= 0:
 		var sitz := _bild.find_child("Sitz_%d" % (platz + 1), true, false) as Node3D
 		welt.ich.gebunden = true

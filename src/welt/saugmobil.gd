@@ -156,7 +156,7 @@ func _bewegt(dt: float) -> void:
 	var soll := "benutzen" if saugt else "ruhe"
 	if ap.current_animation not in ["anwerfen", "stoss"] or not ap.is_playing():
 		if ap.current_animation != soll:
-			ap.play(soll, 0.3)
+			Nachlauf.spiele(ap, soll, 0.3)
 	var weit := ort.distance_to(welt.ich.ort)
 	Klang.schleife("mobil_motor", (0.35 + 0.65 * clampf(tempo.length() / 9.0, 0.0, 1.0)) * clampf(1.0 - weit / 28.0, 0.0, 1.0) if besetzt() else 0.0, 0.8 + tempo.length() * 0.045 + (0.12 if saugt else 0.0))
 	if mein_platz() >= 0 and not welt.ich.gefuehrt.is_valid(): # am Lenkrad braucht man die Hände

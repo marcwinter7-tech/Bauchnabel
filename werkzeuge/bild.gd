@@ -729,6 +729,33 @@ func szene_folge() -> void:
 			t += get_process_delta_time()
 		await knips("%s_%05.2f" % [was, float(wann)])
 
+## Werkzeuge mit den eigenen Augen: nehmen, tippen, halten, loslassen, Bild für Bild. haelt=sauger,schere zeiten=0.2,0.35 (Ablauf: tests/griffablauf.gd)
+func szene_griff() -> void:
+	for n: CanvasLayer in get_child(0).find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	if welt.schichtwelt and welt.schichtwelt.finger:
+		welt.schichtwelt.finger.vorbei = true
+	if _arg.has("nah"):
+		for n: Node3D in [welt.haarfeld, welt.flaum, welt.lager, welt.muehle, welt.nester, welt.beifussel]:
+			n.visible = false
+	Griffablauf.hin(welt, "hand")
+	Griffablauf.nehmen(welt.ich, "hand")
+	await warte(1.0)
+	for name: String in str(_arg.get("haelt", "sauger")).split(","):
+		Griffablauf.hin(welt, name)
+		Griffablauf.nehmen(welt.ich, name)
+		var t := 0.0
+		for wann: String in str(_arg.get("zeiten", "0.2,0.3,0.45,0.8,1.3,1.45,2.5,2.6,2.8,3.2,3.6,4.1,4.25,4.5")).split(","):
+			while t < float(wann):
+				Griffablauf.schritt(welt.ich, t)
+				await get_tree().process_frame
+				t += get_process_delta_time()
+			await knips("%s_%05.2f" % [name, t])
+		while t < 5.0:
+			Griffablauf.schritt(welt.ich, t)
+			await get_tree().process_frame
+			t += get_process_delta_time()
+
 func szene_halm() -> void:
 	stelle(0.0, 13.5, Vector3(5.2, -4, 9.6))
 	await warte(1.0)

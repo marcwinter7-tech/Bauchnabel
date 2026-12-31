@@ -85,7 +85,7 @@ func _raeumen() -> void:
 func _tut(m: Node3D, a: String) -> void:
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap.current_animation != a:
-		ap.play(a, 0.12)
+		Nachlauf.spiele(ap, a, 0.12)
 
 ## Nach dem Nieser: gleich taucht sie am Himmel auf.
 func landen() -> void:
@@ -190,7 +190,7 @@ func _schweben(dt: float) -> void:
 		zustand = Z.STEHT
 		_uhr = 0.0
 		_feder.x = Vector3.ONE * -0.12
-		_ap.play("schaukeln", 0.3)
+		Nachlauf.spiele(_ap, "schaukeln", 0.3)
 		_schirm.visible = false
 		welt.effekte.zeigen("staub", position)
 		Klang.spiele("chor_jubel", position)

@@ -579,7 +579,7 @@ func _zeigen(r: Robo, dt: float) -> void:
 		tanz = ("schwimmen" if schwimmt else "laufen") if laeuft else ("reden" if r.zettel.offen() else "ruhe")
 		tempo = (1.9 if r.schub > 0.0 else 1.0) * (1.5 if r.zustand == Z.RENNT else 1.0) * (1.6 if schwimmt else 1.0)
 	if r.ap.current_animation != tanz and (r.gezeigt != r.zustand or r.ap.current_animation == "" or tanz in ["laufen", "schwimmen", "ruhe", "reden"]):
-		r.ap.play(tanz, 0.18)
+		Nachlauf.spiele(r.ap, tanz, 0.18)
 		if r.gezeigt != r.zustand and r.zustand in [Z.KIPPT, Z.FREUT, Z.GIBT]:
 			r.wippt.stoss(Vector3(0, 4.0, 0))
 			if r.zustand == Z.KIPPT:

@@ -78,6 +78,6 @@ func _process(dt: float) -> void:
 	_niest_in -= dt
 	if _niest_in <= 0.0 and _stufe >= 2 and not _spieler.current_animation.begins_with("wachsen"):
 		_niest_in = randf_range(14.0, 30.0)
-		_spieler.play("niesen", 0.15)
+		Nachlauf.spiele(_spieler, "niesen", 0.15)
 		_spieler.queue("ruhe")
 		Klang.spiele("nase_schnieft", global_position, 3.2, 0.25)

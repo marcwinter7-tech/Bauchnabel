@@ -172,14 +172,14 @@ func _haltung(h: H) -> void:
 			ap.queue("verbeugen")
 			ap.queue("ruhe")
 			Klang.spiele("laeufer_huch", ort + Vector3.UP * 4.0, 0.8)
-		H.SITZT: ap.play("sitzen", 0.35)
-		H.SCHLAEFT: ap.play("schlafen", 0.6)
+		H.SITZT: Nachlauf.spiele(ap, "sitzen", 0.35)
+		H.SCHLAEFT: Nachlauf.spiele(ap, "schlafen", 0.6)
 		H.SCHLOT:
-			ap.play("sitzen", 0.25)
+			Nachlauf.spiele(ap, "sitzen", 0.25)
 			Klang.spiele("laeufer_huch", ort + Vector3.UP * 5.0)
 		H.GEPUSTET:
-			ap.play("aufgeblasen", 0.1)
-		_: ap.play("ruhe", 0.35)
+			Nachlauf.spiele(ap, "aufgeblasen", 0.1)
+		_: Nachlauf.spiele(ap, "ruhe", 0.35)
 
 @rpc("any_peer", "call_local", "reliable")
 func _haltung_setzen(h: H, schlot: int) -> void:
@@ -386,7 +386,7 @@ func _bewegt(dt: float) -> void:
 	if haltung == H.STEHT and ap.current_animation in ["ruhe", "saugen", ""]:
 		var soll := "saugen" if saugt else "ruhe"
 		if ap.current_animation != soll:
-			ap.play(soll, 0.4)
+			Nachlauf.spiele(ap, soll, 0.4)
 	_brenner.visible = Spiel.frei("nachbrenner")
 	_flamme.emitting = saugt and _brenner.visible and (not fahrer.lokal or fahrer.saugen.brennt())
 	if fahrer and fahrer.lokal:
