@@ -91,7 +91,7 @@ func _spieler_zu(profil: String) -> int:
 	return 0
 
 static func ton(id: int) -> Color:
-	return Color(TOENE[maxi(0, Netz.mitspieler.find(id)) % TOENE.size()])
+	return Color(TOENE[Netz.platz_von(id) % TOENE.size()])
 
 # ---------- In der Hand ----------
 

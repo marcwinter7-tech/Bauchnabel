@@ -1,14 +1,15 @@
 extends Node
 ## Nichts Unsichtbares darf den Weg versperren: Zu jedem Hindernis oben auf dem Bauch muss etwas gehören, das man dort sieht.
 ## Schaut sich das Lager nach jeder Schicht an, eine Runde nach dem Großen Nieser und das Auftauchen der Pfefferkanone.
-## godot --headless --fixed-fps 60 --path . res://tests/hindernissuche.tscn -- [platz=NN]
+## godot --headless --fixed-fps 60 --path . res://tests/hindernissuche.tscn -- [platz=NN] [ab=0 bis=12]
 
 const LUFT := 1.0                     # so weit darf ein Hindernis höchstens über das Ding hinausragen
-const LAGEN := 9                      # 0 neues Spiel, 1 bis 6 danach je Schicht, 7 alles gekauft, 8 dasselbe nach dem Nieser
+const LAGEN := 13                     # 0 neues Spiel, 1 bis 9 danach je Schicht, 10 nach Brunos Finale, 11 alles gekauft, 12 dasselbe nach dem Nieser
 const HOCH := 2.2                     # was darüber hängt, zählt nicht
 
 var welt: Welt
 var _lage := -1
+var _bis := LAGEN - 1
 var _platz := -1
 var _bilder := 0
 var _fehler := 0
@@ -16,6 +17,8 @@ var _fehler := 0
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("platz="): _platz = int(a.substr(6))
+		if a.begins_with("ab="): _lage = int(a.substr(3)) - 1
+		if a.begins_with("bis="): _bis = int(a.substr(4))
 	Steuerung.tasten_anlegen()
 	_naechste()
 
@@ -26,7 +29,7 @@ func _naechste() -> void:
 		welt = null
 		await get_tree().process_frame
 		await get_tree().process_frame
-	if _lage > (0 if _platz >= 0 else LAGEN - 1):
+	if _lage > (0 if _platz >= 0 else _bis):
 		print("HINDERNISSUCHE fertig, %d Fehler" % _fehler)
 		get_tree().quit(mini(_fehler, 1))
 		return
@@ -35,12 +38,15 @@ func _naechste() -> void:
 	else:
 		Spiel.neues_spiel(97)
 		if _lage > 0:
-			Ausgangsstand.setzen(mini(_lage + 1, 7))
-		if _lage >= 7:
+			Ausgangsstand.setzen(mini(_lage + 1, 10))
+		if _lage >= 10:
+			Spiel.stand.geschafft = 10
+			Spiel.stand.bruno_fertig = true
+		if _lage >= 11:
 			for id: String in Spiel.bal.nach_id:
-				if int(Spiel.bal.nach_id[id]["schicht"]) <= 7:
+				if int(Spiel.bal.nach_id[id]["schicht"]) <= 10:
 					Spiel.stand.stufen[id] = maxi(1, int(Spiel.stand.stufen.get(id, 0)))
-		if _lage == 8:
+		if _lage == 12:
 			Nieser.neue_runde(Spiel.bal, Spiel.stand)
 	Spiel.speichern_erlaubt = false
 	var s := (load("res://src/oberflaeche/spielszene.tscn") as PackedScene).instantiate()

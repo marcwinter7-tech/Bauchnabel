@@ -270,7 +270,8 @@ func _process(dt: float) -> void:
 	_wuensche.zeigen()
 	_wuensche.position.y = maxf(222.0, _ziel.position.y + 44.0)
 	_aufforderung_zeigen()
-	_lehre_zeigen()
+	if welt.gebaute_schicht() == Spiel.stand.schicht_nr: # beim Durchbruch zählt der Stand beim Gast ein Bild früher weiter als die Welt
+		_lehre_zeigen()
 	_finale_zeigen()
 	_wackeln = maxf(0.0, _wackeln - dt * 0.9)
 	_knopf_ecke.pivot_offset = _knopf_ecke.size * 0.5

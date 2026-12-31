@@ -60,6 +60,8 @@ func bin_gastgeber() -> bool:
 # ---------- Starten und Speichern ----------
 
 func neues_spiel(platz_nr: int) -> void:
+	if not Netz.verbunden:
+		Netz.vergessen()
 	platz = platz_nr
 	stand = Spielstand.new()
 	stand.schicht_beginnen(bal, 1)
@@ -69,6 +71,9 @@ func spiel_laden(platz_nr: int) -> bool:
 	var s := Speicher.laden(platz_nr)
 	if s == null:
 		return false
+	if not Netz.verbunden:
+		Netz.vergessen()
+		s.spielerzahl_preis = 1 # beim letzten Mal war man vielleicht zu viert, jetzt gelten wieder die Preise für einen
 	platz = platz_nr
 	stand = s
 	if stand.schicht_nr > 1 and Riese.geht_tiefer(bal, stand.schicht_nr) and stand.unten_offen(): # früher war hier Schluss, jetzt geht es weiter hinunter
@@ -266,6 +271,10 @@ func _process(dt: float) -> void:
 	if _kaufbar_faellig:
 		_kaufbar_pruefen()
 	if not bin_gastgeber():
+		_tank_uhr += dt
+		if _tank_uhr > 5.0 and tank_abfragen.is_valid():
+			_tank_uhr = 0.0
+			_tank_merken.rpc_id(1, tank_abfragen.call())
 		return
 	_beste_messen()
 	_nachwirkungen_altern(dt)
@@ -275,6 +284,14 @@ func _process(dt: float) -> void:
 	_seit_speichern += dt
 	if _seit_speichern >= SPEICHERN_ALLE_S:
 		sichern()
+
+var _tank_uhr := 0.0
+
+## Der Tank eines Gastes gehört in den Spielstand: für den nächsten Besuch, und für die Zweite Tasche beim Nieser.
+@rpc("any_peer", "call_remote", "reliable")
+func _tank_merken(liste: Array) -> void:
+	if bin_gastgeber() and laeuft and liste.size() < 100 and liste.all(func(t: Variant) -> bool: return t is Array and t.size() == 4):
+		stand.spieler_daten(profil_von(multiplayer.get_remote_sender_id()))["tank"] = liste
 
 func _ereignisse_pruefen(dt: float) -> void:
 	if stand.zeit_seit_sauger >= 0.0:
@@ -722,7 +739,7 @@ func _wahl(wer: String, gruppe: String, id: String) -> void:
 # ---------- Reitmilbe ----------
 
 func profil_von(id: int) -> String:
-	return "gastgeber" if id == 1 else "gast%d" % id
+	return Netz.profil_von(id)
 
 ## Name und Hut der eigenen Reitmilbe
 func milbe_einrichten(name: String, hut: String) -> void:
@@ -1084,6 +1101,14 @@ func _stand_anfragen() -> void:
 ## Der Gastgeber schickt einem neuen Mitspieler den ganzen Stand.
 func stand_senden(an: int) -> void:
 	_stand_empfangen.rpc_id(an, stand.als_daten(), muehlenwerk.schwung)
+
+## Während jemand seine Welt gebaut hat, ist die Schicht durchgebrochen: Er baut noch einmal, mit dem Stand von jetzt.
+func welt_neu_senden(an: int) -> void:
+	if flaum_abfragen.is_valid():
+		stand.flaum = flaum_abfragen.call()
+	_lage_holen()
+	_glatt_holen()
+	_runde_neu.rpc_id(an, stand.als_daten(), 0)
 
 @rpc("authority", "call_remote", "reliable")
 func _stand_empfangen(daten: Dictionary, schwung: float) -> void:

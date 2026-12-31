@@ -33,7 +33,8 @@ var _schuhe: Array[BoneAttachment3D] = []
 func _ready() -> void:
 	_modell = Modelle.laden("mitspieler")
 	add_child(_modell)
-	(_modell.find_child("Helm", true, false) as MeshInstance3D).material_override = Look.stoff(HELME[maxi(0, Netz.mitspieler.find(spieler.id)) % HELME.size()])
+	_helm()
+	Netz.sitze_neu.connect(_helm)
 	_ap = _modell.find_child("AnimationPlayer", true, false)
 	for a: String in _ap.get_animation_list():
 		_ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in ["ruhe", "laufen", "saugen"] else Animation.LOOP_NONE
@@ -43,6 +44,9 @@ func _ready() -> void:
 	werkzeug = Handwerkzeug.new()
 	werkzeug.figur = self
 	_modell.find_children("*", "Skeleton3D", true, false)[0].add_child(werkzeug)
+
+func _helm() -> void:
+	(_modell.find_child("Helm", true, false) as MeshInstance3D).material_override = Look.stoff(HELME[Netz.platz_von(spieler.id) % HELME.size()])
 
 func empfangen(ort: Vector3, gier: float, nick: float, an: bool) -> void:
 	_am_ring = false

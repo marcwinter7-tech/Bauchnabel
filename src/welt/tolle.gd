@@ -271,7 +271,7 @@ func _boden_auf() -> void:
 	if ich.im_nabel() and ich.ort.y < _boden + 26.0:
 		_scherbe = Modelle.laden("lackscherbe")
 		for k in 4: # jeder hat seine eigene Farbe
-			(_scherbe.find_child("Scherbe_%d" % k, true, false) as Node3D).visible = k == maxi(0, Netz.mitspieler.find(ich.id)) % 4
+			(_scherbe.find_child("Scherbe_%d" % k, true, false) as Node3D).visible = k == Netz.platz_von(ich.id) % 4
 		add_child(_scherbe)
 		ich.gebunden = true
 		ich.sitzt = false
@@ -293,7 +293,7 @@ func _fahren(dt: float) -> void:
 	var t := clampf(uhr / FAHRT_S, 0.0, 1.0)
 	if _scherbe:
 		var ich := welt.ich
-		var v := float(maxi(0, Netz.mitspieler.find(ich.id))) * TAU / 5.0 + 0.4
+		var v := float(Netz.platz_von(ich.id)) * TAU / 5.0 + 0.4
 		var p := bahn(t, v)
 		var q := bahn(minf(1.0, t + 0.01), v)
 		p.y += _boden + 0.5 * absf(sin(t * 40.0)) * t

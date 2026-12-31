@@ -266,7 +266,6 @@ func teil_koop() -> void:
 		Spiel.laeuft = false
 		await echt(2.0)
 		Netz.beigetreten.connect(func() -> void:
-			Spiel.profil = "gast%d" % Netz.eigene_id()
 			Spiel.stand_erbitten())
 		Spiel.stand_ersetzt.connect(los, CONNECT_ONE_SHOT)
 		assert(Netz.beitreten("127.0.0.1") == OK)
