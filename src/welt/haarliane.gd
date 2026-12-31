@@ -21,6 +21,7 @@ var an := -1                      # an welchem Haar ich hänge
 var _pause := 0.0
 var _uhr := 0.0
 var _da := false
+var _zu := false
 var _haende := 1.0                # Anteil der Länge, an dem die Hände sitzen
 
 ## Vor Haarfeld.fertigstellen() rufen, die Haare brauchen dort ihren Platz.
@@ -59,11 +60,14 @@ func haengt() -> bool:
 	return an >= 0
 
 func _process(dt: float) -> void:
-	var da := Spiel.frei("liane") and welt.schichtwelt != null and get_tree().get_first_node_in_group("hemd") == null # sonst stechen sie durchs Hemd
-	if da != _da:
-		_da = da
+	var hemd := get_tree().get_first_node_in_group("hemd") != null # sonst stechen sie durchs Hemd
+	var da := Spiel.frei("liane") and welt.schichtwelt != null and not hemd
+	var zu := false if da else hemd or _da or _zu
+	_da = da
+	if zu != _zu: # auch wer mitten im Finale lädt, darf sie nicht sehen
+		_zu = zu
 		for l in liste:
-			welt.haarfeld.zeigen(l.haar, da)
+			welt.haarfeld.zeigen(l.haar, not zu)
 	if not da:
 		return
 	dt = minf(dt, 0.04)
