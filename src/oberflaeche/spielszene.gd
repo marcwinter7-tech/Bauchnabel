@@ -44,6 +44,7 @@ func _ready() -> void:
 	add_child(milbenkarte)
 	basarkarte = Basarkarte.new()
 	add_child(basarkarte)
+	anzeige.menue_offen = func() -> bool: return [pause, tafel, wurz, umbau, milbenkarte, basarkarte, admin].any(func(t: CanvasLayer) -> bool: return t and t.visible)
 	basarkarte.visibility_changed.connect(func() -> void: anzeige.fundkarte_verdecken(basarkarte.visible))
 	admin = Adminmenue.new()
 	add_child(admin)

@@ -38,23 +38,41 @@ class Pfeil extends Control:
 	var winkel := 0.0
 	var meter := 0
 	var da := true
+	var frei := false                    # steht ohne Zettel direkt vor der Welt: hell mit dunklem Rand
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(44, 52)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func richten(ich: Spieler, o: Vector3) -> void:
+		var d := (o - ich.ort) * Vector3(1, 0, 1)
+		meter = roundi(ich.ort.distance_to(o))
+		var blick := ich.blick()
+		winkel = -Vector2(blick.x, -blick.z).angle_to(Vector2(d.x, -d.z))
+		queue_redraw()
+
 	func _draw() -> void:
 		var m := Vector2(22, 20)
-		var c := Stil.KORALLE
+		var c := Stil.GARN if frei else Stil.KORALLE
 		if not da:
 			draw_circle(m, 6.0, c)
 			return
 		var l := PackedVector2Array()
 		for p: Vector2 in [Vector2(0, -16), Vector2(11, 11), Vector2(0, 5), Vector2(-11, 11)]:
 			l.append(m + p.rotated(winkel))
+		if frei:
+			var rand := l.duplicate()
+			rand.append(l[0])
+			draw_polyline(rand, Stil.TINTE, 9.0, true)
+			for p in l:
+				draw_circle(p, 4.5, Stil.TINTE)
 		draw_colored_polygon(l, c)
 		var t := "%d m" % meter
 		var f := Stil.anzeige()
+		if frei:
+			draw_string_outline(f, Vector2(0, 54), t, HORIZONTAL_ALIGNMENT_CENTER, 44, 16, 8, Stil.TINTE)
+			draw_string(f, Vector2(0, 54), t, HORIZONTAL_ALIGNMENT_CENTER, 44, 16, Stil.CREME)
+			return
 		draw_string(f, Vector2(0, 52), t, HORIZONTAL_ALIGNMENT_CENTER, 44, 15, Stil.TINTE)
 
 func _init() -> void:
@@ -94,7 +112,4 @@ func zeigen() -> void:
 		var o: Vector3 = z["ziel"] if z["art"] in ["schule", "umzug"] and int(z.get("traegt", 0)) != 0 else z["ort"]
 		var d := (o - ich.ort) * Vector3(1, 0, 1)
 		r.pfeil.da = z["art"] != "ausreisser" or d.length() > 7.0 # ganz nah muss man selbst suchen
-		r.pfeil.meter = roundi(ich.ort.distance_to(o))
-		var blick := ich.blick()
-		r.pfeil.winkel = -Vector2(blick.x, -blick.z).angle_to(Vector2(d.x, -d.z))
-		r.pfeil.queue_redraw()
+		r.pfeil.richten(ich, o)

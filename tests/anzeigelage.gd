@@ -37,7 +37,7 @@ func _saetze(dateien: Array[String]) -> Array[String]:
 	return raus
 
 func _skripte() -> Array[String]:
-	var raus: Array[String] = ["res://src/oberflaeche/anzeige.gd"]
+	var raus: Array[String] = ["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd"]
 	for ordner: String in ["res://src/welt/", "res://src/welt/finale/"]:
 		for datei in DirAccess.get_files_at(ordner):
 			if datei.ends_with(".gd"):
@@ -67,9 +67,11 @@ func _schicht(nr: int, saetze: Array[String]) -> void:
 	await _messen("Schicht %d, alles zugleich" % nr)
 	a.set_process(false)
 	a._ziel.visible = false # weicht im Spiel jedem Hinweis
-	var lehren := _saetze(["res://src/oberflaeche/anzeige.gd"])
+	var lehren := _saetze(["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd"])
 	for t in saetze:
+		a._hinweise.leeren()
 		a.hinweis(t)
+		a._hinweis_zeichnen(0.0, false)
 		if _arg.has("zeig") and t.length() > 150:
 			print("  ", _kasten(a._hinweis_kasten), t)
 		_paare("Hinweis „%s“" % t, [a._hinweis_kasten], _feste())
@@ -88,7 +90,9 @@ func _schicht(nr: int, saetze: Array[String]) -> void:
 		_paare("Lehre „%s“" % t, [a._lehre_kasten], _feste())
 		a._lehre_kasten.visible = false
 	for u in Spiel.bal.upgrades:
+		a._einblendungen.leeren()
 		a.einblenden(u["name"], u["text"])
+		a._einblendung_zeichnen(0.0, false)
 		a._banner.scale = Vector2.ONE
 		_paare("Einblendung „%s“" % u["name"], [a._banner], _feste())
 	sz.queue_free()
@@ -129,7 +133,7 @@ func _laengstes_ziel(nr: int) -> String:
 	return "Noch 888,88 Mrd. €: " + bestes
 
 func _feste() -> Array[Control]:
-	var l: Array[Control] = [a._geld_kasten, a._titel, a._band, a._bestzeit, a._glatt, a._knopf_ecke, a._tank, a._ziel, a._wunsch, a._blatt]
+	var l: Array[Control] = [a._geld_kasten, a._titel, a._band, a._bestzeit, a._glatt, a._knopf_ecke, a._tank, a._ziel, a._ziel_pfeil, a._wunsch, a._blatt]
 	l.append_array(a._wuensche._reihen)
 	for c in a._fundkarte.get_children():
 		if c is Control:
@@ -171,7 +175,7 @@ func _paare(wo: String, links: Array, rechts: Array) -> void:
 				_melde("%s: %s liegt %d x %d über %s" % [wo, _name(c), s.size.x, s.size.y, _name(d)])
 
 func _name(c: Control) -> String:
-	for n: String in ["_geld_kasten", "_titel", "_band", "_bestzeit", "_glatt", "_knopf_ecke", "_tank", "_ziel", "_wunsch", "_blatt", "_hinweis_kasten", "_lehre_kasten", "_aufforderung", "_banner"]:
+	for n: String in ["_geld_kasten", "_titel", "_band", "_bestzeit", "_glatt", "_knopf_ecke", "_tank", "_ziel", "_ziel_pfeil", "_wunsch", "_blatt", "_hinweis_kasten", "_lehre_kasten", "_aufforderung", "_banner"]:
 		if a.get(n) == c:
 			return n.trim_prefix("_")
 	return "%s/%s" % [c.get_parent().get_class(), c.get_class()]

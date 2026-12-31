@@ -9,9 +9,12 @@ var _geld_kasten: PanelContainer
 var _geld: Label
 var _je_minute: Label
 var _ziel: Label
+var _ziel_pfeil: Wunschzettel.Pfeil     # wohin es geht, wenn das Ziel ein Ort ist
 var _hinweis: Label
 var _hinweis_kasten: PanelContainer
-var _hinweis_uhr := 0.0
+var _hinweise := Meldungen.new()
+var _einblendungen := Meldungen.new()
+var menue_offen: Callable = func() -> bool: return false # liegt ein Menü über allem? Setzt die Spielszene
 var _aufforderung: PanelContainer
 var _aufforderung_text: Label
 var _tank: Tankglas
@@ -54,6 +57,7 @@ func _ready() -> void:
 	Spiel.gekauft.connect(_gekauft)
 	welt.hinweis.connect(hinweis)
 	welt.einblendung.connect(einblenden)
+	_lehren = Grundlehren.new(welt, _schon)
 	welt.ich.saugen.geschluckt.connect(func(_t: Dictionary) -> void: _tank.huepfen())
 	welt.ich.saugen.tank_voll.connect(func() -> void:
 		_tank.warnen()
@@ -85,6 +89,10 @@ func _oben_links() -> void:
 	_ziel = Stil.schrift("", 24, Stil.CREME, false, 8)
 	_ziel.position = Vector2(44, 174)
 	_wurzel.add_child(_ziel)
+	_ziel_pfeil = Wunschzettel.Pfeil.new()
+	_ziel_pfeil.frei = true
+	_ziel_pfeil.visible = false
+	_wurzel.add_child(_ziel_pfeil)
 
 var _oben: VBoxContainer
 
@@ -180,11 +188,26 @@ func fundkarte_verdecken(weg: bool) -> void:
 	_fundkarte.visible = not weg
 
 func hinweis(text: String) -> void:
-	_hinweis.text = _umbrochen(_hinweis, Riese.beim_namen(text), _platz(BREIT))
-	_hinweis_uhr = 4.5
-	_hinweis_kasten.visible = true
-	_mittig(_hinweis_kasten, 0.0)
-	_hinweis_kasten.position.y = 214.0 if _hinweis_kasten.position.x < 500.0 else 150.0 # lange Sätze reichen bis unter das Geld
+	if welt.erklaert != "": # gehört zu dem Kauf, der gerade bestätigt wird, siehe _gekauft
+		_kauftext = text
+		return
+	_hinweise.melden("", text)
+
+func _hinweis_zeichnen(dt: float, zu: bool) -> void:
+	_hinweise.schritt(dt, zu)
+	var m := _hinweise.jetzt
+	_hinweis_kasten.visible = not m.is_empty()
+	if m.is_empty():
+		return
+	if not is_same(m, _hinweis_da):
+		_hinweis_da = m
+		_hinweis.text = _umbrochen(_hinweis, Riese.beim_namen(m["text"]), _platz(BREIT))
+		_mittig(_hinweis_kasten, 0.0)
+		_hinweis_kasten.position.y = 214.0 if _hinweis_kasten.position.x < 500.0 else 150.0 # lange Sätze reichen bis unter das Geld
+	_hinweis_kasten.modulate.a = clampf(_hinweise.rest() * 2.0, 0.0, 1.0)
+
+var _hinweis_da: Dictionary = {}
+var _kauftext := ""
 
 ## Ein Tröpfchen ist gefangen: Zähler links, beim letzten die Belohnung groß.
 func hatschi(schon: int, alle: int) -> void:
@@ -192,7 +215,7 @@ func hatschi(schon: int, alle: int) -> void:
 	if schon < alle:
 		hinweis("Hatschi %d von %d" % [schon, alle])
 	else:
-		_hinweis_uhr = 0.0
+		_hinweise.leeren()
 		einblenden("%d Hatschis" % gesamt, "Für immer +%d %% Geld. Und ein Kraut im Lager trinkt sie." % roundi((Nieser.geldbonus(Spiel.bal, Spiel.stand) - 1.0) * 100.0))
 
 func _mittig(c: Control, plus: float) -> void:
@@ -200,8 +223,24 @@ func _mittig(c: Control, plus: float) -> void:
 	c.position.x = (_wurzel.size.x - c.size.x) * 0.5 + plus
 
 func einblenden(titel: String, unter: String) -> void:
+	_einblendungen.melden(titel, unter, true)
+
+func _einblendung_zeichnen(dt: float, zu: bool) -> void:
+	_einblendungen.schritt(dt, zu)
+	var m := _einblendungen.jetzt
+	if not is_same(m, _banner_da):
+		_banner_da = m
+		if is_instance_valid(_banner):
+			_banner.queue_free()
+			_banner = null
+		if not m.is_empty():
+			_banner_bauen(m["titel"], m["text"])
 	if is_instance_valid(_banner):
-		_banner.queue_free()
+		_banner.modulate.a = clampf(float(m["alter"]) / 0.18, 0.0, 1.0) * clampf(_einblendungen.rest() / 0.7, 0.0, 1.0)
+
+var _banner_da: Dictionary = {}
+
+func _banner_bauen(titel: String, unter: String) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	unter = Riese.beim_namen(unter)
@@ -218,19 +257,26 @@ func einblenden(titel: String, unter: String) -> void:
 	v.pivot_offset = v.size * 0.5
 	v.scale = Vector2.ONE * 0.6
 	v.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(v, "modulate:a", 1.0, 0.18)
-	tw.parallel().tween_property(v, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(3.4)
-	tw.tween_property(v, "modulate:a", 0.0, 0.7)
-	tw.tween_callback(v.queue_free)
+	v.create_tween().tween_property(v, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _gekauft(id: String, stufe: int) -> void:
 	var u: Dictionary = Spiel.bal.nach_id[id]
+	var wie := _kauftext # wie man es benutzt, hat die Welt gerade gesagt
+	_kauftext = ""
 	if u["art"] == "zahl":
 		hinweis("%s %d" % [u["name"], stufe] if int(u["stufen"]) > 1 else str(u["name"]))
-	else:
+	elif wie != "":
+		einblenden(u["name"], ohne_namen(wie, u["name"]))
+	elif not menue_offen.call(): # wer auf der Knopftafel kauft, hat den Text gerade auf dem Zettel gelesen
 		einblenden(u["name"], u["text"])
+
+## "Harke: an einen Brocken gehen" steht schon unter der Überschrift "Fusselharke", dann reicht "An einen Brocken gehen".
+static func ohne_namen(satz: String, name: String) -> String:
+	var vorn := satz.get_slice(": ", 0)
+	if vorn == satz or not vorn.to_lower() in name.to_lower():
+		return satz
+	var rest := satz.substr(vorn.length() + 2)
+	return rest[0].to_upper() + rest.substr(1)
 
 func _process(dt: float) -> void:
 	_wurzel.visible = not (welt.anfall.kino() or welt.schichtwelt and welt.schichtwelt.orgel and welt.schichtwelt.orgel.kino())
@@ -255,12 +301,13 @@ func _process(dt: float) -> void:
 	var verdeckt := welt.muehle.zahl_im_bild().intersects(_oben.get_global_rect().grow(6.0))
 	_oben.modulate.a = move_toward(_oben.modulate.a, 0.0 if verdeckt else 1.0, dt * (9.0 if verdeckt else 2.5))
 	_titel.rotation = sin(_uhr * 47.0) * 0.012 if welt.vorwarnung > 0.0 else 0.0
-	_hinweis_uhr -= dt
-	_hinweis_kasten.modulate.a = clampf(_hinweis_uhr * 2.0, 0.0, 1.0)
-	if _hinweis_uhr <= 0.0:
-		_hinweis_kasten.visible = false
+	var zu: bool = menue_offen.call()
+	_hinweis_zeichnen(dt, zu)
+	_einblendung_zeichnen(dt, zu)
 	_ziel.position.y = maxf(174.0, _geld_kasten.position.y + _geld_kasten.size.y + 8.0) # die Milben machen den Kasten eine Zeile höher
-	_ziel.visible = not _hinweis_kasten.visible # lange Hinweise lägen sonst darüber
+	_ziel_pfeil_stellen()
+	_ziel.visible = not (_hinweis_kasten.visible and _hinweis_kasten.get_global_rect().intersects(Rect2(_ziel.position, _ziel.get_minimum_size()).grow(12.0))) # lange Hinweise lägen sonst darüber
+	_ziel_pfeil.visible = _ziel_pfeil.visible and _ziel.visible
 	_wunsch.zeigen(welt.schnuppen if not welt.schnuppen.wahl.is_empty() else welt.schichtwelt.glueck if welt.schichtwelt else null, dt)
 	if _wunsch.visible:
 		_mittig(_wunsch, 0.0)
@@ -285,7 +332,7 @@ func _finale_zeigen() -> void:
 	_im_finale = an
 	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank, _band]:
 		n.visible = not an
-	for n: Control in [_ziel, _lehre_kasten, _wunsch]:
+	for n: Control in [_ziel, _ziel_pfeil, _lehre_kasten, _wunsch]:
 		n.visible = n.visible and not an
 	_kreuz.visible = not welt.ich.ansicht.ruht # wer nur schaut, braucht kein Fadenkreuz
 
@@ -338,6 +385,15 @@ func _ziel_zeigen() -> void:
 	if Spiel.kann_niesen():
 		_ziel.text = Riese.beim_namen("Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand")
 		return
+	if Nieser.bereit(Spiel.bal, st) and not Spiel.frei("nieser"): # ohne die Kanone kommt der Nieser nie
+		_ziel_kauf("pfefferkanone" if Kaeufe.stufe(st, "hungriger_bauch") > 0 else "hungriger_bauch")
+		return
+	if is_instance_valid(welt.hatschis) and welt.hatschis.fehlen() > 0:
+		_ziel.text = "Fangt die leuchtenden Hatschis: noch %d" % welt.hatschis.fehlen()
+		return
+	if _nieswurz_wartet():
+		_ziel.text = "Im Lager den Nieswurz gießen: %d Hatschis" % st.hatschi_frei
+		return
 	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
 		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
 		return
@@ -351,11 +407,56 @@ func _ziel_zeigen() -> void:
 	if id == "":
 		_ziel.text = ""
 		return
-	var fehlt := Kaeufe.preis(Spiel.bal, st, id) - st.geld
-	var name: String = Spiel.bal.nach_id[id]["name"]
-	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
+	_ziel_kauf(id)
+	if Kaeufe.stufe(st, id) >= Kaeufe.hoechststufe(Spiel.bal, st, id) and not st.unten_offen() and st.anteil(Spiel.bal) > 0.3 and Kaeufe.preis(Spiel.bal, st, id) > st.geld: # alles Neue ist gekauft, jetzt zählt nur noch das Aufräumen
+		_ziel.text = "Weiter aufräumen: noch %d %%, dann geht es tiefer" % ceili((1.0 - st.anteil(Spiel.bal)) * 100.0)
 	if st.schicht_nr == 8 and st.unten_offen():
 		_ziel.text = "Noch eine Schicht bis zum nächsten Nieser"
+
+## Beim ersten Mal weiß niemand, wofür Hatschis gut sind.
+func _nieswurz_wartet() -> bool:
+	return Spiel.stand.nieswurz.is_empty() and Spiel.stand.hatschi_frei >= int(Nieser.knoten(Spiel.bal, Nieser.BLUEHT[0])["preis"]) and welt.nieswurz.visible and not welt.ich.im_nabel()
+
+func _ziel_kauf(id: String) -> void:
+	var fehlt := Kaeufe.preis(Spiel.bal, Spiel.stand, id) - Spiel.stand.geld
+	var name: String = Spiel.bal.nach_id[id]["name"]
+	_ziel.text = "Noch %s: %s" % [Zahlen.geld(ceilf(fehlt)), name] if fehlt > 0.0 else "Kaufbar: %s" % name
+
+## Der Ort zum Ziel, das gerade links steht, oder null
+func _ziel_ort() -> Variant:
+	var st := Spiel.stand
+	var sw := welt.schichtwelt
+	if Spiel.ist_bereit():
+		var orte: Array[Vector3] = []
+		if st.schicht_nr == 1:
+			orte = [welt.pfropf.haar_ort()]
+		elif sw and sw.knoten:
+			for k in 3:
+				if not sw.knoten.geloest[k]:
+					orte.append(sw.knoten.ende_ort(k))
+		elif sw and sw.chip:
+			for k in 5:
+				if sw.chip.offen(k):
+					orte.append(sw.chip.riss_ort(k))
+		orte.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(welt.ich.ort) < b.distance_squared_to(welt.ich.ort))
+		return null if orte.is_empty() else orte[0]
+	if welt.anfall.laeuft or welt.ich.im_nabel():
+		return null
+	if Spiel.kann_niesen():
+		return welt.kanone.position
+	if _nieswurz_wartet() and (not is_instance_valid(welt.hatschis) or welt.hatschis.fehlen() == 0):
+		return welt.nieswurz.position
+	if st.schicht_nr > st.tiefste:
+		return Vector3.ZERO
+	return null
+
+func _ziel_pfeil_stellen() -> void:
+	var o: Variant = _ziel_ort() if _ziel.text != "" else null
+	_ziel_pfeil.visible = o != null and welt.ich.ort.distance_to(o) > 4.0
+	_ziel.position.x = 98.0 if _ziel_pfeil.visible else 44.0
+	if _ziel_pfeil.visible:
+		_ziel_pfeil.position = Vector2(44.0, _ziel.position.y - 6.0)
+		_ziel_pfeil.richten(welt.ich, o)
 
 func _ziel_fest() -> String:
 	var fest := welt.schichtwelt.fest if welt.schichtwelt else null
@@ -514,20 +615,9 @@ func _aufforderung_zeigen() -> void:
 	var trommelt := welt.schichtwelt != null and welt.schichtwelt.trommel.dabei()
 	_aufforderung.position.y = _wurzel.size.y * 0.5 + (330.0 if trommelt else 120.0)
 
-## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt.
-var _harke_benutzt := false
-var _hammer_benutzt := false
-var _schaum_benutzt := false
-var _frost_benutzt := false
-var _wurf_benutzt := false
-var _geklettert := false
-var _brause_benutzt := false
-var _pumpe_benutzt := false
-var _umbau_benutzt := false
-var _spuelung_benutzt := false
-var _rutsche_benutzt := false
-
-var _schon: Dictionary = {}           # was in der Fundgrube schon einmal benutzt wurde
+## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt. Die ersten Handgriffe stehen in grundlehren.gd.
+var _lehren: Grundlehren
+var _schon: Dictionary = {}           # was schon einmal benutzt wurde, liegt auch im Spielstand
 
 ## Fundgrube: Jedes neue Können wird einmal kurz erklärt und verschwindet, sobald man es benutzt hat.
 func _lehre_fundgrube(s: Spieler) -> String:
@@ -685,11 +775,12 @@ var _lehre_text := ""
 ## Nebensachen wie Kitzelfeder und Angel: einmal zeigen, dann nie wieder, auch nicht nach dem nächsten Start.
 const NEBENBEI_S := 12.0
 var _neben_uhr: Dictionary = {}
+var _liest := 0.0                       # so viel Zeit hatte man in diesem Bild zum Lesen
 
 func _nebenbei(was: String, text: String) -> String:
 	if (Einstellungen.hole("gelernt") as Dictionary).has(was):
 		return ""
-	_neben_uhr[was] = float(_neben_uhr.get(was, 0.0)) + get_process_delta_time()
+	_neben_uhr[was] = float(_neben_uhr.get(was, 0.0)) + _liest
 	if _neben_uhr[was] > NEBENBEI_S:
 		_gelernt(was)
 	return text
@@ -703,24 +794,17 @@ func _gelernt(was: String) -> void:
 
 func _lehre_zeigen() -> void:
 	var st := Spiel.stand
+	_lehren.mitschreiben(get_process_delta_time())
 	if _schon.size() != st.gelernt.size(): # was einmal sitzt, wird auch nach dem Laden nicht wieder erklärt
 		_schon.merge(st.gelernt)
 		st.gelernt.merge(_schon)
 	var s := welt.ich
 	var t := ""
-	if st.stufen.is_empty() and st.verdient < 40.0:
-		if st.hatschi_gesamt == 0 and not (Einstellungen.hole("gelernt") as Dictionary).is_empty(): # ganz neues Spiel: alles wieder erklären
-			Einstellungen.merken("gelernt", {})
-		if st.geld >= Kaeufe.preis(Spiel.bal, st, "handsauger"):
-			t = "Tab drücken und den Handsauger kaufen"
-		elif s.tank.menge >= Spiel.wert("hand_tragen") or (s.tank.menge > 0.0 and st.verdient > 0.0 and s.saugen.fuellung() > 0.7):
-			t = "Zur Mühle schauen und rechte Maustaste halten: werfen"
-		elif s.tank.menge > 0.0 and st.verdient == 0.0:
-			t = "Rechte Maustaste: in die Mühle werfen"
-		else:
-			t = "Linke Maustaste halten: Fusseln aufheben"
-	elif Spiel.frei("handsauger") and st.zeit_seit_sauger >= 0.0 and st.zeit_seit_sauger < 14.0:
-		t = "Linke Maustaste halten: saugen.  Rechte: in die Mühle schießen"
+	if st.stufen.is_empty() and st.verdient < 40.0 and st.hatschi_gesamt == 0 and not (Einstellungen.hole("gelernt") as Dictionary).is_empty(): # ganz neues Spiel: alles wieder erklären
+		Einstellungen.merken("gelernt", {})
+	t = _lehren.anfang()
+	if t != "":
+		pass
 	elif Spiel.frei("handsauger") and not Spiel.frei("rasierer") and welt.haare_gefaellt == 0 and st.zeit_seit_sauger > 25.0:
 		t = "2 drücken: Schere nehmen" if not s.werkzeug in ["schere", "rasierer"] else "An ein großes Haar gehen, linke Maustaste: schneiden"
 	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0 and s.werkzeug not in ["hobel", "schaum"]:
@@ -730,30 +814,30 @@ func _lehre_zeigen() -> void:
 			t = "In den Nabel springen! Man landet weich."
 		elif s.im_nabel() and float(st.lage()["geraeumt"]) <= 0.0 and s.saugen.fuellung() > 0.6:
 			t = "In den roten Fangtrichter schießen, der Halm bringt alles zur Mühle"
-		elif Spiel.frei("harke") and s.im_nabel() and s.werkzeug != "harke" and st.lage()["zeit"] < 150.0 and not _harke_benutzt:
+		elif Spiel.frei("harke") and s.im_nabel() and s.werkzeug != "harke" and st.lage()["zeit"] < 150.0 and not _schon.has("harke"):
 			t = "2 drücken: Fusselharke nehmen und einen großen Brocken lösen"
 	elif st.schicht_nr == 3 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		if Spiel.frei("hammer") and not _hammer_benutzt:
+		if Spiel.frei("hammer") and not _schon.has("hammer"):
 			t = "2 drücken: Presslufthammer nehmen, linke Maustaste halten" if s.werkzeug != "hammer" else "Auf einen Keksfelsen zielen und linke Maustaste halten"
-		elif Spiel.frei("sprengbrause") and not _brause_benutzt:
+		elif Spiel.frei("sprengbrause") and not _schon.has("brause"):
 			t = "G drücken: Sprengbrause werfen, und dann weglaufen"
 	elif st.schicht_nr == 4 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		if Spiel.frei("schaum") and not _schaum_benutzt:
+		if Spiel.frei("schaum") and not _schon.has("schaum"):
 			t = "2 drücken: Schaumkanone nehmen" if s.werkzeug != "schaum" else "Eine Schlamminsel einschäumen: linke Maustaste halten"
-		elif Spiel.frei("pumpe") and not _pumpe_benutzt:
+		elif Spiel.frei("pumpe") and not _schon.has("pumpe"):
 			t = "V drücken: Tauchpumpe in den Schlamm werfen"
 	elif st.schicht_nr == 5 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		if Spiel.frei("frost") and not _frost_benutzt:
+		if Spiel.frei("frost") and not _schon.has("frost"):
 			t = "2 drücken: Frostsprüher nehmen" if s.werkzeug != "frost" else "Einen Klumpen einfrieren: linke Maustaste halten"
-		elif Spiel.frei("frost") and s.werkzeug == "frost" and not _wurf_benutzt and s.frost.klumpen() and s.frost.glas_im_blick(s.frost.klumpen()) >= 0:
+		elif Spiel.frei("frost") and s.werkzeug == "frost" and not _schon.has("wurf") and s.frost.klumpen() and s.frost.glas_im_blick(s.frost.klumpen()) >= 0:
 			t = "Voll gefroren! Rechte Maustaste: Eiswürfel hinschnippen"
-		elif not st.umbauten.is_empty() and not _umbau_benutzt:
+		elif not st.umbauten.is_empty() and not _schon.has("umbau"):
 			t = "5 drücken: Eislawine nehmen" if not s.werkzeug in Umbau.GEBAUT else "Linke Maustaste halten: Schaum, der sofort gefriert. Danach auf der Eisbahn rutschen"
-		elif Spiel.frei("rueckspuelung") and not _spuelung_benutzt:
+		elif Spiel.frei("rueckspuelung") and not _schon.has("spuelung"):
 			t = "C halten: in einen weichen Klumpen pusten, bis er aufsteigt"
-		elif Spiel.frei("schleimrutsche") and welt.schichtwelt.rutschen.liste.is_empty() and not _rutsche_benutzt:
+		elif Spiel.frei("schleimrutsche") and welt.schichtwelt.rutschen.liste.is_empty() and not _schon.has("rutsche"):
 			t = "Umschalt und T: Schleimrutsche dorthin spannen, wo du hinschaust"
-		elif not _geklettert and float(st.lage()["zeit"]) > 60.0:
+		elif not _schon.has("klettern") and float(st.lage()["zeit"]) > 60.0:
 			t = "Umschalt halten: an Fäden und Klumpen kleben und klettern"
 	elif st.schicht_nr == 6 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_fundgrube(s)
@@ -766,24 +850,31 @@ func _lehre_zeigen() -> void:
 		t = _lehre_schlote(s)
 	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
 		t = _lehre_salz(s)
-	if t == "" and not Spiel.ist_bereit() and not s.sitzt: # nie am Ende einer Schicht
+	_liest = 0.0 if _aufforderung.visible or menue_offen.call() else get_process_delta_time()
+	if t == "" and not Spiel.ist_bereit() and not s.sitzt and _einblendungen.jetzt.is_empty(): # nie am Ende einer Schicht, und nicht dasselbe zweimal zugleich
+		t = _lehren.koennen(_liest)
+	if t == "" and not Spiel.ist_bereit() and not s.sitzt:
 		if Spiel.frei("kitzelrausch"):
 			t = _nebenbei("feder", "3 drücken: Kitzelfeder nehmen")
 		if t == "" and Spiel.frei("angel") and s.im_nabel():
 			t = _nebenbei("angel", "4 drücken: Fusselangel nehmen")
 	if s.werkzeug in ["feder", "angel"]:
 		_gelernt(s.werkzeug)
-	_pumpe_benutzt = _pumpe_benutzt or s.steuerung.pumpe_neu
-	_schaum_benutzt = _schaum_benutzt or (s.schaum.an and s.schaum.ziel >= 0)
-	_frost_benutzt = _frost_benutzt or (s.frost.an and s.frost.gemerkt > 0.3)
-	_wurf_benutzt = _wurf_benutzt or (s.steuerung.schiessen and s.werkzeug == "frost")
-	_geklettert = _geklettert or s.kleben.haelt
-	_umbau_benutzt = _umbau_benutzt or s.lawine.an
-	_spuelung_benutzt = _spuelung_benutzt or s.steuerung.blasen
-	_rutsche_benutzt = _rutsche_benutzt or (welt.schichtwelt != null and welt.schichtwelt.rutschen != null and not welt.schichtwelt.rutschen.liste.is_empty())
-	_harke_benutzt = _harke_benutzt or s.harke.an
-	_hammer_benutzt = _hammer_benutzt or (s.hammer.an and s.hammer.ziel >= 0)
-	_brause_benutzt = _brause_benutzt or s.steuerung.werfen_neu
+	for d: Array in [
+		["pumpe", s.steuerung.pumpe_neu and Spiel.frei("pumpe")],
+		["schaum", s.schaum.an and s.schaum.ziel >= 0],
+		["frost", s.frost.an and s.frost.gemerkt > 0.3],
+		["wurf", s.steuerung.schiessen and s.werkzeug == "frost"],
+		["klettern", s.kleben.haelt],
+		["umbau", s.lawine.an],
+		["spuelung", s.steuerung.blasen and Spiel.frei("rueckspuelung")],
+		["rutsche", welt.schichtwelt != null and welt.schichtwelt.rutschen != null and not welt.schichtwelt.rutschen.liste.is_empty()],
+		["harke", s.harke.an],
+		["hammer", s.hammer.an and s.hammer.ziel >= 0],
+		["brause", s.steuerung.werfen_neu and Spiel.frei("sprengbrause")],
+	]:
+		if d[1]:
+			_schon[d[0]] = true
 	_lehre_kasten.visible = t != "" and not _aufforderung.visible
 	if t != "" and t != _lehre_text:
 		_lehre_text = t

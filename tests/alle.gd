@@ -54,6 +54,37 @@ func test_update() -> void:
 	gleich(Update.geprueft("<html>"), {}, "Unsinn statt der Liste")
 	wahr(Schreibtisch.befehl("C:\\Marc's Spiele\\Nabelschau.exe").contains("'C:\\Marc''s Spiele\\Nabelschau.exe'"), "Hochkomma im Ordnernamen")
 
+func test_meldungen() -> void:
+	var m := Meldungen.new()
+	var lang := "Fünf Risse glühen. Hämmert sie auf, oder werft Sprengbrause hinein!"
+	m.melden("", "Achtung!")
+	m.melden("", lang)
+	gleich(m.jetzt["text"], lang, "Kurzes weicht sofort")
+	m.schritt(1.0, false)
+	m.melden("", "Knacks!")
+	gleich(m.jetzt["text"], lang, "ein langer Satz bleibt, bis man ihn lesen konnte")
+	m.schritt(Meldungen.lesezeit(lang), false)
+	gleich(m.jetzt.get("text", ""), "Knacks!", "danach kommt der wartende")
+	m.schritt(9.0, false)
+	wahr(m.jetzt.is_empty(), "und geht wieder")
+	m.melden("Handpresse", "F halten", true)
+	for k in 200:
+		m.schritt(0.1, true)
+	m.melden("", "Bruno schnarcht")
+	gleich(m.jetzt["titel"], "Handpresse", "hinter der Knopftafel läuft keine Erklärung ab")
+	m.schritt(Meldungen.VERFALL_S + 0.1, true)
+	m.schritt(20.0, false)
+	wahr(m.jetzt.is_empty(), "was nur gerade eben zählte, kommt nicht verspätet")
+	for k in Meldungen.BEKANNT_AB:
+		m.melden("", "%d Knäuel gepresst" % (10 + k))
+	gleich(m.jetzt["dauer"], Meldungen.BEKANNT_S, "Bekanntes steht nur kurz da")
+
+func test_tastenliste() -> void:
+	for z: Array in Tastenliste.TASTEN:
+		wahr(z[2] in ["", "nieser", "umbau"] or Spiel.bal.nach_id.has(z[2]), "Taste %s gehört zu einem Kauf (%s)" % [z[0], z[2]])
+	gleich(Anzeige.ohne_namen("Harke: an den Brocken gehen", "Fusselharke"), "An den Brocken gehen", "Name nicht doppelt")
+	gleich(Anzeige.ohne_namen("Q halten: Seil spannen", "Rotzrakete"), "Q halten: Seil spannen", "Tasten bleiben stehen")
+
 func test_balancing_vollstaendig() -> void:
 	var bekannt := Spiel.bal.grundwerte()
 	for u in Spiel.bal.upgrades:

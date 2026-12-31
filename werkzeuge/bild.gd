@@ -63,8 +63,8 @@ func _ready() -> void:
 	if _arg.has("geld"):
 		Spiel.stand.geld = float(_arg["geld"])
 	if _arg.has("ohne_hinweis"): # was man längst kann, muss nicht im Bild stehen
-		for e: String in ["_schaum_benutzt", "_frost_benutzt", "_wurf_benutzt", "_pumpe_benutzt"]:
-			sz.get("anzeige").set(e, true)
+		for e: String in ["schaum", "frost", "wurf", "pumpe"]:
+			sz.get("anzeige")._schon[e] = true
 		if welt.schichtwelt and welt.schichtwelt.finger:
 			welt.schichtwelt.finger.vorbei = true
 	if _arg.has("folge"): # mehrere Szenen in einem Lauf: folge=see+anteil:0.4+zeiten:1.0|fahrt+was:boot
@@ -364,6 +364,63 @@ func szene_fahrt() -> void:
 func szene_start() -> void:
 	await warte(0.8)
 	await knips()
+
+## Die erste Zeit, wie ein neuer Spieler sie sieht: Der automatische Spieler spielt, geknipst wird zu festen Zeiten.
+## werkzeuge/bild.sh szene=anfang zeiten=1,6,17.6,150 eilig=1 gr=1920x1080 [stand=62] (zeiten in Sekunden ab Beginn des Bildlaufs)
+func szene_anfang() -> void:
+	var auto := Autospieler.new()
+	auto.welt = welt
+	auto.wuensche = Wunschspieler.new(auto)
+	auto.drehtempo = 4.0
+	auto.pause_je_kauf = 2.5
+	var t := 0.0
+	for z: String in str(_arg["zeiten"]).split(","):
+		while t < float(z):
+			await get_tree().process_frame
+			get_viewport().disable_3d = true
+			t += get_process_delta_time()
+			auto.schritt(get_process_delta_time())
+		await knips("anfang_%06.1f" % float(z))
+
+## Was ein neuer Spieler zu lesen bekommt: schicht=1 was=start,ziel,danach oder schicht=2 was=kauf
+func szene_lernen() -> void:
+	var sz := get_child(0)
+	for was: String in str(_arg.get("was", "start")).split(","):
+		match was:
+			"start": await warte(1.6)
+			"ziel": # genug aufgeräumt, aber das Wurzelhaar liegt im Rücken
+				Spiel.stand.durchbruch = false
+				Spiel.stand.geraeumt = Spiel.stand.gesamt
+				stelle(-19.0, 24.0, Vector3(-30, 2.0, 40))
+				await warte(6.5)
+			"kauf": # auf der Knopftafel gekauft, noch kurz umgesehen, dann zu
+				Spiel.stand.geld = 40000.0
+				stelle(3.0, 9.0, Vector3(-4, -14.0, -6))
+				await warte(0.5)
+				var tafel: Tafel = sz.get("tafel")
+				tafel.oeffnen()
+				await warte(0.5)
+				Spiel.kaufen("handpresse")
+				Engine.time_scale = 4.0
+				for i in 110:
+					get_viewport().disable_3d = true
+					await get_tree().process_frame
+				Engine.time_scale = 1.0
+				tafel.schliessen()
+				for i in 45:
+					get_viewport().disable_3d = true
+					await get_tree().process_frame
+			"danach": # gleich nach dem ersten Großen Nieser
+				Spiel.stand.nieser = 1
+				Spiel.stand.geraeumt = 0.0
+				Spiel.stand.hatschi_frei = 10
+				Spiel.stand.hatschi_gesamt = 10
+				welt.nieswurz.visible = true
+				stelle(Gelaende.START.x, Gelaende.START.y, Vector3(0, 1.5, 30))
+				welt.nach_dem_nieser(10)
+				welt.hatschis.los()
+				await warte(7.5)
+		await knips("%s_%s" % [_arg["szene"], was])
 
 func szene_tafel() -> void:
 	kaufen(["handsauger", "motor", "tank", "schwung"])

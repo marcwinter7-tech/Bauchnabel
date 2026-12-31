@@ -1,6 +1,6 @@
 extends Node
 ## Spielt Schicht 1 mit dem automatischen Spieler durch und schreibt, wann was passiert.
-## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80] [nieser=1 vor_nieser=81] [stand=81] [glatt=1]
+## godot --headless --path . --fixed-fps 30 res://tests/durchspielen.tscn -- [sekunden=900] [dreh=5] [pause=1.6] [ablegen=80] [nieser=1 vor_nieser=81] [stand=81] [glatt=1] [texte=1]
 ## glatt=1: Runde nach einem Nieser, vor dem der ganze Bauch glatt rasiert war, es wachsen nur Inseln nach
 
 var auto := Autospieler.new()
@@ -73,7 +73,8 @@ func _ready() -> void:
 		auto = Autospieler.new()
 		auto.kauf.connect(_kauf_schreiben)
 		auto.welt = welt
-		auto.wuensche = Wunschspieler.new(auto))
+		auto.wuensche = Wunschspieler.new(auto)
+		_texte())
 	Spiel.zurueckgekauft.connect(func(n: int) -> void: print("%s  %d Stufen zurückgekauft, Rest %s" % [_uhr(Spiel.stand.spielzeit), n, Zahlen.geld(Spiel.stand.geld)]))
 	Spiel.ereignis.connect(func(id: String) -> void: print("%s  Ereignis %s" % [_uhr(Spiel.stand.spielzeit), id]))
 	Spiel.geld_geaendert.connect(func(_g: float, plus: float) -> void: # große Brocken: Funde, Wünsche, Belohnungen
@@ -105,6 +106,19 @@ func _szene_bauen() -> void:
 	auto.wuensche = Wunschspieler.new(auto)
 	auto.modus = Autospieler.M.DENKEN
 	add_child(_szene)
+	_texte()
+
+## texte=1: jeden Text auf dem Schirm mit Dauer mitschreiben
+func _texte() -> void:
+	if not _arg.has("texte"):
+		return
+	if _spur == null:
+		_spur = Textspur.new()
+		_spur.process_priority = 100
+		add_child(_spur)
+	_spur.anzeige = _szene.get("anzeige")
+
+var _spur: Textspur
 
 func _abdruck() -> Dictionary:
 	var z := {}
