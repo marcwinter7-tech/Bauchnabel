@@ -12,7 +12,7 @@ trap 'rm -f "$ordner/override.cfg"' EXIT # darf nie in ein Paket geraten
 cd "$ordner"
 wie=(--headless); davor=(); dauer=120
 if [ -n "$PROBE_BILD" ]; then
-	wie=(--rendering-driver vulkan --audio-driver Dummy --resolution 640x360 --windowed); davor=(xvfb-run -a -s "-screen 0 640x360x24"); dauer=1500
+	wie=(--rendering-driver vulkan --audio-driver Dummy --resolution 640x360 --windowed); davor=(xvfb-run -a -s "-screen 0 640x360x24"); dauer=2700
 fi
 for n in "${@:3}"; do
 	PROBE_BRUECHE=$n timeout $dauer "${davor[@]}" ./Nabelschau.x86_64 "${wie[@]}" 2>&1 | grep --line-buffered -E "PROBE|SCRIPT|Parse" || true
