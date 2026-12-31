@@ -80,6 +80,9 @@ func _nah() -> bool:
 func aufforderung() -> String:
 	return "E: Mützchen aufsetzen" if _nah() else ""
 
+func wohin() -> Variant:
+	return _nest().figur.ort if _bereit() else null
+
 func benutzen() -> bool:
 	if not _nah():
 		return false

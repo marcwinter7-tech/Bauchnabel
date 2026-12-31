@@ -57,6 +57,7 @@ func _ready() -> void:
 	welt.hinweis.connect(hinweis)
 	welt.einblendung.connect(einblenden)
 	_lehren = Grundlehren.new(welt, _schon)
+	_schicht_lehren = Schichtlehren.new(welt, _schon)
 	welt.ich.saugen.geschluckt.connect(func(_t: Dictionary) -> void: _tank.huepfen())
 	welt.ich.saugen.tank_voll.connect(func() -> void:
 		_tank.warnen()
@@ -316,7 +317,7 @@ func _finale_zeigen() -> void:
 	_im_finale = an
 	for n: Control in [_geld_kasten, _knopf_ecke, _titel, _tank, _band]:
 		n.visible = not an
-	for n: Control in [_ziel, _lehre_kasten, _wunsch]:
+	for n: Control in [_lehre_kasten, _wunsch]:
 		n.visible = n.visible and not an
 	_kreuz.visible = not welt.ich.ansicht.ruht # wer nur schaut, braucht kein Fadenkreuz
 
@@ -356,18 +357,24 @@ func _ziel_schnitt() -> String:
 
 func _ziel_zeigen() -> void:
 	var st := Spiel.stand
+	if welt.finale.laeuft():
+		_ziel.zeigen(welt.finale.akt.ziel() if welt.finale.akt else "")
+		return
 	if Spiel.ist_bereit():
 		_ziel.zeigen({1: "Zieht am leuchtenden Wurzelhaar!", 2: "Zieht an den leuchtenden Fadenenden!", 3: "Hämmert die glühenden Risse auf!" if Spiel.frei("hammer") or Spiel.frei("sprengbrause") else "Kauft den Presslufthammer für die glühenden Risse!",
 			4: "Zieht unten an der Kette des Stöpsels!", 5: "Pustet unten die letzte Kaugummihaut auf!", 6: "Rollt die Riesenmurmel in den Messingring!",
 			7: _ziel_fest(), 8: welt.schichtwelt.orgel.ziel() if welt.schichtwelt and welt.schichtwelt.orgel else "", 9: _ziel_schnitt(),
 			10: "Das Mützchen! Setzt es ihm auf.", 19: "Bringt dem Amboss zwölf Blitze!" if welt.schichtwelt and welt.schichtwelt.wolken and welt.schichtwelt.wolken.amboss.phase <= Amboss.P.SAMMELN else ""}.get(st.schicht_nr, ""))
 		return
+	if _am_seil():
+		_ziel.zeigen(welt.schichtwelt.nest.tau.ziel())
+		return
 	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.zeigen("")
 		return
 	# Vor dem Sprung: Wer den Nieser übersieht, kommt in der neuen Schicht kaum voran
 	if Spiel.kann_niesen():
-		_ziel.zeigen(Riese.beim_namen("Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand"))
+		_ziel.zeigen(Riese.beim_namen("Durch den Halm nach oben, zur Pfefferkanone" if welt.ich.im_nabel() else "Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand"))
 		return
 	if Nieser.bereit(Spiel.bal, st) and not Spiel.frei("nieser"): # ohne die Kanone kommt der Nieser nie
 		_ziel_kauf("pfefferkanone" if Kaeufe.stufe(st, "hungriger_bauch") > 0 else "hungriger_bauch")
@@ -419,9 +426,23 @@ func _ziel_verdeckt() -> bool:
 				return true
 	return false
 
+## Beim Tauziehen im Nest geht das Seil allem anderen vor.
+func _am_seil() -> bool:
+	return welt.ich.im_nabel() and welt.schichtwelt != null and welt.schichtwelt.nest != null and welt.schichtwelt.nest.tau.an
+
+## Der nächste Trichter, durch dessen Halm es nach oben geht
+func _halm() -> Variant:
+	var best: Variant = null
+	for t in welt.fusselfeld.trichter:
+		if best == null or t.distance_squared_to(welt.ich.ort) < (best as Vector3).distance_squared_to(welt.ich.ort):
+			best = t
+	return best
+
 ## Der Ort zum Ziel, das gerade links steht, oder null
 func _ziel_ort() -> Variant:
 	var st := Spiel.stand
+	if welt.finale.bild > 0 and welt.finale.akt:
+		return welt.finale.akt.wohin()
 	var sw := welt.schichtwelt
 	if Spiel.ist_bereit():
 		var orte: Array[Vector3] = []
@@ -435,10 +456,28 @@ func _ziel_ort() -> Variant:
 			for k in 5:
 				if sw.chip.offen(k):
 					orte.append(sw.chip.riss_ort(k))
+		elif sw and sw.stoepsel:
+			return sw.stoepsel.griff() if sw.stoepsel.offen() else null
+		elif sw and sw.blase:
+			return sw.blase.gipfel() if sw.blase.offen() else null
+		elif sw and sw.murmel:
+			return sw.murmel.mitte() if sw.murmel.offen() else null
+		elif sw and sw.fest:
+			return sw.fest.wohin(welt.ich.ort)
+		elif sw and sw.orgel:
+			return sw.orgel.wohin(welt.ich.ort)
+		elif sw and sw.schnitt:
+			return sw.schnitt.wohin(welt.ich.ort)
+		elif sw and sw.nest:
+			return sw.nest.figur.ort
 		orte.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(welt.ich.ort) < b.distance_squared_to(welt.ich.ort))
 		return null if orte.is_empty() else orte[0]
-	if welt.anfall.laeuft or welt.ich.im_nabel():
+	if _am_seil():
+		return sw.nest.tau.wohin(welt.ich.ort)
+	if welt.anfall.laeuft:
 		return null
+	if welt.ich.im_nabel(): # wer oben etwas zu tun hat, muss erst einmal hinauf
+		return _halm() if Spiel.kann_niesen() else null
 	if Spiel.kann_niesen():
 		return welt.kanone.position
 	if _nieswurz_wartet() and (not is_instance_valid(welt.hatschis) or welt.hatschis.fehlen() == 0):
@@ -606,30 +645,8 @@ func _aufforderung_zeigen() -> void:
 
 ## Erklärt nur, was gerade neu ist, und verschwindet, sobald es klappt. Die ersten Handgriffe stehen in grundlehren.gd.
 var _lehren: Grundlehren
+var _schicht_lehren: Schichtlehren
 var _schon: Dictionary = {}           # was schon einmal benutzt wurde, liegt auch im Spielstand
-
-## Fundgrube: Jedes neue Können wird einmal kurz erklärt und verschwindet, sobald man es benutzt hat.
-func _lehre_fundgrube(s: Spieler) -> String:
-	var sw := welt.schichtwelt
-	var art := s.magnet.art()
-	for d: Array in [
-		["magnet", s.magnet.an and s.magnet.ziel >= 0, "Auf einen Haufen zielen und linke Maustaste halten: Das Metall steht auf und fliegt heraus" if s.werkzeug == "magnet" else "2 drücken: Magnet nehmen"],
-		["roentgen", s.steuerung.brille_neu, "X drücken: Röntgenbrille aufsetzen. Sterne sind Funde"],
-		["haken", s.steuerung.haken, "Y halten: Angelhaken schießen und hinfliegen"],
-		["greifstrahl", s.magnet.an and art == "greifstrahl", "Neu am Magneten: linke Maustaste halten und das Riesending in die Haufen schwingen" if art == "greifstrahl" else ""],
-		["magnetsturm", s.magnet.stuermt(), "Neu am Magneten: linke Maustaste halten und mitten durch die Haufen laufen" if art == "magnetsturm" else ""],
-		["deorakete", s.rakete.an, "In der Luft Umschalt halten: Deo-Rakete"],
-		["bauchtrommel", sw.trommel.laeuft(), "Neben dem Trichter steht die Bauchtrommel: E drücken, wenn sie leuchtet"],
-	]:
-		if d[1]:
-			_schon[d[0]] = true
-		if Spiel.frei(d[0]) and not _schon.has(d[0]) and d[2] != "" and not s.sitzt:
-			return d[2]
-	if Umbau.hat(Spiel.stand, "splitterschlag") and not _schon.has("splitterschlag"):
-		if s.splitter.laedt():
-			_schon["splitterschlag"] = true
-		return "Linke Maustaste halten, bis er voll geladen ist: Alles im Umkreis zerspringt" if s.werkzeug == "splitterschlag" else "5 drücken: Splitterschlag nehmen"
-	return ""
 
 ## Pupsschlote: was die Taste oder die Maus gerade bewirkt
 func _schlot_aufforderung() -> String:
@@ -672,49 +689,6 @@ func _salz_aufforderung() -> String:
 		return "Batterie leer"
 	return ""
 
-func _lehre_salz(s: Spieler) -> String:
-	var sw := welt.schichtwelt
-	for d: Array in [
-		["laser", s.laser.geleuchtet_s > 4.0, "2 drücken: Laserpointer nehmen" if s.werkzeug != "laserpointer" else "Linke Maustaste halten und auf einen Kristall leuchten"],
-		["spiegel", s.handspiegel.gedreht_s > 1.5, "Noch einmal 2 drücken: Taschenspiegel nehmen" if s.werkzeug == "laserpointer" else "2 drücken: erst der Laserpointer, dann der Spiegel" if s.werkzeug != "taschenspiegel" else "Linke Maustaste setzt einen Spiegel. Gedrückt halten und schauen dreht ihn"],
-		["staender", s.laser.abgestellt > 0, "E mit dem Laserpointer in der Hand: auf den Ständer stellen. Er leuchtet weiter, mit halber Kraft"],
-		["kristallsegel", s.segel.luft_s > 1.5, "In der Luft Leertaste halten: Das Kristallsegel trägt dich"],
-		["glaston", sw.licht.klingt.count(1) > 0, "Drei Kristalle derselben Farbe kurz nacheinander anstoßen oder beschießen"],
-	]:
-		if d[1]:
-			_schon[d[0]] = true
-		var frei := "laser" if d[0] == "staender" else str(d[0])
-		if d[0] == "staender" and not _schon.has("spiegel"):
-			continue
-		if Spiel.frei(frei) and not _schon.has(d[0]) and not s.sitzt:
-			return d[2]
-	if Umbau.hat(Spiel.stand, "lichtsense") and not _schon.has("lichtsense"):
-		if s.sense.gemaeht > 0:
-			_schon["lichtsense"] = true
-		return "Linke Maustaste halten, bis die Sense voll ist: Sie mäht alles vor dir ab" if s.werkzeug == "lichtsense" else "5 drücken: Lichtsense nehmen"
-	return ""
-
-## Jedes neue Können wird einmal erklärt und verschwindet, sobald man es benutzt hat.
-func _lehre_schlote(s: Spieler) -> String:
-	var sw := welt.schichtwelt
-	var schnur := sw.gas.an_der_schnur(s.id)
-	for d: Array in [
-		["gasballon", s.ballon.gefuellt_s > 2.0 and s.ballon.ladung <= 0.0, "2 drücken: Gasballon nehmen" if s.werkzeug != "gasballon" else "Auf einen puffenden Schlot oder eine Gaswolke zielen und linke Maustaste halten" if s.ballon.ladung <= 0.0 else "Loslassen: Er treibt mit dem Wind. Die Bänder zeigen, wohin"],
-		["zuender", sw.gas.ketten.size() > 0, "" if not s.werkzeug in ["gasballon", "zuender"] else "Rechte Maustaste: Ballon über einer Kruste absetzen" if schnur else "Rechte Maustaste: Funken auf den Ballon werfen" if not sw.gas.eigene(s.id).is_empty() else "Erst einen Ballon füllen, dann kommt der Funke"],
-		["schlotsurfen", sw.schlote.luftzeit > 2.0, "Auf einen Schlot klettern und beim Puff Leertaste drücken"],
-		["laufsauger", s.sitzt, "Am Trichter steht der Laufsauger. E: hinaufklettern"],
-		["bohnenkanone", sw.bohnen.schuesse > 0, "Am Trichter: Schießt Bruno eine Bohne in den Mund"],
-	]:
-		if d[1]:
-			_schon[d[0]] = true
-		if Spiel.frei(d[0]) and not _schon.has(d[0]) and d[2] != "" and not s.sitzt:
-			return d[2]
-	if Umbau.hat(Spiel.stand, "blubberbombe") and not _schon.has("blubberbombe"):
-		if s.blubber.laedt():
-			_schon["blubberbombe"] = true
-		return "Linke Maustaste halten, bis sie voll ist: zwölf Seifenblasen voller Gas" if s.werkzeug == "blubberbombe" else "5 drücken: Blubberbombe nehmen"
-	return ""
-
 ## Nest des Urfussels: wie weit das Glas geladen und das Büschel gelöst ist
 func _nest_aufforderung() -> String:
 	var s := welt.ich
@@ -724,40 +698,6 @@ func _nest_aufforderung() -> String:
 	var k := br.im_blick(s.auge(), s.blick(), 5.0)
 	if k >= 0 and br.liste[k].arbeit > 0.0 and s.steuerung.saugen and s.werkzeug != "sauger":
 		return "Lösen …  %d %%" % int(br.liste[k].arbeit * 100.0)
-	return ""
-
-## Jedes neue Können im Nest wird einmal erklärt und verschwindet, sobald man es benutzt hat.
-func _lehre_nest(s: Spieler) -> String:
-	var sw := welt.schichtwelt
-	var wirbelt := sw.stuerme.eigener(s.id) != null
-	for d: Array in [
-		["wirbelsturm", wirbelt and s.steuerung.saugen, "2 drücken: Wirbelsturm im Glas nehmen" if not s.werkzeug in ["wirbelglas", "schatztornado"] else "Linke Maustaste halten: Er folgt deinem Blick. Führ ihn über den Trichter!" if wirbelt else "Linke Maustaste halten, bis der Deckel klappert, dann loslassen"],
-		["sturmritt", sw.stuerme.reitet(), "Lauf mitten in deinen Wirbel hinein: Du lenkst ihn von innen"],
-		["hochzeitsglocken", sw.glocken.geklungen > 0 or sw.glocken.reis > 0.0, "Genau in die Mitte des Trichters zielen: Jeder perfekte Schuss läutet eine Glocke"],
-		["ringschlitten", s.schlitten.runden > 0.6, "Umschalt halten und im Kreis rodeln: Jede Runde macht dich schneller"],
-		["ueberdruck", s.druck.geholt > 0, "Mausrad gedrückt halten: Luft anhalten, dann saugst du alles ringsum ein"],
-		["milbenarmee", sw.armee.gestuermt > 0, "6 drücken: Milbenpfeife nehmen" if s.werkzeug != "pfeife" else "Rechte Maustaste halten: Fahne schwenken. Tausende stürmen los!"],
-		["volle_ladung", _geballt, "Tank ganz voll saugen, dann rechte Maustaste halten: eine einzige Riesenkugel"],
-	]:
-		if d[1]:
-			_schon[d[0]] = true
-		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
-			return d[2]
-	return ""
-
-var _geballt := false
-
-## Milbenstadt: Pfeife, Schwarzes Brett und Reitmilbe werden einmal erklärt.
-func _lehre_stadt(s: Spieler) -> String:
-	for d: Array in [
-		["milben", s.pfeife.benutzt, "6 drücken: Milbenpfeife nehmen" if s.werkzeug != "pfeife" else "Auf ein verschüttetes Haus zeigen und linke Maustaste tippen: Alle Milben laufen hin"],
-		["mineure", s.mineure.benutzt or not Umbau.hat(Spiel.stand, "milben_mineure"), "5 drücken: Milben-Mineure nehmen" if s.werkzeug != "milben_mineure" else "Auf eine Kruste zeigen und linke Maustaste drücken: Sie tragen die Ladung hin"],
-		["reitmilbe", welt.reitmilbe.geritten_m > 5.0, "N drücken: Reitmilbe rufen, noch einmal N: aufsteigen"],
-	]:
-		if d[1]:
-			_schon[d[0]] = true
-		if Spiel.frei(d[0]) and not _schon.has(d[0]) and not s.sitzt:
-			return d[2]
 	return ""
 
 var _lehre_text := ""
@@ -791,12 +731,13 @@ func _lehre_zeigen() -> void:
 	var t := ""
 	if st.stufen.is_empty() and st.verdient < 40.0 and st.hatschi_gesamt == 0 and not (Einstellungen.hole("gelernt") as Dictionary).is_empty(): # ganz neues Spiel: alles wieder erklären
 		Einstellungen.merken("gelernt", {})
+	_liest = 0.0 if _aufforderung.visible or menue_offen.call() else get_process_delta_time()
 	t = _lehren.anfang()
 	if t != "":
 		pass
 	elif Spiel.frei("handsauger") and not Spiel.frei("rasierer") and welt.haare_gefaellt == 0 and st.zeit_seit_sauger > 25.0:
 		t = "2 drücken: Schere nehmen" if not s.werkzeug in ["schere", "rasierer"] else "An ein großes Haar gehen, linke Maustaste: schneiden"
-	elif welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0 and s.werkzeug not in ["hobel", "schaum"]:
+	elif st.schicht_nr == 1 and st.nieser == 0 and welt.haare_gefaellt > 8 and welt.haare_gesaugt == 0 and s.werkzeug not in ["hobel", "schaum"]:
 		t = "1 drücken: Sauger nehmen" if s.werkzeug != "sauger" else "Linke Maustaste halten: die gefallenen Haare einsaugen"
 	elif st.schicht_nr == 2 and float(st.lage()["zeit"]) > 4.0 and not Spiel.stand.unten_offen():
 		if not s.im_nabel() and float(st.lage()["geraeumt"]) <= 0.0:
@@ -805,41 +746,8 @@ func _lehre_zeigen() -> void:
 			t = "In den roten Fangtrichter schießen, der Halm bringt alles zur Mühle"
 		elif Spiel.frei("harke") and s.im_nabel() and s.werkzeug != "harke" and st.lage()["zeit"] < 150.0 and not _schon.has("harke"):
 			t = "2 drücken: Fusselharke nehmen und einen großen Brocken lösen"
-	elif st.schicht_nr == 3 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		if Spiel.frei("hammer") and not _schon.has("hammer"):
-			t = "2 drücken: Presslufthammer nehmen, linke Maustaste halten" if s.werkzeug != "hammer" else "Auf einen Keksfelsen zielen und linke Maustaste halten"
-		elif Spiel.frei("sprengbrause") and not _schon.has("brause"):
-			t = "G drücken: Sprengbrause werfen, und dann weglaufen"
-	elif st.schicht_nr == 4 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		if Spiel.frei("schaum") and not _schon.has("schaum"):
-			t = "2 drücken: Schaumkanone nehmen" if s.werkzeug != "schaum" else "Eine Schlamminsel einschäumen: linke Maustaste halten"
-		elif Spiel.frei("pumpe") and not _schon.has("pumpe"):
-			t = "V drücken: Tauchpumpe in den Schlamm werfen"
-	elif st.schicht_nr == 5 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		if Spiel.frei("frost") and not _schon.has("frost"):
-			t = "2 drücken: Frostsprüher nehmen" if s.werkzeug != "frost" else "Einen Klumpen einfrieren: linke Maustaste halten"
-		elif Spiel.frei("frost") and s.werkzeug == "frost" and not _schon.has("wurf") and s.frost.klumpen() and s.frost.glas_im_blick(s.frost.klumpen()) >= 0:
-			t = "Voll gefroren! Rechte Maustaste: Eiswürfel hinschnippen"
-		elif not st.umbauten.is_empty() and not _schon.has("umbau"):
-			t = "5 drücken: Eislawine nehmen" if not s.werkzeug in Umbau.GEBAUT else "Linke Maustaste halten: Schaum, der sofort gefriert. Danach auf der Eisbahn rutschen"
-		elif Spiel.frei("rueckspuelung") and not _schon.has("spuelung"):
-			t = "C halten: in einen weichen Klumpen pusten, bis er aufsteigt"
-		elif Spiel.frei("schleimrutsche") and welt.schichtwelt.rutschen.liste.is_empty() and not _schon.has("rutsche"):
-			t = "Umschalt und T: Schleimrutsche dorthin spannen, wo du hinschaust"
-		elif not _schon.has("klettern") and float(st.lage()["zeit"]) > 60.0:
-			t = "Umschalt halten: an Fäden und Klumpen kleben und klettern"
-	elif st.schicht_nr == 6 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		t = _lehre_fundgrube(s)
-	elif st.schicht_nr == 7 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		t = _lehre_stadt(s)
-	elif st.schicht_nr == 10 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		_geballt = _geballt or s.saugen.ladung > 0.8
-		t = _lehre_nest(s)
-	elif st.schicht_nr == 8 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		t = _lehre_schlote(s)
-	elif st.schicht_nr == 9 and s.im_nabel() and not Spiel.ist_bereit() and not st.unten_offen():
-		t = _lehre_salz(s)
-	_liest = 0.0 if _aufforderung.visible or menue_offen.call() else get_process_delta_time()
+	else:
+		t = _schicht_lehren.lehre(_liest)
 	if t == "" and not Spiel.ist_bereit() and not s.sitzt and _einblendungen.jetzt.is_empty(): # nie am Ende einer Schicht, und nicht dasselbe zweimal zugleich
 		t = _lehren.koennen(_liest)
 	if t == "" and not Spiel.ist_bereit() and not s.sitzt:
@@ -849,21 +757,8 @@ func _lehre_zeigen() -> void:
 			t = _nebenbei("angel", "4 drücken: Fusselangel nehmen")
 	if s.werkzeug in ["feder", "angel"]:
 		_gelernt(s.werkzeug)
-	for d: Array in [
-		["pumpe", s.steuerung.pumpe_neu and Spiel.frei("pumpe")],
-		["schaum", s.schaum.an and s.schaum.ziel >= 0],
-		["frost", s.frost.an and s.frost.gemerkt > 0.3],
-		["wurf", s.steuerung.schiessen and s.werkzeug == "frost"],
-		["klettern", s.kleben.haelt],
-		["umbau", s.lawine.an],
-		["spuelung", s.steuerung.blasen and Spiel.frei("rueckspuelung")],
-		["rutsche", welt.schichtwelt != null and welt.schichtwelt.rutschen != null and not welt.schichtwelt.rutschen.liste.is_empty()],
-		["harke", s.harke.an],
-		["hammer", s.hammer.an and s.hammer.ziel >= 0],
-		["brause", s.steuerung.werfen_neu and Spiel.frei("sprengbrause")],
-	]:
-		if d[1]:
-			_schon[d[0]] = true
+	if s.harke.an:
+		_schon["harke"] = true
 	_lehre_kasten.visible = t != "" and not _aufforderung.visible
 	if t != "" and t != _lehre_text:
 		_lehre_text = t

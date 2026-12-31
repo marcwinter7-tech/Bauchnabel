@@ -21,7 +21,7 @@ func _jetzt() -> Dictionary:
 		"Hinweis": a._hinweis.text if a._hinweis_kasten.visible else "",
 		"Lehre": a._lehre.text if a._lehre_kasten.visible else "",
 		"Taste": a._aufforderung_text.text if a._aufforderung.visible else "",
-		"Ziel": a._ziel.text if a._ziel.visible else "",
+		"Ziel": a._ziel.text + (" (Pfeil)" if a._ziel.pfeil.visible else "") if a._ziel.visible else "",
 		"Ecke": "Etwas ist kaufbar" if a._knopf_ecke.visible else "",
 	}
 

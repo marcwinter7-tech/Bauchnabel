@@ -224,7 +224,7 @@ func _landen(p: Pumpe) -> void:
 	else:
 		Klang.spiele("landen", p.ort)
 		if p.wer == welt.ich.id:
-			welt.hinweis.emit("Auf dem Trockenen hustet sie nur. V: neu werfen")
+			welt.hinweis.emit("Auf dem Trockenen hustet sie nur. Näher an den Schlamm gehen, hineinschauen, V drücken")
 
 ## Sie paddelt gemächlich dorthin, wo noch Brei schwimmt.
 func _wittern(p: Pumpe, dt: float) -> void:

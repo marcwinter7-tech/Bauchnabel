@@ -1544,7 +1544,7 @@ func _pumpen(dt: float) -> bool:
 				var o := Vector3(randf_range(-15, 15), sw.see.masse.spiegel, randf_range(-15, 15))
 				if sw.see.masse.im_schlamm(o.x, o.z) and (best < 0 or o.distance_to(sp.ort) < _ziel.distance_to(sp.ort)):
 					best = 0; _ziel = o
-	if Vector2(_ziel.x - sp.ort.x, _ziel.z - sp.ort.z).length() > 12.0:
+	if Vector2(_ziel.x - sp.ort.x, _ziel.z - sp.ort.z).length() > float(Tauchpumpe.zahlen()["wurfweite_m"]) - 1.0:
 		_geradeaus(_ziel, dt)
 	elif _schau(_ziel, dt) < 0.1 and _uhr > 0.5:
 		sp.steuerung.pumpe_neu = true

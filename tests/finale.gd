@@ -2,7 +2,7 @@ extends Node
 ## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
 ## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
 ## Normal ist nach Bild 8 Schluss, es geht bei Bruno weiter, und zuletzt springt derselbe Stand zum geöffneten Rocko. rocko=1: gleich zu Rocko
-## Am Stück: spielen=1 [anteil=0.95] [danach=600] [stand=91] [zweites=1]: Der Bot räumt erst Schicht 10 leer (ab anteil), dann kommt das Finale, danach
+## Am Stück: spielen=1 [anteil=0.95] [danach=600] [stand=91] [zweites=1] [texte=1]: Der Bot räumt erst Schicht 10 leer (ab anteil), dann kommt das Finale, danach
 ## spielt er danach Sekunden in der neuen Runde bei Bruno weiter. Es wird dabei gesichert wie im echten Spiel (Platz 97).
 ## Zu zweit: werkzeuge/koop.sh finale ab=1 (rolle=gastgeber und rolle=gast)
 ## Mit einem Spielstand aus einem älteren Paket: alt=/pfad/platz93.json. Er wird geladen, landet in Schicht 10, spielt das Finale und
@@ -36,6 +36,7 @@ var _anteil := 0.0
 var _danach := 0.0
 var _stand := 0
 var _minute := 0.0
+var _spur: Textspur                    # texte=1: schreibt mit, was auf dem Schirm steht
 var _bot_ab := 0.0
 var _bot_menge := -1.0
 var _bot_stand := 0.0
@@ -50,6 +51,10 @@ func _ready() -> void:
 		if a == "rocko=1": Riese.offen_bis = Riese.ROCKO
 		if a.begins_with("bis="): _bis = int(a.substr(4))
 		if a == "laden=1": _laden = true
+		if a == "texte=1":
+			_spur = Textspur.new()
+			_spur.process_priority = 100
+			add_child(_spur)
 		if a == "spielen=1": _bot = Autospieler.new()
 		if a.begins_with("anteil="): _anteil = float(a.substr(7))
 		if a.begins_with("danach="): _danach = float(a.substr(7))
@@ -183,6 +188,8 @@ func _knipsen(f: Vector2) -> void:
 		get_tree().quit()
 
 func _process(dt: float) -> void:
+	if _spur and is_instance_valid(welt) and welt.is_inside_tree():
+		_spur.anzeige = welt.get_parent().get("anzeige")
 	if _knipst:
 		return
 	if _bot and is_instance_valid(welt) and welt.is_inside_tree() and welt.finale.bild == 0 and (_bild <= 0 and _ab == 1 or _bild == 9):

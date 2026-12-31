@@ -382,7 +382,8 @@ func szene_anfang() -> void:
 			auto.schritt(get_process_delta_time())
 		await knips("anfang_%06.1f" % float(z))
 
-## Was ein neuer Spieler zu lesen bekommt: schicht=1 was=start,ziel,danach oder schicht=2 was=kauf
+## Was ein neuer Spieler zu lesen bekommt: schicht=1 was=start,ziel,danach oder schicht=2 was=kauf [id=handpresse].
+## schicht=2..10 anteil=1 was=ende: der Auftrag am Schluss der Schicht. was=niesen: unten im Nabel, wenn oben der Große Nieser wartet
 func szene_lernen() -> void:
 	var sz := get_child(0)
 	for was: String in str(_arg.get("was", "start")).split(","):
@@ -394,13 +395,16 @@ func szene_lernen() -> void:
 				stelle(-19.0, 24.0, Vector3(-30, 2.0, 40))
 				await warte(9.0)
 			"kauf": # auf der Knopftafel gekauft, noch kurz umgesehen, dann zu
-				Spiel.stand.geld = 40000.0
-				stelle(3.0, 9.0, Vector3(-4, -14.0, -6))
+				var id := str(_arg.get("id", "handpresse"))
+				Spiel.stand.stufen.erase(id)
+				Spiel.stand.geld = 1e15 if _arg.has("id") else 40000.0
+				if not _arg.has("id"):
+					stelle(3.0, 9.0, Vector3(-4, -14.0, -6))
 				await warte(0.5)
 				var tafel: Tafel = sz.get("tafel")
 				tafel.oeffnen()
 				await warte(0.5)
-				Spiel.kaufen("handpresse")
+				Spiel.kaufen(id)
 				Engine.time_scale = 4.0
 				for i in 110:
 					get_viewport().disable_3d = true
@@ -408,6 +412,17 @@ func szene_lernen() -> void:
 				Engine.time_scale = 1.0
 				tafel.schliessen()
 				for i in 45:
+					get_viewport().disable_3d = true
+					await get_tree().process_frame
+			"ende", "niesen":
+				if was == "niesen":
+					Spiel.stand.nieser = 0
+				else:
+					Spiel.stand.lage()["geraeumt"] = Spiel.stand.lage()["noetig"]
+				var tr := welt.schichtwelt.trichter.position
+				stelle(tr.x + 3.0, tr.z + 1.0, Vector3.ZERO)
+				welt.ich.blicke_zu(Vector3(tr.x * -0.4 + 6.0, welt.ich.ort.y + 1.5, tr.z * -0.4))
+				for i in int(float(_arg.get("nach", "9")) * 60.0):
 					get_viewport().disable_3d = true
 					await get_tree().process_frame
 			"danach": # gleich nach dem ersten Großen Nieser

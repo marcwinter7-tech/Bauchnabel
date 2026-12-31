@@ -110,7 +110,16 @@ func aufforderung() -> String:
 		if _werkzeug() in Andenken.VERGOLDBAR and not _werkzeug() in Andenken.meister(Spiel.stand, Spiel.profil):
 			return "E: %s golden machen. Mit 1 bis 7 wechselt ihr" % Andenken.VERGOLDBAR[_werkzeug()]
 		return "Mit 1 bis 7 ein anderes Werkzeug nehmen"
-	return "Zur Umbaubank: Ein Werkzeug wird golden" if _seit > 3.0 else ""
+	return ""
+
+func ziel() -> String:
+	if _entschieden == "":
+		return "Schaut euch die drei Andenken auf dem Kissen an" if f.t > 6.0 and not _stimmen.has(welt.ich.id) else ""
+	return "Zur Umbaubank: Ein Werkzeug wird golden" if _seit > 3.0 and not _gold.get(welt.ich.id, false) else ""
+
+func wohin() -> Variant:
+	var b := Umbaubank.ORT
+	return kissen.position if _entschieden == "" else Vector3(b.x, welt.gelaende.hoehe(b.x, b.y), b.y)
 
 func benutzen() -> bool:
 	var k := _nahes()

@@ -216,8 +216,27 @@ func aufforderung_fuer(p: Vector3) -> String:
 func ziel() -> String:
 	match phase:
 		P.KORKEN: return "Verkorkt alle fünf Schlote! %d von 5" % stecken()
-		P.SCHNUR: return "Ein Funke fehlt noch!" if fertig() else "Zündschnur außen um alle Schlote: %d von 5" % umrundet()
+		P.SCHNUR: return "Zündet die Schnur an ihrem Ende!" if fertig() else "Zündschnur außen um alle Schlote: %d von 5" % umrundet()
 	return ""
+
+## Wohin der Pfeil neben dem Ziel zeigt, null = nirgends
+func wohin(von: Vector3) -> Variant:
+	var ziele: Array[Vector3] = []
+	if phase == P.KORKEN:
+		if traegt(welt.ich.id) >= 0:
+			for k in 5:
+				if schlote().korken & (1 << k) == 0:
+					ziele.append(schlote().muendung[k])
+		else:
+			for c in korken:
+				if c.art == K.LIEGT:
+					ziele.append(c.ort)
+	elif phase == P.SCHNUR and haelt_ende(welt.ich.id) < 0:
+		for s in straenge:
+			if s.wer == 0 or fertig():
+				ziele.append(s.punkte[-1])
+	ziele.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(von) < b.distance_squared_to(von))
+	return null if ziele.is_empty() else ziele[0]
 
 func benutzen() -> void:
 	if Netz.verbunden and not Spiel.bin_gastgeber():
