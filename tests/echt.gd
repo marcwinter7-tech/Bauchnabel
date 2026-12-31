@@ -1,7 +1,7 @@
 extends Node
 ## Spielt wie ein Mensch vom Startbildschirm aus, ohne Testspieler in der Welt: Weiterspielen drücken, etwas Großes auslösen,
 ## genau dann beenden, wieder Weiterspielen. Danach muss alles stimmen. Nur mit eigenem Ordner für Spielstände:
-## XDG_DATA_HOME=/tmp/echt godot --headless --path . res://tests/echt.tscn -- [teil=bruch|nieser|finale|wechsel|look|runde|tasten] [schicht=3]
+## XDG_DATA_HOME=/tmp/echt godot --headless --path . res://tests/echt.tscn -- [teil=bruch|ende|nieser|finale|wechsel|look|runde|tasten] [schicht=3]
 
 const START := "res://src/oberflaeche/start.tscn"
 var _fehler := 0
@@ -28,6 +28,10 @@ func _los() -> void:
 				for bilder: int in ([0, 1, 2, 40] if nr == 3 else [0, 40]):
 					for wie: String in ["zu", "menue"]:
 						await _bruch(nr, bilder, wie)
+		"ende":
+			for nr: int in ([int(_arg["schicht"])] if int(_arg["schicht"]) > 0 else range(1, 11)):
+				for alt: bool in ([false, true] if nr < 10 else [false]):
+					await _ende(nr, alt)
 		"nieser":
 			for t: float in [1.0, 12.0, 16.0, 18.0, 99.0]:
 				for wie: String in ["zu", "menue"]:
@@ -123,6 +127,63 @@ func _bruch(nr: int, bilder: int, wie: String) -> void:
 		_wahr(viel > 1.3, "%s: %.2f mal so viel da, wie nötig ist" % [name, viel])
 	_wahr(w.ich.ort.is_finite() and not w.ich.gebunden and not get_tree().paused and Engine.time_scale == 1.0, "%s: ich kann laufen" % name)
 	await _raus("menue")
+
+## Das Schlussrätsel jeder Schicht, einmal vom Testspieler gelöst und dabei jede halbe Sekunde gespeichert. Aus jedem dieser
+## Augenblicke muss es nach dem Laden weitergehen. alt: nach einem Nieser, da öffnet sich das Ende von selbst.
+func _ende(nr: int, alt: bool) -> void:
+	_hinlegen(nr, func() -> void:
+		if nr > 1: Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+		else: Spiel.stand.geraeumt = Spiel.stand.gesamt
+		if nr == 3: Spiel.stand.stufen["presslufthammer"] = 1
+		if alt:
+			Spiel.stand.nieser = 1
+			Spiel.stand.geschafft = nr)
+	var w: Welt = await _weiterspielen()
+	if w == null: return
+	var was := "Schicht %d%s" % [nr, ", altes Ende" if alt else ""]
+	if w.schichtwelt: # ein Rest bleibt meist stehen
+		for k in w.schichtwelt.brocken.liste.size():
+			if k % 3 > 0: w.schichtwelt.brocken.liste[k].rest = 0.0
+	var momente: Array[PackedByteArray] = []
+	var dauer := await _bis_unten(w, nr, 400.0, momente)
+	_wahr(dauer < 400.0, "%s: offen nach %.0f s" % [was, dauer])
+	await _raus("menue")
+	var n := momente.size()
+	for k in n:
+		if k < n - 10 and k % maxi(1, n / 5) != 0: continue # die letzten fünf Sekunden alle, davor fünf Stichproben
+		Speicher.loeschen(0)
+		var d := FileAccess.open(Speicher.pfad(0), FileAccess.WRITE)
+		d.store_buffer(momente[k])
+		d.close()
+		w = await _weiterspielen()
+		if w == null: return
+		var t := await _bis_unten(w, nr, dauer + 90.0, [])
+		_wahr(t < dauer + 90.0, "%s, gespeichert %.1f s vor dem Durchbruch: weiter nach %.0f s" % [was, (n - k) * 0.5, t])
+		if t >= dauer + 90.0:
+			var i := w.ich
+			print("    Ort %s, gebunden %s, sitzt %s, Werkzeug %s, Ende %s" % [i.ort.snappedf(0.1), i.gebunden, i.sitzt, i.werkzeug, w.schichtwelt.packen().get(["", "", "faeden", "chip", "stoepsel", "blase", "murmel", "fest", "orgel", "schnitt"][nr]) if w.schichtwelt else ""])
+		await _raus("menue")
+
+func _bis_unten(w: Welt, nr: int, hoechstens: float, momente: Array[PackedByteArray]) -> float:
+	var auto := Autospieler.new()
+	auto.welt = w
+	auto.kauft = false
+	w.autospieler = auto
+	var t := 0.0
+	var sichern := 0.5
+	while t < hoechstens:
+		await get_tree().process_frame
+		if Spiel.stand.schicht_nr != nr or Spiel.stand.unten_offen() or w.finale.bild > 0: break # in Schicht 10 übernimmt dort das Finale, siehe teil=finale
+		var dt := get_process_delta_time()
+		t += dt
+		sichern -= dt
+		if sichern <= 0.0:
+			sichern = 0.5
+			Spiel.sichern()
+			momente.append(FileAccess.get_file_as_bytes(Speicher.pfad(0)))
+		auto.schritt(dt)
+	w.autospieler = null
+	return t
 
 ## Der Look einer Schicht muss derselbe sein, ob man hineinfällt oder neu lädt. nr = die Schicht, die durchbricht
 func _hineinfallen(nr: int) -> void:

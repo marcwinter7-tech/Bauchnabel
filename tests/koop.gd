@@ -14,6 +14,7 @@ var _ruhe := false
 var _schicht := 1
 var _kram := false                # kram=1: Schlitten und Glückskeks zu zweit
 var _bruch := false               # bruch=1: Bei Sekunde 14 bricht die Schicht durch, am Ende darf bei beiden nichts schweben
+var _ende := false                # ende=1: Die Schicht ist fertig geräumt, zusammen lösen alle das Schlussrätsel
 var _finger := false              # finger=1: Bruno kratzt sich, bei beiden müssen Ort, Haufen und Ballen gleich sein
 var _finger_naechst := 1.0
 var _nies := false                # nieser=1: Großer Nieser zu zweit, danach neue Welt und Hatschis
@@ -52,6 +53,7 @@ func _ready() -> void:
 		if a.begins_with("versatz="): _versatz = float(a.substr(8))
 		if a.begins_with("spieler="): _viele = int(a.substr(8))
 		if a == "bruch=1": _bruch = true
+		if a == "ende=1": _ende = true
 		if a == "finger=1": _finger = true
 		if a.begins_with("nieser="): _nies = a == "nieser=1"
 	Steuerung.tasten_anlegen()
@@ -62,6 +64,9 @@ func _ready() -> void:
 			if _schicht == 17:
 				Ausgangsstand.eingerichtet()
 			Spiel.stand.spielzeit = 0.0
+			if _ende:
+				Spiel.stand.lage()["geraeumt"] = float(Spiel.stand.lage()["noetig"])
+				Spiel.stand.stufen["presslufthammer"] = 1
 		assert(rolle == "allein" or Netz.gastgeber_werden() == OK)
 		_los()
 	else:
@@ -105,6 +110,7 @@ func _process(dt: float) -> void:
 		return
 	if welt == null or not welt.is_inside_tree() or welt.ich == null: return
 	if _t0 < 0.0:
+		if _ende: welt.ich.ort = Vector3(2.0 if rolle == "gastgeber" else -2.0, 1.0, 12.0) # gleich in den Nabel, neben der Mühle klemmt sich der Testspieler fest
 		_t0 = 0.0 if Spiel.stand.spielzeit < 600.0 else roundf(Spiel.stand.spielzeit) # ein Ausgangsstand hat schon Stunden hinter sich
 	_t = Spiel.stand.spielzeit - _t0
 	if _kram and _t < dauer:
@@ -131,6 +137,9 @@ func _process(dt: float) -> void:
 		welt.welt_anfragen.rpc_id(1, 99)
 	if _finger:
 		_finger_schritt()
+	if _ende and Spiel.stand.schicht_nr > _schicht:
+		_ende = false
+		print("ENDE Schicht %d gemeinsam geschafft, %s%s bei %.0f s" % [_schicht, rolle, _nr, _t])
 	if _bruch and _t > (14.0 if _geraeumt < 0.0 else 24.0) and (rolle == "gastgeber" or _geraeumt >= 0.0):
 		_bruch = false
 		if _schicht > 1:
