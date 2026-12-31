@@ -2735,6 +2735,17 @@ func szene_blick() -> void:
 			for n in get_child(0).get_children():
 				if n is CanvasLayer:
 					n.visible = false
+		if _arg.has("zeit"): # Rechenzeit von genau diesem Blick, der kleinste von fünf Werten
+			get_viewport().disable_3d = false
+			for i in 2: await RenderingServer.frame_post_draw
+			var kurz := 1 << 30
+			for i in 5:
+				var ab := Time.get_ticks_msec()
+				await RenderingServer.frame_post_draw
+				kurz = mini(kurz, Time.get_ticks_msec() - ab)
+			print("Bild %s rechnet %d ms" % [t[0], kurz])
+			get_viewport().disable_3d = true
+			continue
 		await knips("%s_%s" % [_arg.get("name", "s%d" % Spiel.stand.schicht_nr), t[0]])
 		# ohne=lichtstrahl,dampf: dasselbe Bild je einmal ohne diesen Stoff, um den Verursacher eines Fehlers zu finden
 		for stoff: String in str(_arg.get("ohne", "")).split(",", false):
