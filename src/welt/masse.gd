@@ -242,7 +242,7 @@ func auspacken(t: String) -> bool:
 		return false
 	for k in hoch.size():
 		var neu := boden[k] + b.decode_u16(k * 2) * 0.01
-		if absf(neu - hoch[k]) > 0.02:
+		if absf(neu - hoch[k]) > 0.006: # feiner geht es nicht, geschickt werden ganze Zentimeter. Gröber summierte sich beim Gast rund 1 % zu viel
 			hoch[k] = neu
 			geaendert[k] = true
 	return true

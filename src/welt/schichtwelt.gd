@@ -173,7 +173,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 		stadt.tuer_offen.connect(w.volk.aus_der_tuer)
 	decke.aufbauen(w, masse, thema)
 	decke.fuellen()
-	trichter.aufbauen(w, d.get("trichter", [[thema.trichter.x, thema.trichter.y]]))
+	trichter.aufbauen(w, d.get("trichter", [[thema.trichter.x, thema.trichter.y]]), thema.trichter_form)
 	funde.welt = w
 	brause.welt = w
 	add_child(funde)

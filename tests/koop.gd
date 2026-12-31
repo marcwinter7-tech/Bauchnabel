@@ -137,9 +137,11 @@ func _process(dt: float) -> void:
 	if _t > _naechst:
 		_naechst += 10.0
 		_schreiben("Stand")
+		_zugleich_schicken()
 	if _t > dauer + 6.0:
 		_schreiben("ENDE")
 		_gleich()
+		_zugleich_schicken()
 		if _geraeumt >= 0.0: # der Gastgeber ist weg, hier geht es allein weiter
 			var gut := float(Spiel.stand.fussel_gesamt) > _geraeumt and welt.spieler.size() == 1 and Spiel.stand.spielerzahl_preis == 1 and Netz.mitspieler.size() == 1
 			print("%s %s%s allein weiter: %.0f geräumt seitdem, %d Figuren, Preise für %d" % ["ENDE" if gut else "FEHLER", rolle, _nr, float(Spiel.stand.fussel_gesamt) - _geraeumt, welt.spieler.size(), Spiel.stand.spielerzahl_preis])
@@ -199,6 +201,35 @@ func _gleich() -> void:
 		var rest := 0.0
 		for b in w.schichtwelt.brocken.liste: rest += b.rest
 		print("GLEICH Masse %.0f, Brocken Rest %.0f, geräumt %.0f" % [w.schichtwelt.masse.flocken(), rest, s.lage()["geraeumt"]])
+
+## Beide Uhren laufen nie ganz gleich, und die Mühle nimmt weiter ein. Darum schickt der Gastgeber seine Zahlen in derselben
+## Reihe wie jede Buchung hinterher: Was davor gebucht wurde, muss beim Gast schon da sein, was danach kommt, noch nicht.
+func _zugleich_schicken() -> void:
+	if rolle != "gastgeber" or not Netz.verbunden or multiplayer.get_peers().is_empty(): return
+	_zugleich.rpc(_t, _zahlen(), welt.schichtwelt.masse.packen() if welt.schichtwelt else "")
+
+func _zahlen() -> Array:
+	var s := Spiel.stand
+	return [s.geld, s.verdient, s.geraeumt if s.schicht_nr <= 1 else float(s.lage()["geraeumt"]), float(s.fussel_gesamt), s.feder]
+
+@rpc("any_peer", "call_remote", "reliable")
+func _zugleich(wann: float, soll: Array, masse: String) -> void:
+	var ist := _zahlen()
+	var gut := true
+	for i in soll.size():
+		gut = gut and absf(float(ist[i]) - float(soll[i])) <= maxf(0.01, absf(float(soll[i])) * 1e-9)
+	print("%s zugleich bei %.0f s: Geld, verdient, geräumt, Fusseln, Feder %s %s" % ["ZUGLEICH" if gut else "FEHLER", wann, soll, "bei beiden gleich" if gut else "beim Gast aber %s" % [ist]])
+	if masse != "" and welt and welt.schichtwelt:
+		var m := welt.schichtwelt.masse
+		var b := Marshalls.base64_to_raw(masse).decompress(Masse.N * Masse.N * 2, FileAccess.COMPRESSION_ZSTD)
+		var mehr := 0.0
+		var weniger := 0.0
+		for k in m.hoch.size():
+			var d := m.hoch[k] - m.boden[k] - b.decode_u16(k * 2) * 0.01
+			if d > 0.0: mehr += d
+			else: weniger -= d
+		var je := Masse.M * Masse.M / m.flocke_m3
+		print("ZUGLEICH Masse bei %.0f s: Gast %.0f Flocken, davon %.0f zu viel und %.0f zu wenig" % [wann, m.flocken(), mehr * je, weniger * je])
 
 func _schreiben(was: String) -> void:
 	var s := Spiel.stand

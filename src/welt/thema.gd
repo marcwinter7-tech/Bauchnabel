@@ -38,6 +38,7 @@ var rost := false                  # Rockos Piercingring: Platten sitzen am Ring
 var himmel := false                # Wolkenwolle: eine Insel im Freien, siehe wolkenwolle.gd und gewitterberge.gd
 var festival := false              # Milben-Festival: Mottennester hängen über einer Menge, siehe festplatz.gd
 var trichter := Vector2(5.2, 9.6)  # hier steht der erste Fangtrichter
+var trichter_form := Vector2.ONE   # Breite und Höhe der Trichter dieser Schicht
 var stoff_boden := "fussel_boden"  # der Grund zwischen den Teilen, siehe Look.BODEN
 var je_m2 := 1.75                  # Teile auf der Oberfläche
 var groesse := Vector2(0.85, 1.3)  # Meter
@@ -162,6 +163,7 @@ static func fuer(nr_: int) -> Thema:
 			t.rand = 19.2
 			t.frisch = -96.5
 			t.trichter = Vector2(-1.0, 4.6)
+			t.trichter_form = Vector2(0.85, 0.66) # sonst nimmt er vom Marktplatz aus der ganzen Stadt die Sicht
 		8:
 			t.titel = "Schicht 8: Die Pupsschlote"
 			t.unter = "Dunkel, warm, und es macht pff. Der Wind trägt das Gas."
