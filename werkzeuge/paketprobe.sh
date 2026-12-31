@@ -1,6 +1,7 @@
 #!/bin/bash
 # paketprobe.sh <Ordner mit Nabelschau.x86_64 und .pck> <Spielstand.json> <Durchbrüche> [Durchbrüche nach Neuladen]
 # Mit PROBE_BILD=/tmp/x_ davor läuft es mit Bild und legt je Schicht zwei Bilder ab (über 13 GB Speicher, mehrere Minuten, nichts daneben).
+# PROBE_PRESSEN=1 presst nach dem Laden einen gemischten Tank (darf nicht zerkrümeln).
 # PROBE_ORDNER=<Ordner> benutzt Einstellungen und fertige Shader von dort weiter, sonst dauert der Start mit Bild viel länger.
 # Arbeitet auf einer Kopie des Spielstands. "LEER" heißt: Die neue Schicht ist kaputt (in Schicht 10 normal, dort folgt das Finale).
 set -e

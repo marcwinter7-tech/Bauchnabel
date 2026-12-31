@@ -4,6 +4,7 @@ extends RefCounted
 
 ## art = Form (0 bis 9) + 10 × (Schicht - 1) + 1000 × Fusionsstufe. So reisen Herkunft und Pressung überall mit.
 const LADUNG := 9                  # Stufe der Riesenkugel aus einem vollen Tank. Wieder eingesaugt ist sie ein gewöhnliches Knäuel
+const HOECHSTENS := 300            # mehr Stücke macht keine Pressung, und mehr je Sorte lädt kein Spielstand
 const ROELLCHEN := -1              # art eines Schaumröllchens: zählt nicht als Fussel, lässt sich nicht pressen, Wert steht fest
 static var flocke: Dictionary = {}  # Schicht -> Fusseln je sichtbarer Flocke, gefüllt aus balancing.json
 
@@ -99,7 +100,7 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 		# Ein Knäuel fasst mindestens eine ganze Flocke der Schicht, sonst würden aus 30 Teilen hunderte. Es zählt die Schicht mit
 		# der größten Menge: Ein einzelner Fussel von oben machte sonst aus einem vollen Tank Millionen Krümel.
 		var schicht := hauptschicht(lose)
-		var gross := stueck * maxf(1.0, ceilf(float(flocke.get(schicht, 1.0)) / stueck))
+		var gross := stueck * maxf(maxf(1.0, ceilf(float(flocke.get(schicht, 1.0)) / stueck)), ceilf(summe / stueck / HOECHSTENS))
 		var anzahl := int(floorf(summe / gross + 0.0001))
 		if anzahl == 0:
 			anzahl = 1
@@ -172,3 +173,26 @@ func aus_liste(liste: Array) -> void:
 	for t: Array in liste:
 		inhalt.append({"menge": float(t[0]), "wert": float(t[1]), "farbe": Color.html(str(t[2])), "art": int(t[3])})
 		menge += float(t[0])
+	_buendeln()
+
+## Spielstände von vor dem 31.12.2026 können Millionen Krümel im Tank haben. Jede Sorte davon wird zu wenigen Knäueln, Menge und Wert bleiben.
+func _buendeln() -> void:
+	var je: Dictionary = {} # art -> [Zahl, Menge, Wert]
+	for t in inhalt:
+		var z: Array = je.get_or_add(t["art"], [0, 0.0, 0.0])
+		z[0] += 1
+		z[1] += t["menge"]
+		z[2] += t["wert"]
+	var neu: Array[Dictionary] = []
+	for t in inhalt:
+		var z: Array = je[t["art"]]
+		if t["art"] != ROELLCHEN and z[0] > HOECHSTENS:
+			if z.size() == 3:
+				z.append(0)
+			if z[3] >= HOECHSTENS / 5:
+				continue
+			z[3] += 1
+			t["menge"] = z[1] / (HOECHSTENS / 5)
+			t["wert"] = z[2] / (HOECHSTENS / 5)
+		neu.append(t)
+	inhalt = neu
