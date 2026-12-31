@@ -77,7 +77,7 @@ Fortschritt wie in Schicht 1: 55 % der Menge reichen, das sind 96.000 Fusseln.
 
 **Mürbe Schicht:** Sind alle Knöpfe, die es bis hierher gibt, schon angenäht, und 3 Minuten lang kam nichts Neues, wird die Schicht mürbe (`muerbe`): Risse laufen durch den Boden, es knirscht, und alles Geräumte zählt für den Durchbruch jede Minute doppelt so viel. Das Geld bleibt gleich. Gilt nur in der tiefsten Schicht.
 
-**Sonderangebot:** Wurde 3 Minuten lang kein neuer Knopf angenäht, fallen die Preise aller offenen Knöpfe alle 45 Sekunden auf die Hälfte (`angebot`). Am Lagerfeuer hängt dann ein Schild "Heute billiger!". So kann niemand feststecken.
+**Sonderangebot:** Wurde 3 Minuten lang kein neuer Knopf angenäht, fallen die Preise aller offenen Knöpfe alle 30 Sekunden auf die Hälfte (`angebot`). Am Lagerfeuer hängt dann ein Schild "Heute billiger!". So kann niemand feststecken.
 
 `wirkung` ist die echte Wirkung im Spiel. `modell` ist nur der geschätzte Durchschnitt für die Rechnung und zeigt, wie viel ein Knopf ungefähr bringen soll.
 

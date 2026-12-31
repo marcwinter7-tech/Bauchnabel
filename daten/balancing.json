@@ -4688,7 +4688,7 @@
    "art": "neu",
    "text": "Tausende Milben stürmen gemeinsam, wenn ihr die Fahne schwenkt.",
    "schicht": 10,
-   "preis": 4100000000000000000,
+   "preis": 3300000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4720,7 +4720,7 @@
    "art": "verhalten",
    "text": "Ein ganz gefüllter Tank geht als eine einzige Riesenkugel in die Mühle.",
    "schicht": 10,
-   "preis": 6000000000000000000,
+   "preis": 4800000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4759,7 +4759,7 @@
    "art": "neu",
    "text": "Zwei Räusche direkt nacheinander werden zum Lachanfall: doppelt so stark.",
    "schicht": 10,
-   "preis": 8000000000000000000,
+   "preis": 6500000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -4791,7 +4791,7 @@
    "art": "neu",
    "text": "In jeder Schicht liegt ein uralter Fund, den man erst jetzt erkennt.",
    "schicht": 10,
-   "preis": 11500000000000000000,
+   "preis": 10000000000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -9221,7 +9221,7 @@
  },
  "angebot": {
   "wartezeit_s": 180,
-  "halbierung_s": 45,
+  "halbierung_s": 30,
   "text": "Sonderangebot am Lagerfeuer: Dauert der nächste Knopf zu lange, wird er immer billiger."
  },
  "muerbe": {
