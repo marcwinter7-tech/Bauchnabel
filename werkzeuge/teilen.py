@@ -100,9 +100,9 @@ def inhaltsliste(teil: Path) -> dict:
 def main(programm: Path, ordner: Path) -> None:
     kopf, alles = lesen(programm)
     teile = sorted(ordner.glob("Nabelschau-Inhalt-*.pck"), key=lambda p: int(p.stem.split("-")[-1]))
-    da, jetzt = {}, herkunft()
-    for t in teile: da.update(inhaltsliste(t)) # der neuere Teil gilt
-    raus = {n for n in alles if n in da and da[n] == jetzt.get(n)}
+    da, fertig, jetzt = {}, {}, herkunft()
+    for t in teile: da.update(inhaltsliste(t)); fertig.update({n: e[3] for n, e in lesen(t)[1].items()}) # der neuere Teil gilt
+    raus = {n for n in alles if n in da and (da[n] == jetzt.get(n) or fertig[n] == alles[n][3])} # gleiches Ergebnis genügt: Manches Bild wird nur neu gespeichert
     neu = {n: e for n, e in alles.items() if n.startswith(".godot/imported/") and n.endswith(ENDEN) and n in jetzt and n not in raus}
     if sum(e[2] for e in neu.values()) > NEU_AB:
         stapel, gross = [{}], 0
