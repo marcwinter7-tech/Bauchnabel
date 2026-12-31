@@ -122,7 +122,7 @@ func _process(dt: float) -> void:
 	if _hoch <= 0.0 and (welt.ich.ort.distance_to(ort) < 2.4 or welt.ich.saugen.an and welt.ich.auge().distance_to(ort) < 5.0 and welt.ich.blick().dot((ort - welt.ich.auge()).normalized()) > 0.9):
 		var id := liegt
 		liegt = "" # nicht doppelt melden
-		_bild.visible = false
+		_einstecken()
 		if id != "":
 			_genommen = id
 			welt.schichtwelt.fund_nehmen.rpc()
@@ -205,13 +205,39 @@ func _huegel_bauen(x: float, z: float) -> void:
 	_huegel.position = Vector3(x, welt.gelaende.hoehe(x, z), z)
 	_huegel.scale = Vector3.ONE * 0.01
 
+## Der Fund springt hoch, dreht sich einmal und fliegt dem Nächststehenden in die Tasche. Der sieht ihn bis dicht vor sich kommen.
+func _einstecken() -> void:
+	if _bild == null:
+		return
+	var b := _bild
+	_bild = null
+	var wer: Spieler = welt.ich
+	for s: Spieler in welt.spieler.values():
+		if s.ort.distance_to(ort) < wer.ort.distance_to(ort):
+			wer = s
+	var von := b.position
+	var gross := b.scale
+	var dreht := b.rotation.y
+	var licht := _licht
+	_schein.visible = false # so dicht vor den Augen wäre er ein gelber Schleier
+	var flug := func(f: float) -> void:
+		var hin := smoothstep(0.3, 1.0, f)
+		var tasche := wer.kamera.global_transform * Vector3(0.02, -0.12 - 0.75 * smoothstep(0.72, 1.0, f), -1.05) if is_instance_valid(wer) and wer.lokal else wer.ort + Vector3.UP * (0.7 + welt.gelaende.versatz(wer.ort.x, wer.ort.z)) if is_instance_valid(wer) else von
+		b.position = (von + Vector3.UP * 0.7 * sin(minf(f / 0.45, 1.0) * PI * 0.5)).lerp(tasche, hin)
+		b.rotation.y = dreht + TAU * f * (2.0 - f)
+		b.scale = gross * (1.0 + 0.18 * sin(minf(f / 0.4, 1.0) * PI)) * lerpf(1.0, 0.4, hin) * (1.0 - smoothstep(0.85, 1.0, f) * 0.7)
+		licht.light_energy = 1.6 * (1.0 - hin)
+	var w := b.create_tween()
+	w.tween_method(flug, 0.0, 1.0, 0.75)
+	w.tween_callback(b.queue_free)
+
 func nehmen() -> void:
 	var id := liegt if liegt != "" else _genommen
 	if id == "":
 		return
 	liegt = ""
 	_genommen = ""
-	_bild.visible = false
+	_einstecken()
 	if _huegel:
 		_huegel.queue_free()
 		_huegel = null

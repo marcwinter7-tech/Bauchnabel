@@ -74,7 +74,7 @@ func _ladung(dt: float, nah: bool) -> void:
 	_stoss = lerpf(3.4, 1.7, voll)
 	schwung = minf(1.0, schwung + lerpf(0.12, 0.2, voll))
 	if nah:
-		_ap.play("treffer", 0.05)
+		Nachlauf.spiele(_ap, "treffer", 0.14)
 		_ap.queue("mahlen")
 
 func _process(dt: float) -> void:

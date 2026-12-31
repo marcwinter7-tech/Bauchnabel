@@ -695,7 +695,7 @@ func szene_folge() -> void:
 		var a := kn.ende_ort(0) * 1.22
 		stelle(a.x, a.z, kn._ball.position)
 	else:
-		if was in ["finger", "gitarre", "schnipsen"]: # Höhen zählen ab dem Boden in der Mitte
+		if was in ["finger", "gitarre", "schnipsen", "fund"]: # Höhen zählen ab dem Boden in der Mitte
 			var unten := welt.gelaende.hoehe(6.0, 0.0)
 			z[1] += unten
 			z[4] += unten
@@ -716,6 +716,9 @@ func szene_folge() -> void:
 	match was:
 		"rollen": kn.rollen()
 		"finger": welt.schichtwelt.finger.starten()
+		"fund": # vor den eigenen Füßen, nach 0,4 s eingesteckt
+			var vor := welt.ich.ort + (welt.ich.blick() * Vector3(1, 0, 1)).normalized() * 3.2
+			welt.schichtwelt.funde.legen(Fundstuecke.ARTEN[welt.schichtwelt.thema.nr][0][0], vor.x, vor.z)
 		"gitarre": welt.schichtwelt.haarspray._finger(welt.schichtwelt.haarspray._reihen_suchen(2))
 		"schnipsen": welt.schichtwelt.moor.ereignisse._starten(Moorereignisse.E.SCHNIPSEN, welt.schichtwelt.moor.ereignisse._naechste_eins(6), PackedInt32Array())
 	var t := 0.0
@@ -726,8 +729,37 @@ func szene_folge() -> void:
 			elif was == "pfropf" and not welt.pfropf.offen:
 				welt.pfropf.zieher[welt.ich.id] = 0.3
 			await get_tree().process_frame
+			if was == "fund" and t < 0.4 and t + get_process_delta_time() >= 0.4:
+				welt.schichtwelt.funde.nehmen()
 			t += get_process_delta_time()
 		await knips("%s_%05.2f" % [was, float(wann)])
+
+## Werkzeuge mit den eigenen Augen: nehmen, tippen, halten, loslassen, Bild für Bild. haelt=sauger,schere zeiten=0.2,0.35 (Ablauf: tests/griffablauf.gd)
+func szene_griff() -> void:
+	for n: CanvasLayer in get_child(0).find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	if welt.schichtwelt and welt.schichtwelt.finger:
+		welt.schichtwelt.finger.vorbei = true
+	if _arg.has("nah"):
+		for n: Node3D in [welt.haarfeld, welt.flaum, welt.lager, welt.muehle, welt.nester, welt.beifussel]:
+			n.visible = false
+	Griffablauf.hin(welt, "hand")
+	Griffablauf.nehmen(welt.ich, "hand")
+	await warte(1.0)
+	for name: String in str(_arg.get("haelt", "sauger")).split(","):
+		Griffablauf.hin(welt, name)
+		Griffablauf.nehmen(welt.ich, name)
+		var t := 0.0
+		for wann: String in str(_arg.get("zeiten", "0.2,0.3,0.45,0.8,1.3,1.45,2.5,2.6,2.8,3.2,3.6,4.1,4.25,4.5")).split(","):
+			while t < float(wann):
+				Griffablauf.schritt(welt.ich, t)
+				await get_tree().process_frame
+				t += get_process_delta_time()
+			await knips("%s_%05.2f" % [name, t])
+		while t < 5.0:
+			Griffablauf.schritt(welt.ich, t)
+			await get_tree().process_frame
+			t += get_process_delta_time()
 
 func szene_halm() -> void:
 	stelle(0.0, 13.5, Vector3(5.2, -4, 9.6))
@@ -1515,7 +1547,7 @@ func szene_grube() -> void:
 		await get_tree().process_frame
 		ich.steuerung.brille_neu = false
 
-## Glattrasur oben auf dem Bauch. teil=halten|hobel|trocken|schaum|bahn|roellchen|welle nick=-0.2 vorher=1.0 von=-16,33 gier=2.2
+## Glattrasur oben auf dem Bauch. teil=halten|hobel|trocken|schaum|bahn|roellchen|welle [schaum=1] nick=-0.2 vorher=1.0 von=-16,33 gier=2.2
 func szene_rasur() -> void:
 	Spiel.wunsch_setzen({"glattrasur": 1.0}, 1e9)
 	kaufen(["schaumkanone"])
@@ -1547,6 +1579,26 @@ func szene_rasur() -> void:
 	st.saugen = teil in ["hobel", "trocken", "schaum"]
 	st.laufen = Vector2(0, 1.0 if teil in ["hobel", "trocken"] else 0.0)
 	if teil == "welle":
+		if _arg.has("schaum"): # Reste von Schaum, durch die der Lichtstreifen läuft; malt jedes Bild, sonst stehen die Teilchen still
+			for k in 30:
+				var a := ort + vorn * (k / 6 * 3.0) + quer * (k % 6 * 3.0 - 7.5)
+				welt.flaum.maehen(Vector3(a.x, 0, a.y), 2.6)
+			for k in 5:
+				var a: Vector2 = ort + vorn * (3.4 + k * 2.4) + quer * [-3.0, 2.5, -0.5, -4.5, 3.5][k]
+				haut.einschaeumen(a, a + quer * 2.5, 1.6)
+			await warte(0.3)
+			haut._ganz_glatt(1e8)
+			(welt.get_parent().get("anzeige") as CanvasLayer).visible = false # sonst verdeckt der Schriftzug die Welle
+			var uhr := 0.5
+			await warte(uhr)
+			get_viewport().disable_3d = false
+			for halt: String in str(_arg.get("zeiten", "0.6,0.8,1.0,1.2,1.4,1.6,1.8,2.0,2.4")).split(","):
+				while uhr < float(halt):
+					await RenderingServer.frame_post_draw
+					uhr += get_process_delta_time()
+				get_viewport().get_texture().get_image().save_png("%s/welle_%s.png" % [_arg["aus"], halt])
+				print("Bild: welle_%s" % halt)
+			return
 		haut._ganz_glatt(1e8)
 	await warte(float(_arg.get("vorher", "1.0")))
 	if teil == "schaum": # Teilchen laufen nur auf gezeichneten Bildern, also den Strahl vorspulen
@@ -3081,3 +3133,57 @@ func szene_fall() -> void:
 		var o := Vector2(3.0, 7.0)
 		stelle(o.x, o.y, Vector3(-6.0, welt.gelaende.hoehe(o.x, o.y) + 9.0, -14.0))
 		await knips("fall_%s_%s" % [nr, t])
+
+## Jedes Werkzeug einmal in die Hand: namen=schere,harke,... [vor=0.8]
+func szene_werkzeugschau() -> void:
+	var ich := welt.ich
+	var o: PackedFloat64Array = str(_arg.get("ort", "0,0,6,-2")).split_floats(",") # Ort x,z und Blickziel x,z
+	stelle(o[0], o[1], Vector3(o[2], welt.gelaende.hoehe(o[0], o[1]) + float(_arg.get("blick", "1.2")), o[3]))
+	await warte(0.4)
+	ich.ansicht.visible = true
+	for n in str(_arg["namen"]).split(","):
+		ich.werkzeug = n
+		ich.ansicht._zeigen(n)
+		await warte(float(_arg.get("vor", "0.9")))
+		await knips("%s%s" % [_arg.get("vorsatz", ""), n])
+
+## Alle Fundstücke einer Schicht nebeneinander vor der Kamera: von=2 bis=10
+func szene_fundschau() -> void:
+	var ich := welt.ich
+	var o: PackedFloat64Array = str(_arg.get("ort", "0,0,6,-2")).split_floats(",")
+	stelle(o[0], o[1], Vector3(o[2], welt.gelaende.hoehe(o[0], o[1]) + 1.2, o[3]))
+	ich.ansicht.visible = false # nur für die Fundstücke
+	await warte(0.4)
+	for nr in range(int(_arg.get("von", "2")), int(_arg.get("bis", "10")) + 1):
+		var da: Array[Node] = []
+		for k in (Fundstuecke.ARTEN[nr] as Array).size():
+			var f := Fundstuecke.new()
+			f.welt = welt
+			welt.add_child(f)
+			f.set_process(false)
+			f.legen(Fundstuecke.ARTEN[nr][k][0], 3.0, 7.0)
+			var kb := get_viewport().get_camera_3d().global_transform
+			f._bild.global_position = kb * Vector3(-1.75 + 1.75 * (k % 3), 0.75 - 1.35 * (k / 3), -4.2)
+			f._bild.global_basis = Basis(Vector3.UP, kb.basis.get_euler().y + float(_arg.get("dreh", "0.35"))).scaled(f._bild.global_basis.get_scale())
+			for l in f.find_children("*", "Light3D", true, false):
+				(l as Light3D).visible = false
+			da.append(f)
+		await warte(0.15)
+		await knips("funde_%d" % nr)
+		for f in da:
+			f.queue_free()
+
+
+## Blick von oben in den Trichter der Fusselmühle
+func szene_muehlentrichter() -> void:
+	var m: Vector3 = welt.muehle.ruhe + Vector3.UP * Muehle.HOEHE
+	stelle(3.0, 35.0, m)
+	welt.ich.ansicht.visible = false
+	var kam := Camera3D.new()
+	welt.add_child(kam)
+	kam.fov = 50.0
+	kam.global_position = m + Vector3(float(_arg.get("kx", "4.5")), float(_arg.get("ky", "4.5")), float(_arg.get("kz", "6.5")))
+	kam.look_at(m + Vector3.UP * float(_arg.get("zy", "-0.8")))
+	kam.current = true
+	await warte(0.6)
+	await knips("muehlentrichter")

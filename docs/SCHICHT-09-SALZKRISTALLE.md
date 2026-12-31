@@ -86,18 +86,18 @@ Ein Teil zählt hier 355 Mio. Fusseln. Nötig sind 3,9 Bio. Fusseln (55 %), rund
 | Name | Zweig | Art | Preis | Stufen | Wirkung |
 |---|---|---|---|---|---|
 | Laserpointer | Werkzeuge | Neues Können | 5,8 Brd. € | 1 | Ein Lichtstrahl, der Salz schneidet wie Butter. |
-| Taschenspiegel | Werkzeuge | Neues Können | 6,6 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
-| Kristallsegel | Bewegung | Neues Können | 10 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
-| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 12 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
-| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 12 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
-| Schlund | Sauger | Neues Können | 13 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
-| Lichtmühle | Mühle und Fusion | Neues Können | 26 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
-| Gläserner Ton | Werkzeuge | Andere Spielweise | 35 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
-| Regenbogenfussel | Glück und Funde | Neues Können | 37 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
-| Kristalltank | Sauger | Andere Spielweise | 41 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
-| Leuchtmilben | Helfer und Milben | Neues Können | 44 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
-| Lachtränen | Der Riese | Neues Können | 44 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
-| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 46 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
+| Taschenspiegel | Werkzeuge | Neues Können | 7 Brd. € | 1 | Stellt Spiegel auf und lenkt den Strahl um Ecken. Jeder Kristall teilt ihn weiter auf. |
+| Kristallsegel | Bewegung | Neues Können | 10,5 Brd. € | 1 | Gleitet auf dem Aufwind zwischen den Kristallen. |
+| Prisma (Entweder-oder) | Werkzeuge | Andere Spielweise | 13 Brd. € | 1 | Ein Strahl wird sieben, in sieben Farben. |
+| Brennglas (Entweder-oder) | Werkzeuge | Andere Spielweise | 13 Brd. € | 1 | Alle Strahlen in einem Punkt. Der Punkt gibt nach. |
+| Schlund | Sauger | Neues Können | 15 Brd. € | 1 | Verschluckt Kristalle, groß wie Kirchtürme. |
+| Lichtmühle | Mühle und Fusion | Neues Können | 30 Brd. € | 1 | Trifft der Laser die Mühle, bleibt der Schwung oben. |
+| Gläserner Ton | Werkzeuge | Andere Spielweise | 48 Brd. € | 1 | Trefft ihr den richtigen Ton, zerspringen alle Kristalle gleicher Farbe. |
+| Regenbogenfussel | Glück und Funde | Neues Können | 62 Brd. € | 1 | Einer von 10.000. Tausendfacher Wert, und alle hören die Fanfare. |
+| Kristalltank | Sauger | Andere Spielweise | 75 Brd. € | 1 | Der Tank wächst mit jedem eingesaugten Kristall, bis zum nächsten Nieser. |
+| Leuchtmilben | Helfer und Milben | Neues Können | 90 Brd. € | 1 | Milben tragen Spiegel und folgen eurem Strahl. |
+| Lachtränen | Der Riese | Neues Können | 100 Brd. € | 1 | Lacht Bruno lange genug, weint er. Tränen lösen Salz in Sekunden. |
+| Kristallspieluhr | Mühle und Fusion | Andere Spielweise | 115 Brd. € | 1 | Eine dritte Stimme. Die Melodie eurer besten Serie wird gespeichert und bringt Bonus. |
 | Niesmühle (nach dem 4. Nieser) | Mühle und Fusion | Neues Können | 250 Mrd. € | 1 | Der Riese schnieft beim Atmen. Im richtigen Moment dreht sein Atem die Mühle ganz allein. |
 | Nasenhaar-Peitsche (nach dem 4. Nieser) | Werkzeuge | Neues Können | 77 Brd. € | 1 | Ein langes Nasenhaar als Peitsche. Der Knall löst alles in einer Linie. |
 

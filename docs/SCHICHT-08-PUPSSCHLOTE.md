@@ -103,14 +103,14 @@ Tank ist die volle Größe (`tank × groesse`). Das Volk wächst mit euch, aber 
 | Schlotsurfen | Bewegung | Neues Können | 58 Bio. € | 1 | Stellt euch auf einen Schlot und reitet die nächste Böe nach oben. |
 | Laufsauger | Sauger | Neues Können | 63 Bio. € | 1 | Ein laufender Saugroboter, so groß wie ein Haus. Ihr sitzt im Kopf. |
 | Kettenreaktion | Werkzeuge | Andere Spielweise | 190 Bio. € | 1 | Explosionen zünden benachbarte Gaswolken, jede stärker als die vorige. |
-| Glutpresse | Mühle und Fusion | Neues Können | 290 Bio. € | 1 | 100 Superfussel werden ein Megafussel. Er raucht ein wenig. |
+| Glutpresse | Mühle und Fusion | Neues Können | 290 Bio. € | 1 | 100 Superfusseln werden ein Megafussel. Er raucht ein wenig. |
 | Der große Rums (Entweder-oder) | Werkzeuge | Andere Spielweise | 790 Bio. € | 1 | Ein einziger gewaltiger Knall, der lange auflädt. |
 | Knallfrösche (Entweder-oder) | Werkzeuge | Andere Spielweise | 790 Bio. € | 1 | Hundert kleine Knaller hüpfen in jede Ritze. |
-| Bohnenkanone | Der Riese | Neues Können | 1,3 Brd. € | 1 | Schießt Bohnen in Brunos Mund. Kurz darauf haben alle Schlote Hochdruck. |
-| Nachbrenner | Sauger | Andere Spielweise | 1,5 Brd. € | 1 | Verbrennt Gas im Sauger: doppelter Sog, solange der Ballon reicht. |
-| Gasmasken | Helfer und Milben | Andere Spielweise | 2,2 Brd. € | 1 | Milben trauen sich an die Schlote und sammeln Gas für euch. |
-| Lachgas | Der Riese | Neues Können | 2,2 Brd. € | 1 | Zündet ihr Gas im Kitzelrausch, beginnt der Rausch von vorn. |
-| Rußdiamanten | Glück und Funde | Neues Können | 2,2 Brd. € | 1 | Große Explosionen pressen manchmal Ruß zu Diamanten. |
+| Bohnenkanone | Der Riese | Neues Können | 1,15 Brd. € | 1 | Schießt Bohnen in Brunos Mund. Kurz darauf haben alle Schlote Hochdruck. |
+| Nachbrenner | Sauger | Andere Spielweise | 1,25 Brd. € | 1 | Verbrennt Gas im Sauger: doppelter Sog, solange der Ballon reicht. |
+| Gasmasken | Helfer und Milben | Andere Spielweise | 1,35 Brd. € | 1 | Milben trauen sich an die Schlote und sammeln Gas für euch. |
+| Lachgas | Der Riese | Neues Können | 1,55 Brd. € | 1 | Zündet ihr Gas im Kitzelrausch, beginnt der Rausch von vorn. |
+| Rußdiamanten | Glück und Funde | Neues Können | 1,9 Brd. € | 1 | Große Explosionen pressen manchmal Ruß zu Diamanten. |
 
 ## 9. Zeitplan und Zielzeiten zum Nachmessen
 Gerechnet ist ein Mensch beim ersten Mal. Der automatische Spieler war bisher rund ein Viertel schneller, das ist hier eingerechnet.

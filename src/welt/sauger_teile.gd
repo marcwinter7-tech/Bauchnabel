@@ -84,7 +84,7 @@ func _walfisch(dt: float) -> bool:
 	if auf and _maul.current_animation != "auf" and _maul.assigned_animation != "auf":
 		_maul.play("auf")
 	elif not auf and _maul.assigned_animation != "ruhe":
-		_maul.play("ruhe", 0.25)
+		Nachlauf.spiele(_maul, "ruhe", 0.25)
 	return true
 
 ## Kristalltank: eine Glaskugel oben auf dem Tank. Darin wächst mit jedem Kristall eine kleine Stadt.
@@ -119,7 +119,7 @@ func _stachelschlucker() -> bool:
 		_locken.play("ruhe")
 	var soll := "auf" if _s.saugen.an else "ruhe"
 	if _locken.assigned_animation != soll and not (_locken.assigned_animation == "schlucken" and _locken.is_playing()):
-		_locken.play(soll, 0.25)
+		Nachlauf.spiele(_locken, soll, 0.25)
 	return true
 
 ## Rostfresser: ein Öfchen an der Seite. Die Nadel zeigt den Tank, unter Sog glühen die Nieten.

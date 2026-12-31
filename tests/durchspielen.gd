@@ -84,7 +84,13 @@ func _ready() -> void:
 	Spiel.durchbruch_geschafft.connect(func(b: float, nr: int) -> void:
 		if nr >= int(_arg.get("bis", "1")) and Spiel.stand.nieser >= int(_arg.get("nieser", "0")):
 			_fertig = Spiel.stand.spielzeit
-		print("%s  DURCHBRUCH Schicht %d, Belohnung %s, längste Kaufpause bis hier %d s" % [_uhr(Spiel.stand.spielzeit), nr, Zahlen.geld(b), _laengste]))
+		print("%s  DURCHBRUCH Schicht %d, Belohnung %s, längste Kaufpause bis hier %d s" % [_uhr(Spiel.stand.spielzeit), nr, Zahlen.geld(b), _laengste])
+		if _arg.has("staende") and Spiel.stand.nieser == _nieser_dort(nr): # Stand vor jeder neuen Schicht, zum Weiterspielen mit stand=
+			_ablegen.call_deferred(int(_arg["staende"]) + nr))
+
+## So oft wird geniest, bevor es unter Schicht nr zum ersten Mal weitergeht.
+func _nieser_dort(nr: int) -> int:
+	return (Spiel.bal.roh["nieswurz"]["niesreiz_voll_nach_schicht"] as Array).filter(func(n: Variant) -> bool: return int(n) < nr).size()
 
 func _kauf_schreiben(id: String, z: float) -> void:
 	if id != "handsauger": _laengste = maxf(_laengste, z - _letzte)
@@ -184,7 +190,7 @@ func _process(dt: float) -> void:
 		print("%s  -- geräumt %s von %s nötig, %s/min, lose %d, gefällt %d, gesaugt %d, Zeiten %s" % [_uhr(z), Zahlen.kurz(Spiel.stand.geraeumt if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["geraeumt"]), Zahlen.kurz(Spiel.stand.gesamt * float(Spiel.bal.start()["durchbruch_anteil"]) if Spiel.stand.schicht_nr == 1 else Spiel.stand.lage()["noetig"]), Zahlen.geld(Spiel.euro_pro_minute()), welt.fusselfeld.lose, welt.haare_gefaellt, welt.haare_gesaugt, _zeiten()])
 	if z - _haenger_zeit > (float(_arg.get("geduld", "45")) if Spiel.stand.schicht_nr == 1 else 100.0) and Spiel.stand.fussel_gesamt == _haenger_menge:
 		var i := welt.ich
-		print("HÄNGER bei %s: Modus %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
+		print("HÄNGER bei %s: Modus %s, sitzt %s, Ort %s, Ziel %s, Tank %s von %s, unterwegs %s, Vorrat %.2f, Werkzeug %s, Blick %s, Angefragt %s, gebunden %s, Baum %s, Uhr %.1f, gefällt %d seit %d, dünne davor %d" % [_uhr(z), Autospieler.M.keys()[auto.modus], i.sitzt, i.ort, auto._ziel, i.tank.menge, i.saugen.tankgroesse(), i.saugen._unterwegs, i.saugen._vorrat, i.werkzeug, i.blick(), i.saugen._angefragt, i.gebunden, i.schneiden.ziel.rest if i.schneiden.ziel else -9, auto._uhr, welt.haare_gefaellt, auto._maeh_start, welt.haarfeld.duenne_vor(i.ort, i.blick(), 2.5, 2.0, 4).size()])
 		get_tree().quit(1)
 	# Die Helfer verdienen weiter, aber er selbst bringt nichts mehr weg
 	if auto.runden != _runden_alt:

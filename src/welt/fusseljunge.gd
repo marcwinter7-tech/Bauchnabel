@@ -143,7 +143,7 @@ func _aufheben(nr: int, kennungen: PackedInt64Array, menge: float, wert: float) 
 	i.wert = wert
 	i.zustand = Z.TRAEGT
 	i.uhr = 0.0
-	i.ap.play("tragen", 0.15)
+	Nachlauf.spiele(i.ap, "tragen", 0.15)
 	i.ball = MeshInstance3D.new()
 	i.ball.mesh = Thema.fuer(10).sorten[nr % 5].netz(1)
 	var mm := MultiMesh.new() # die Fusselfarbe kommt je Stück, das geht nur so
@@ -188,7 +188,7 @@ func _kleben(nr: int, kennung: int) -> void:
 		return
 	i.zustand = Z.KLEBT
 	i.uhr = 0.0
-	i.ap.play("ankleben", 0.1)
+	Nachlauf.spiele(i.ap, "ankleben", 0.1)
 	angekommen += 1
 	if i.menge > 0.0:
 		var hin := (i.ort - nest.figur.ort) * Vector3(1, 0, 1)
@@ -355,13 +355,13 @@ func _huepfen(i: Kind, platz: Vector3, dt: float) -> void:
 			var v := hin.normalized() * minf(hin.length() * 2.6, 9.5)
 			i.v = Vector3(v.x, 2.6, v.z)
 			if i.ap.current_animation != "laufen":
-				i.ap.play("laufen", 0.1)
+				Nachlauf.spiele(i.ap, "laufen", 0.1)
 			if randf() < 0.04:
 				Klang.spiele("junges", i.ort, randf_range(1.1, 1.3), 0.4)
 		else:
 			i.v = Vector3.ZERO
 			if i.ap.current_animation in ["laufen", ""]:
-				i.ap.play("sitzen", 0.2)
+				Nachlauf.spiele(i.ap, "sitzen", 0.2)
 	i.v.y -= 15.0 * dt
 	i.ort += i.v * dt
 	i.ort.y = maxf(i.ort.y, welt.gelaende.hoehe(i.ort.x, i.ort.z))

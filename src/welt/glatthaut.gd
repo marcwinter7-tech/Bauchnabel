@@ -373,6 +373,7 @@ func _welle_schritt(dt: float) -> void:
 
 func _spalte_glaetten(x: int) -> void:
 	var nrs := PackedInt32Array()
+	var schaum := PackedVector2Array()
 	for fz in Glattrasur.TIEF:
 		if not regel.felder[fz * Glattrasur.BREIT + x] & Glattrasur.GEHT:
 			continue
@@ -386,8 +387,12 @@ func _spalte_glaetten(x: int) -> void:
 					_maske[k + 1] = 0
 		var p := Glattrasur.mitte(fz * Glattrasur.BREIT + x)
 		welt.flaum.maehen(Vector3(p.x, 0, p.y), 0.36)
-		if fehlt and randf() < 0.1:
-			welt.effekte.zeigen("schaum", _auf(p, 0.2))
+		if fehlt:
+			schaum.append(p)
+	if x % 2 == 0 and not schaum.is_empty(): # höchstens drei je Schritt über die Breite verteilt, sonst reicht der Vorrat nicht und Flocken verschwinden mitten im Flug
+		var viele := mini(3, ceili(schaum.size() / 3.0))
+		for k in viele:
+			welt.effekte.zeigen("wellenschaum", _auf(schaum[int((k + randf()) * schaum.size() / viele)], 0.1))
 	if x % 2 == 0:
 		var mx := floori(Glattrasur.ECKE.x + x * Glattrasur.FELD)
 		for mz in range(int(Glattrasur.ECKE.y), int(Glattrasur.ECKE.y + Glattrasur.TIEF * Glattrasur.FELD)):

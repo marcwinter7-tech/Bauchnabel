@@ -581,6 +581,7 @@ func schicht_oeffnen(nr: int) -> void:
 		schichtwelt.name = "Alt"
 		schichtwelt.process_mode = Node.PROCESS_MODE_DISABLED # sonst rechnet sie noch ein Bild lang mit der neuen Schicht
 		schichtwelt.queue_free()
+		Klang.loslassen()
 	Look.netze_vergessen()
 	_schichtwelt_bauen(nr)
 	if schichtwelt.leer_gespeichert():

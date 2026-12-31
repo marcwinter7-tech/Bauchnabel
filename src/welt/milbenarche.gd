@@ -43,6 +43,10 @@ func _bauen() -> void:
 	add_child(_modell)
 	_ap = _modell.find_child("AnimationPlayer", true, false)
 	_ap.get_animation("schaukeln").loop_mode = Animation.LOOP_LINEAR
+	var schaukeln := _ap.get_animation("schaukeln")
+	for i in schaukeln.get_track_count(): # die Größe des Schirms stellt _zusammenfallen
+		if str(schaukeln.track_get_path(i)).ends_with("Fallschirm"):
+			schaukeln.track_set_enabled(i, false)
 	_ap.play("schaukeln")
 	_schirm = _modell.find_child("Fallschirm", true, false)
 	_schirm.visible = false
@@ -85,7 +89,7 @@ func _raeumen() -> void:
 func _tut(m: Node3D, a: String) -> void:
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap.current_animation != a:
-		ap.play(a, 0.12)
+		Nachlauf.spiele(ap, a, 0.12)
 
 ## Nach dem Nieser: gleich taucht sie am Himmel auf.
 func landen() -> void:
@@ -190,8 +194,8 @@ func _schweben(dt: float) -> void:
 		zustand = Z.STEHT
 		_uhr = 0.0
 		_feder.x = Vector3.ONE * -0.12
-		_ap.play("schaukeln", 0.3)
-		_schirm.visible = false
+		Nachlauf.spiele(_ap, "schaukeln", 0.3)
+		_zusammenfallen()
 		welt.effekte.zeigen("staub", position)
 		Klang.spiele("chor_jubel", position)
 		for k in _milben.size():
@@ -199,7 +203,27 @@ func _schweben(dt: float) -> void:
 		get_tree().create_timer(6.0, false).timeout.connect(func() -> void: # die meisten steigen aus, vier passen aufs Boot auf
 			for k in _milben.size():
 				if k >= 4 and zustand == Z.STEHT:
-					welt.effekte.zeigen("staub", _milben[k].global_position)
-					_milben[k].visible = false
+					_aussteigen(_milben[k], (k - 4) * 0.23)
 				else:
 					_tut(_milben[k], "ruhe"))
+
+## Der Schirm hat keinen Wind mehr: Er sackt in sich zusammen und wird eingeholt.
+func _zusammenfallen() -> void:
+	var w := create_tween()
+	w.tween_property(_schirm, "scale", Vector3(1.15, 0.12, 1.15), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	w.tween_property(_schirm, "scale", Vector3.ONE * 0.03, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	w.tween_callback(_schirm.hide) # groß wird er beim nächsten Aufklappen von selbst
+
+## Eine nach der anderen hüpft über die Bordwand und taucht im Fell unter.
+func _aussteigen(m: Node3D, warten: float) -> void:
+	var von := m.position
+	var hin := von + Vector3(von.x, 0.0, von.z).normalized() * 2.2
+	var hupf := func(f: float) -> void:
+		m.position = von.lerp(hin, f) + Vector3.UP * (4.0 * 1.3 * f * (1.0 - f) - 1.6 * f * f)
+		m.scale = Vector3.ONE * lerpf(1.0, 0.05, smoothstep(0.75, 1.0, f))
+	var w := create_tween()
+	w.tween_interval(warten)
+	w.tween_method(hupf, 0.0, 1.0, 0.6)
+	w.tween_callback(func() -> void:
+		welt.effekte.zeigen("staub", m.global_position)
+		m.visible = false)

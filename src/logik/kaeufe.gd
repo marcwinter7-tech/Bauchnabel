@@ -141,6 +141,7 @@ static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictiona
 		for name: String in ["saugkraft", "tank", "schussrate"]:
 			w[name] *= Andenken.mal(bal, stand, profil, "sauger")
 	w["schussweite"] = minf(float(w["schussweite_max"]), float(w["schussweite"]) + float(w.get("schussweite_je_druckkessel", 0.0)) * stufe(stand, "druckkessel"))
+	w["mahd_breite"] = bahn(float(w["mahd_breite"]), float(w["mahd_breite_voll_bis"]), float(w["mahd_breite_danach"]))
 	if float(w.get("fundalbum", 0.0)) > 0.0: # jede gefundene Art zählt einmal
 		w["preis"] *= 1.0 + float(bal.roh["funde"].get("album_je_art", 0.02)) * stand.funde.size()
 	if float(w.get("gravur", 0.0)) > 0.0: # jeder freie Buchstabe auf dem Piercingring zählt für immer
@@ -151,6 +152,11 @@ static func werte(bal: Balancing, stand: Spielstand, profil: String) -> Dictiona
 	if stand.knopf_rot:
 		w["preis"] *= 1.0 + float(bal.start()["knopf_rot"]["bonus_preis"])
 	return w
+
+## Breite der gemähten Bahn: Bis voll_bis wächst sie, wie die Klinge es sagt, danach nur noch ein festes Stück je Stufe.
+## Sonst wäre sie in Schicht 10 über 1000 m breit und ein einziger Strich rasierte den ganzen Bauch.
+static func bahn(breite: float, voll_bis: float, danach: float) -> float:
+	return breite if breite <= voll_bis else voll_bis + danach * log(breite / voll_bis)
 
 ## Der günstigste sichtbare Kauf, für "Noch 34 € bis zum Rasierer".
 static func naechstes_ziel(bal: Balancing, stand: Spielstand) -> String:
