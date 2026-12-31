@@ -58,7 +58,7 @@ func aufbauen() -> void:
 	schild.rotation.y = -0.35
 	_dinge.append([schild, Vector3(so.x, welt.gelaende.hoehe(so.x, so.y) - 0.1, so.y), so])
 	Spiel.kaufbar_geworden.connect(func(_id: String) -> void:
-		if Time.get_ticks_msec() < _klingel_ab: # wird mehreres zugleich bezahlbar, klingelt es einmal
+		if not is_inside_tree() or Time.get_ticks_msec() < _klingel_ab: # die alte Welt wird gerade abgebaut. Oder es wird mehreres zugleich bezahlbar, klingelt es einmal
 			return
 		_klingel_ab = Time.get_ticks_msec() + 1500
 		_klingel.stoss(Vector3(0, 0, 1.6))

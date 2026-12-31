@@ -58,6 +58,10 @@ func fuellen() -> void:
 		if not _setzen(p, false):
 			_leer.append([p, randf()])
 
+## Wie viele Teile gerade oben liegen
+func liegt() -> int:
+	return _platz_von.size()
+
 func leeren() -> void:
 	for p in teil.size():
 		if teil[p] >= 0:

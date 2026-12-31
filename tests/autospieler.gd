@@ -1525,10 +1525,29 @@ func _pumpen(dt: float) -> bool:
 			sp.steuerung.pumpe_neu = true
 		return true
 	if p != null:
-		if p.zustand == Tauchpumpe.Z.LIEGT and _uhr > 0.3:
-			_uhr = 0.0
-			sp.steuerung.pumpe_neu = true
+		if p.zustand == Tauchpumpe.Z.LIEGT and _uhr > 0.3: # trocken gefallen: erst woanders hinschauen, V wirft gleich dorthin
+			if not _pumpe_neu_gezielt:
+				_pumpe_neu_gezielt = true
+				_such_uhr = 0.0
+				_pumpenziel(dt)
+			if _schau(_ziel, dt) < 0.1:
+				_uhr = 0.0
+				_pumpe_neu_gezielt = false
+				sp.steuerung.pumpe_neu = true
 		return true
+	_pumpenziel(dt)
+	if Vector2(_ziel.x - sp.ort.x, _ziel.z - sp.ort.z).length() > float(Tauchpumpe.zahlen()["wurfweite_m"]) - 1.0:
+		_geradeaus(_ziel, dt)
+	elif _schau(_ziel, dt) < 0.1 and _uhr > 0.5:
+		sp.steuerung.pumpe_neu = true
+		_uhr = 0.0
+	return true
+
+var _pumpe_neu_gezielt := false
+
+func _pumpenziel(dt: float) -> void:
+	var sp := welt.ich
+	var sw := welt.schichtwelt
 	_such_uhr -= dt
 	if _such_uhr <= 0.0:
 		_such_uhr = 3.0
@@ -1544,12 +1563,22 @@ func _pumpen(dt: float) -> bool:
 				var o := Vector3(randf_range(-15, 15), sw.see.masse.spiegel, randf_range(-15, 15))
 				if sw.see.masse.im_schlamm(o.x, o.z) and (best < 0 or o.distance_to(sp.ort) < _ziel.distance_to(sp.ort)):
 					best = 0; _ziel = o
-	if Vector2(_ziel.x - sp.ort.x, _ziel.z - sp.ort.z).length() > float(Tauchpumpe.zahlen()["wurfweite_m"]) - 1.0:
-		_geradeaus(_ziel, dt)
-	elif _schau(_ziel, dt) < 0.1 and _uhr > 0.5:
-		sp.steuerung.pumpe_neu = true
-		_uhr = 0.0
-	return true
+
+## Für die Meldung, wenn er hängt: Was macht die Pumpe, was liegt um sie herum?
+func pumpenlage() -> String:
+	var sw := welt.schichtwelt
+	if sw == null or sw.see == null:
+		return "kein See"
+	var p: Tauchpumpe.Pumpe = sw.pumpen.pumpen.get(welt.ich.id)
+	var frei := sw.brocken.liste.filter(func(b: Variant) -> bool: return b.frei).size()
+	var t := "Brei %d von %d, davon schwimmen %d Teile, %d Inseln ragen heraus, Spiegel %.1f" % [sw.see.masse.brei, sw.see.masse.brei_voll, sw.decke.liegt(), frei, sw.see.masse.spiegel]
+	if p == null:
+		return t + ", keine Pumpe draußen"
+	var sorten := {}
+	for i in welt.fusselfeld.im_kegel(sw.pumpen.quelle(welt.ich.id), Vector3.UP, Tauchpumpe.SOG, -1.0):
+		var art: int = welt.fusselfeld.teil(i)["art"]
+		sorten[art] = int(sorten.get(art, 0)) + 1
+	return t + ", Pumpe %s nass %s bereit %s bei %s, in Reichweite %s, Schluckgröße %s, verstopft %s, saugt %s" % [Tauchpumpe.Z.keys()[p.zustand], p.nass, sw.pumpen.bereit(welt.ich.id), p.ort.snappedf(0.1), sorten, Spiel.wert("schluckgroesse"), welt.ich.saugen.stopfen.klemmt(), welt.ich.saugen.an]
 
 func _sammeln(dt: float) -> void:
 	var sp := welt.ich

@@ -234,9 +234,10 @@ func flutwelle(ort: Vector3, hin: Vector3, inseln: PackedInt32Array) -> void:
 func anstossen(staerke: Vector3) -> void:
 	_schwappt.stoss(staerke)
 
-## Kein Brei und keine Insel zu sehen, aber noch nicht fertig: Die nächste Insel taucht auf.
+## Nichts Schwimmendes und keine Insel zu sehen, aber noch nicht fertig: Die nächste Insel taucht auf.
+## Die Menge an Brei allein sagt es nicht: In den letzten Pfützen zeigen auch 300 Flocken kein einziges Teil.
 func _nachschub(dt: float) -> void:
-	if masse.brei > 12.0 or baeche.laeuft() or Spiel.stand.anteil(Spiel.bal) >= 1.0:
+	if masse.brei > 12.0 and welt.schichtwelt.decke.liegt() > 0 or baeche.laeuft() or Spiel.stand.anteil(Spiel.bal) >= 1.0:
 		_auftauch_uhr = 0.0
 		return
 	var b := welt.schichtwelt.brocken

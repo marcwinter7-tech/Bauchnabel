@@ -183,14 +183,17 @@ func _bewegen(p: Pumpe, s: Spieler, dt: float) -> void:
 			p.zug = move_toward(p.zug, 1.0 if schafft else (0.35 if saugt else 0.0), dt * 3.0)
 			if s.lokal:
 				_wittern(p, dt)
-			p.ort += p.hin * dt
+			p.ort += _im_brei(p, p.hin * dt) if p.nass else p.hin * dt
 			# Der Schlauch ist nicht endlos: Wer weiterläuft, zieht sie hinter sich her
 			var lang := float(zahlen()["schlauch_m"])
 			var d := Vector3(p.ort.x - s.ort.x, 0, p.ort.z - s.ort.z)
 			if d.length() > lang - 0.5 and d.length() < lang * REISST:
 				var soll := s.ort + d.normalized() * (lang - 0.5)
 				p.ort = p.ort.move_toward(Vector3(soll.x, p.ort.y, soll.z), dt * 7.0)
-			var frei := welt.schichtwelt.hindernis_weg(g.begrenzen(p.ort, 1.0), 0.7)
+			p.ort = g.begrenzen(p.ort, 1.0)
+			var frei := welt.schichtwelt.hindernis_weg(p.ort, 0.7)
+			if p.nass and see.masse.im_schlamm(p.ort.x, p.ort.z) and not see.masse.im_schlamm(frei.x, frei.z):
+				frei = p.ort # lieber dicht an der Insel als von ihr aufs Ufer geschoben, dort hustet sie nur
 			p.ort = Vector3(frei.x, 0, frei.z)
 			p.ort.y = g.hoehe(p.ort.x, p.ort.z) - (0.22 if p.nass else 0.0)
 			if not p.nass and s.lokal:
@@ -246,6 +249,14 @@ func _wittern(p: Pumpe, dt: float) -> void:
 	var d := (m / n - p.ort) if n > 0 else Vector3(-p.ort.x, 0, -p.ort.z)
 	d.y = 0.0
 	p.hin = d.normalized() * TREIBT * clampf(d.length(), 0.0, 1.0)
+
+## Solange sie schwimmt, paddelt sie nicht von selbst aufs Trockene, sondern am Ufer entlang.
+func _im_brei(p: Pumpe, weg: Vector3) -> Vector3:
+	var see := welt.schichtwelt.see
+	for w: Vector3 in [weg, Vector3(weg.x, 0, 0), Vector3(0, 0, weg.z)]:
+		if see.masse.im_schlamm(p.ort.x + w.x, p.ort.z + w.z):
+			return w
+	return Vector3.ZERO
 
 func _zeigen(p: Pumpe, s: Spieler, dt: float) -> void:
 	var v := Vector3.UP * welt.gelaende.versatz(p.ort.x, p.ort.z)
