@@ -1304,7 +1304,7 @@
    "art": "verhalten",
    "text": "Ein Treffer in eine glitzernde Ader sprengt die ganze Ader auf.",
    "schicht": 3,
-   "preis": 2300000,
+   "preis": 2100000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -1336,7 +1336,7 @@
    "art": "neu",
    "text": "Alle paar Minuten taucht ein Keks auf. Knacken und einen von drei kurzen Wünschen wählen.",
    "schicht": 3,
-   "preis": 2500000,
+   "preis": 2100000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -1370,7 +1370,7 @@
    "art": "verhalten",
    "text": "Der Tank trennt Staub ab und schießt ihn als Extrasalve hinterher.",
    "schicht": 3,
-   "preis": 2900000,
+   "preis": 2200000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -1409,7 +1409,7 @@
    "art": "zahl",
    "text": "Jeder Treffer dreht die Mühle doppelt so stark an.",
    "schicht": 3,
-   "preis": 3300000,
+   "preis": 2400000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -1436,7 +1436,7 @@
    "art": "neu",
    "text": "Schießt Pfeffer bis zu Brunos Nase. Damit löst ihr den Großen Nieser aus.",
    "schicht": 3,
-   "preis": 3600000,
+   "preis": 1900000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -1532,7 +1532,7 @@
    "art": "neu",
    "text": "Schaum macht zähen Schlamm flüssig, dann fließt er von selbst bergab.",
    "schicht": 4,
-   "preis": 4000000,
+   "preis": 2500000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2571,7 +2571,7 @@
    "art": "neu",
    "text": "Schaut durch den Haufen und zeigt, wo sich das Graben lohnt.",
    "schicht": 6,
-   "preis": 120000000000,
+   "preis": 90000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2608,7 +2608,7 @@
    "art": "neu",
    "text": "Schießt einen Haken an einem Faden und zieht euch hin, oder große Dinge zu euch.",
    "schicht": 6,
-   "preis": 240000000000,
+   "preis": 100000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2642,7 +2642,7 @@
    "art": "neu",
    "text": "Presst Metall zu Münzen. Ein Volltreffer mit Münzen löst einen Geldregen aus.",
    "schicht": 6,
-   "preis": 270000000000,
+   "preis": 115000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2674,7 +2674,7 @@
    "art": "neu",
    "text": "Ganze Spielzeugautos verschwinden am Stück im Sauger.",
    "schicht": 6,
-   "preis": 380000000000,
+   "preis": 150000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2706,7 +2706,7 @@
    "art": "verhalten",
    "text": "Der Magnet hält ein einzelnes Riesending und schwingt es als Abrissbirne.",
    "schicht": 6,
-   "preis": 700000000000,
+   "preis": 260000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2739,7 +2739,7 @@
    "art": "verhalten",
    "text": "Metallteile kreisen um euch und schmirgeln alles ab.",
    "schicht": 6,
-   "preis": 700000000000,
+   "preis": 260000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2772,7 +2772,7 @@
    "art": "neu",
    "text": "Drei Kartenstücke zeigen einen Großfund, den nur alle zusammen bergen.",
    "schicht": 6,
-   "preis": 800000000000,
+   "preis": 360000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2804,7 +2804,7 @@
    "art": "neu",
    "text": "Eine Deodose auf dem Rücken: kurze Flüge mit Blütenduft.",
    "schicht": 6,
-   "preis": 900000000000,
+   "preis": 420000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2838,7 +2838,7 @@
    "art": "verhalten",
    "text": "Speichert vollen Schwung und gibt ihn auf Knopfdruck frei.",
    "schicht": 6,
-   "preis": 950000000000,
+   "preis": 480000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2872,7 +2872,7 @@
    "art": "verhalten",
    "text": "Jeder fünfte Fund enthält noch einen Fund, und der vielleicht noch einen.",
    "schicht": 6,
-   "preis": 1000000000000,
+   "preis": 550000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2904,7 +2904,7 @@
    "art": "neu",
    "text": "Trommelt im Takt auf den Bauch und löst Magenknurren selbst aus.",
    "schicht": 6,
-   "preis": 1200000000000,
+   "preis": 650000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2936,7 +2936,7 @@
    "art": "neu",
    "text": "Funde im Lager versteigern: sofort nehmen oder auf ein höheres Gebot warten.",
    "schicht": 6,
-   "preis": 1200000000000,
+   "preis": 700000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -2968,7 +2968,7 @@
    "art": "verhalten",
    "text": "Roboter bringen gefundene Kisten ins Lager.",
    "schicht": 6,
-   "preis": 1200000000000,
+   "preis": 750000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3005,7 +3005,7 @@
    "art": "neu",
    "text": "Ein Pfiff, und die Milben räumen, wohin ihr zeigt.",
    "schicht": 7,
-   "preis": 420000000000,
+   "preis": 320000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3068,7 +3068,7 @@
    "art": "neu",
    "text": "Träger bilden Ketten und bringen Haufen allein zum Trichter.",
    "schicht": 7,
-   "preis": 2800000000000,
+   "preis": 800000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3100,7 +3100,7 @@
    "art": "neu",
    "text": "Am Schwarzen Brett hängen Wünsche der Milben. Belohnung: Knöpfe für Umbauten.",
    "schicht": 7,
-   "preis": 2900000000000,
+   "preis": 850000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3134,7 +3134,7 @@
    "art": "neu",
    "text": "Gräber lösen festes Zeug vor euch, damit ihr nur noch saugen müsst.",
    "schicht": 7,
-   "preis": 3000000000000,
+   "preis": 950000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3166,7 +3166,7 @@
    "art": "neu",
    "text": "Sattelt eine große Milbe. Sie klettert Wände hoch und frisst unterwegs Fusseln.",
    "schicht": 7,
-   "preis": 3200000000000,
+   "preis": 1100000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3205,7 +3205,7 @@
    "art": "neu",
    "text": "Eine Seilbahn voller Fusselkörbe fährt vom tiefsten Punkt bis ins Lager.",
    "schicht": 7,
-   "preis": 2900000000000,
+   "preis": 900000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3244,7 +3244,7 @@
    "art": "neu",
    "text": "Händler verkaufen besser und feilschen um eure Funde.",
    "schicht": 7,
-   "preis": 3000000000000,
+   "preis": 1000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3276,7 +3276,7 @@
    "art": "verhalten",
    "text": "Milben rennen im Laufrad eures Saugers. Je voller das Volk, desto stärker, bis +60 %.",
    "schicht": 7,
-   "preis": 3200000000000,
+   "preis": 1050000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3310,7 +3310,7 @@
    "art": "neu",
    "text": "Eine zweite Mühle, die nur für die Milben mahlt, mit eigenem Schwung.",
    "schicht": 7,
-   "preis": 4900000000000,
+   "preis": 1400000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3342,7 +3342,7 @@
    "art": "verhalten",
    "text": "Milben vermehren sich doppelt so schnell. Die Kleinen kullern im Weg herum.",
    "schicht": 7,
-   "preis": 7000000000000,
+   "preis": 1800000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3369,7 +3369,7 @@
    "art": "neu",
    "text": "Tauscht doppelte Funde gegen Knöpfe und Seltenes.",
    "schicht": 7,
-   "preis": 7400000000000,
+   "preis": 2100000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3401,7 +3401,7 @@
    "art": "neu",
    "text": "Ein Milbenchor kitzelt nebenbei, die Anzeige füllt sich langsam von selbst.",
    "schicht": 7,
-   "preis": 7700000000000,
+   "preis": 2400000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3433,7 +3433,7 @@
    "art": "verhalten",
    "text": "Unter dem T-Shirt wird es Nacht: Milben leuchten und arbeiten doppelt.",
    "schicht": 7,
-   "preis": 8400000000000,
+   "preis": 2800000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3865,7 +3865,7 @@
    "art": "verhalten",
    "text": "Milben trauen sich an die Schlote und sammeln Gas für euch.",
    "schicht": 8,
-   "preis": 2200000000000000,
+   "preis": 1600000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3897,7 +3897,7 @@
    "art": "neu",
    "text": "Zündet ihr Gas im Kitzelrausch, beginnt der Rausch von vorn.",
    "schicht": 8,
-   "preis": 2200000000000000,
+   "preis": 1700000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [
@@ -3929,7 +3929,7 @@
    "art": "neu",
    "text": "Große Explosionen pressen manchmal Ruß zu Diamanten.",
    "schicht": 8,
-   "preis": 2200000000000000,
+   "preis": 1900000000000000,
    "stufen": 1,
    "preis_faktor": 1.0,
    "braucht": [

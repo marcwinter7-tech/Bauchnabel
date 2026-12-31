@@ -84,7 +84,13 @@ func _ready() -> void:
 	Spiel.durchbruch_geschafft.connect(func(b: float, nr: int) -> void:
 		if nr >= int(_arg.get("bis", "1")) and Spiel.stand.nieser >= int(_arg.get("nieser", "0")):
 			_fertig = Spiel.stand.spielzeit
-		print("%s  DURCHBRUCH Schicht %d, Belohnung %s, längste Kaufpause bis hier %d s" % [_uhr(Spiel.stand.spielzeit), nr, Zahlen.geld(b), _laengste]))
+		print("%s  DURCHBRUCH Schicht %d, Belohnung %s, längste Kaufpause bis hier %d s" % [_uhr(Spiel.stand.spielzeit), nr, Zahlen.geld(b), _laengste])
+		if _arg.has("staende") and Spiel.stand.nieser == _nieser_dort(nr): # Stand vor jeder neuen Schicht, zum Weiterspielen mit stand=
+			_ablegen.call_deferred(int(_arg["staende"]) + nr))
+
+## So oft wird geniest, bevor es unter Schicht nr zum ersten Mal weitergeht.
+func _nieser_dort(nr: int) -> int:
+	return (Spiel.bal.roh["nieswurz"]["niesreiz_voll_nach_schicht"] as Array).filter(func(n: Variant) -> bool: return int(n) < nr).size()
 
 func _kauf_schreiben(id: String, z: float) -> void:
 	if id != "handsauger": _laengste = maxf(_laengste, z - _letzte)
