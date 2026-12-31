@@ -31,6 +31,10 @@ static func meldung(fehlt: PackedStringArray, falsch: PackedStringArray) -> Stri
 		s += "Diese Datei hier ist zu alt oder wurde nicht ganz geladen. Bitte lösche sie:\n\n      %s\n\n" % "\n      ".join(falsch).replace("/", "\\" if OS.has_feature("windows") else "/")
 	return s + "So geht es:\n1. Lade die fehlende Datei aus dem Projektordner. Sie liegt dort neben der ZIP-Datei.\n2. Lass sie einfach im Ordner Downloads liegen oder lege sie neben Nabelschau.exe.\n3. Warte, bis sie ganz geladen ist, und starte Nabelschau.exe noch einmal."
 
+## Für Updates: Liegt diese Inhaltsdatei schon irgendwo, wo sie der nächste Start findet?
+static func vorhanden(t: Dictionary) -> bool:
+	return _suchen(t["name"]).any(func(p: String) -> bool: return _passt(p, {"bytes": t["groesse"], "ende": t["ende"]}))
+
 static func _passt(pfad: String, t: Dictionary) -> bool:
 	var f := FileAccess.open(pfad, FileAccess.READ)
 	if not f or f.get_length() != int(t["bytes"]):
