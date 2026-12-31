@@ -213,6 +213,7 @@ func _vergleichen(name: String, frisch: Dictionary, jetzt: Dictionary) -> void:
 	var anders: Array[String] = []
 	for k: String in jetzt:
 		if (frisch.get(k) == null or jetzt[k] == null) and "/nabel_" in k: continue # bei Look._tiefe erst nach dem ersten Laden gesetzt
+		if k.get_slice("/", 1) in ["wind", "staerke", "schatten", "lampen"]: continue # bewegt sich ständig
 		if frisch.has(k) and not _gleich(frisch[k], jetzt[k]): anders.append("%s: %s statt %s" % [k, str(jetzt[k]).left(50), str(frisch[k]).left(50)])
 	_wahr(anders.is_empty(), "%s: %d Werte anders" % [name, anders.size()])
 	for a in anders: print("    ", a)
