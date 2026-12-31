@@ -205,7 +205,7 @@ func _huegel_bauen(x: float, z: float) -> void:
 	_huegel.position = Vector3(x, welt.gelaende.hoehe(x, z), z)
 	_huegel.scale = Vector3.ONE * 0.01
 
-## Der Fund springt hoch, dreht sich einmal und fliegt dem Nächststehenden in die Tasche.
+## Der Fund springt hoch, dreht sich einmal und fliegt dem Nächststehenden in die Tasche. Der sieht ihn bis dicht vor sich kommen.
 func _einstecken() -> void:
 	if _bild == null:
 		return
@@ -218,14 +218,17 @@ func _einstecken() -> void:
 	var von := b.position
 	var gross := b.scale
 	var dreht := b.rotation.y
+	var licht := _licht
+	_schein.visible = false # so dicht vor den Augen wäre er ein gelber Schleier
 	var flug := func(f: float) -> void:
-		var hin := smoothstep(0.35, 1.0, f)
-		var tasche := wer.ort + Vector3.UP * (0.7 + welt.gelaende.versatz(wer.ort.x, wer.ort.z)) if is_instance_valid(wer) else von
-		b.position = (von + Vector3.UP * 1.1 * sin(minf(f / 0.45, 1.0) * PI * 0.5)).lerp(tasche, hin * hin)
+		var hin := smoothstep(0.3, 1.0, f)
+		var tasche := wer.kamera.global_transform * Vector3(0.02, -0.12 - 0.75 * smoothstep(0.72, 1.0, f), -1.05) if is_instance_valid(wer) and wer.lokal else wer.ort + Vector3.UP * (0.7 + welt.gelaende.versatz(wer.ort.x, wer.ort.z)) if is_instance_valid(wer) else von
+		b.position = (von + Vector3.UP * 0.7 * sin(minf(f / 0.45, 1.0) * PI * 0.5)).lerp(tasche, hin)
 		b.rotation.y = dreht + TAU * f * (2.0 - f)
-		b.scale = gross * (1.0 + 0.18 * sin(minf(f / 0.4, 1.0) * PI)) * lerpf(1.0, 0.06, hin)
+		b.scale = gross * (1.0 + 0.18 * sin(minf(f / 0.4, 1.0) * PI)) * lerpf(1.0, 0.4, hin) * (1.0 - smoothstep(0.85, 1.0, f) * 0.7)
+		licht.light_energy = 1.6 * (1.0 - hin)
 	var w := b.create_tween()
-	w.tween_method(flug, 0.0, 1.0, 0.55)
+	w.tween_method(flug, 0.0, 1.0, 0.75)
 	w.tween_callback(b.queue_free)
 
 func nehmen() -> void:

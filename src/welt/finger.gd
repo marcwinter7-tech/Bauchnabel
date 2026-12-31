@@ -112,12 +112,18 @@ func _bahn(f: float) -> Vector2:
 	var g := zug - nr
 	var lage := Vector2(_strich(nr, minf(1.0, g / ZIEHT)), _spur(nr))
 	if g > ZIEHT and nr < ZUEGE - 1:
-		var zurueck := smoothstep(ZIEHT, 1.0, g)
+		var u := (g - ZIEHT) / (1.0 - ZIEHT) # er schwingt erst noch über das Ende hinaus, dann holt er zum nächsten Zug aus
+		var zurueck := smoothstep(0.0, 1.0, u)
 		lage = lage.lerp(Vector2(_strich(nr + 1, 0.0), _spur(nr + 1)), zurueck)
+		lage.x += _schwung() * (1.0 - ZIEHT) / ZUEGE * u * (1.0 - u) * (1.0 - u)
 	return ARM * lage.x + QUER * lage.y
 
 func _strich(nr: int, g: float) -> float:
 	return lerpf(-11.0 + nr * 0.9, 8.0 + nr * 0.7, g * g * (2.2 - 1.2 * g)) # erst gegen den Widerstand, dann rutscht er durch
+
+## Wie schnell die Kuppe am Ende eines Zuges noch ist, in Metern je Kratzdauer
+func _schwung() -> float:
+	return 18.8 * 0.8 / ZIEHT * ZUEGE
 
 func _spur(nr: int) -> float:
 	return [-9.5, -6.6, -8.6][nr]
@@ -128,7 +134,7 @@ func _abstand(f: float) -> float:
 	var g := zug - floorf(zug)
 	if int(zug) >= ZUEGE - 1 or g < ZIEHT:
 		return 0.0
-	return 7.5 * sin((g - ZIEHT) / (1.0 - ZIEHT) * PI) * (1.0 + 0.25 * (g - ZIEHT))
+	return 8.0 * sin(pow((g - ZIEHT) / (1.0 - ZIEHT), 1.45) * PI) # löst sich weich, setzt hart auf
 
 ## In der Fundgrube findet er die Magnete spannend. Seitdem klebt ihm eine Büroklammer am Nagel, für immer.
 func _klammer_zeigen() -> void:
@@ -174,6 +180,9 @@ func _process(dt: float) -> void:
 		var q := ARM * sin(_t * 3.4) * 2.6 + QUER * cos(_t * 2.3) * 2.2
 		var aus := ARM * -2.5 * smoothstep(HOLT_AUS, SCHLAEGT, _t) * (1.0 - smoothstep(SCHLAEGT, KOMMT_S, _t))
 		ort += Vector3(q.x * such + aus.x, 0, q.y * such + aus.y)
+	elif f >= 1.0 and not _eng() and not _see(): # auch der letzte Zug läuft aus, statt stehen zu bleiben
+		var nach := _schwung() / KRATZT_S * 0.13 * (1.0 - exp(-(_t - KOMMT_S - KRATZT_S) / 0.13))
+		ort += Vector3(ARM.x * nach, 0.0, ARM.y * nach)
 	if not _salz() and not _schlote(): # dort stellen _tippen und _zuhalten die Hand selbst
 		_stellen(ort)
 		_bild.arm_zur(Vector3(ARM.x * 75.0, 42.0, ARM.y * 75.0), dt)
