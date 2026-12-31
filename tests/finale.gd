@@ -387,7 +387,7 @@ func _weiter_bei_bruno() -> void:
 func _speichern_und_laden(nr := 6) -> void:
 	Spiel.speichern_erlaubt = true
 	Spiel.sichern()
-	Spiel.speichern_erlaubt = false
+	Spiel.speichern_erlaubt = _alt != ""
 	_szene.queue_free()
 	welt = null
 	await get_tree().process_frame
@@ -425,4 +425,4 @@ func _bei_rocko() -> void:
 		_wahr(FileAccess.file_exists(Speicher.pfad(97)), "der neue Stand ist gesichert")
 		Spiel.sichern()
 		var g := Speicher.laden(97)
-		_wahr(g != null and g.nieser == 5 and g.schicht_nr == 11 and g.andenken == s.andenken and is_equal_approx(g.geld, s.geld), "und lässt sich wieder laden, Geld %.0f" % s.geld)
+		_wahr(g != null and g.nieser == 5 and g.schicht_nr == 11 and g.andenken == s.andenken and is_equal_approx(g.geld, s.geld), "und lässt sich wieder laden, Geld %.0f, gelesen %s" % [s.geld, [g.nieser, g.schicht_nr, g.andenken, s.andenken, g.geld] if g else null])
