@@ -320,8 +320,8 @@ func duenne_vor(ort: Vector3, richtung: Vector3, weite: float, breite: float, ho
 	var r := int(ceilf((maxf(weite, breite) * 0.5 + 0.7) / ZELLE))
 	var cx := int(mitte.x / ZELLE)
 	var cz := int(mitte.z / ZELLE)
-	for z in range(cz - r - 1, cz + r + 2):
-		for x in range(cx - r - 1, cx + r + 2):
+	for z in range(maxi(-RASTER / 2, cz - r - 1), mini(RASTER / 2, cz + r + 2)):
+		for x in range(maxi(-RASTER / 2, cx - r - 1), mini(RASTER / 2, cx + r + 2)):
 			var c := (z + RASTER / 2) * RASTER + x + RASTER / 2
 			if not _stehend.has(c):
 				continue

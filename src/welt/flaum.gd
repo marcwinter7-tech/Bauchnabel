@@ -7,6 +7,7 @@ const HALB := 48.0
 const KARTE_N := 384
 const FELD := 9.0            # Kachelgröße, damit unsichtbare Teile nicht gezeichnet werden
 const MASKE_N := 400         # Fellmaske für die Haut darunter: 0,25 m je Bildpunkt
+const ZELLEN := 96           # so viele Meterzellen je Seite, in jeder 4 mal 4 Bildpunkte von Karte und Maske
 const STOPPEL := {"deck": 0.07, "unter": 0.3}
 const RASTER_M := {"deck": 0.34, "unter": 0.40}     # volle Dichte, sparsamere Grafik lässt Büschel weg
 const FALL_S := 0.16
@@ -20,6 +21,8 @@ var _geaendert := false
 var _felder: Array[MultiMeshInstance3D] = []
 var _zellen: Dictionary = {}            # Meterzelle -> Array[[MultiMesh nah, MultiMesh fern, Platz, Schnittort, Eigenes, Stoppellänge]]
 var _fallend: Array[Array] = []         # [Büschel, Uhr]
+var _kahl := PackedByteArray()          # je Meterzelle: 1 = hier ist alles gemäht, nichts mehr zu tun
+var _kahle := 0
 
 ## 1 = volles Fell, 0 = frei. freie_orte: x und z = Mitte, y = Radius
 static func dichte(x: float, z: float, freie_orte: Array[Vector3]) -> float:
@@ -32,6 +35,7 @@ static func dichte(x: float, z: float, freie_orte: Array[Vector3]) -> float:
 func aufbauen(freie_orte: Array[Vector3]) -> void:
 	_karte = Image.create(KARTE_N, KARTE_N, false, Image.FORMAT_L8)
 	_karte.fill(Color.WHITE)
+	_kahl.resize(ZELLEN * ZELLEN)
 	_maske = Image.create(MASKE_N, MASKE_N, true, Image.FORMAT_L8)
 	for i in MASKE_N:
 		for j in range(MASKE_N / 2, MASKE_N):
@@ -135,25 +139,56 @@ func _grafik() -> void:
 			f.visibility_range_end = grenze
 
 ## Mäht einen Kreis. Gibt zurück, wie viel dabei gefallen ist (0 bis 1), für Schnipsel und Klang.
+## Geht Meterzelle für Meterzelle vor und lässt kahle aus: Mit später Klinge ist der Kreis größer als der ganze Bauch, und das in jedem Bild.
 func maehen(ort: Vector3, radius: float) -> float:
-	var je := KARTE_N / (2.0 * HALB)
-	var cx := (ort.x + HALB) * je
-	var cz := (ort.z + HALB) * je
-	var r := radius * je
+	if _kahle == _kahl.size():
+		return 0.0
 	var neu := 0
 	var alle := 0
-	for y in range(maxi(0, int(cz - r)), mini(KARTE_N, int(cz + r) + 2)):
-		for x in range(maxi(0, int(cx - r)), mini(KARTE_N, int(cx + r) + 2)):
-			if (x - cx) * (x - cx) + (y - cz) * (y - cz) <= r * r:
-				alle += 1
-				if _karte.get_pixel(x, y).r > 0.5:
-					_karte.set_pixel(x, y, Color.BLACK)
-					neu += 1
-	# Auch wo die grobe Karte schon leer ist, kann am Rand noch ein Büschel stehen: Was im Kreis steht, fällt immer.
-	var gefallen := _bueschel_schneiden(ort, radius)
-	if _maske_loeschen(ort, radius):
-		_geaendert = true
+	var gefallen := 0
+	var ganz := maxf(0.0, radius - 0.8) # innerhalb davon bleibt auch vom weichen Rand der Maske nichts stehen
+	for zz in range(maxi(-ZELLEN / 2, floori(ort.z - radius)), mini(ZELLEN / 2, floori(ort.z + radius) + 1)):
+		for zx in range(maxi(-ZELLEN / 2, floori(ort.x - radius)), mini(ZELLEN / 2, floori(ort.x + radius) + 1)):
+			var weg := Vector2(zx + 0.5 - ort.x, zz + 0.5 - ort.z)
+			var nr := (zz + ZELLEN / 2) * ZELLEN + zx + ZELLEN / 2
+			if _kahl[nr] == 1:
+				if weg.length_squared() <= radius * radius:
+					alle += 16
+				continue
+			if Vector2(maxf(0.0, absf(weg.x) - 0.5), maxf(0.0, absf(weg.y) - 0.5)).length_squared() > radius * radius:
+				continue
+			var stand := _zelle_maehen(zx, zz, ort, radius)
+			neu += stand.x
+			alle += stand.y
+			# Auch wo die grobe Karte schon leer ist, kann am Rand noch ein Büschel stehen: Was im Kreis steht, fällt immer.
+			gefallen += _bueschel_schneiden(Vector2i(zx, zz), ort, radius)
+			if Vector2(absf(weg.x) + 0.5, absf(weg.y) + 0.5).length_squared() <= ganz * ganz:
+				_kahl[nr] = 1
+				_kahle += 1
 	return maxf(float(neu) / maxf(1.0, alle), minf(1.0, gefallen * 0.05))
+
+## Karte und Fellmaske in einer Meterzelle. x = neu gemähte Punkte, y = alle Punkte im Kreis
+func _zelle_maehen(zx: int, zz: int, ort: Vector3, radius: float) -> Vector2i:
+	var zahl := Vector2i.ZERO
+	var c := Vector2(ort.x + HALB, ort.z + HALB) * 4.0
+	var m := Vector2(ort.x + 50.0, ort.z + 50.0) * 4.0
+	var r := radius * 4.0
+	for y in range(4):
+		for x in range(4):
+			var k := Vector2i((zx + ZELLEN / 2) * 4 + x, (zz + ZELLEN / 2) * 4 + y)
+			if (k.x - c.x) * (k.x - c.x) + (k.y - c.y) * (k.y - c.y) <= r * r:
+				zahl.y += 1
+				if _karte.get_pixelv(k).r > 0.5:
+					_karte.set_pixelv(k, Color.BLACK)
+					zahl.x += 1
+			k += Vector2i(8, 8) # die Maske ist rundum zwei Meter größer
+			var d := Vector2(k.x + 0.5, k.y + 0.5).distance_to(m)
+			if d < r:
+				var neu := smoothstep(r - 3.0, r, d)
+				if neu < _maske.get_pixelv(k).r - 0.004:
+					_maske.set_pixelv(k, Color.WHITE * neu)
+					_geaendert = true
+	return zahl
 
 func _process(dt: float) -> void:
 	_maske_uhr -= dt
@@ -181,39 +216,21 @@ func _kuerzen(b: Array, lang: float) -> void:
 	(b[0] as MultiMesh).set_instance_custom_data(b[2], e)
 	(b[1] as MultiMesh).set_instance_custom_data(b[2], e)
 
-## Schneidet alle Büschel im Kreis und sagt, wie viele es waren.
-func _bueschel_schneiden(ort: Vector3, radius: float) -> int:
+## Schneidet alle Büschel dieser Meterzelle, die im Kreis stehen, und sagt, wie viele es waren.
+func _bueschel_schneiden(zelle: Vector2i, ort: Vector3, radius: float) -> int:
 	var zahl := 0
-	for zx in range(floori(ort.x - radius), floori(ort.x + radius) + 1):
-		for zz in range(floori(ort.z - radius), floori(ort.z + radius) + 1):
-			var l: Array = _zellen.get(Vector2i(zx, zz), [])
-			var k := 0
-			while k < l.size():
-				var b: Array = l[k]
-				if Vector2((b[3] as Vector3).x - ort.x, (b[3] as Vector3).z - ort.z).length_squared() > radius * radius:
-					k += 1
-					continue
-				l[k] = l[-1]
-				l.pop_back()
-				_fallend.append([b, randf() * -0.05])
-				zahl += 1
+	var l: Array = _zellen.get(zelle, [])
+	var k := 0
+	while k < l.size():
+		var b: Array = l[k]
+		if Vector2((b[3] as Vector3).x - ort.x, (b[3] as Vector3).z - ort.z).length_squared() > radius * radius:
+			k += 1
+			continue
+		l[k] = l[-1]
+		l.pop_back()
+		_fallend.append([b, randf() * -0.05])
+		zahl += 1
 	return zahl
-
-## Die Fellmaske der Haut darunter. Sagt, ob sich etwas geändert hat.
-func _maske_loeschen(ort: Vector3, radius: float) -> bool:
-	var anders := false
-	var m := Vector2(ort.x + 50.0, ort.z + 50.0) * 4.0
-	var r := radius * 4.0
-	for y in range(maxi(0, int(m.y - r)), mini(MASKE_N, int(m.y + r) + 2)):
-		for x in range(maxi(0, int(m.x - r)), mini(MASKE_N, int(m.x + r) + 2)):
-			var d := Vector2(x + 0.5, y + 0.5).distance_to(m)
-			if d < r:
-				var alt := _maske.get_pixel(x, y).r
-				var neu := smoothstep(r - 3.0, r, d)
-				if neu < alt - 0.004:
-					_maske.set_pixel(x, y, Color.WHITE * neu)
-					anders = true
-	return anders
 
 ## Für den Spielstand: die Karte klein und gepackt als Text.
 func als_text() -> String:
@@ -230,6 +247,8 @@ func aus_text(t: String) -> void:
 	k.convert(Image.FORMAT_L8)
 	k.resize(KARTE_N, KARTE_N, Image.INTERPOLATE_BILINEAR)
 	_karte = k
+	_kahl.fill(0)
+	_kahle = 0
 	# Jedes Büschel fragt die Karte an seinem eigenen Fleck. Was sie nicht kennt, bleibt stehen und lässt sich noch abschneiden.
 	for c: Vector2i in _zellen:
 		var bleibt: Array = []
