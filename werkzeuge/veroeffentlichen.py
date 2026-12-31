@@ -59,7 +59,7 @@ def main(export: Path, klon: Path, hoch: bool) -> None:
                     f.seek(bis); luecke = f.read(ort - bis); assert ort >= bis and not any(luecke), "unerwartete Daten zwischen den Stücken"
                     b = f.read(n); bis = ort + n; summe.update(luecke + b); m = hashlib.md5(b).hexdigest()
                     if m not in bestand["stuecke"]:
-                        if erstes: bestand["stuecke"][m] = None
+                        if erstes and d == exe: bestand["stuecke"][m] = None # das hat jeder schon. Die kleinen Dateien daneben könnten fehlen
                         else:
                             k = packer.compress(b); k = k if len(k) < 0.97 * n else b; assert len(k) < PAKET
                             if not pakete_neu or len(puffer) + len(k) > PAKET:

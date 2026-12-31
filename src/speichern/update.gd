@@ -124,6 +124,9 @@ func _holen() -> String:
 	for d: Dictionary in plan["dateien"]:
 		if d.has("ende") and Inhalt.vorhanden(d):
 			continue
+		var hier := ordner.path_join(d["name"])
+		if d["name"] != "Nabelschau.exe" and not d.has("ende") and FileAccess.file_exists(hier) and FileAccess.get_sha256(hier) == d["sha256"]:
+			continue
 		platz += int(d["groesse"])
 		bauen.append(d)
 		for s: Array in d["stuecke"]:
