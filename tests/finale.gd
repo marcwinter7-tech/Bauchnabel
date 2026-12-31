@@ -39,6 +39,7 @@ var _minute := 0.0
 var _bot_ab := 0.0
 var _bot_menge := -1.0
 var _bot_stand := 0.0
+var _laengstes := 0.0                  # längstes Bild der letzten Minute, nur Rechnen
 
 func _ready() -> void:
 	add_child(_ohr)
@@ -116,6 +117,7 @@ func _bot_an() -> void:
 
 func _bot_raeumt(dt: float) -> void:
 	_bot.schritt(dt)
+	_laengstes = maxf(_laengstes, Performance.get_monitor(Performance.TIME_PROCESS))
 	var s := Spiel.stand
 	if float(s.fussel_gesamt) != _bot_menge:
 		_bot_menge = float(s.fussel_gesamt)
@@ -125,7 +127,8 @@ func _bot_raeumt(dt: float) -> void:
 		_wahr(false, "zwei Minuten nichts geräumt: %s, Ort %s" % [Autospieler.M.keys()[_bot.modus], welt.ich.ort])
 	if s.spielzeit >= _minute:
 		_minute += 60.0
-		print("%s  Schicht %d, geräumt %.1f %%, Geld %s, %s" % [Zahlen.zeit(s.spielzeit), s.schicht_nr, 100.0 * s.anteil(Spiel.bal), Zahlen.geld(s.geld), Autospieler.M.keys()[_bot.modus]])
+		print("%s  Schicht %d, geräumt %.1f %%, Geld %s, %s, längstes Bild %d ms" % [Zahlen.zeit(s.spielzeit), s.schicht_nr, 100.0 * s.anteil(Spiel.bal), Zahlen.geld(s.geld), Autospieler.M.keys()[_bot.modus], _laengstes * 1000.0])
+		_laengstes = 0.0
 
 func _altes_laden() -> void:
 	DirAccess.copy_absolute(_alt, ProjectSettings.globalize_path(Speicher.pfad(97)))

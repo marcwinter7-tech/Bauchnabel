@@ -263,6 +263,8 @@ func _process(dt: float) -> void:
 	while not _einnahmen.is_empty() and _einnahmen[0][0] < stand.spielzeit - 60.0:
 		_einnahmen.pop_front()
 	_treffer_senden(dt)
+	if _kaufbar_faellig:
+		_kaufbar_pruefen()
 	if not bin_gastgeber():
 		return
 	_beste_messen()
@@ -351,7 +353,7 @@ func _gutschrift(betrag: float, menge: float, zaehlt: float, schicht: int, schwu
 	gutgeschrieben.emit(betrag, menge, schwung)
 	geld_geaendert.emit(stand.geld, betrag)
 	fortschritt_geaendert.emit(stand.anteil(bal))
-	_kaufbar_pruefen()
+	_kaufbar_faellig = true
 	_bereit_pruefen()
 
 ## Geld der Glattrasur: genau dieser Betrag, ohne Schwung, ohne Fusseln für die Schicht.
@@ -560,7 +562,7 @@ func _bonus(betrag: float, fund: String, leise := false) -> void:
 		if not leise:
 			fund_gemacht.emit(fund, betrag)
 	geld_geaendert.emit(stand.geld, betrag)
-	_kaufbar_pruefen()
+	_kaufbar_faellig = true
 
 func _bereit_pruefen() -> void:
 	if not _bereit_gemeldet and stand.anteil(bal) >= 1.0:
@@ -664,7 +666,11 @@ func _frisur(wer: String, nr: int) -> void:
 func ist_bereit() -> bool:
 	return stand.anteil(bal) >= 1.0 and not stand.unten_offen()
 
+## Neues Geld: einmal im nächsten Bild prüfen, nicht für jede Flocke. Eine Salve bringt über 500 Treffer in einem Bild.
+var _kaufbar_faellig := false
+
 func _kaufbar_pruefen() -> void:
+	_kaufbar_faellig = false
 	for u in bal.upgrades:
 		var id: String = u["id"]
 		var ja := Kaeufe.status(bal, stand, id) == Kaeufe.Status.KAUFBAR
