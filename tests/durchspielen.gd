@@ -27,7 +27,7 @@ func _ready() -> void:
 		_geld["Helfer" if absf(betrag - helfer) < helfer * 1e-6 else "selbst"] += betrag)
 	Spiel.fund_gemacht.connect(func(_id: String, betrag: float) -> void: _geld["Funde"] += betrag)
 	Spiel.feder_los.connect(func(betrag: float) -> void: _geld["Feder"] += betrag)
-	Spiel.speichern_erlaubt = _arg.has("laden")
+	Spiel.speichern_erlaubt = _arg.get("speichern", "1") == "1" # wie im echten Spiel, auf Platz 97: Ein Fehler beim Speichern leerte lange jede neue Schicht, und keiner sah es
 	Spiel.neues_spiel(97)
 	auto.drehtempo = float(_arg["dreh"])
 	auto.im_takt = float(_arg.get("takt", "0.5"))
@@ -47,7 +47,7 @@ func _ready() -> void:
 		Spiel.stand.stufen[id] = 1
 	if _arg.has("stand"): # einen abgelegten Stand weiterspielen
 		assert(Spiel.spiel_laden(int(_arg["stand"])))
-		Spiel.speichern_erlaubt = false
+		Spiel.platz = 97
 	if Spiel.stand.spielzeit > 0.0 and not _arg.has("stand"): # bei Rocko läuft die Uhr schon, gezählt wird ab jetzt
 		_arg["sekunden"] = str(float(_arg["sekunden"]) + Spiel.stand.spielzeit)
 		_letzte = Spiel.stand.spielzeit
@@ -154,7 +154,7 @@ func _neu_laden() -> void:
 	Spiel.platz = 97 # nie den Stand überschreiben, von dem aus gespielt wird
 	var vorher := _abdruck()
 	Spiel.sichern()
-	Spiel.speichern_erlaubt = false
+	Spiel.speichern_erlaubt = _arg.get("speichern", "1") == "1"
 	remove_child(_szene)
 	_szene.free()
 	assert(Spiel.spiel_laden(97))
@@ -211,10 +211,12 @@ func _process(dt: float) -> void:
 
 ## Stand für werkzeuge/bild.sh stand=<Platz> oder zum Weiterspielen
 func _ablegen(platz: int) -> void:
+	var war := Spiel.speichern_erlaubt
 	Spiel.speichern_erlaubt = true
 	Spiel.platz = platz
 	Spiel.sichern()
-	Spiel.speichern_erlaubt = false
+	Spiel.platz = 97
+	Spiel.speichern_erlaubt = war
 
 var _getragen_alt := 0.0
 var _geld := {"selbst": 0.0, "Helfer": 0.0, "Funde": 0.0, "Feder": 0.0} # der letzten Minute, nach Herkunft

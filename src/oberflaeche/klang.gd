@@ -11,6 +11,9 @@ const TABELLE := "res://assets/klaenge/klaenge.json"
 const STIMMEN := 40
 const STIMMEN_FLACH := 24
 const GLEICHE := 7              # so viele gleiche Klänge höchstens auf einmal, danach verstummt der älteste davon
+const WEICHEN_S := 0.2          # so weich blendet er dabei aus, ein harter Schnitt klingt abgehackt
+const IM_SELBEN_MOMENT := 3     # mehr gleiche Klänge auf einen Schlag hört man nicht einzeln, sie würden nur dröhnen und andere verdrängen
+const MOMENT_MS := 40
 const LADEN_ZUGLEICH := 2       # so viele Dateien laden Nebenfäden vor, das Bild wartet nie darauf
 const LADEN_PAUSE_MS := 8       # dazwischen Luft lassen, sonst kommt auf vollen Rechnern die Musik aus dem Takt
 const LEITER_S := 1.6           # nach dieser Pause beginnt eine Tonleiter von vorn
@@ -36,6 +39,8 @@ var _schleifen: Dictionary = {} # Name -> [Spieler, Soll, Ist, Grundlautstärke,
 var unbekannt: Dictionary = {} # Name -> wie oft ihn jemand rief, obwohl es ihn nicht gibt (für tests)
 var _einmalig: Dictionary = {} # Dauergeräusch -> dieselbe Aufnahme ohne Schleife
 var _klingt_aus: Dictionary = {} # Spieler -> [Aufnahme, Lautstärke]: Dauergeräusche, die nur kurz erklingen
+var _weicht: Dictionary = {}    # Spieler -> Lautstärke beim Ausblenden, weil derselbe Klang zu oft läuft
+var _eben: Dictionary = {}      # Name -> [Beginn des Moments, wie oft seitdem]
 var vergessen: Dictionary = {}  # Name -> wie oft ein Dauergeräusch niemand abgestellt hat (für tests/dauerton.gd)
 var _zuletzt: Dictionary = {}
 var _leitern: Dictionary = {}   # Name -> [Stufe, Zeitpunkt]
@@ -87,6 +92,8 @@ func _process(dt: float) -> void:
 		_schleife_schritt(name, _schleifen[name], dt)
 	if not _klingt_aus.is_empty():
 		_ausklingen()
+	if not _weicht.is_empty():
+		_weichen(dt)
 	var hall_soll := _hall_soll if Einstellungen.hole("ton_hall") else 0.0
 	if _hall and _hall_ist != hall_soll:
 		_hall_ist = move_toward(_hall_ist, hall_soll, dt * 0.35)
@@ -144,8 +151,18 @@ func _datei(name: String) -> AudioStream:
 	_zuletzt[name] = nr
 	return _laden(name, liste[nr])
 
-## Sucht eine Stimme: zuerst eine freie. Läuft derselbe Klang schon zu oft, weicht sein ältester,
-## sonst der Klang, der schon am weitesten durch ist. So reißt ein Regen aus Plopps nie eine Melodie ab.
+## Zu viele gleiche Klänge auf einen Schlag? Dann bleibt der neue stumm.
+func _gedraenge(name: String) -> bool:
+	var jetzt := Time.get_ticks_msec()
+	var e: Array = _eben.get_or_add(name, [jetzt, 0])
+	if jetzt - e[0] > MOMENT_MS:
+		e[0] = jetzt
+		e[1] = 0
+	e[1] += 1
+	return e[1] > IM_SELBEN_MOMENT
+
+## Sucht eine Stimme: zuerst eine freie. Läuft derselbe Klang schon zu oft, blendet sein ältester aus,
+## sind alle belegt, weicht der Klang, der schon am weitesten durch ist. So reißt ein Regen aus Plopps nie eine Melodie ab.
 func _stimme(spieler: Array, wer: Array[String], seit: PackedInt64Array, name: String) -> int:
 	var jetzt := Time.get_ticks_msec()
 	var frei := -1
@@ -154,20 +171,32 @@ func _stimme(spieler: Array, wer: Array[String], seit: PackedInt64Array, name: S
 	var fast_fertig := 0
 	var weiteste := -1.0
 	for i in spieler.size():
-		if not spieler[i].playing:
+		var p: Node = spieler[i]
+		if not p.playing:
 			frei = i
 			continue
-		if wer[i] == name:
+		var geht := _weicht.has(p)
+		if wer[i] == name and not geht:
 			gleiche += 1
 			if aelteste < 0 or seit[i] < seit[aelteste]:
 				aelteste = i
-		var anteil := float(jetzt - seit[i]) / maxf(1.0, spieler[i].stream.get_length() * 1000.0)
+		var anteil := 2.0 if geht else float(jetzt - seit[i]) / maxf(1.0, p.stream.get_length() * 1000.0)
 		if anteil > weiteste:
 			weiteste = anteil
 			fast_fertig = i
 	if gleiche >= GLEICHE:
-		return aelteste
+		if frei < 0:
+			return aelteste
+		_weicht[spieler[aelteste]] = spieler[aelteste].volume_db
+		_klingt_aus.erase(spieler[aelteste])
 	return frei if frei >= 0 else fast_fertig
+
+func _weichen(dt: float) -> void:
+	for p: Node in _weicht.keys():
+		p.volume_db -= 40.0 * dt / WEICHEN_S
+		if not p.playing or p.volume_db < _weicht[p] - 40.0:
+			p.stop()
+			_weicht.erase(p)
 
 var lachgas := false            # alle Stimmen rutschen zwei Oktaven hoch
 const STIMMHAFT := ["milbe_", "chor_", "bruno_", "koenigin_", "reitmilbe_", "schrubbi_", "laeufer_huch"]
@@ -225,6 +254,7 @@ const EINMAL_AUS_S := 0.7
 ## Ein Dauergeräusch, das jemand nur einmal ruft, liefe sonst für immer: Es bekommt eine Aufnahme ohne Schleife und klingt aus.
 func _einmal(name: String, s: AudioStream, p: Node) -> AudioStream:
 	_klingt_aus.erase(p)
+	_weicht.erase(p)
 	if not _tabelle[name].get("schleife", false):
 		return s
 	if not _einmalig.has(name):
@@ -249,7 +279,7 @@ func _ausklingen() -> void:
 ## Geräusch an einem Ort. tonhoehe 1.0 = normal, staerke 0..1.
 func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var s := _datei(name)
-	if s == null:
+	if s == null or _gedraenge(name):
 		return
 	var i := _stimme(_raum, _wer_raum, _seit_raum, name)
 	var p := _raum[i]
@@ -269,7 +299,7 @@ func spiele(name: String, ort: Vector3, tonhoehe := 1.0, staerke := 1.0) -> void
 ## Geräusch ohne Ort, für Oberfläche und eigenes Werkzeug.
 func spiele_flach(name: String, tonhoehe := 1.0, staerke := 1.0) -> void:
 	var s := _datei(name)
-	if s == null:
+	if s == null or _gedraenge(name):
 		return
 	var i := _stimme(_flach, _wer_flach, _seit_flach, name)
 	var p := _flach[i]

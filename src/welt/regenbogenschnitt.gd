@@ -339,7 +339,7 @@ func _absetzen() -> void:
 	var draussen := not s.im_nabel() or s.ort.y < Salzkristalle.BODEN - 20.0 or s.ort.y > Salzkristalle.BODEN + 14.0
 	sw.alle_absteigen()
 	if draussen or Vector2(s.ort.x, s.ort.z).length() > RADIUS - 1.2:
-		var w := atan2(s.ort.x, s.ort.z) if not draussen else TAU * welt.spieler.keys().find(s.id) / 4.0
+		var w := atan2(s.ort.x, s.ort.z) if not draussen else TAU * Netz.platz_von(s.id) / 4.0
 		s.ort = Vector3(sin(w), 0, cos(w)) * (RADIUS - 2.2)
 		s.ort.y = welt.gelaende.hoehe(s.ort.x, s.ort.z)
 		s.tempo = Vector3.ZERO

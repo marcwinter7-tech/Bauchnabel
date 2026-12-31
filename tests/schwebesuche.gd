@@ -173,7 +173,7 @@ func _pruefen(wo: String) -> void:
 	_wahr(versteckt == 0, "%s: %d Lose stecken in der Wand" % [wo, versteckt])
 	_wahr(f._aktiv.size() < 450, "%s: das meiste kommt zur Ruhe (%d noch in Bewegung)" % [wo, f._aktiv.size()])
 	var bei: Dictionary = {}
-	if welt.schichtwelt and not welt.schichtwelt.hoehle and not welt.schichtwelt.stadt: # Kaugummi klebt an Fäden, Krusten an Häusern
+	if welt.schichtwelt and not welt.schichtwelt.hoehle and not welt.schichtwelt.stadt and not welt.schichtwelt.nest: # Kaugummi klebt an Fäden, Krusten an Häusern, Fell am Urfussel
 		for b in welt.schichtwelt.brocken.liste:
 			var g := welt.schichtwelt.brocken.groesse(b)
 			var m := welt.schichtwelt.brocken as Moebel

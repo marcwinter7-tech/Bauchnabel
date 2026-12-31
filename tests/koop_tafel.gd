@@ -22,7 +22,6 @@ func _ready() -> void:
 	else:
 		await get_tree().create_timer(3.0).timeout
 		Netz.beigetreten.connect(func() -> void:
-			Spiel.profil = "gast%d" % Netz.eigene_id()
 			Spiel.stand_erbitten())
 		Spiel.stand_ersetzt.connect(_los, CONNECT_ONE_SHOT)
 		assert(Netz.beitreten("127.0.0.1") == OK)
