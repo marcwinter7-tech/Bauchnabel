@@ -209,9 +209,15 @@ static func netze(n: Node, erg: Array = []) -> Array:
 
 # Ein Netz aus einer GLB nach Namen, z. B. Look.netz("fussel", "FusselNah0")
 static func netz(datei: String, name: String) -> Mesh:
-	var s: Node = load(M + datei + ".glb").instantiate(); var erg: Mesh = null
-	for n in netze(s): if String(n.name) == name: erg = n.mesh
-	s.free(); return erg
+	if not _netze.has(datei): # einmal nachsehen, dann merken: Beim Bau einer Schicht wird hundertfach gefragt
+		var alle := {}; var s: Node = load(M + datei + ".glb").instantiate()
+		for n in netze(s): alle[String(n.name)] = n.mesh
+		s.free(); _netze[datei] = alle
+	return _netze[datei].get(name)
+
+static var _netze := {}               # Datei -> Name -> Netz, wird mit jeder neuen Schicht geleert
+
+static func netze_vergessen() -> void: _netze.clear()
 
 static func fussel_farbe(z: RandomNumberGenerator) -> Color:
 	var g := 0.0
@@ -1241,6 +1247,14 @@ static func stadt_setzen(s: float, li := {}) -> void:
 	if li.has("strahl"): li.strahl.light_energy = lerpf(5.5, 2.1, s); li.strahl.light_color = Color(e.strahl).lerp(Color("#ffd9b0"), s)
 # Der Stadtgrund als sauberes Rundnetz (Stufenkanten liegen genau auf den Punkten, keine Zacken). Stoff milben_boden, Karte "sauber" als Wert am Stoff setzen
 static func stadt_grund_bauen(eltern: Node) -> MeshInstance3D:
+	stadt_grund_vorab(); WorkerThreadPool.wait_for_task_completion(_stadtgrund_lauf); _stadtgrund_lauf = -1
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _stadtgrund); _stadtgrund = []
+	var m := MeshInstance3D.new(); m.name = "Stadtgrund"; m.mesh = am; m.material_override = material("milben_boden"); eltern.add_child(m); return m
+static var _stadtgrund: Array = []; static var _stadtgrund_lauf := -1
+# Rechnet das Netz schon nebenher aus, während man noch in Schicht 6 ist. Sonst steht beim Durchbruch das Bild
+static func stadt_grund_vorab() -> void:
+	if _stadtgrund_lauf < 0: _stadtgrund_lauf = WorkerThreadPool.add_task(_stadt_grund_rechnen)
+static func _stadt_grund_rechnen() -> void:
 	var rad := PackedFloat32Array(); var r := 0.0
 	while r < 19.8:
 		rad.append(r); var nah := 9.0; for k: float in STADTKANTEN: nah = minf(nah, absf(r - k))
@@ -1251,8 +1265,7 @@ static func stadt_grund_bauen(eltern: Node) -> MeshInstance3D:
 			var w := TAU * j / W; var x := sin(w) * q; var y := cos(w) * q; v.append(Vector3(x, stadt_hoehe(x, y), y)); n.append(Vector3(stadt_hoehe(x - e, y) - stadt_hoehe(x + e, y), 2.0 * e, stadt_hoehe(x, y - e) - stadt_hoehe(x, y + e)).normalized())
 	for i in rad.size() - 1:
 		for j in W: var a := i * W + j; var b := i * W + (j + 1) % W; var c := a + W; var d := b + W; ix.append_array([a, b, c, b, d, c])
-	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = n; ar[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
-	var m := MeshInstance3D.new(); m.name = "Stadtgrund"; m.mesh = am; m.material_override = material("milben_boden"); eltern.add_child(m); return m
+	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = n; ar[Mesh.ARRAY_INDEX] = ix; _stadtgrund = ar
 # Laternenplaetze: [Transform3D, Ring 0..3]. Auf dem Markt rings um den Brunnen, oben an den Stufenkanten
 static func stadtlaternen() -> Array:
 	var e := []

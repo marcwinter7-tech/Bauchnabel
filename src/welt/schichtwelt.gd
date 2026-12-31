@@ -212,6 +212,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 		add_child(regen)
 		_schweiss = float(d.get("schweiss", 300.0))
 	elif nr == 6:
+		Look.stadt_grund_vorab()
 		schwarm = Schwarm.new()
 		schwarm.name = "Schwarm"
 		schwarm.welt = w

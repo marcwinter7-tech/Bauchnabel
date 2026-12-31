@@ -79,3 +79,4 @@
 - 30.12.2026 In Bild 1 und 2 des Finales kullern Milben zur Seite, die zwischen Spieler und dem Kleinen stehen.
 - 31.12.2026 Runden nach Brunos Finale: Geniest wird erst wieder am Ende des Finales, solange Rocko zu ist (`Nieser.nur_im_finale`). Sonst zählte Schicht 10 schon als geschafft, und man konnte oben sofort und beliebig oft niesen.
 - 31.12.2026 Ruckler: Mähen lässt kahle Meterzellen aus (die Bahn wird spät breiter als der Bauch), und ob ein neuer Knopf kaufbar ist, wird einmal je Bild geprüft statt bei jedem Treffer einer Salve.
+- 31.12.2026 Durchbruch ohne langen Stillstand: `Look.netz` merkt sich die Netze einer Datei bis zur nächsten Schicht, und der Stadtgrund von Schicht 7 wird schon in Schicht 6 nebenher gerechnet.
