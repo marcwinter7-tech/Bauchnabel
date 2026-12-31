@@ -100,7 +100,8 @@ func _process(dt: float) -> void:
 		_schweben_zeigen(dt)
 	if _schnauft > 0.0:
 		_schnauft -= dt
-		welt.gelaende.atem_hub = 0.3 + 0.32 * minf(1.0, _schnauft / 6.0)
+		# nicht auf einen Schlag, sonst springt der ganze Bauch um einen halben Meter (0,2 je Sekunde zieht welt.gd dagegen)
+		welt.gelaende.atem_hub = move_toward(welt.gelaende.atem_hub, 0.3 + 0.32 * minf(1.0, _schnauft / 6.0), dt * 0.65)
 		welt.gelaende.atem_phase += dt * TAU / 5.0 * 0.9
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -333,6 +334,8 @@ func kichern(p: Vector3) -> void:
 
 # ---------- Kicherpunkte ----------
 
+var _da := 0.0                         # 0 eingezogen, 1 ganz draußen
+
 func _punkte_zeigen(dt: float) -> void:
 	if not Spiel.frei("kicherpunkte") or Spiel.stand.unten_offen():
 		return
@@ -351,10 +354,13 @@ func _punkte_zeigen(dt: float) -> void:
 			add_child(n)
 			_punkte.append(n)
 			_orte.append(Vector3.INF)
-	if _saat != regel.saat or _schicht != Spiel.stand.schicht_nr:
+	var umzug := _saat != regel.saat or _schicht != Spiel.stand.schicht_nr
+	_da = move_toward(_da, 0.0 if umzug else 1.0, dt / (0.18 if umzug else 0.4)) # erst einziehen, dann woanders hervorploppen
+	if umzug and _da <= 0.0:
 		_saat = regel.saat
 		_schicht = Spiel.stand.schicht_nr
 		_verteilen()
+	var gr := maxf(0.02, _da if umzug else 1.0 + 2.7 * pow(_da - 1.0, 3.0) + 1.7 * pow(_da - 1.0, 2.0)) # schießt beim Kommen kurz über
 	var wach := regel.pause <= 0.0 and _t < 0.0
 	for k in PUNKTE:
 		var n := _punkte[k]
@@ -366,6 +372,7 @@ func _punkte_zeigen(dt: float) -> void:
 			var soll := _greifhoehe(o)
 			_orte[k].y = lerpf(o.y, soll, 1.0 - exp(-dt * 0.8))
 		n.position = _orte[k] + Vector3.UP * welt.gelaende.versatz(_orte[k].x, _orte[k].z)
+		n.scale = Vector3.ONE * gr
 		var l := n.get_meta("licht") as OmniLight3D
 		l.light_energy = lerpf(l.light_energy, (0.55 + 0.3 * sin(_uhr * 3.0 + k)) if wach else 0.05, minf(1.0, dt * 3.0))
 

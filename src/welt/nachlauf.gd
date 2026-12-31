@@ -99,7 +99,7 @@ func _process(dt: float) -> void:
 
 ## Die Haltung wird aus der Bewegung gelesen, nicht vom Knoten: Der steht im ersten Bild oft noch in der alten.
 func _stelle() -> float:
-	return ap.current_animation_position if ap.current_animation == _name else ap.get_animation(_name).length
+	return ap.current_animation_position if ap.assigned_animation == _name and ap.is_animation_active() else ap.get_animation(_name).length
 
 func _schneiden() -> void:
 	_ab.clear()

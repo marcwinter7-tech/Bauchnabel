@@ -59,6 +59,8 @@ class Robo:
 	var letzter := -1
 	var wippt := Feder.new(120.0, 9.0)
 	var ansicht := Vector3.INF
+	var schaut := INF                 # wohin er zu sehen schaut: dreht sich weich nach und legt sich in die Kurve
+	var neigt := 0.0
 
 var welt: Welt
 var liste: Array[Robo] = []
@@ -570,7 +572,12 @@ func _zeigen(r: Robo, dt: float) -> void:
 	var v := welt.gelaende.versatz(r.ansicht.x, r.ansicht.z)
 	var f := r.wippt.schritt(dt)
 	r.bild.position = r.ansicht + Vector3.UP * (v + f.y * 0.1)
-	r.bild.rotation = Vector3(0, r.gier, 0)
+	if not is_finite(r.schaut):
+		r.schaut = r.gier
+	var vorher := r.schaut
+	r.schaut = lerp_angle(r.schaut, r.gier, 1.0 - exp(-dt * 9.0))
+	r.neigt = lerpf(r.neigt, clampf(angle_difference(vorher, r.schaut) / maxf(dt, 0.001) * 0.07, -0.2, 0.2), 1.0 - exp(-dt * 8.0))
+	r.bild.rotation = Vector3(0, r.schaut, r.neigt)
 	var schwimmt := _schwimmt(r.ort)
 	var tanz: String = TANZ.get(r.zustand, "")
 	var tempo := 1.0

@@ -2,6 +2,7 @@ extends Node
 ## Sucht ruckartige Bewegungen: startet eine andere Prüfung und schaut dabei jeder Figur, jedem Tier und jeder Maschine mit Bewegungen zu.
 ## Gemeldet werden harte Schnitte (Haltung springt von einem Bild aufs nächste), Figuren, die herumspringen oder sich schlagartig drehen,
 ## und Bewegungen, die stehen bleiben, obwohl die Figur weiterläuft.
+## Mit alles=1 zusätzlich jedes sichtbare Teil im Umkreis von 25 m: was springt, was aufploppt und was schlagartig weg ist.
 ## godot --headless --path . --fixed-fps 60 res://tests/ruckprobe.tscn -- probe=durchspielen schicht=6 sekunden=240
 
 const DREH := 0.22                    # Bogenmaß in einem Bild über das hinaus, was davor und danach war
@@ -24,6 +25,9 @@ var _b: Dictionary = {}
 var _uhr := 0.0
 var _t := 0.0
 var _funde: Dictionary = {}
+var _alles := false
+var _dinge: Array[VisualInstance3D] = []
+var _ding: Dictionary = {}            # Teil -> [Transform, Drehung, Weg, davor, davor, war zu sehen]
 
 func _ready() -> void:
 	process_priority = 2000 # nach allen anderen
@@ -31,6 +35,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("probe="):
 			probe = a.trim_prefix("probe=")
+		_alles = _alles or a == "alles=1"
 	(func() -> void: get_tree().root.add_child((load("res://tests/%s.tscn" % probe) as PackedScene).instantiate())).call_deferred()
 
 func _process(dt: float) -> void:
@@ -41,11 +46,59 @@ func _process(dt: float) -> void:
 		for ap: AnimationPlayer in get_tree().root.find_children("*", "AnimationPlayer", true, false):
 			if not _b.has(ap):
 				_neu(ap)
+		if _alles:
+			_dinge.clear()
+			for n: VisualInstance3D in get_tree().root.find_children("*", "VisualInstance3D", true, false):
+				if not n is GPUParticles3D and not n is Light3D:
+					_dinge.append(n)
 	for ap: Variant in _b.keys():
 		if not is_instance_valid(ap):
 			_b.erase(ap)
 		else:
 			_schauen(_b[ap], dt)
+	if _alles:
+		_teile_schauen()
+
+func _teile_schauen() -> void:
+	var kam := get_viewport().get_camera_3d()
+	if kam == null or _t < 3.0:
+		return
+	for n in _dinge:
+		if not is_instance_valid(n) or not n.is_inside_tree() or kam.is_ancestor_of(n):
+			continue
+		var t := n.global_transform
+		var kiste := t * n.get_aabb()
+		var gross := kiste.size.length()
+		var da := n.is_visible_in_tree() and gross > 0.25 and gross < 40.0
+		var a: Array = _ding.get(n, [])
+		if a.is_empty():
+			_ding[n] = [t, 0.0, 0.0, 0.0, 0.0, da, kiste.get_center(), gross]
+			continue
+		var weit: float = kam.global_position.distance_to(kiste.get_center() if da else a[6])
+		if weit < 25.0 and n.get_parent():
+			var wer := _pfad(n)
+			if da != a[5]:
+				_merken("%s: %s" % [wer, "ploppt auf" if da else "ist schlagartig weg"], maxf(gross, a[7]) * 100.0, "cm groß")
+			elif da:
+				var b := Beob.new()
+				b.sicht = 9
+				_vergleich(b, a, t, "%s: springt" % wer, "", 0.25)
+		a[0] = t
+		a[5] = da
+		if da:
+			a[6] = kiste.get_center()
+			a[7] = gross
+
+func _pfad(n: Node) -> String:
+	var aus := []
+	var o := n
+	while o and aus.size() < 4 and not o is Welt:
+		var s: Script = o.get_script()
+		aus.push_front(s.resource_path.get_file().get_basename() if s else String(o.name).trim_prefix("@").rstrip("0123456789@_"))
+		if s:
+			break
+		o = o.get_parent()
+	return "/".join(aus)
 
 func _neu(ap: AnimationPlayer) -> void:
 	var b := Beob.new()

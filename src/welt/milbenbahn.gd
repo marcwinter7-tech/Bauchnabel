@@ -23,6 +23,8 @@ class Korb:
 	var ap: AnimationPlayer
 	var voll := -1.0
 	var vor := 0.0
+	var gier := INF                   # dreht am Mast weich herum
+	var schwung := Vector2.ZERO       # Pendeln: Ausschlag zur Seite und sein Tempo
 
 var welt: Welt
 var steht := false
@@ -292,8 +294,17 @@ func _korb_zeigen(nr: int, dt: float) -> void:
 	var v: Vector3 = b[1]
 	v.y = 0.0
 	v = v.normalized() if v.length() > 0.001 else Vector3.BACK
+	var soll_gier := atan2(v.x, v.z)
+	if not is_finite(k.gier):
+		k.gier = soll_gier
+	var dreht := clampf(angle_difference(k.gier, soll_gier) * (1.0 - exp(-dt * 3.5)), -2.2 * dt, 2.2 * dt)
+	k.gier = wrapf(k.gier + dreht, -PI, PI)
+	v = Vector3(sin(k.gier), 0, cos(k.gier))
+	# In der Kurve schwingt der Korb nach außen und pendelt danach aus
+	k.schwung.y += (dreht / maxf(dt, 0.001) * 0.16 - k.schwung.x) * 5.5 * minf(dt, 0.05) - k.schwung.y * 0.9 * minf(dt, 0.05)
+	k.schwung.x += k.schwung.y * minf(dt, 0.05)
 	var u := Time.get_ticks_msec() * 0.001
-	var schaukelt := Basis(v, 0.045 * sin(u * 1.7 + nr * 2.1)) * Basis(v.cross(Vector3.UP), 0.03 * sin(u * 1.3 + nr))
+	var schaukelt := Basis(v, 0.045 * sin(u * 1.7 + nr * 2.1) + clampf(k.schwung.x, -0.2, 0.2)) * Basis(v.cross(Vector3.UP), 0.03 * sin(u * 1.3 + nr))
 	k.bild.transform = Transform3D(schaukelt * Basis(v.cross(Vector3.UP), Vector3.UP, -v), o + Vector3.UP * welt.gelaende.versatz(o.x, o.z) * smoothstep(-40.0, 0.0, o.y))
 	k.bild.visible = _baut >= 1.0 or fposmod(w, _umlauf) < _l1 * _baut
 	var soll := 1.0 if b[2] else 0.0
