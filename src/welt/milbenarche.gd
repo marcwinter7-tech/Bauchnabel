@@ -84,7 +84,7 @@ func _bauen() -> void:
 func _raeumen() -> void:
 	_geraeumt = true
 	welt.haarfeld.raeumen(Vector3(ORT.x, 0, ORT.y), PLATZ_R + 0.3)
-	welt.flaum.maehen(Vector3(ORT.x, welt.gelaende.hoehe(ORT.x, ORT.y), ORT.y), PLATZ_R + 0.3)
+	welt.flaum.roden(Vector3(ORT.x, welt.gelaende.hoehe(ORT.x, ORT.y), ORT.y), PLATZ_R + 0.3)
 
 func _tut(m: Node3D, a: String) -> void:
 	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer

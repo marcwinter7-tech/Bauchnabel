@@ -260,6 +260,20 @@ func test_helfer() -> void:
 	w["tank"] = 5000.0
 	gleich(Helfer.wertfaktor(Spiel.bal, w), 2.5, "aber nur, was ein Tank hergibt")
 
+## Ein Fussel von oben im vollen Tank einer tiefen Schicht machte aus einer Ladung hunderttausend winzige Stücke, dann stand das Spiel.
+func test_pressen_gemischt() -> void:
+	for kleiner_zuletzt: bool in [true, false]:
+		var t := Tank.new()
+		var gross := {"menge": 60.0 * Spiel.bal.flocke(10), "wert": 6.0e13, "farbe": Color.RED, "art": Tank.art_fuer(2, 10)}
+		var klein := {"menge": 3.0, "wert": 3.0, "farbe": Color.BLUE, "art": Tank.art_fuer(1, 1)}
+		t.fuellen(gross if kleiner_zuletzt else klein)
+		t.fuellen(klein if kleiner_zuletzt else gross)
+		var vorher := t.menge
+		wahr(t.pressen(1, 100.0, 2.5) > 0, "gemischt gepresst")
+		wahr(t.inhalt.size() < 80, "gemischt bleiben es wenige Stücke, nicht %d" % t.inhalt.size())
+		gleich(t.inhalt.reduce(func(x: float, e: Dictionary) -> float: return x + e["menge"], 0.0) / vorher, 1.0, "gemischt geht nichts verloren")
+		gleich(Tank.schicht_von(t.inhalt[0]["art"]), 10, "die Knäuel gehören zur Schicht mit der größten Menge")
+
 func test_pressen() -> void:
 	var t := Tank.new()
 	for i in 60:

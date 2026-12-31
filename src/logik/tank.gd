@@ -27,17 +27,9 @@ func fuellen(teil: Dictionary) -> void:
 
 ## Volle Ladung: Alles aus der Schicht, die den größten Teil ausmacht, wird eine Kugel. Röllchen und Reste anderer Schichten bleiben.
 func ballen() -> Dictionary:
-	var je: Dictionary = {}
-	for t in inhalt:
-		if t["art"] != ROELLCHEN:
-			var s := schicht_von(t["art"])
-			je[s] = float(je.get(s, 0.0)) + t["menge"]
-	if je.is_empty():
+	var beste := hauptschicht(inhalt)
+	if beste == 0:
 		return {}
-	var beste: int = je.keys()[0]
-	for s: int in je:
-		if je[s] > je[beste]:
-			beste = s
 	var rest: Array[Dictionary] = []
 	var kugel := {"menge": 0.0, "wert": 0.0, "farbe": Color.TRANSPARENT, "art": art_fuer(0, beste, LADUNG)}
 	for t in inhalt:
@@ -50,6 +42,19 @@ func ballen() -> Dictionary:
 	inhalt = rest
 	menge = maxf(0.0, menge - kugel["menge"]) if not rest.is_empty() else 0.0
 	return kugel
+
+## Die Schicht, aus der das meiste stammt. 0 = nur Röllchen
+static func hauptschicht(liste: Array[Dictionary]) -> int:
+	var je: Dictionary = {}
+	for t in liste:
+		if t["art"] != ROELLCHEN:
+			var s := schicht_von(t["art"])
+			je[s] = float(je.get(s, 0.0)) + t["menge"]
+	var beste := 0
+	for s: int in je:
+		if beste == 0 or je[s] > je[beste]:
+			beste = s
+	return beste
 
 static func art_fuer(form: int, schicht: int, stufe := 0) -> int:
 	return form + 10 * (schicht - 1) + 1000 * stufe
@@ -91,8 +96,10 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 				rest.append(t)
 		if summe < stueck * 0.9999:
 			continue
-		# Ein Knäuel fasst mindestens eine ganze Flocke der Schicht, sonst würden aus 30 Teilen hunderte
-		var gross := stueck * maxf(1.0, ceilf(float(flocke.get(schicht_von(lose[-1]["art"]), 1.0)) / stueck))
+		# Ein Knäuel fasst mindestens eine ganze Flocke der Schicht, sonst würden aus 30 Teilen hunderte. Es zählt die Schicht mit
+		# der größten Menge: Ein einzelner Fussel von oben machte sonst aus einem vollen Tank Millionen Krümel.
+		var schicht := hauptschicht(lose)
+		var gross := stueck * maxf(1.0, ceilf(float(flocke.get(schicht, 1.0)) / stueck))
 		var anzahl := int(floorf(summe / gross + 0.0001))
 		if anzahl == 0:
 			anzahl = 1
@@ -107,7 +114,6 @@ func pressen(hoechste: int, je_stufe: float, faktor: float) -> int:
 			offen -= nimm
 			if teil < 0.9999:
 				neu.append({"menge": t["menge"] * (1.0 - teil), "wert": t["wert"] * (1.0 - teil), "farbe": t["farbe"], "art": t["art"]})
-		var schicht := schicht_von(lose[-1]["art"])
 		for k in anzahl:
 			rest.append({"menge": gross, "wert": wert / anzahl, "farbe": lose[k * lose.size() / anzahl]["farbe"], "art": art_fuer(0, schicht, s)})
 		fertig += anzahl

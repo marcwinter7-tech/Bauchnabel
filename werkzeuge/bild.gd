@@ -2794,6 +2794,19 @@ func szene_festival() -> void:
 				ich.steuerung.rutschen = vorher > 0.2
 		await knips("festival_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 
+## gemaeht=x,z,radius: dort liegt das Fell, die großen Haare sind bis auf ihre Stümpfe weg
+func _bahn_maehen() -> void:
+	if str(_arg.get("gemaeht", "")) == "":
+		return
+	var m := str(_arg["gemaeht"]).split_floats(",")
+	for h in welt.haarfeld.haare:
+		if Vector2(h.wurzel.x - m[0], h.wurzel.z - m[1]).length() < m[2]:
+			welt.haarfeld._stoppel_setzen(h)
+	welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
+	for k in 500:
+		var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
+		welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
+
 ## Alles Sichtbare, das diesen Shader trägt
 func _mit_stoff(stoff: String) -> Array:
 	return get_tree().root.find_children("*", "GeometryInstance3D", true, false).filter(func(n: GeometryInstance3D) -> bool:
@@ -2803,6 +2816,7 @@ func _mit_stoff(stoff: String) -> Array:
 ## Bestandsaufnahme aus Spielersicht. blicke=name:x:z:zu_x:über_dem_Boden:zu_z,… frei=Halbmesser um den Spieler ohne Brocken
 ## anteil=0..1 so viel ist schon weggeräumt, anzeige=0 blendet die Oberfläche aus
 func szene_blick() -> void:
+	_bahn_maehen()
 	await warte(1.5)
 	var weg := float(_arg.get("anteil", "0"))
 	if welt.schichtwelt and weg > 0.0:
@@ -2865,19 +2879,35 @@ func szene_blick() -> void:
 				n.visible = true
 
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis
+## kanone=1 lässt die Pfefferkanone auftauchen, wachsen=N das Lager wie nach Schicht N (Haare standen schon), hoch=0.6 eigene Kamera so hoch über der Haut, ziel=0.1, anzeige=0
 func szene_bauch() -> void:
 	var zahlen := func(was: String, sonst: String) -> PackedFloat64Array: return str(_arg.get(was, sonst)).split_floats(",")
 	var von: PackedFloat64Array = zahlen.call("von", "-2,37")
 	var hin: PackedFloat64Array = zahlen.call("hin", "-9,28")
 	welt.haare_gesaugt = 1
-	if _arg.has("gemaeht"):
-		var m: PackedFloat64Array = zahlen.call("gemaeht", "")
-		welt.haarfeld.raeumen(Vector3(m[0], 0, m[1]), m[2])
-		for k in 500:
-			var o := Vector2.from_angle(k * 2.4) * sqrt(k / 500.0) * m[2]
-			welt.flaum.maehen(Vector3(m[0] + o.x, 0, m[1] + o.y), 0.9)
-	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + 0.6, hin[1]))
+	_bahn_maehen()
+	if _arg.has("kanone"):
+		kaufen(["pfefferkanone"])
+		welt.kanone._erscheinen()
+	if _arg.has("wachsen"):
+		Spiel.stand.geschafft = int(_arg["wachsen"])
+		welt.lager_wachsen()
+	stelle(von[0], von[1], Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + float(_arg.get("ziel", "0.6")), hin[1]))
+	if str(_arg.get("anzeige", "1")) == "0":
+		for n in get_child(0).get_children():
+			if n is CanvasLayer:
+				n.visible = false
+		welt.ich.ansicht.visible = false
 	await warte(0.8)
+	if _arg.has("hoch"):
+		var kam := Camera3D.new()
+		add_child(kam)
+		kam.fov = welt.ich.kamera.fov
+		kam.near = 0.02
+		kam.environment = welt.ich.kamera.environment
+		kam.attributes = welt.ich.kamera.attributes
+		kam.look_at_from_position(Vector3(von[0], welt.gelaende.hoehe(von[0], von[1]) + float(_arg["hoch"]), von[1]), Vector3(hin[0], welt.gelaende.hoehe(hin[0], hin[1]) + float(_arg.get("ziel", "0.6")), hin[1]))
+		kam.make_current()
 	await knips("bauch_" + str(_arg.get("name", "1")))
 
 ## Einstellungsfenster. wo=pause|menue, seiten=0,1,2,3, rollen=Punkte nach unten, zeigen=Nummer der Zeile unter der Maus

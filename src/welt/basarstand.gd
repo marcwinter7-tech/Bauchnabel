@@ -52,7 +52,7 @@ func _lager_bauen() -> void:
 	m.material_override = Look.stoff("Milbenhaus")
 	_im_lager.add_child(m)
 	welt.haarfeld.raeumen(Vector3(LAGER.x, 0, LAGER.y), PLATZ_R + 0.6)
-	welt.flaum.maehen(Vector3(LAGER.x, welt.gelaende.hoehe(LAGER.x, LAGER.y), LAGER.y), PLATZ_R + 0.6)
+	welt.flaum.roden(Vector3(LAGER.x, welt.gelaende.hoehe(LAGER.x, LAGER.y), LAGER.y), PLATZ_R + 0.6)
 	welt.hindernis_dazu(Vector3(LAGER.x, PLATZ_R - 0.3, LAGER.y))
 	for k in 2:
 		var h := Modelle.laden("milbe")

@@ -343,6 +343,10 @@ func _bepflanzen() -> void:
 	var ohne_kanone := kahl.duplicate()
 	kahl.append(kanonenplatz)
 	flaum.aufbauen(kahl if kanone.visible else ohne_kanone) # vor ihr wächst dort Fell wie überall
+	for name: String in [""] + Lagerausbau.TEILE.keys():
+		if name == "" or Lagerausbau._verdient(name, st.geschafft):
+			for f in Lagerausbau.flache_stellen(name):
+				flaum.roden(Vector3(f.x, 0, f.z), f.y, true)
 	glatthaut.aufbauen(kahl)
 	flaum.aus_text(glatthaut.flaum_text(st.flaum))
 	_fusseln_verteilen(z)
