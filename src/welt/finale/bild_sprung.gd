@@ -267,10 +267,16 @@ func _nah() -> bool:
 
 func aufforderung() -> String:
 	if u < 0.0:
-		return "E: Auf die Arche springen" if _nah() else "Zur Arche!" if f.t > EINSTEIGEN_AB and not _an_bord.has(welt.ich.id) else ""
+		return "E: Auf die Arche springen" if _nah() else ""
 	if u > HA[0] and u < TSCHI:
 		return "Gut festhalten …" if haelt else "E halten: FESTHALTEN!"
 	return ""
+
+func ziel() -> String:
+	return "Zur Arche!" if u < 0.0 and f.t > EINSTEIGEN_AB and not _an_bord.has(welt.ich.id) else ""
+
+func wohin() -> Variant:
+	return _ort
 
 func benutzen() -> bool:
 	if _nah():

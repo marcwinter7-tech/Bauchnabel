@@ -1267,7 +1267,7 @@ func _kauf_erklaeren(id: String) -> void:
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Schaumkanone: Insel einschäumen und kurz warten. Der Schlamm läuft von selbst los.")
 	elif id == "rasierhobel":
-		hinweis.emit("Oben auf dem Bauch am Mausrad drehen: erst mit der Schaumkanone einschäumen, dann mit dem Rasierhobel glatt ziehen.")
+		hinweis.emit("Oben auf dem Bauch, Mausrad wechselt: erst mit der Schaumkanone einschäumen, dann glatt ziehen.")
 	elif id == "frostsprueher" and ich.im_nabel():
 		ich.werkzeug_waehlen(2)
 		hinweis.emit("Frostsprüher: Klumpen einfrieren, bis er klirrt. Dann genügt ein Stoß.")
@@ -1456,6 +1456,48 @@ func _kauf_erklaeren(id: String) -> void:
 		hinweis.emit("Sie steht am Nabelrand und schaut auf Brunos Nase. Ist Schicht %d geschafft, darf geniest werden." % Nieser.noetige_schicht(Spiel.bal, Spiel.stand))
 	elif id == "zweiter_fangtrichter":
 		hinweis.emit("T drücken: Der zweite Trichter kommt dorthin, wo du hinschaust.")
+	elif id == "chips_schlitten":
+		hinweis.emit("Er steht am Trichter. E: einsteigen, W: anschieben, der Blick lenkt.")
+	elif id == "tauchpumpe":
+		hinweis.emit("V drücken: Pumpe in den Schlamm werfen. Dann linke Maustaste halten, sie saugt, egal wohin du schaust.")
+	elif id == "kronkorken_boot":
+		hinweis.emit("Es liegt am Trichter. E: einsteigen und Schlamminseln rammen.")
+	elif id == "saugmobil":
+		hinweis.emit("Es steht am Trichter. E: einsteigen. Einer lenkt, drei bedienen die Schläuche.")
+	elif id == "kitzelfeder":
+		hinweis.emit("3 drücken: Feder nehmen und über nackte Haut streichen. Ist die Kitzelanzeige voll: C drücken.")
+	elif id == "fusselangel":
+		hinweis.emit("4 drücken: Angel nehmen. Linke Maustaste: im Nabel auswerfen. Beißt etwas an, gleich noch einmal klicken.")
+	elif id == "rueckspuelung":
+		hinweis.emit("C halten: Der Sauger pustet. Damit gehen Kaugummiblasen auf und Haufen wandern.")
+	elif id == "umbaubank":
+		hinweis.emit("Sie steht im Lager und am Trichter. E: Aus zwei Werkzeugen wird ein neues, es liegt dann auf Taste 5.")
+	elif id == "schleimrutsche":
+		hinweis.emit("Umschalt und T: Die Rutsche spannt sich dorthin, wo du hinschaust. Auch Knäuel rutschen darauf.")
+	elif id == "schwungspeicher":
+		hinweis.emit("Am Trichter steht jetzt eine Uhrfeder und spart einen Teil vom Geld. B drücken: sofort auszahlen.")
+	elif id == "bauchtrommel":
+		hinweis.emit("Sie steht neben dem Trichter. E drücken, wenn sie leuchtet, und im Takt trommeln.")
+	elif id == "milbenpfeife":
+		hinweis.emit("6 drücken: Pfeife nehmen. Auf ein verschüttetes Haus zeigen und linke Maustaste tippen: Alle laufen hin.")
+	elif id == "auftraege":
+		hinweis.emit("Das Schwarze Brett steht am Marktplatz. Was die Milben sich wünschen, hängt jetzt links als Zettel.")
+	elif id == "reitmilbe":
+		hinweis.emit("N drücken: Reitmilbe rufen, noch einmal N: aufsteigen.")
+	elif id == "basar":
+		hinweis.emit("Der Stand ist am Marktplatz und noch einmal oben im Lager. E: Angebot ansehen.")
+	elif id == "wirbelsturm_im_glas":
+		hinweis.emit("2 drücken: Glas nehmen. Linke Maustaste halten, bis der Deckel klappert, dann loslassen.")
+	elif id == "sturmritt":
+		hinweis.emit("Lauf mitten in deinen Wirbel hinein. Er fliegt, wohin du schaust.")
+	elif id == "ringschlitten":
+		hinweis.emit("Umschalt halten und im Kreis rodeln: Jede Runde macht dich schneller.")
+	elif id == "ueberdruck":
+		hinweis.emit("Mausrad gedrückt halten: Luft anhalten, bis drei zählen, dann saugst du alles ringsum ein.")
+	elif id == "milbenarmee":
+		hinweis.emit("6 drücken: Milbenpfeife nehmen. Rechte Maustaste halten: Fahne schwenken, und Tausende stürmen los.")
+	elif id == "volle_ladung":
+		hinweis.emit("Tank ganz voll saugen, dann rechte Maustaste halten: Alles fliegt als eine Riesenkugel.")
 
 ## Der Durchbruch der tiefsten Schicht. Der Gastgeber ruft, alle sehen es.
 func durchbruch() -> void:

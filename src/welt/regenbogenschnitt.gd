@@ -194,12 +194,17 @@ func naechster(p: Vector3) -> int:
 			best = i
 	return best
 
+## Wohin der Pfeil neben dem Ziel zeigt, null = nirgends
+func wohin(von: Vector3) -> Variant:
+	var i := naechster(von) if phase == P.SPIEGEL else -1
+	return alte[i].ort if i >= 0 else null
+
 func aufforderung() -> String:
 	if phase != P.SPIEGEL:
 		return ""
 	var i := nah(welt.ich.ort)
 	if i >= 0 and alte[i].frei < 1.0:
-		return "Den alten Spiegel absaugen"
+		return "Den alten Spiegel absaugen" if welt.ich.werkzeug == "sauger" else "1 drücken: Sauger nehmen und den alten Spiegel absaugen"
 	return "E halten und in die Mitte schauen" if i >= 0 else ""
 
 ## Jeden Frame vom eigenen Spieler: absaugen und drehen

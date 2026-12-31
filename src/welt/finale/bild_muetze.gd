@@ -170,7 +170,17 @@ func _naechster() -> int:
 	return bester
 
 func aufforderung() -> String:
-	return "E: Haken einhängen  (%d von 4)" % _zahl() if _naechster() >= 0 else ""
+	return "E: Haken einhängen" if _naechster() >= 0 else ""
+
+func ziel() -> String:
+	return "Hängt die Haken ein: %d von 4" % _zahl() if f.t > HAKEN_AB + 1.2 and haken != 15 else ""
+
+func wohin() -> Variant:
+	var best: Variant = null
+	for k in 4:
+		if not haken & (1 << k) and (best == null or welt.ich.ort.distance_squared_to(_marke(k)) < welt.ich.ort.distance_squared_to(best)):
+			best = _marke(k)
+	return best
 
 func _zahl() -> int:
 	return (haken & 1) + (haken >> 1 & 1) + (haken >> 2 & 1) + (haken >> 3 & 1)

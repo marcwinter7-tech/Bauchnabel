@@ -352,8 +352,16 @@ func aufforderung() -> String:
 	if phase == P.SUCHT and uhr > 1.0:
 		if _kreis != Vector2.ZERO:
 			return "Unter den Finger tragen und halten!"
-		return "E halten: Ring aufheben und dem Finger entgegen" if _am_ring(HEBEN_NAH) else "Zum Ring!"
+		return "E halten: Ring aufheben und dem Finger entgegen" if _am_ring(HEBEN_NAH) else ""
 	return ""
+
+func ziel() -> String:
+	if phase == P.ROLLT and _hakt >= 0.0:
+		return "Der Ring hakt: anschieben!"
+	return "Zum Ring!" if phase == P.SUCHT and uhr > 1.0 and _kreis == Vector2.ZERO else ""
+
+func wohin() -> Variant:
+	return ring.position
 
 func benutzen() -> bool:
 	return phase in [P.ROLLT, P.SUCHT] and _am_ring(HEBEN_NAH)

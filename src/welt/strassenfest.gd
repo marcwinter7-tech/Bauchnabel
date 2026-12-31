@@ -250,6 +250,19 @@ func _tragen() -> void:
 
 # ---------- 5: Alle zusammen drehen ----------
 
+## Wohin der Pfeil neben dem Ziel zeigt, null = nirgends
+func wohin(von: Vector3) -> Variant:
+	match phase:
+		P.TANZ:
+			var best: Variant = null
+			for k in orte.size():
+				if not maske & (1 << k) and (best == null or orte[k].distance_squared_to(von) < (best as Vector3).distance_squared_to(von)):
+					best = orte[k]
+			return best
+		P.BALKON: return Vector3(BALKON.x, GRUND, BALKON.z)
+		P.DREHEN: return Vector3(0, GRUND, 0)
+	return null
+
 func nah(ort: Vector3) -> bool:
 	return phase == P.DREHEN and dreh < 1.0 and Vector2(ort.x, ort.z).length() < 3.6 and absf(ort.y - GRUND) < 2.5
 

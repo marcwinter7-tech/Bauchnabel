@@ -1,7 +1,7 @@
 class_name Grundlehren
 extends RefCounted
 ## Die braunen Lehrzeilen der ersten drei Schichten: erste Handgriffe und jedes neue Können.
-## Jede verschwindet, sobald es einmal geklappt hat, und kommt nicht wieder. Spätere Schichten stehen in anzeige.gd.
+## Jede verschwindet, sobald es einmal geklappt hat, und kommt nicht wieder. Spätere Schichten stehen in schichtlehren.gd.
 
 const HOECHSTENS_S := 25.0              # wer etwas nicht ausprobieren mag, wird nicht weiter damit behelligt
 const FADEN_S := 9.0

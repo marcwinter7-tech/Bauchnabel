@@ -19,6 +19,14 @@ func enden() -> void:
 func aufforderung() -> String:
 	return ""
 
+## Was gerade zu tun ist, für die Zielzeile links. Leer = nichts, dann wird nur geschaut
+func ziel() -> String:
+	return ""
+
+## Wohin der Pfeil daneben zeigt, null = nirgends
+func wohin() -> Variant:
+	return null
+
 ## E wurde gedrückt. true = verbraucht
 func benutzen() -> bool:
 	return false

@@ -5,7 +5,7 @@ extends Node
 
 const SCHIRM := Rect2(0, 0, 1920, 1080)
 
-const AUFTRAEGE := ["Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand", "Saugt die fünf alten Spiegel frei und dreht sie zur Mitte!", "Kauft den Presslufthammer für die glühenden Risse!", "Zieht am leuchtenden Wurzelhaar!"]
+const AUFTRAEGE := ["Durch den Halm nach oben, zur Pfefferkanone", "Zur Umbaubank: Ein Werkzeug wird golden", "Schaut euch die drei Andenken auf dem Kissen an", "Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand", "Saugt die fünf alten Spiegel frei und dreht sie zur Mitte!", "Kauft den Presslufthammer für die glühenden Risse!", "Zieht am leuchtenden Wurzelhaar!"]
 
 var fehler := 0
 var geprueft := 0
@@ -39,7 +39,7 @@ func _saetze(dateien: Array[String]) -> Array[String]:
 	return raus
 
 func _skripte() -> Array[String]:
-	var raus: Array[String] = ["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd"]
+	var raus: Array[String] = ["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd", "res://src/oberflaeche/schichtlehren.gd"]
 	for ordner: String in ["res://src/welt/", "res://src/welt/finale/"]:
 		for datei in DirAccess.get_files_at(ordner):
 			if datei.ends_with(".gd"):
@@ -80,7 +80,7 @@ func _schicht(nr: int, saetze: Array[String]) -> void:
 		if a._ziel.size.y > 160.0:
 			_melde("Auftrag „%s“ ist %d hoch" % [t, a._ziel.size.y])
 	a._ziel.visible = false # weicht im Spiel jedem Hinweis und jeder Einblendung, siehe Anzeige._ziel_verdeckt
-	var lehren := _saetze(["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd"])
+	var lehren := _saetze(["res://src/oberflaeche/anzeige.gd", "res://src/oberflaeche/grundlehren.gd", "res://src/oberflaeche/schichtlehren.gd"])
 	for t in saetze:
 		a._hinweise.leeren()
 		a.hinweis(t)
@@ -108,9 +108,44 @@ func _schicht(nr: int, saetze: Array[String]) -> void:
 		a._einblendung_zeichnen(0.0, false)
 		a._banner.scale = Vector2.ONE
 		_paare("Einblendung „%s“" % u["name"], [a._banner], _feste())
+	var erklaerung := [""]
+	var hoeren := func(t: String) -> void: erklaerung[0] = t
+	welt.hinweis.connect(hoeren)
+	for u in Spiel.bal.upgrades: # was bei einem neuen Werkzeug statt des Kauftexts dasteht
+		erklaerung[0] = ""
+		welt._kauf_erklaeren(u["id"])
+		a._einblendungen.leeren()
+		a.einblenden(u["name"], erklaerung[0] if erklaerung[0] != "" else u["text"])
+		a._einblendung_zeichnen(0.0, false)
+		a._banner.scale = Vector2.ONE
+		_paare("Erklärung „%s“" % u["name"], [a._banner], _feste())
+	welt.hinweis.disconnect(hoeren)
+	_lehren_enden(nr)
 	sz.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+## Wer eine Lehre nicht befolgt, wird sie trotzdem los: Mit allem Können kommt jeder Satz dran und bleibt danach weg.
+func _lehren_enden(nr: int) -> void:
+	if nr < 3:
+		return
+	for u in Spiel.bal.upgrades:
+		if int(u.get("schicht", 1)) <= nr:
+			Spiel.stand.stufen[u["id"]] = maxi(1, int(Spiel.stand.stufen.get(u["id"], 0)))
+	Spiel._werte_puffer.clear()
+	welt.ich.werkzeug = "sauger"
+	welt.ich.sitzt = false
+	var lehren := Schichtlehren.new(welt, {})
+	var gesehen := {}
+	var letzte := ""
+	for s in 60 * 25:
+		letzte = lehren.lehre(1.0)
+		if letzte == "":
+			break
+		gesehen[letzte] = int(gesehen.get(letzte, 0)) + 1
+	print("Schicht %d: %d Lehren, je höchstens %d s" % [nr, gesehen.size(), (gesehen.values() + [0]).max()])
+	if gesehen.is_empty() or letzte != "" or gesehen.values().max() > 27:
+		_melde("Schicht %d, Lehren hören nicht auf: %s" % [nr, gesehen])
 
 ## So viel auf einmal, wie das Spiel höchstens zeigt
 func _voll(nr: int) -> void:
