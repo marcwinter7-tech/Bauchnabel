@@ -84,3 +84,4 @@
 - 31.12.2026 Ein Gast wird an einer Kennung auf seinem Rechner (`user://kennung`) wiedererkannt und findet Tank, Wahl, Reitmilbe und goldenes Werkzeug beim nächsten Mal wieder. Vorher war er jedes Mal ein Fremder.
 - 31.12.2026 Wer beitritt, holt sich den Stand noch einmal, kurz bevor seine Welt gebaut wird. Ist trotzdem gerade eine Schicht durchgebrochen, baut er neu.
 - 31.12.2026 Beim Laden gelten die Preise für einen Spieler, erst wer beitritt, hebt sie. Vorher zahlte man nach einem gemeinsamen Abend allein weiter die Preise für alle.
+- 31.12.2026 Klang: Von gleichen Klängen erklingen höchstens 3 im selben Moment und 7 auf einmal, der älteste blendet aus statt abzureißen. Bei Knäueln, Schlammkugeln und Presse hat nur der erste Einschlag einer Salve volle Wucht, sonst übertönten sie ab Schicht 4 alles.

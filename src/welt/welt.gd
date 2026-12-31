@@ -168,7 +168,10 @@ func _ready() -> void:
 	_spieler_anlegen(Netz.eigene_id(), true)
 	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
 	ich.presse.fertig.connect(func(n: int, stufe: int) -> void:
-		Klang.spiele_flach(["presse_fertig", "presse_fertig", "presse_super", "presse_mega"][mini(stufe, 3)])
+		var her := Time.get_ticks_msec() - _presse_uhr
+		if her > 350: # presst er mehrere Knäuel hintereinander, klingt das erste, die übrigen treten zurück
+			_presse_uhr = Time.get_ticks_msec()
+			Klang.spiele_flach(["presse_fertig", "presse_fertig", "presse_super", "presse_mega"][mini(stufe, 3)], 1.0, 1.0 if her > 5000 else 0.6)
 		ich.ansicht.rueckstoss(Vector3(0, 0.6, 1.4), Vector3(0.8, 0, 0))
 		hinweis.emit("%d %s gepresst" % [n, Spiel.bal.roh["fusion"]["namen"][stufe]]))
 	ich.presse.zu_wenig.connect(func() -> void:
@@ -912,8 +915,9 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 		schichtwelt.trichter.getroffen(trichter_nr - 1, teil["menge"] / Spiel.bal.flocke(Tank.schicht_von(teil["art"])))
 	if schichtwelt and schichtwelt.zimmer:
 		schichtwelt.zimmer.getroffen(_ort)
-	if Tank.stufe_von(teil["art"]) > 0:
-		Klang.spiele("knaeuel_trifft", _ort)
+	if Tank.stufe_von(teil["art"]) > 0 and Time.get_ticks_msec() - _knaeuel_uhr >= 90:
+		Klang.spiele("knaeuel_trifft", _ort, 1.0, _salvenlaut(_knaeuel_uhr))
+		_knaeuel_uhr = Time.get_ticks_msec()
 	if Spiel.frei("schlammkugeln") and Tank.schicht_von(teil["art"]) >= 4:
 		_kugel_schlaegt_ein(_ort, trichter_nr)
 	if wer == ich.id:
@@ -958,13 +962,19 @@ func _ueberdruck(ort: Vector3) -> void:
 			ich.wackeln(0.4)
 
 ## Schlammkugeln: trocken und schwer, sie schlagen ein wie Kanonenkugeln.
-var _kugel_uhr := 0
+var _kugel_uhr := -10000
+var _knaeuel_uhr := -10000
+var _presse_uhr := -10000
+
+## Der erste Einschlag hat volle Wucht, die übrigen einer Salve treten zurück, sonst übertönen sie alles.
+func _salvenlaut(letzter: int) -> float:
+	return 1.0 if Time.get_ticks_msec() - letzter > 600 else randf_range(0.45, 0.62)
 
 func _kugel_schlaegt_ein(ort: Vector3, trichter_nr: int) -> void:
 	if Time.get_ticks_msec() - _kugel_uhr < 90: # eine Salve ist ein Einschlag, kein Trommelfeuer
 		return
+	Klang.spiele("kugel_schlaegt", ort, 1.0, _salvenlaut(_kugel_uhr))
 	_kugel_uhr = Time.get_ticks_msec()
-	Klang.spiele("kugel_schlaegt", ort)
 	effekte.zeigen("staub", ort)
 	effekte.zeigen("schlammspritzer", ort)
 	if trichter_nr > 0 and schichtwelt:
