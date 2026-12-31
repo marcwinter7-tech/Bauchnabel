@@ -205,7 +205,7 @@ func test_ueberstufen_und_angebot() -> void:
 	wahr(Kaeufe.status(b, s, "motor") != Kaeufe.Status.FERTIG, "Stufen enden nie")
 	var voll := Kaeufe.preis(b, s, "rucksacksauger")
 	s.spielzeit = 1000.0
-	s.letzter_knopf = 1000.0 - 300.0 - 60.0
+	s.letzter_knopf = 1000.0 - float(b.roh["angebot"]["wartezeit_s"]) - float(b.roh["angebot"]["halbierung_s"])
 	gleich(Kaeufe.preis(b, s, "rucksacksauger"), voll * 0.5, "Sonderangebot halbiert")
 	gleich(Kaeufe.muerbe(b, s), 1.0, "nicht mürbe, solange es etwas zu kaufen gibt")
 	for x in b.upgrades:
