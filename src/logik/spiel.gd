@@ -92,6 +92,9 @@ func _zuruecksetzen() -> void:
 	_selbst.clear()
 	_gemessen_ab = stand.spielzeit
 	_war_kaufbar.clear()
+	_sendepuffer.clear() # was noch unterwegs war, gehört zum alten Stand, nicht in den neu geladenen
+	_echos.clear()
+	stimmen.clear()
 	_seit_speichern = 0.0
 	_bereit_gemeldet = stand.unten_offen()
 	_niest = false

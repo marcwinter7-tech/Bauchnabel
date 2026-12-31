@@ -83,7 +83,7 @@ func _los() -> void:
 	welt = sz.get_node("Welt")
 	welt.autospieler = self
 	auto.welt = welt
-	auto.kauft = rolle == "gastgeber"
+	auto.kauft = rolle == "gastgeber" or Array(OS.get_cmdline_user_args()).has("kauf=alle") # sonst kauft nur der Gastgeber
 	auto.kauf.connect(func(id: String, _z: float) -> void: print("%s kauft %s" % [rolle, id]))
 	# In beiden Programmen muss die Welt unter demselben Pfad liegen, wie im echten Spiel
 	get_tree().root.add_child.call_deferred(sz)
@@ -94,7 +94,7 @@ func _los() -> void:
 		for i in 3: await get_tree().process_frame
 		welt = get_tree().root.get_node("Spielszene/Welt")
 		auto = Autospieler.new()
-		auto.kauft = rolle == "gastgeber"
+		auto.kauft = rolle == "gastgeber" or Array(OS.get_cmdline_user_args()).has("kauf=alle") # sonst kauft nur der Gastgeber
 		auto.welt = welt)
 
 func _process(dt: float) -> void:

@@ -1,11 +1,11 @@
 extends Node
 ## Spielt wie ein Mensch vom Startbildschirm aus, ohne Testspieler in der Welt: Weiterspielen drücken, etwas Großes auslösen,
 ## genau dann beenden, wieder Weiterspielen. Danach muss alles stimmen. Nur mit eigenem Ordner für Spielstände:
-## XDG_DATA_HOME=/tmp/echt godot --headless --path . res://tests/echt.tscn -- [teil=bruch|nieser|finale] [schicht=3]
+## XDG_DATA_HOME=/tmp/echt godot --headless --path . res://tests/echt.tscn -- [teil=bruch|nieser|finale|wechsel] [schicht=3]
 
 const START := "res://src/oberflaeche/start.tscn"
 var _fehler := 0
-var _arg := {"teil": "bruch", "schicht": "0"}
+var _arg := {"teil": "bruch", "schicht": "0", "nach": "1"}
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -35,6 +35,10 @@ func _los() -> void:
 		"finale":
 			for b in range(1, 9):
 				await _finale(b, "zu" if b % 2 == 0 else "menue")
+		"wechsel":
+			var frisch := await _neu_ansehen()
+			for nr: int in ([int(_arg["schicht"])] if int(_arg["schicht"]) > 0 else range(2, 11)):
+				await _wechsel(nr, frisch)
 	print("ECHT %s: %d Fehler" % [_arg["teil"], _fehler])
 	get_tree().quit(1 if _fehler > 0 else 0)
 
@@ -121,6 +125,19 @@ func _nieser(t: float, wie: String) -> void:
 	w.kanone.getroffen.emit()
 	await _bilder(2)
 	_wahr(w.anfall.laeuft, "Bruno holt Luft")
+	var szene := get_tree().current_scene
+	if t > 13.0: # noch auf der Knopftafel, wenn das große Bild kommt, danach kurz in ein anderes Fenster
+		(szene.get("tafel") as Tafel).oeffnen()
+		while w.anfall.laeuft and w.anfall.t < 13.0: await get_tree().process_frame
+		_wahr(not (szene.get("tafel") as Tafel).visible, "die Knopftafel ging von selbst zu")
+		szene.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+		_wahr(get_tree().paused, "anderes Fenster: Pause")
+		await _bilder(30)
+		var e := InputEventAction.new()
+		e.action = "menue"
+		e.pressed = true
+		szene._unhandled_input(e)
+		_wahr(not get_tree().paused, "Esc: es geht weiter")
 	while is_instance_valid(w) and w.is_inside_tree() and w.anfall.laeuft and w.anfall.t < t:
 		await get_tree().process_frame
 	await _raus(wie)
@@ -153,3 +170,53 @@ func _finale(b: int, wie: String) -> void:
 	await _bilder(30)
 	_wahr(w.finale.bild == b and Spiel.stand.schicht_nr == 10, "Finale nach %s in Bild %d: weiter in Bild %d" % [wie, b, w.finale.bild])
 	await _raus("menue")
+
+## Erst ein weit gespielter Stand, dann zurück ins Menü und ein neues Spiel: Vom alten darf nichts übrig sein.
+func _wechsel(nr: int, frisch: Dictionary) -> void:
+	_hinlegen(nr, func() -> void:
+		Spiel.stand.nieser = 1
+		Spiel.stand.nachwirkung = ["federleicht", "goldstaub", "echo"] as Array[String])
+	var w: Welt = await _weiterspielen()
+	if w == null: return
+	w.ich.ort = Vector3(0, w.gelaende.hoehe(0, 6) + 0.5, 6)
+	Spiel.wunsch_setzen({"saugkraft": 3.0}, 600.0)
+	await _bilder(240)
+	Spiel._echo_dazu(1.0e12)
+	await _raus("menue")
+	var jetzt := await _neu_ansehen()
+	var anders: Array[String] = []
+	for k: String in jetzt:
+		if frisch.get(k) == null and "/nabel_" in k: continue # bei Look._tiefe erst nach dem ersten Laden gesetzt
+		if frisch.has(k) and not _gleich(frisch[k], jetzt[k]): anders.append("%s: %s statt %s" % [k, str(jetzt[k]).left(50), str(frisch[k]).left(50)])
+	_wahr(anders.is_empty(), "nach Schicht %d ein neues Spiel: %d Werte anders" % [nr, anders.size()])
+	for a in anders: print("    ", a)
+
+func _gleich(a: Variant, b: Variant) -> bool:
+	if a is float and b is float: return absf(a - b) < 0.02 * maxf(1.0, absf(a))
+	if a is Vector4 and b is Vector4: return (a as Vector4).distance_to(b) < 0.05
+	if a is Vector3 and b is Vector3: return (a as Vector3).distance_to(b) < 0.05
+	if a == null or b == null: return not (b if a == null else a) # nie gesetzt heißt: Voreinstellung, bei allen diesen Reglern aus
+	return a == b
+
+func _neu_ansehen() -> Dictionary:
+	_hinlegen(int(_arg["nach"])) # nach=3: statt in ein neues Spiel in einen Stand auf Schicht 3
+	var w: Welt = await _weiterspielen()
+	await _bilder(150)
+	var s := Spiel.stand
+	var d := {"Geld": s.geld, "Käufe": s.stufen.size(), "Schwerkraft": Fusselfeld.SCHWERKRAFT, "Fall": Spieler.FALL, "Haarfarbe": Fusselfeld.HAARFARBE,
+		"Tempo": Engine.time_scale, "Pause": get_tree().paused, "Riese": Look.riese, "Spielzeug": Ueberraschung.aktiv, "Wünsche": Spiel._wuensche.size(), "Andacht": Klang.andacht}
+	for name: String in ["saugkraft", "loesekraft", "lauftempo", "wert_je_fussel", "tank"]: d["Wert " + name] = Spiel.wert(name)
+	for teil: String in Look._mat:
+		if teil == "wand" and w.schichtwelt == null: continue # oben gibt es keine, jede Schicht stellt sie neu ein
+		var m: Variant = Look._mat[teil]
+		if m is ShaderMaterial and (m as ShaderMaterial).shader:
+			for u: Dictionary in (m as ShaderMaterial).shader.get_shader_uniform_list():
+				var v: Variant = (m as ShaderMaterial).get_shader_parameter(u["name"])
+				if not v is Object: d["%s/%s" % [teil, u["name"]]] = v
+	var env := w.get_viewport().find_world_3d().environment
+	if env:
+		for e: String in ["fog_enabled", "fog_density", "fog_light_color", "ambient_light_energy", "ambient_light_color", "background_energy_multiplier", "tonemap_exposure", "glow_intensity", "adjustment_saturation", "volumetric_fog_enabled"]:
+			d["Licht/" + e] = env.get(e)
+	for k: String in Klang._schleifen: d["Klang/" + k] = true
+	await _raus("menue")
+	return d
