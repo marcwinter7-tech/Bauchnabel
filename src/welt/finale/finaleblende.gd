@@ -31,8 +31,11 @@ func farbe(f: Color, auf: float, dauer: float) -> void:
 	_soll = auf
 	_dauer = maxf(0.01, dauer)
 
-func sprechen(text: String, sekunden: float, gross := 74, farbe_ := Stil.CREME) -> void:
-	_wort.text = text
+## rand = dunkler Rand um die Buchstaben, oben = wie viele Zeilen das Wort über der Mitte steht
+func sprechen(text: String, sekunden: float, gross := 74, farbe_ := Stil.CREME, rand := 0, oben := 0) -> void:
+	_wort.text = text + "\n".repeat(oben * 2)
+	_wort.add_theme_constant_override("outline_size", rand)
+	_wort.add_theme_color_override("font_outline_color", Color("4a2113"))
 	_wort.add_theme_font_size_override("font_size", gross)
 	_wort.add_theme_color_override("font_color", farbe_)
 	_wort_uhr = 0.0

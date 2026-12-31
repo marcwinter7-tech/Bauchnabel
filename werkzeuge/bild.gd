@@ -105,7 +105,7 @@ func knips(name := "") -> void:
 		var banner: Variant = welt.get_parent().get("anzeige").get("_banner")
 		if is_instance_valid(banner):
 			(banner as Control).hide()
-	get_viewport().disable_3d = false
+	get_viewport().disable_3d = _arg.has("flach") # flach=1: nur die Oberfläche, die Welt dahinter bleibt grau
 	for i in int(_arg.get("vorlauf", "2")):
 		await RenderingServer.frame_post_draw
 	var b := get_viewport().get_texture().get_image()
@@ -2763,6 +2763,74 @@ func szene_einstellungen() -> void:
 			seite._rollen.scroll_vertical = int(r)
 			for i in 3: await get_tree().process_frame
 			await knips("einstellungen_%s_%s_%s" % [_arg.get("wo", "pause"), s, r])
+
+## Alle Menüs und Anzeigen einer Schicht. was=anzeige,hinweis,pause,offen,start,wurz,umbau,basar,milben,wunsch,tafel. Mit flach=1 in Sekunden.
+func szene_menues() -> void:
+	var sz := get_child(0)
+	var an: Anzeige = sz.get("anzeige")
+	var nr := Spiel.stand.schicht_nr
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if nr > 1:
+		welt.ich.ort = welt.schichtwelt.trichter.position + Vector3(3, 1, 0)
+	await warte(4.6)
+	if nr == 7 and welt.schichtwelt.brett: # Wünsche der Milben links im Bild
+		Spiel.stand.stufen["auftraege"] = 1
+		Spiel._werte_puffer.clear()
+		await warte(2.0)
+	for was: String in str(_arg.get("was", "anzeige,hinweis,pause,offen,wurz,umbau,basar,milben,wunsch,start")).split(","):
+		var zu: Array[CanvasLayer] = []
+		match was:
+			"anzeige", "hinweis":
+				if nr >= 7:
+					Spiel.stand.milben = 48000.0
+				if nr >= 6:
+					Spiel.stand.angebote = [["zahnspange", 888.88e9, 20.0]]
+					Spiel.stand.auktionen = [["medaille", 4.2e9, 31.0, 1.5], ["zinnsoldat", 1.7e9, 80.0, 1.0]]
+				Spiel.stand.bestzeit[nr] = 3599.0
+				await warte(0.8)
+				if was == "hinweis":
+					an.hinweis("Linke Maustaste halten: Die Pumpe saugt, egal wohin du schaust. V holt sie zurück.")
+					await warte(0.2)
+			"pause", "offen":
+				var pause: Pausenmenue = sz.get("pause")
+				pause.oeffnen()
+				zu = [pause]
+				if was == "offen":
+					for b: Button in pause.find_children("*", "Button", true, false):
+						if b.text.begins_with("Für Mitspieler"): b.pressed.emit()
+			"wurz", "umbau":
+				Spiel.stand.nieser = maxi(Spiel.stand.nieser, 1)
+				Spiel.stand.hatschi_frei = 6
+				Spiel.stand.perlmutt = 5
+				sz.get(was).call("oeffnen")
+				zu = [sz.get(was)]
+			"basar":
+				(sz.get("basarkarte") as Basarkarte).oeffnen()
+				zu = [sz.get("basarkarte")]
+			"milben":
+				(sz.get("milbenkarte") as Milbenkarte).oeffnen(welt.reitmilbe.daten(welt.ich.id))
+				zu = [sz.get("milbenkarte")]
+			"wunsch":
+				if welt.schichtwelt and welt.schichtwelt.glueck:
+					welt.schichtwelt.glueck.spruch = "Eine Reise von tausend Haaren beginnt mit einer Schere."
+					welt.schichtwelt.glueck.wahl.assign(Glueckskeks.WUENSCHE.keys().slice(0, 3))
+					welt.schichtwelt.glueck.wahl_uhr = Glueckskeks.WAHL_S
+			"tafel":
+				(sz.get("tafel") as Tafel).oeffnen()
+				zu = [sz.get("tafel")]
+			"start":
+				sz.free()
+				Spiel.laeuft = false
+				add_child(load("res://src/oberflaeche/start.tscn").instantiate())
+				await warte(2.5)
+		await warte(0.8)
+		await knips("%02d_%s" % [nr, was])
+		for c in zu:
+			c.call("schliessen")
+		get_viewport().disable_3d = true # die Tafeln schalten die Welt beim Zuklappen wieder ein
+		if was == "offen":
+			Netz.trennen()
+		get_tree().paused = false
 
 ## Derselbe angehaltene Augenblick in jeder Grafikstufe, dazu die Rechenzeit. stufen=4,0,1,2,3 regler=1 misst stattdessen jeden Regler einzeln
 func szene_stufen() -> void:

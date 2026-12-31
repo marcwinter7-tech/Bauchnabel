@@ -60,12 +60,12 @@ func _draw() -> void:
 	draw_colored_polygon(Filzkasten.form(deckel, 10), Color("0f5c63").lerp(Stil.KORALLE, _rot * 0.6))
 	draw_colored_polygon(Filzkasten.form(Rect2(deckel.position, Vector2(deckel.size.x, 9)), 4), Color(1, 1, 1, 0.14))
 	# zwei Zeilen im Glas: groß, was drin ist, darunter klein, was hineinpasst
-	_zeile(Zahlen.knapp(spieler.tank.menge), s.y - 42, 27, Stil.CREME)
-	_zeile("von " + Zahlen.knapp(spieler.saugen.tankgroesse()), s.y - 17, 20, Stil.CREME)
+	_zeile(Zahlen.knapp(spieler.tank.menge), s.y - 49, 27, Stil.CREME)
+	_zeile("von " + Zahlen.knapp(spieler.saugen.tankgroesse()), s.y - 23, 20, Stil.CREME)
 
 func _zeile(t: String, y: float, gr: int, f: Color) -> void:
 	var fnt := Stil.anzeige()
-	var platz := size.x - 40.0
+	var platz := size.x - 56.0
 	var b := fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x
 	if b > platz:
 		gr = int(gr * platz / b)

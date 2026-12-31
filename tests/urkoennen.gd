@@ -92,13 +92,15 @@ func _process(dt: float) -> void:
 				_tank_fuellen(1.0)
 				_kam = 0.0
 				_merk = [Spiel.stand.lage()["geraeumt"], ich.tank.menge, ich.ort]
+			if _merk != null and not _leer:
+				_merk[1] = maxf(_merk[1], ich.tank.menge) # bis zum Schuss fliegt noch Loses in den Tank
 			if _merk != null and _seit > 3.2:
 				st.schiessen = _seit < 4.6 and not _leer
 				_leer = _leer or ich.tank.menge < 1.0
 				if _seit > 8.0:
 					var kam: float = float(Spiel.stand.lage()["geraeumt"]) - float(_merk[0])
 					_wahr(_leer, "der Tank ist mit einem Schuss leer")
-					_wahr(absf(_kam / float(_merk[1]) - 1.0) < 0.001, "alles kam an, keine Fussel mehr (%.4f, mit Milben %.3f)" % [_kam / float(_merk[1]), kam / float(_merk[1])])
+					_wahr(_kam / float(_merk[1]) > 0.999 and _kam / float(_merk[1]) < 1.06, "alles kam an, höchstens ein paar Nachzügler vom Wirbel dazu (%.4f, mit Milben %.3f)" % [_kam / float(_merk[1]), kam / float(_merk[1])])
 					_wahr(ich.ort.distance_to(_merk[2]) > 1.0, "der Rückstoß schob %.1f m" % ich.ort.distance_to(_merk[2]))
 					_weiter()
 		2: # Riesenkugel daneben: liegt da und wird ein gewöhnliches Knäuel

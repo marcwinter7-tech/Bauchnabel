@@ -37,6 +37,9 @@ func auspacken(_d: Dictionary) -> void:
 func jetzt(wann: float) -> bool:
 	return f.vorher < wann and f.t >= wann
 
+func alle(sekunden: float) -> bool:
+	return int(f.t / sekunden) != int(f.vorher / sekunden)
+
 ## Den eigenen Spieler an einen Ort setzen
 func hinsetzen(ort: Vector3, schau: Vector3) -> void:
 	var s := welt.ich

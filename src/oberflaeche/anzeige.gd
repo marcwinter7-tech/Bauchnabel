@@ -111,7 +111,7 @@ func _unten_rechts() -> void:
 	_tank.spieler = welt.ich
 	_setzen(_tank, Control.PRESET_BOTTOM_RIGHT, Vector2(-36, -30))
 	_knopf_ecke = Stil.kasten(Stil.KORALLE, 20.0)
-	var t := Stil.schrift("Tab  Etwas ist kaufbar!", 24, Stil.CREME, true)
+	var t := Stil.schrift("Tab: Etwas ist kaufbar!", 24, Stil.CREME, true)
 	_knopf_ecke.add_child(t)
 	_setzen(_knopf_ecke, Control.PRESET_TOP_RIGHT, Vector2(-36, 34))
 	_knopf_ecke.visible = false
@@ -157,6 +157,10 @@ func _mitte() -> void:
 
 const BREIT := 1150.0                   # breitere Kästen lägen über Geld und Wunschzettel am Rand
 
+## Hängen links Wünsche der Milben, bleibt in der Mitte weniger Platz.
+func _platz(sonst: float) -> float:
+	return minf(sonst, _wurzel.size.x - 2.0 * (_wuensche.position.x + _wuensche.size.x + 50.0)) if _wuensche.haengt() else sonst
+
 ## Zu lange Texte in gleich lange Zeilen teilen
 func _umbrochen(l: Label, text: String, breit := BREIT) -> String:
 	var zeilen := ceili(l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x / breit)
@@ -176,7 +180,7 @@ func fundkarte_verdecken(weg: bool) -> void:
 	_fundkarte.visible = not weg
 
 func hinweis(text: String) -> void:
-	_hinweis.text = _umbrochen(_hinweis, Riese.beim_namen(text))
+	_hinweis.text = _umbrochen(_hinweis, Riese.beim_namen(text), _platz(BREIT))
 	_hinweis_uhr = 4.5
 	_hinweis_kasten.visible = true
 	_mittig(_hinweis_kasten, 0.0)
@@ -203,7 +207,7 @@ func einblenden(titel: String, unter: String) -> void:
 	unter = Riese.beim_namen(unter)
 	var a := Stil.schrift(Riese.beim_namen(titel), 78, Stil.GARN, true, 22)
 	var b := Stil.schrift(unter, 32, Stil.CREME, false, 12)
-	b.text = _umbrochen(b, unter, 1300.0)
+	b.text = _umbrochen(b, unter, _platz(1300.0))
 	for l: Label in [a, b]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
@@ -264,6 +268,7 @@ func _process(dt: float) -> void:
 	_blatt.zeigen(welt.schichtwelt.karte if welt.schichtwelt else null, dt)
 	_fundkarte.zeigen(dt)
 	_wuensche.zeigen()
+	_wuensche.position.y = maxf(222.0, _ziel.position.y + 44.0)
 	_aufforderung_zeigen()
 	_lehre_zeigen()
 	_finale_zeigen()
@@ -328,11 +333,12 @@ func _ziel_zeigen() -> void:
 	if welt.anfall.laeuft or welt.ich.flug.erstes_mal(): # beim ersten Fliegen hat niemand eine Aufgabe
 		_ziel.text = ""
 		return
-	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
-		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
-		return
+	# Vor dem Sprung: Wer den Nieser übersieht, kommt in der neuen Schicht kaum voran
 	if Spiel.kann_niesen():
 		_ziel.text = Riese.beim_namen("Bruno in der Nase kitzeln: Pfefferkanone am Nabelrand")
+		return
+	if st.schicht_nr > st.tiefste and not welt.ich.im_nabel():
+		_ziel.text = "Springt in den Nabel, zu Schicht %d!" % st.schicht_nr
 		return
 	if Spiel.wunsch_rest() > 0.0:
 		_ziel.text = "%s %d Sekunden" % [Riese.beim_namen(Spiel.wunsch_text()), ceili(Spiel.wunsch_rest())]
@@ -489,7 +495,7 @@ func _aufforderung_zeigen() -> void:
 		elif welt.blickwahl.ist("feuerwerk"):
 			t = "E: Rakete anzünden"
 		elif welt.blickwahl.ist("halm"):
-			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt + E: Laufsauger rufen"
+			t = "E: Durch den Halm nach oben" if not sw.laeufer_rufbar() else "E: Nach oben.  Umschalt und E: Laufsauger rufen"
 	var frei := t == "" and not welt.finale.laeuft()
 	if frei and welt.seilbahn.aufforderung() != "":
 		t = welt.seilbahn.aufforderung()
@@ -605,7 +611,7 @@ func _lehre_salz(s: Spieler) -> String:
 	if Umbau.hat(Spiel.stand, "lichtsense") and not _schon.has("lichtsense"):
 		if s.sense.gemaeht > 0:
 			_schon["lichtsense"] = true
-		return "Linke Maustaste halten, bis die Sense voll ist: Sie mäht alles vor euch ab" if s.werkzeug == "lichtsense" else "5 drücken: Lichtsense nehmen"
+		return "Linke Maustaste halten, bis die Sense voll ist: Sie mäht alles vor dir ab" if s.werkzeug == "lichtsense" else "5 drücken: Lichtsense nehmen"
 	return ""
 
 ## Jedes neue Können wird einmal erklärt und verschwindet, sobald man es benutzt hat.
@@ -780,5 +786,5 @@ func _lehre_zeigen() -> void:
 	_lehre_kasten.visible = t != "" and not _aufforderung.visible
 	if t != "" and t != _lehre_text:
 		_lehre_text = t
-		_lehre.text = _umbrochen(_lehre, t)
+		_lehre.text = _umbrochen(_lehre, t, _platz(BREIT))
 		_mittig(_lehre_kasten, 0.0)

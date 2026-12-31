@@ -69,7 +69,8 @@ func beginnen() -> void:
 	_konfetti = konfetti()
 	add_child(_konfetti)
 
-static func konfetti() -> GPUParticles3D:
+## leuchtet = im Dunkeln unter dem Hemd, sonst sähe es dort schwarz aus
+static func konfetti(leuchtet := false) -> GPUParticles3D:
 	var k := GPUParticles3D.new()
 	k.amount = 260
 	k.lifetime = 3.0
@@ -92,6 +93,8 @@ static func konfetti() -> GPUParticles3D:
 	sm.vertex_color_use_as_albedo = true
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sm.roughness = 0.5
+	if leuchtet:
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	q.material = sm
 	k.draw_pass_1 = q
 	k.visibility_aabb = AABB(Vector3(-60, -60, -60), Vector3(120, 120, 120))

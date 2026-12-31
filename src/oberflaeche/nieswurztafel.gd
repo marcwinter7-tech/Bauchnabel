@@ -126,7 +126,7 @@ func _exit_tree() -> void:
 func _auffrischen() -> void:
 	var st := Spiel.stand
 	_kopf.text = "%d Hatschi%s" % [st.hatschi_frei, "" if st.hatschi_frei == 1 else "s"]
-	_unter.text = "Für immer +%d %% Geld. Ausgeben kostet davon nichts" % roundi((Nieser.geldbonus(Spiel.bal, st) - 1.0) * 100.0)
+	_unter.text = "Für immer +%d %% Geld. Ausgeben kostet davon nichts." % roundi((Nieser.geldbonus(Spiel.bal, st) - 1.0) * 100.0)
 	_bild.queue_redraw()
 
 func _process(dt: float) -> void:

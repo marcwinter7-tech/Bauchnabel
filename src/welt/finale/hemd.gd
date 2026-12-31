@@ -96,22 +96,21 @@ func dahinter(was: String) -> void:
 	if da == "rocko_band": # im Sprung schaut man über den Rand des Bildes hinaus, dort ist der Saal dunkel
 		_ausblick.add_child(_saal())
 
-## Über dem Rundbild geht die Decke des Festsaals weiter, in der Farbe seiner obersten Zeile
+## Über dem Rundbild geht die Decke weiter: am Rand genau wie das Bild dort aufhört, zur Mitte hin dunkel
 func _deckel(name_: String, breit: float) -> MeshInstance3D:
-	var b := (load("res://assets/texturen/%s_hinten.webp" % name_) as Texture2D).get_image()
-	b.decompress()
-	var c := Color.BLACK
-	for x in 32:
-		c += b.get_pixel(b.get_width() * x / 32, 2) / 32.0
+	const HOCH := 1.15                 # in Bildhöhen über der Bildmitte
 	var m := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * AUSBLICK_M * 2.6
 	q.flip_faces = true
 	m.mesh = q
-	m.position.y = AUSBLICK_M * deg_to_rad(breit) * 9.0 / 16.0 * 1.15
+	m.position.y = AUSBLICK_M * deg_to_rad(breit) * 9.0 / 16.0 * HOCH
 	var s := ShaderMaterial.new()
 	s.shader = preload("res://src/welt/finale/saaldecke.gdshader")
-	s.set_shader_parameter("farbe", Vector3(c.r, c.g, c.b))
+	s.set_shader_parameter("hinten", load("res://assets/texturen/%s_hinten.webp" % name_))
+	s.set_shader_parameter("radius", AUSBLICK_M)
+	s.set_shader_parameter("breit", deg_to_rad(breit))
+	s.set_shader_parameter("ab", HOCH - 0.5)
 	m.material_override = s
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
@@ -127,6 +126,7 @@ func _saal() -> MeshInstance3D:
 	var s := ShaderMaterial.new()
 	s.shader = preload("res://src/welt/finale/saaldecke.gdshader")
 	s.set_shader_parameter("farbe", Vector3(0.07, 0.05, 0.08))
+	s.set_shader_parameter("saal", 1.0)
 	m.material_override = s
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m

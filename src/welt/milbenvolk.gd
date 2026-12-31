@@ -979,6 +979,21 @@ func ducken(o: Vector3, weit: float) -> void:
 			_wechsel(m, T.SCHAUT, randf_range(0.9, 1.5))
 			m.ziel = o
 
+## Niemand steht im Bild: Wer zwischen diesen beiden Orten ist, kullert zur Seite.
+func gasse(von: Vector3, nach: Vector3, breit := 1.3) -> void:
+	var a := Vector2(von.x, von.z)
+	var b := Vector2(nach.x, nach.z)
+	for m in liste:
+		if m.tat in [T.KUGELT, T.TRAEGT, T.INNEN, T.SOG]:
+			continue
+		var o := Vector2(m.ort.x, m.ort.z)
+		var ab := o - Geometry2D.get_closest_point_to_segment(o, a, b)
+		if absf(m.ort.y - nach.y) < 3.0 and ab.length() < breit:
+			var quer := (b - a).orthogonal().normalized() * (1.0 if (b - a).orthogonal().dot(ab) >= 0.0 else -1.0)
+			_wechsel(m, T.KUGELT, 0.55)
+			m.ziel = _auf(m.ort + Vector3(quer.x, 0, quer.y) * (breit - ab.length() + 0.9))
+			m.steigt = 2.4
+
 ## Die nächsten Milben sind richtige Figuren mit Augen, Händen und Mienen.
 func _figuren_verteilen(auge: Vector3, dt: float) -> void:
 	_nah_uhr -= dt

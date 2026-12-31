@@ -390,4 +390,5 @@ func _seite_maus() -> void:
 	if Spiel.stand != null and Spiel.stand.tiefste >= 13:
 		_schalter("ruhiger_horizont", "Ruhiger Horizont", "Am Piercingring läufst du auch kopfüber. Mit diesem Schalter bleibt das Bild dabei aufrecht. An, wenn dir davon schwindlig wird.")
 	_schalter("ruhiger_flug", "Ruhiger Flug", "Beim Fliegen legt sich das Bild nicht in die Kurve.")
-	_schalter("dichter_boden", "Dichter Boden", "Legt in großer Höhe einen Dunst unter dich. Hilft bei Höhenangst.")
+	if Spiel.stand != null and Spiel.stand.tiefste >= 19: # so hoch ist man erst über den Wolken
+		_schalter("dichter_boden", "Dichter Boden", "Legt in großer Höhe einen Dunst unter dich. Hilft bei Höhenangst.")

@@ -99,6 +99,7 @@ func _process(dt: float) -> void:
 		_schreiben("Stand")
 	if _t > dauer + 6.0:
 		_schreiben("ENDE")
+		_pause_pruefen()
 		set_process(false)
 		await get_tree().create_timer(4.0 if rolle == "gastgeber" else 0.5).timeout
 		get_tree().quit()
@@ -121,6 +122,14 @@ func _finger_schreiben(wann: String) -> void:
 	for k in Masse.N * Masse.N:
 		spitze = maxf(spitze, sw.masse.hoch[k] - sw.masse.boden[k])
 	print("FINGER %s %-9s Uhr %.1f, Hand bei %s, Masse %.0f, höchster Haufen %.2f, geworfen %d, lose %d" % [wann, rolle, _t, sw.finger._bild.position.snapped(Vector3.ONE * 0.1), sw.masse.flocken(), spitze, sw.finger._geworfen, welt.fusselfeld.lose])
+
+## Öffnen und speichern kann nur der Gastgeber, beim Gast stehen die Knöpfe gar nicht erst da.
+func _pause_pruefen() -> void:
+	var p: Pausenmenue = welt.get_parent().get("pause")
+	p.oeffnen()
+	var stimmt := p._koop.visible == (rolle != "gast") and p._ende.text.begins_with("Zum") == (rolle == "gast")
+	print("%s Pausenmenü %s: „%s“" % ["ENDE" if stimmt else "FEHLER", rolle, p._ende.text])
+	p.schliessen()
 
 func _schreiben(was: String) -> void:
 	var s := Spiel.stand

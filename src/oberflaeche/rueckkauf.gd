@@ -49,7 +49,7 @@ func _zaehlen() -> void:
 	if Spiel.stand.nieser > 0 and not welt.anfall.laeuft and not (is_instance_valid(welt.hatschis) and welt.hatschis.schon == 0):
 		_anzahl = Nieser.bezahlbar(Spiel.bal, Spiel.stand).size()
 	_knopf.visible = _anzahl > 0
-	_knopf.text = "R   Alles zurückkaufen: %d Stufe%s" % [_anzahl, "" if _anzahl == 1 else "n"]
+	_knopf.text = "R: Alles zurückkaufen: %d Stufe%s" % [_anzahl, "" if _anzahl == 1 else "n"]
 
 ## Ein Ton je Naht, die Leiter hinauf, dann der Motor.
 func _gefeiert(n: int) -> void:
