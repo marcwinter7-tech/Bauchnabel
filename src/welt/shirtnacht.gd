@@ -103,7 +103,7 @@ func verdunkeln(n: float) -> void:
 	_abdunkeln()
 
 func _merken() -> void:
-	_sonne = welt.kulisse.sonne().light_energy
+	_sonne = welt.kulisse.sonnenkraft()
 	var u: Environment = welt.kulisse.umgebung()
 	_umgebung = Vector3(u.background_energy_multiplier, u.ambient_light_energy, u.tonemap_exposure)
 

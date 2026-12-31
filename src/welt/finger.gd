@@ -64,7 +64,7 @@ func starten() -> void:
 	_krumm = Feder.new(150.0, 13.0)
 	_stoss = Feder.new(260.0, 11.0)
 	_bild.visible = true
-	_licht_alt = welt.kulisse.sonne().light_energy
+	_licht_alt = welt.kulisse.sonnenkraft()
 	Klang.spiele_flach("finger_kommt")
 	_nr = 3 if _schlote() else 0
 	_pfiff = 0

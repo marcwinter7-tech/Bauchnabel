@@ -85,3 +85,5 @@
 - 31.12.2026 Wer beitritt, holt sich den Stand noch einmal, kurz bevor seine Welt gebaut wird. Ist trotzdem gerade eine Schicht durchgebrochen, baut er neu.
 - 31.12.2026 Beim Laden gelten die Preise für einen Spieler, erst wer beitritt, hebt sie. Vorher zahlte man nach einem gemeinsamen Abend allein weiter die Preise für alle.
 - 31.12.2026 Klang: Von gleichen Klängen erklingen höchstens 3 im selben Moment und 7 auf einmal, der älteste blendet aus statt abzureißen. Bei Knäueln, Schlammkugeln und Presse hat nur der erste Einschlag einer Salve volle Wucht, sonst übertönten sie ab Schicht 4 alles.
+- 31.12.2026 Jede Schicht setzt den Schlammrand beim Aufbau zurück. Vorher nahm man ihn aus Schicht 4 mit, und in allen tieferen Schichten waren die Wände fast schwarz, bis man das Programm neu startete.
+- 31.12.2026 Schatten von Finger, Hosentasche und Nacht rechnen immer von `Kulisse.sonnenkraft()` aus, nie vom Wert von gerade eben. Brach die Schicht durch, während Bruno sich kratzte, blieb es sonst bis zum Neustart dunkel.
