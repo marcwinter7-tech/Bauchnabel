@@ -79,7 +79,8 @@ func treffen(ort: Vector3) -> void:
 	_treffer_ort = ort
 	if _fump_uhr <= 0.0:
 		_fump_uhr = 0.085
-		Klang.spiele("trichter_fump", ort)
+		# Der erste Einschlag und eine lange Salve sitzen satter
+		Klang.spiele("trichter_fump", ort, 1.0, 1.5 if _treffer == 1 else lerpf(1.15, 1.5, minf(1.0, _treffer / 40.0)))
 
 func schritt(dt: float) -> void:
 	var s := welt.ich.saugen

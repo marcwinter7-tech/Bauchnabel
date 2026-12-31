@@ -1599,7 +1599,7 @@ func szene_rasur() -> void:
 ## Feste Standorte zum Vergleichen vor und nach einem Umbau, dazu die Zahl der Dreiecke in Bild und Schatten. orte=0,2 wählt aus.
 const VERGLEICH := {1: [["start", -1.0, 37.5, Vector3(0, 0.5, 25)], ["wald", 14.0, 35.0, Vector3(24, 1.5, 33)], ["rand", 1.0, 23.0, Vector3(-14, 2, -20)]], 2: [["vom_rand", 1.0, 21.5, Vector3(0, -8, 2)], ["unten", 5.0, 12.5, Vector3(-6, -8, -6)], ["hoch", 5.0, 10.0, Vector3(-9, 6, -22)]],
 	3: [["bruch", 5.0, 12.5, Vector3(-6, -26, -6)], ["bruch_hoch", 5.0, 10.0, Vector3(-9, 6, -22)]], 4: [["see", 4.0, 14.5, Vector3(-6, -39, -5)]],
-	7: [["stadt", 1.0, 6.4, Vector3(-1, -95, -8)]]}
+	7: [["stadt", 1.0, 6.4, Vector3(-1, -95, -8)]], 8: [["schlote", -4.5, 2.5, Vector3(-1.5, -110, -12)]], 11: [["haarspray", -7.0, 11.0, Vector3(0, -18, 0)]], 12: [["moor", -7.0, 11.0, Vector3(0, -34, 0)]], 13: [["ring", -7.0, 11.0, Vector3(0, -46, 0)]]}
 
 func szene_vergleich() -> void:
 	var vp := get_viewport().get_viewport_rid()
@@ -1692,7 +1692,8 @@ func szene_verdeckt() -> void:
 		if _arg.has("bilder"):
 			b[0].save_png("%s/weg%d_vorher.png" % [_arg["aus"], i]); b[1].save_png("%s/weg%d_nachher.png" % [_arg["aus"], i]); b[2].save_png("%s/weg%d_gegenprobe.png" % [_arg["aus"], i])
 
-## Was kostet wie viel? Blendet bei angehaltener Zeit einen Teil nach dem anderen aus und misst das Bild (ohne Grafikkarte, vor allem Dreiecke).
+## Was kostet wie viel? Blendet bei angehaltener Zeit einen Teil nach dem anderen aus und misst das Bild (ohne Grafikkarte, vor allem
+## Dreiecke). in=Schlote misst die Stücke eines Teils. Verglichen wird immer mit dem vollen Bild direkt davor und danach, sonst täuscht jede andere Last auf dem Rechner.
 func szene_anteile() -> void:
 	for o: Array in VERGLEICH[int(_arg.get("schicht", "1"))]:
 		if _arg.has("nur") and o[0] != _arg["nur"]: continue
@@ -1703,25 +1704,33 @@ func szene_anteile() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		get_child(0).process_mode = Node.PROCESS_MODE_PAUSABLE
 		get_viewport().disable_3d = false
-		await RenderingServer.frame_post_draw
-		var alles := await _bildzeit()
-		print("Bild Anteil %s alles %d ms" % [o[0], alles])
-		var u: Environment = welt.kulisse._licht["umgebung"]
-		var sonne: DirectionalLight3D = welt.kulisse.sonne()
+		for i in 2: await _bildzeit()
+		var u := welt.get_viewport().world_3d.environment
+		var sonne := welt.kulisse.sonne()
 		var msaa := get_viewport().msaa_3d
-		for was: Array in [["Sonnenschatten", func(an: bool) -> void: sonne.shadow_enabled = an], ["Kantenglättung", func(an: bool) -> void: get_viewport().msaa_3d = msaa if an else Viewport.MSAA_DISABLED],
-				["SSAO", func(an: bool) -> void: u.ssao_enabled = an], ["Leuchten", func(an: bool) -> void: u.glow_enabled = an]]:
-			was[1].call(false)
+		var teile := {"Sonnenschatten": func(an: bool) -> void: sonne.shadow_enabled = an, "Kantenglättung": func(an: bool) -> void: get_viewport().msaa_3d = msaa if an else Viewport.MSAA_DISABLED,
+			"SSAO": func(an: bool) -> void: u.ssao_enabled = an, "Leuchten": func(an: bool) -> void: u.glow_enabled = an}
+		var lampen := welt.find_children("*", "OmniLight3D", true, false).filter(func(l: OmniLight3D) -> bool: return l.shadow_enabled and l.is_visible_in_tree())
+		teile["Schatten der %d Lampen" % lampen.size()] = func(an: bool) -> void: for l: OmniLight3D in lampen: l.shadow_enabled = an
+		var wo: Array[Node] = welt.get_children() + (welt.schichtwelt.get_children() if welt.schichtwelt else [] as Array[Node])
+		if _arg.has("in"): # nur die Stücke eines Teils, zum Beispiel in=Schlote
+			teile = {"Schatten der %d Lampen" % lampen.size(): teile["Schatten der %d Lampen" % lampen.size()]}
+			wo = welt.schichtwelt.get_children().filter(func(n: Node) -> bool: return n.get_script() and n.get_script().get_global_name() == _arg["in"])[0].get_children()
+		for n: Node in wo:
+			if n is Node3D and n.visible and n != welt.schichtwelt and not (n.find_children("*", "GeometryInstance3D", true, false).is_empty() and not n is GeometryInstance3D):
+				teile[str(n.name) + " " + str(n.get_script().get_global_name() if n.get_script() else "")] = func(an: bool) -> void: n.visible = an
+		var voll := await _bildzeit()
+		print("Bild Anteil %s alles %d ms, %d Teile" % [o[0], voll, teile.size()])
+		for was: String in teile:
+			teile[was].call(false)
 			await RenderingServer.frame_post_draw
-			print("Bild Anteil %s %s %d ms" % [o[0], was[0], alles - await _bildzeit()])
-			was[1].call(true)
-		for n: Node in welt.get_children():
-			if n is Node3D and n.visible:
-				n.visible = false
-				await RenderingServer.frame_post_draw
-				var t := alles - await _bildzeit()
-				if absi(t) > alles * 0.01: print("Bild Anteil %s %s %d ms" % [o[0], n.name + " " + str(n.get_script().get_global_name() if n.get_script() else ""), t])
-				n.visible = true
+			var ohne := await _bildzeit()
+			teile[was].call(true)
+			await RenderingServer.frame_post_draw
+			var danach := await _bildzeit()
+			var spart := 100.0 * (1.0 - ohne * 2.0 / (voll + danach))
+			if absf(spart) > 2.5: print("Bild Anteil %s %s %d %% (%d statt %d und %d ms)" % [o[0], was, roundi(spart), ohne, voll, danach])
+			voll = danach
 		get_viewport().disable_3d = true
 
 func _bildzeit() -> int:
@@ -1736,7 +1745,7 @@ func _gaskosten(was: String) -> void:
 	for n: Node in s.find_children("*", "", true, false) + welt.schichtwelt.orgel.find_children("*", "", true, false):
 		if n is GeometryInstance3D and (n as GeometryInstance3D).material_override is ShaderMaterial and n.visible:
 			var name := str(((n as GeometryInstance3D).material_override as ShaderMaterial).shader.resource_path.get_file().get_basename())
-			if name != "boden": # das sind die Schlote selbst
+			if name == str(_arg.get("teil", name)) and name != "boden": # boden sind die Schlote selbst
 				teile[name] = teile.get(name, []) + [n]
 	get_tree().paused = true
 	get_viewport().disable_3d = false

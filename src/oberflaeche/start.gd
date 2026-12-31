@@ -103,9 +103,7 @@ func _ready() -> void:
 	_meldung = Stil.schrift("", 24, Stil.CREME, false, 10)
 	_meldung.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_meldung)
-	Netz.beigetreten.connect(func() -> void:
-		Spiel.profil = "gast%d" % Netz.eigene_id()
-		Spiel.stand_erbitten())
+	Netz.beigetreten.connect(func() -> void: Spiel.stand_erbitten())
 	Netz.getrennt.connect(func(grund: String) -> void: _meldung.text = grund)
 	Spiel.stand_ersetzt.connect(func() -> void:
 		if Netz.verbunden and not Spiel.bin_gastgeber(): _los())

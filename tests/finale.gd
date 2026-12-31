@@ -66,12 +66,11 @@ func _ready() -> void:
 		Einstellungen.werte["qualitaet"] = 2
 		Grafik.anwenden(get_tree().root)
 		get_viewport().disable_3d = true
-	Spiel.speichern_erlaubt = false
+	Spiel.speichern_erlaubt = true # wie im echten Spiel
 	Spiel.runde_neu.connect(func(_h: int) -> void: _runde = true)
 	if _rolle == "gast":
 		await get_tree().create_timer(3.0).timeout
 		Netz.beigetreten.connect(func() -> void:
-			Spiel.profil = "gast%d" % Netz.eigene_id()
 			Spiel.stand_erbitten())
 		Spiel.stand_ersetzt.connect(_bauen, CONNECT_ONE_SHOT)
 		Netz.getrennt.connect(func(g: String) -> void: print("GAST getrennt: ", g))
@@ -420,7 +419,7 @@ func _abschluss() -> void:
 			if arg.begins_with("ablegen="): # Stand für die Startprobe des fertigen Pakets
 				Spiel.speichern_erlaubt = true
 				Spiel.sichern()
-				Spiel.speichern_erlaubt = false
+				Spiel.speichern_erlaubt = true # wie im echten Spiel
 				DirAccess.copy_absolute(ProjectSettings.globalize_path(Speicher.pfad(97)), arg.substr(8))
 		if _laden:
 			_speichern_und_laden(8)
@@ -466,7 +465,7 @@ func _weiter_bei_bruno() -> void:
 func _speichern_und_laden(nr := 6) -> void:
 	Spiel.speichern_erlaubt = true
 	Spiel.sichern()
-	Spiel.speichern_erlaubt = _alt != "" or _bot != null
+	Spiel.speichern_erlaubt = true
 	_szene.queue_free()
 	welt = null
 	await get_tree().process_frame

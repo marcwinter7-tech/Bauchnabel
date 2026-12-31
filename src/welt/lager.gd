@@ -12,6 +12,7 @@ var welt: Welt
 var _dinge: Array = []          # [Node3D, Ruheort]
 var _uhr := 0.0
 var _klingel := Feder.new(200.0, 6.0)
+var _klingel_ab := 0
 var _tafel: Node3D
 var _theke := Vector3.INF
 var ausbau := Ausbau.new()
@@ -57,6 +58,9 @@ func aufbauen() -> void:
 	schild.rotation.y = -0.35
 	_dinge.append([schild, Vector3(so.x, welt.gelaende.hoehe(so.x, so.y) - 0.1, so.y), so])
 	Spiel.kaufbar_geworden.connect(func(_id: String) -> void:
+		if Time.get_ticks_msec() < _klingel_ab: # wird mehreres zugleich bezahlbar, klingelt es einmal
+			return
+		_klingel_ab = Time.get_ticks_msec() + 1500
 		_klingel.stoss(Vector3(0, 0, 1.6))
 		Klang.spiele("klingel", _tafel.global_position))
 

@@ -59,7 +59,8 @@ func _get_unique_id() -> int:
 	return _netz.get_unique_id()
 
 func _get_remote_sender_id() -> int:
-	return _netz.get_remote_sender_id()
+	var id := _netz.get_remote_sender_id()
+	return Netz.war_gast if id == 1 and Netz.war_gast != 0 else id # allein weiter, nachdem der Gastgeber weg ist: die Welt kennt uns noch unter der alten Nummer
 
 func _get_peer_ids() -> PackedInt32Array:
 	return _netz.get_peers()

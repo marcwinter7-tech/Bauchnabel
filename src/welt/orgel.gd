@@ -555,7 +555,7 @@ func _akkord_los() -> void:
 
 ## Wo die Reise gerade ist: erst zwischen den Säulen, dann durch die Luke bis über den Rand, dann der Fall.
 func _reise() -> Vector3:
-	var nr := welt.spieler.keys().find(welt.ich.id)
+	var nr := Netz.platz_von(welt.ich.id)
 	var seite := Vector3((nr % 2) * 2.4 - 1.2 if welt.spieler.size() > 1 else 0.0, 0.0, (nr / 2) * 2.0)
 	var oben := OBEN + seite
 	if uhr < AUF_AB:

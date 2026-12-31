@@ -388,7 +388,7 @@ func _einsteigen(k: int) -> void:
 	var ich := welt.ich
 	wartet = false
 	faehrt = k
-	_platz = 0 if Netz.mitspieler.find(ich.id) % 2 <= 0 else 1
+	_platz = 0 if Netz.platz_von(ich.id) % 2 == 0 else 1
 	var w := fposmod(weg_von(k), _umlauf)
 	_hinauf = w < 1.5 or w > _umlauf - 0.8
 	_gier_alt = atan2(_koerbe[k].bild.global_basis.z.x, _koerbe[k].bild.global_basis.z.z)

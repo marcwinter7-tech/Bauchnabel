@@ -79,7 +79,7 @@ func umschalten() -> void:
 
 func oeffnen(grund := "Pause") -> void:
 	_titel.text = grund
-	var gast := Netz.verbunden and not Spiel.bin_gastgeber() # öffnen und speichern kann nur, wem das Spiel gehört
+	var gast := Netz.verbunden and not Spiel.bin_gastgeber() or Netz.war_gast != 0 # öffnen und speichern kann nur, wem das Spiel gehört
 	_koop.visible = not gast
 	_ende.text = "Zum Hauptmenü" if gast else "Speichern und zum Hauptmenü"
 	visible = true

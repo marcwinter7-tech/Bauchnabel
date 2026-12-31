@@ -62,7 +62,7 @@ func _fahrer_zeigen() -> void:
 		ich.verfolger = zeigen
 	if zeigen and _fahrer == null:
 		_fahrer = Modelle.laden("mitspieler")
-		(_fahrer.find_child("Helm", true, false) as MeshInstance3D).material_override = Look.stoff(Mitspieler.HELME[maxi(0, Netz.mitspieler.find(ich.id)) % Mitspieler.HELME.size()])
+		(_fahrer.find_child("Helm", true, false) as MeshInstance3D).material_override = Look.stoff(Mitspieler.HELME[Netz.platz_von(ich.id) % Mitspieler.HELME.size()])
 		bild.add_child(_fahrer)
 		_fahrer.position = _im_modell(_sitzorte[0]) - Vector3.UP * SITZHOEHE
 		var fa := _fahrer.find_child("AnimationPlayer", true, false) as AnimationPlayer

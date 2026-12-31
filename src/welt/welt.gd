@@ -168,7 +168,10 @@ func _ready() -> void:
 	_spieler_anlegen(Netz.eigene_id(), true)
 	ich.tank.aus_liste(Spiel.stand.spieler_daten(Spiel.profil)["tank"])
 	ich.presse.fertig.connect(func(n: int, stufe: int) -> void:
-		Klang.spiele_flach(["presse_fertig", "presse_fertig", "presse_super", "presse_mega"][mini(stufe, 3)])
+		var her := Time.get_ticks_msec() - _presse_uhr
+		if her > 350: # presst er mehrere Knäuel hintereinander, klingt das erste, die übrigen treten zurück
+			_presse_uhr = Time.get_ticks_msec()
+			Klang.spiele_flach(["presse_fertig", "presse_fertig", "presse_super", "presse_mega"][mini(stufe, 3)], 1.0, 1.0 if her > 5000 else 0.6)
 		ich.ansicht.rueckstoss(Vector3(0, 0.6, 1.4), Vector3(0.8, 0, 0))
 		hinweis.emit("%d %s gepresst" % [n, Spiel.bal.roh["fusion"]["namen"][stufe]]))
 	ich.presse.zu_wenig.connect(func() -> void:
@@ -912,8 +915,9 @@ func _getroffen(wer: int, teil: Dictionary, _ort: Vector3, trichter_nr: int) -> 
 		schichtwelt.trichter.getroffen(trichter_nr - 1, teil["menge"] / Spiel.bal.flocke(Tank.schicht_von(teil["art"])))
 	if schichtwelt and schichtwelt.zimmer:
 		schichtwelt.zimmer.getroffen(_ort)
-	if Tank.stufe_von(teil["art"]) > 0:
-		Klang.spiele("knaeuel_trifft", _ort)
+	if Tank.stufe_von(teil["art"]) > 0 and Time.get_ticks_msec() - _knaeuel_uhr >= 90:
+		Klang.spiele("knaeuel_trifft", _ort, 1.0, _salvenlaut(_knaeuel_uhr))
+		_knaeuel_uhr = Time.get_ticks_msec()
 	if Spiel.frei("schlammkugeln") and Tank.schicht_von(teil["art"]) >= 4:
 		_kugel_schlaegt_ein(_ort, trichter_nr)
 	if wer == ich.id:
@@ -958,13 +962,19 @@ func _ueberdruck(ort: Vector3) -> void:
 			ich.wackeln(0.4)
 
 ## Schlammkugeln: trocken und schwer, sie schlagen ein wie Kanonenkugeln.
-var _kugel_uhr := 0
+var _kugel_uhr := -10000
+var _knaeuel_uhr := -10000
+var _presse_uhr := -10000
+
+## Der erste Einschlag hat volle Wucht, die übrigen einer Salve treten zurück, sonst übertönen sie alles.
+func _salvenlaut(letzter: int) -> float:
+	return 1.0 if Time.get_ticks_msec() - letzter > 600 else randf_range(0.45, 0.62)
 
 func _kugel_schlaegt_ein(ort: Vector3, trichter_nr: int) -> void:
 	if Time.get_ticks_msec() - _kugel_uhr < 90: # eine Salve ist ein Einschlag, kein Trommelfeuer
 		return
+	Klang.spiele("kugel_schlaegt", ort, 1.0, _salvenlaut(_kugel_uhr))
 	_kugel_uhr = Time.get_ticks_msec()
-	Klang.spiele("kugel_schlaegt", ort)
 	effekte.zeigen("staub", ort)
 	effekte.zeigen("schlammspritzer", ort)
 	if trichter_nr > 0 and schichtwelt:
@@ -1593,15 +1603,25 @@ func _mitspieler_weg(id: int) -> void:
 	if Spiel.bin_gastgeber():
 		Spiel.spielerzahl_setzen(Netz.mitspieler.size())
 
-## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht.
+## Wird beim Beitritt gerufen, sobald die Welt des neuen Mitspielers steht. nr = die Schicht, die er gebaut hat
 @rpc("any_peer", "call_remote", "reliable")
-func welt_anfragen() -> void:
-	Netz.welt_steht(multiplayer.get_remote_sender_id())
+func welt_anfragen(nr: int) -> void:
+	var wer := multiplayer.get_remote_sender_id()
+	Netz.welt_steht(wer)
 	if ich: # er soll gleich sehen, was man schon in der Hand hat
-		_werkzeug.rpc_id(multiplayer.get_remote_sender_id(), ich.werkzeug)
-	if Spiel.bin_gastgeber():
-		_welt_empfangen.rpc_id(multiplayer.get_remote_sender_id(), fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
-		finale.nachholen(multiplayer.get_remote_sender_id())
+		_werkzeug.rpc_id(wer, ich.werkzeug)
+	if not Spiel.bin_gastgeber():
+		return
+	if nr != Spiel.stand.schicht_nr:
+		Spiel.welt_neu_senden(wer)
+		return
+	var s := Spiel.stand
+	_oben_empfangen.rpc_id(wer, s.haare_duenn, s.haare_dick, s.nester, flaum.als_text())
+	_welt_empfangen.rpc_id(wer, fusselfeld.packen(), schichtwelt.welt_packen() if schichtwelt else {})
+	finale.nachholen(wer)
+
+func gebaute_schicht() -> int:
+	return schichtwelt.thema.nr if schichtwelt else 1
 
 @rpc("authority", "call_remote", "reliable")
 func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:
@@ -1611,6 +1631,23 @@ func _welt_empfangen(d: Dictionary, nabel: Dictionary) -> void:
 	if not Spiel.stand.durchbruch:
 		beifussel.leeren()
 		beifussel.streuen(fusselfeld.liegende())
+
+## Was die anderen oben gemäht und gezupft haben, während hier noch gebaut wurde
+@rpc("authority", "call_remote", "reliable")
+func _oben_empfangen(duenn: PackedFloat32Array, dick: PackedFloat32Array, volle: PackedFloat32Array, gemaeht: String) -> void:
+	for h in haarfeld.haare:
+		var reste := dick if h.dick else duenn
+		if h.platz < 0 or h.platz >= reste.size() or is_equal_approx(h.rest, reste[h.platz]):
+			continue
+		if h.dick and h.rest > 0.0 and reste[h.platz] <= 0.0:
+			_dicke_gefaellt += 1
+		haarfeld.nachholen(h, reste[h.platz])
+		_haar_merken(h)
+	for nr in mini(volle.size(), nester.liste.size()):
+		if nester.menge(nr) > int(volle[nr]):
+			nester.abnehmen(nr, nester.menge(nr) - int(volle[nr]))
+			Spiel.stand.nester[nr] = volle[nr]
+	flaum.aus_text(glatthaut.flaum_text(gemaeht))
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
