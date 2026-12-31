@@ -251,7 +251,10 @@ static func vorrat(programm: String) -> Dictionary:
 		l[_md5(f, ort, laenge)] = [ort, laenge]
 	f.seek(start + 24)
 	var dateien := start + f.get_64()
-	f.seek(start + f.get_64())
+	var verzeichnis := start + f.get_64()
+	for r: Array in [[0, KOPF], [start, 112], [verzeichnis, f.get_length() - verzeichnis]]: # auch das kann gleich geblieben sein
+		l[_md5(f, r[0], r[1])] = r
+	f.seek(verzeichnis)
 	for i in f.get_32():
 		f.seek(f.get_position() + 4 + f.get_32()) # der Name zählt nicht, seek rechnet ab dem Ende der Länge
 		var ort := dateien + f.get_64()
