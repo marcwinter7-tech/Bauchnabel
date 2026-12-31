@@ -2,6 +2,8 @@ extends Node
 ## Spielt Brunos Finale wie ein Mensch durch: alle acht Bilder, Speichern und Laden mittendrin, danach die neue Runde.
 ## godot --headless --path . --fixed-fps 30 res://tests/finale.tscn -- [ab=1..8] [bis=1..8] [laden=1]
 ## Normal ist nach Bild 8 Schluss, es geht bei Bruno weiter, und zuletzt springt derselbe Stand zum geöffneten Rocko. rocko=1: gleich zu Rocko
+## Am Stück: spielen=1 [anteil=0.95] [danach=600] [stand=91] [zweites=1]: Der Bot räumt erst Schicht 10 leer (ab anteil), dann kommt das Finale, danach
+## spielt er danach Sekunden in der neuen Runde bei Bruno weiter. Es wird dabei gesichert wie im echten Spiel (Platz 97).
 ## Zu zweit: werkzeuge/koop.sh finale ab=1 (rolle=gastgeber und rolle=gast)
 ## Mit einem Spielstand aus einem älteren Paket: alt=/pfad/platz93.json. Er wird geladen, landet in Schicht 10, spielt das Finale und
 ## läuft bei Rocko weiter: ankommen, sichern, laden. Danach liegt er auf Platz 97 (weiter mit durchspielen.tscn -- stand=97).
@@ -29,6 +31,14 @@ var _runde := false
 var _fotos: Array[Vector2] = []
 var _aus := "/tmp/bilder"
 var _knipst := false
+var _bot: Autospieler                  # am Stück: räumt vor und nach dem Finale
+var _anteil := 0.0
+var _danach := 0.0
+var _stand := 0
+var _minute := 0.0
+var _bot_ab := 0.0
+var _bot_menge := -1.0
+var _bot_stand := 0.0
 
 func _ready() -> void:
 	add_child(_ohr)
@@ -38,6 +48,10 @@ func _ready() -> void:
 		if a == "rocko=1": Riese.offen_bis = Riese.ROCKO
 		if a.begins_with("bis="): _bis = int(a.substr(4))
 		if a == "laden=1": _laden = true
+		if a == "spielen=1": _bot = Autospieler.new()
+		if a.begins_with("anteil="): _anteil = float(a.substr(7))
+		if a.begins_with("danach="): _danach = float(a.substr(7))
+		if a.begins_with("stand="): _stand = int(a.substr(6))
 		if a.begins_with("alt="): _alt = a.substr(4)
 		if a.begins_with("rolle="): _rolle = a.substr(6)
 		if a.begins_with("aus="): _aus = a.substr(4)
@@ -64,18 +78,54 @@ func _ready() -> void:
 	Spiel.neues_spiel(97)
 	if _alt != "":
 		_altes_laden()
+	elif _stand > 0:
+		_wahr(Spiel.spiel_laden(_stand), "Platz %d lässt sich laden" % _stand)
+		Spiel.platz = 97
 	else:
 		Ausgangsstand.setzen(10)
+		if OS.get_cmdline_user_args().has("zweites=1"): # das Finale noch einmal, in der Runde nach dem ersten
+			Spiel.stand.geschafft = 10
+			Spiel.stand.bruno_fertig = true
 	Spiel._werte_puffer.clear()
 	assert(_rolle == "" or Netz.gastgeber_werden() == OK)
 	_bauen()
 	if _rolle != "":
 		await get_tree().process_frame
 	var l := Spiel.stand.lage()
+	if _bot:
+		Spiel.speichern_erlaubt = true
+		if _anteil > 0.0:
+			l["geraeumt"] = float(l["noetig"]) * _anteil
+		Klang.takt.folgt_ton = false
+		_bot.kauf.connect(func(id: String, z: float) -> void: print("%s  Kauf %s Stufe %d" % [Zahlen.zeit(z), id, Kaeufe.stufe(Spiel.stand, id)]))
+		if _ab == 1:
+			_bot_an()
+			return
 	l["geraeumt"] = float(l["noetig"])
 	l["verdient"] = 1e9
 	if _rolle == "" and _ab == 1:
 		welt.schichtwelt.nest._klein_werden()
+
+func _bot_an() -> void:
+	_bot.welt = welt
+	_bot.wuensche = Wunschspieler.new(_bot)
+	_bot.modus = Autospieler.M.DENKEN
+	_bot_ab = Spiel.stand.spielzeit
+	_minute = _bot_ab
+	_bot_stand = _bot_ab
+
+func _bot_raeumt(dt: float) -> void:
+	_bot.schritt(dt)
+	var s := Spiel.stand
+	if float(s.fussel_gesamt) != _bot_menge:
+		_bot_menge = float(s.fussel_gesamt)
+		_bot_stand = s.spielzeit
+	elif s.spielzeit - _bot_stand > 120.0:
+		_bot_stand = s.spielzeit
+		_wahr(false, "zwei Minuten nichts geräumt: %s, Ort %s" % [Autospieler.M.keys()[_bot.modus], welt.ich.ort])
+	if s.spielzeit >= _minute:
+		_minute += 60.0
+		print("%s  Schicht %d, geräumt %.1f %%, Geld %s, %s" % [Zahlen.zeit(s.spielzeit), s.schicht_nr, 100.0 * s.anteil(Spiel.bal), Zahlen.geld(s.geld), Autospieler.M.keys()[_bot.modus]])
 
 func _altes_laden() -> void:
 	DirAccess.copy_absolute(_alt, ProjectSettings.globalize_path(Speicher.pfad(97)))
@@ -127,6 +177,11 @@ func _knipsen(f: Vector2) -> void:
 
 func _process(dt: float) -> void:
 	if _knipst:
+		return
+	if _bot and is_instance_valid(welt) and welt.is_inside_tree() and welt.finale.bild == 0 and (_bild <= 0 and _ab == 1 or _bild == 9):
+		_bot_raeumt(dt)
+		if _bild == 9 and Spiel.stand.spielzeit - _bot_ab > _danach:
+			_fertig()
 		return
 	for f in _fotos:
 		if int(f.x) == _bild and _seit >= f.y:
@@ -371,12 +426,22 @@ func _weiter_bei_bruno() -> void:
 	_wahr(s.bruno_fertig and s.nieser == 4 and s.schicht_nr == 1 and Riese.nummer(Spiel.bal, s) == Riese.BRUNO, "neue Runde bei Bruno: Nieser %d, Schicht %d" % [s.nieser, s.schicht_nr])
 	_wahr(_ab > 7 or not s.andenken.is_empty(), "Andenken bleibt")
 	_wahr(Nieser.noetige_schicht(Spiel.bal, s) == 10 and s.anteil(Spiel.bal) < 0.02, "Schicht 1 liegt voll da, der nächste Nieser kommt wieder nach Schicht 10")
+	_wahr(not Spiel.kann_niesen(), "oben kann man nicht gleich wieder niesen")
 	_wahr(not Adminwerk.gebaute().has(11) and Adminwerk.gebaute().size() == 10, "im Admin-Modus stehen zehn Schichten")
 	await get_tree().create_timer(14.0).timeout
 	welt = (get_children() if _rolle == "" else get_tree().root.get_children()).back().get_node_or_null("Welt")
 	_wahr(welt != null and not welt.finale.laeuft() and welt.ich.ort.y > -3.0, "ich stehe wieder oben auf dem Bauch")
 	if _rolle != "":
 		_fertig()
+		return
+	if _bot: # derselbe Bot räumt in der neuen Runde weiter
+		_szene = welt.get_parent()
+		welt.autospieler = self
+		_runde = false
+		_bild = 9
+		_bot = Autospieler.new()
+		_bot_an()
+		set_process(true)
 		return
 	# später, wenn Rocko auf ist: derselbe Stand springt hinüber
 	Riese.offen_bis = Riese.ROCKO
@@ -393,7 +458,7 @@ func _weiter_bei_bruno() -> void:
 func _speichern_und_laden(nr := 6) -> void:
 	Spiel.speichern_erlaubt = true
 	Spiel.sichern()
-	Spiel.speichern_erlaubt = _alt != ""
+	Spiel.speichern_erlaubt = _alt != "" or _bot != null
 	_szene.queue_free()
 	welt = null
 	await get_tree().process_frame
