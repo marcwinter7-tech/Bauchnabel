@@ -43,6 +43,10 @@ func _bauen() -> void:
 	add_child(_modell)
 	_ap = _modell.find_child("AnimationPlayer", true, false)
 	_ap.get_animation("schaukeln").loop_mode = Animation.LOOP_LINEAR
+	var schaukeln := _ap.get_animation("schaukeln")
+	for i in schaukeln.get_track_count(): # die Größe des Schirms stellt _zusammenfallen
+		if str(schaukeln.track_get_path(i)).ends_with("Fallschirm"):
+			schaukeln.track_set_enabled(i, false)
 	_ap.play("schaukeln")
 	_schirm = _modell.find_child("Fallschirm", true, false)
 	_schirm.visible = false
@@ -205,13 +209,10 @@ func _schweben(dt: float) -> void:
 
 ## Der Schirm hat keinen Wind mehr: Er sackt in sich zusammen und wird eingeholt.
 func _zusammenfallen() -> void:
-	var ruhe := _schirm.transform
 	var w := create_tween()
-	w.tween_property(_schirm, "scale", ruhe.basis.get_scale() * Vector3(1.15, 0.12, 1.15), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	w.tween_property(_schirm, "scale", ruhe.basis.get_scale() * 0.03, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	w.tween_callback(func() -> void:
-		_schirm.visible = false
-		_schirm.transform = ruhe)
+	w.tween_property(_schirm, "scale", Vector3(1.15, 0.12, 1.15), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	w.tween_property(_schirm, "scale", Vector3.ONE * 0.03, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	w.tween_callback(_schirm.hide) # groß wird er beim nächsten Aufklappen von selbst
 
 ## Eine nach der anderen hüpft über die Bordwand und taucht im Fell unter.
 func _aussteigen(m: Node3D, warten: float) -> void:
