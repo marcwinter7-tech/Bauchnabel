@@ -2711,6 +2711,12 @@ func szene_festival() -> void:
 				ich.steuerung.rutschen = vorher > 0.2
 		await knips("festival_%s_%s_%05.1f" % [was, _arg.get("name", "a"), float(t)])
 
+## Alles Sichtbare, das diesen Shader trägt
+func _mit_stoff(stoff: String) -> Array:
+	return get_tree().root.find_children("*", "GeometryInstance3D", true, false).filter(func(n: GeometryInstance3D) -> bool:
+		var m := n.material_override as ShaderMaterial
+		return m and m.shader and n.visible and m.shader.resource_path.get_file().get_basename() == stoff)
+
 ## Bestandsaufnahme aus Spielersicht. blicke=name:x:z:zu_x:über_dem_Boden:zu_z,… frei=Halbmesser um den Spieler ohne Brocken
 ## anteil=0..1 so viel ist schon weggeräumt, anzeige=0 blendet die Oberfläche aus
 func szene_blick() -> void:
@@ -2735,29 +2741,44 @@ func szene_blick() -> void:
 			for n in get_child(0).get_children():
 				if n is CanvasLayer:
 					n.visible = false
-		if _arg.has("zeit"): # Rechenzeit von genau diesem Blick, der kleinste von fünf Werten
+		if _arg.has("zeit"): # Rechenzeit von genau diesem Blick, der kleinste von fünf Werten (messungen=5). Mit ohne=… dasselbe noch einmal ohne diesen Stoff
 			get_viewport().disable_3d = false
-			for i in 2: await RenderingServer.frame_post_draw
-			var kurz := 1 << 30
-			for i in 5:
-				var ab := Time.get_ticks_msec()
-				await RenderingServer.frame_post_draw
-				kurz = mini(kurz, Time.get_ticks_msec() - ab)
-			print("Bild %s rechnet %d ms" % [t[0], kurz])
+			for stoff: String in [""] + Array(str(_arg.get("ohne", "")).split(",", false)):
+				var weg_damit := _mit_stoff(stoff) if stoff != "" else []
+				for n: GeometryInstance3D in weg_damit: n.visible = false
+				for i in 2: await RenderingServer.frame_post_draw
+				var kurz := 1 << 30
+				for i in int(_arg.get("messungen", "5")):
+					var ab := Time.get_ticks_msec()
+					await RenderingServer.frame_post_draw
+					kurz = mini(kurz, Time.get_ticks_msec() - ab)
+				print("Bild %s%s rechnet %d ms" % [t[0], " ohne " + stoff if stoff != "" else "", kurz])
+				for n: GeometryInstance3D in weg_damit: n.visible = true
+			# gegen=milbenhaus: im selben Lauf abwechselnd mit alt_milbenhaus.gdshader daneben (vorher selbst hinlegen), nur so ist der Unterschied verlässlich
+			for stoff: String in str(_arg.get("gegen", "")).split(",", false):
+				var stoffe := Look._mat.values().filter(func(m: Variant) -> bool: return m is ShaderMaterial and m.shader.resource_path.get_file() == stoff + ".gdshader")
+				for n: GeometryInstance3D in _mit_stoff(stoff):
+					if not n.material_override in stoffe: stoffe.append(n.material_override)
+				var neue := stoffe.map(func(m: ShaderMaterial) -> Shader: return m.shader)
+				for runde in 4:
+					for k in stoffe.size():
+						stoffe[k].shader = neue[k] if runde % 2 == 0 else load(neue[k].resource_path.get_base_dir() + "/alt_" + stoff + ".gdshader")
+					for i in 2: await RenderingServer.frame_post_draw
+					var ab := Time.get_ticks_msec()
+					for i in int(_arg.get("messungen", "5")): await RenderingServer.frame_post_draw
+					print("Bild %s %s %s rechnet %d ms (%d Stoffe, Runde %d)" % [t[0], stoff, "neu" if runde % 2 == 0 else "alt", (Time.get_ticks_msec() - ab) / int(_arg.get("messungen", "5")), stoffe.size(), runde])
+				for k in stoffe.size(): stoffe[k].shader = neue[k]
 			get_viewport().disable_3d = true
 			continue
 		await knips("%s_%s" % [_arg.get("name", "s%d" % Spiel.stand.schicht_nr), t[0]])
 		# ohne=lichtstrahl,dampf: dasselbe Bild je einmal ohne diesen Stoff, um den Verursacher eines Fehlers zu finden
 		for stoff: String in str(_arg.get("ohne", "")).split(",", false):
-			var weggelassen: Array[GeometryInstance3D] = []
-			for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
-				var m := n.material_override as ShaderMaterial
-				if m and m.shader and n.visible and m.shader.resource_path.get_file().get_basename() == stoff:
-					n.visible = false
-					weggelassen.append(n)
-					print("Bild ohne ", stoff, ": ", n.get_path(), " ", n.global_transform)
+			var weggelassen := _mit_stoff(stoff)
+			for n: GeometryInstance3D in weggelassen:
+				n.visible = false
+				print("Bild ohne ", stoff, ": ", n.get_path(), " ", n.global_transform)
 			await knips("%s_%s_ohne_%s" % [_arg.get("name", "s%d" % Spiel.stand.schicht_nr), t[0], stoff])
-			for n in weggelassen:
+			for n: GeometryInstance3D in weggelassen:
 				n.visible = true
 
 ## Oben auf dem Bauch: freier Standort mit von=x,z hin=x,z; gemaeht=x,z,r schneidet vorher wie von Hand einen Kreis

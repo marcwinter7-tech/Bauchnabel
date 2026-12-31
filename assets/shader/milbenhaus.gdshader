@@ -37,13 +37,14 @@ void fragment() { vec3 dpx = dFdx(op) / 1.9, dpy = dFdy(op) / 1.9;
 	else if (art == 10.) { vec2 u = p.xz * 26. + p.y * 9.; float g = abs(fract(u.x) - .5) + abs(fract(u.y + p.z * 0.) - .5); a *= mix(1., mix(.84, 1.08, g), smoothstep(16., 5., fern)) * mix(.88, 1.06, fbl(lo, p * 1.1)); r = .8; }
 	else if (me > .5) { a *= mix(.72, 1.08, fbl(lo, p * 1.8)); r = clamp(r * mix(.7, 1.8, fein), .12, .7); }
 	// Staub liegt oben und in den Ecken
-	float o = n.y * .55 + .45, st = iw.g * 1.35 - .28 + (o - .55) * .9 * iw.g + (1. - ao) * .35 * iw.g + (gross - .5) * .8 * step(.01, iw.g) + (fein - .5) * .5 * step(.01, iw.g), s = smoothstep(.28, .52, st) * step(.02, iw.g); vec3 sf = staub * mix(.66, 1.2, mix(gross, fbm(p * 2.3), det)) ; vec3 fk = vec3(0.); float fz_ = smoothstep(46., 20., fern) * s;
-	if (fz_ > .01) { vec3 b = pow(abs(n), vec3(4.)); b /= b.x + b.y + b.z; vec3 q = p / 1.9 + iw.a * 3.; vec4 f = vec4(0.);
-		if (b.x > .03) { f += textureGrad(filz, q.zy, dpx.zy, dpy.zy) * b.x; vec2 k = textureGrad(filzrelief, q.zy, dpx.zy, dpy.zy).rg; fk += vec3(0., 1. - 2. * k.g, k.r * 2. - 1.) * b.x; }
-		if (b.y > .03) { f += textureGrad(filz, q.xz, dpx.xz, dpy.xz) * b.y; vec2 k = textureGrad(filzrelief, q.xz, dpx.xz, dpy.xz).rg; fk += vec3(k.r * 2. - 1., 0., 1. - 2. * k.g) * b.y; }
-		if (b.z > .03) { f += textureGrad(filz, q.xy, dpx.xy, dpy.xy) * b.z; vec2 k = textureGrad(filzrelief, q.xy, dpx.xy, dpy.xy).rg; fk += vec3(k.r * 2. - 1., 1. - 2. * k.g, 0.) * b.z; }
+	float o = n.y * .55 + .45, st = iw.g * 1.35 - .28 + (o - .55) * .9 * iw.g + (1. - ao) * .35 * iw.g + (gross - .5) * .8 * step(.01, iw.g) + (fein - .5) * .5 * step(.01, iw.g), s = smoothstep(.28, .52, st) * step(.02, iw.g); vec3 sf = staub * mix(.66, 1.2, mix(gross, s > .004 ? fbl(lo, p * 2.3) : gross, det)); vec3 fk = vec3(0.); float fz_ = smoothstep(46., 20., fern) * s;
+	if (fz_ > .01) { vec3 b = pow(abs(n), vec3(4.)); b = max(b / (b.x + b.y + b.z) - .14, 0.); b /= b.x + b.y + b.z; // meist nur eine Richtung, das spart Texturzugriffe
+	 vec3 q = p / 1.9 + iw.a * 3.; vec4 f = vec4(0.);
+		if (b.x > 0.) { f += textureGrad(filz, q.zy, dpx.zy, dpy.zy) * b.x; vec2 k = textureGrad(filzrelief, q.zy, dpx.zy, dpy.zy).rg; fk += vec3(0., 1. - 2. * k.g, k.r * 2. - 1.) * b.x; }
+		if (b.y > 0.) { f += textureGrad(filz, q.xz, dpx.xz, dpy.xz) * b.y; vec2 k = textureGrad(filzrelief, q.xz, dpx.xz, dpy.xz).rg; fk += vec3(k.r * 2. - 1., 0., 1. - 2. * k.g) * b.y; }
+		if (b.z > 0.) { f += textureGrad(filz, q.xy, dpx.xy, dpy.xy) * b.z; vec2 k = textureGrad(filzrelief, q.xy, dpx.xy, dpy.xy).rg; fk += vec3(k.r * 2. - 1., 1. - 2. * k.g, 0.) * b.z; }
 		float hl = dot(f.rgb, vec3(.35, .45, .2)); sf *= mix(1., .42 + 1.6 * hl, fz_); sf = mix(sf, f.rgb * .8, fz_ * .16 * smoothstep(.50, .62, gross)); fk *= fz_; }
-	a = mix(a, sf, s); r = mix(r, 1., s); me *= 1. - s; n = normalize(n + (vec3(fbm(p * 1.9 + .2), fbm(p * 1.9 + .5), fbm(p * 1.9 + .8)) - .5) * 1.3 * s * mix(.25, 1., det) + fk * .5);
+	if (s > .004) { a = mix(a, sf, s); r = mix(r, 1., s); me *= 1. - s; n = normalize(n + (vec3(fbl(lo, p * 1.9 + .2), fbl(lo, p * 1.9 + .5), fbl(lo, p * 1.9 + .8)) - .5) * 1.3 * s * mix(.25, 1., det) + fk * .5); }
 	float le = UV2.x, raumlicht = le < .3 ? le / .28 : 0., an = clamp(iw.r, 0., 1.) * (1. - s * .85), fl = .92 + .08 * sin(TIME * (2.1 + iw.a) + iw.a * 50.) * sin(TIME * 5.3 + iw.a * 20.); vec3 em = a * fensterlicht * raumlicht * raumlicht_kraft * iw.r * fl;
 	if (le > .3) { vec3 aus = vec3(.05, .07, .10) * mix(.7, 1.3, gross); float raum = mix(.45, 1.3, smoothstep(.36, .62, fbl(lo - 2., p * vec3(1.3, 1.9, 1.3) + iw.a * 3.))); a = mix(mix(aus, sf, s), vec3(.25, .13, .05), an); em = (le > .85 ? fensterlicht * raum : fensterlicht * vec3(1., .92, .80) * .95) * kraft * an * fl; r = mix(.18, .5, an); r = mix(r, 1., s); ao = 1.; }
 	vec3 wn = normalize(tb * n); if (!FRONT_FACING) wn = -wn; vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); float ra_ = pow(1. - clamp(dot(wn, vw), 0., 1.), 3.); bool st_ = art == 1. || art == 3. || art == 6. || art > 8.5;
