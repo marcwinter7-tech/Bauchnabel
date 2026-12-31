@@ -15,6 +15,8 @@ static func noetige_schicht(bal: Balancing, stand: Spielstand) -> int:
 
 ## Niesreiz, 0 bis 1. Er füllt sich nur mit Schichten, die noch nie jemand geräumt hat.
 static func reiz(bal: Balancing, stand: Spielstand) -> float:
+	if nur_im_finale(bal, stand):
+		return clampf((stand.schicht_nr - 1 + stand.anteil(bal) * 0.98) / BRUNO_ENDE, 0.0, 1.0)
 	var ab := 0
 	if stand.nieser > 0:
 		ab = int((_zahlen(bal)["niesreiz_voll_nach_schicht"] as Array)[stand.nieser - 1])
@@ -25,7 +27,12 @@ static func reiz(bal: Balancing, stand: Spielstand) -> float:
 	return clampf((weit - ab) / maxf(1.0, bis - ab), 0.0, 1.0)
 
 static func bereit(bal: Balancing, stand: Spielstand) -> bool:
-	return stand.geschafft >= noetige_schicht(bal, stand)
+	return stand.geschafft >= noetige_schicht(bal, stand) and not nur_im_finale(bal, stand)
+
+## Runden nach Brunos Finale, solange der nächste Riese zu ist: Schicht 10 ist zwar schon einmal geschafft, aber geniest wird erst wieder
+## am Ende des Finales. Sonst könnte man oben sofort niesen, immer wieder.
+static func nur_im_finale(bal: Balancing, stand: Spielstand) -> bool:
+	return stand.bruno_fertig and not Riese.offen(Riese.nach_nieser(bal, stand.nieser + 1))
 
 ## So viele Hatschis ist das Geld dieser Runde wert, zusammen mit allen, die man schon hat.
 static func hatschis_fuer(bal: Balancing, rundengeld: float, koop: float) -> int:
