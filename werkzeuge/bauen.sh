@@ -19,13 +19,13 @@ if [ -n "$TEILE" ] && [ -f $Z/Nabelschau-Windows.zip ]; then python3 -c "import 
 [ -z "$TEILE" ] || python3 werkzeuge/teilen.py bau/Nabelschau/Nabelschau.exe $Z $VORIGES
 rm -rf bau/voriges
 N=$(ls $Z/Nabelschau-Inhalt-*.pck 2> /dev/null | wc -l)
-ANFANG=; [ -z "$TEILE" ] || ANFANG="Das Spiel besteht jetzt aus $((N + 1)) Dateien: der kleinen ZIP-Datei und $N großen Dateien mit Modellen und Klängen.
-Die großen lädst du nur EINMAL. Danach holt sich das Spiel Neues selbst.
+ANFANG=; [ -z "$TEILE" ] || ANFANG="Das machst du nur dieses eine Mal von Hand. Danach holt sich das Spiel alles Neue selbst.
 
-1. Alle $((N + 1)) Dateien laden und im Ordner Downloads liegen lassen:
-      Nabelschau-Windows.zip
+1. Nabelschau-Windows.zip laden.
+   Dazu gehören $N große Dateien mit Modellen und Klängen. Hast du sie schon in Downloads, brauchst du sie nicht noch einmal:
 $(cd $Z; ls Nabelschau-Inhalt-*.pck | sed 's/^/      /')
-2. Nabelschau-Windows.zip mit Rechtsklick entpacken (\"Alle extrahieren\"). Die großen Dateien NICHT anfassen, das Spiel findet sie in Downloads.
+   Fehlen sie dir, lade sie einmal dazu. Sie bleiben, wie sie sind, einfach im Ordner Downloads liegen.
+2. Nabelschau-Windows.zip mit Rechtsklick entpacken (\"Alle extrahieren\"). Fragt Windows wegen alter Dateien: \"Ersetzen\".
 "
 [ -z "$TEILE" ] && ANFANG='1. Die ZIP-Datei mit Rechtsklick entpacken ("Alle extrahieren").
 2. Am besten in einen neuen Ordner.
@@ -39,10 +39,11 @@ ${ANFANG}3. Im entpackten Ordner Nabelschau.exe doppelklicken.
    Das kommt, weil das Programm nicht gekauft signiert ist.
 Fehlt eine Datei, sagt dir das Spiel beim Start genau, welche. Dein alter Spielstand läuft weiter.
 
-UPDATES
-Beim ersten Start legt das Spiel ein Icon "Nabelschau" auf den Desktop. Ab dann reicht ein Doppelklick darauf:
-Gibt es etwas Neues, lädt es das Spiel von selbst (mit Balken) und startet neu. Ohne Internet startet es ganz normal.
-Dein Spielstand bleibt dabei immer erhalten. Den entpackten Ordner und die großen Dateien bitte liegen lassen.
+AB JETZT GEHT ES VON SELBST
+Beim ersten Start legt das Spiel ein Icon "Nabelschau" auf den Desktop. Ab dann reicht ein Doppelklick darauf.
+Gibt es etwas Neues, siehst du kurz einen Ladebalken, das Spiel startet neu, und du spielst weiter. Mehr musst du nicht tun.
+Keine Lust zu warten: Esc drücken, dann lädt es beim nächsten Mal weiter. Ohne Internet startet es ganz normal.
+Dein Spielstand bleibt immer erhalten. Den entpackten Ordner und die großen Dateien bitte liegen lassen und nicht verschieben.
 
 Die Grafik steht auf "Hoch". Umstellen kannst nur du, in den Einstellungen.
 

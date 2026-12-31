@@ -28,6 +28,7 @@ var _geht := 1e9                  # bei dieser Spielzeit steigt er aus, ohne sic
 var _neubau := 1e9                # dann tut dieser Gast so, als hätte er die falsche Schicht gebaut
 var _geraeumt := -1.0
 var _laedt := 0.0                 # so lange braucht dieser Gast zum Laden wie auf einem langsamen Rechner, das Spiel geht derweil weiter
+var _versatz := 0.0               # so viele Sekunden liegt der Nieser hier vor (plus) oder hinter (minus) der Uhr der anderen
 var _nr := ""                     # zweiter, dritter Gast
 var _viele := 2                   # erst wenn so viele da sind, geht es los
 var _alt := Vector3.INF
@@ -48,6 +49,7 @@ func _ready() -> void:
 		if a.begins_with("neubau="): _neubau = float(a.substr(7))
 		if a.begins_with("laedt="): _laedt = float(a.substr(6))
 		if a.begins_with("nr="): _nr = a.substr(3)
+		if a.begins_with("versatz="): _versatz = float(a.substr(8))
 		if a.begins_with("spieler="): _viele = int(a.substr(8))
 		if a == "bruch=1": _bruch = true
 		if a == "finger=1": _finger = true
@@ -368,6 +370,7 @@ func _nies_schritt(dt: float) -> void:
 			if welt.anfall.laeuft:
 				st.saugen = false
 				print("NIES %s: Bruno holt Luft bei %.1f s" % [rolle, _k_uhr])
+				welt.anfall.t += _versatz
 				_stufe = 4
 			elif _k_uhr > 25.0:
 				print("FEHLER %s: kein Nieser, Kanone Zustand %d, Schütze %d" % [rolle, welt.kanone.zustand, welt.kanone.schuetze])
@@ -406,6 +409,8 @@ func _nies_schritt(dt: float) -> void:
 			if _k_uhr > _weit + 32.0:
 				st.laufen = Vector2.ZERO; st.saugen = false; st.schiessen = false; st.dreh = Vector2.ZERO
 				_stufe = 8
+				var weiss := is_instance_valid(Nieserblende.da)
+				print("%s NIES %s%s: weißes Bild %s, Tempo %.2f, Versatz %.1f s" % ["FEHLER" if weiss or Engine.time_scale != 1.0 else "ENDE", rolle, _nr, "steht noch" if weiss else "ist weg", Engine.time_scale, _versatz])
 		8:
 			if _k_uhr > _weit + 38.0:
 				_schreiben("ENDE")
