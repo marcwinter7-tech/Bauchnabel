@@ -159,7 +159,7 @@ func _ready() -> void:
 		Klang.spiele_flach("bereit"))
 	Spiel.gekauft.connect(_gekauft)
 	Spiel.lose_zaehlen = func() -> int: return fusselfeld.lose if schichtwelt == null else fusselfeld.lose_von(1)
-	Spiel.lage_abfragen = func() -> Dictionary: return schichtwelt.packen() if schichtwelt else {}
+	Spiel.lage_abfragen = func() -> Dictionary: return schichtwelt.packen() if schichtwelt and schichtwelt.thema.nr == Spiel.stand.schicht_nr else {}
 	Spiel.tank_abfragen = func() -> Array: return ich.tank.als_liste() if ich else []
 	Spiel.flaum_abfragen = flaum.als_text
 	Netz.mitspieler_da.connect(_mitspieler_da)
@@ -578,12 +578,21 @@ func schicht_oeffnen(nr: int) -> void:
 		schichtwelt.name = "Alt"
 		schichtwelt.process_mode = Node.PROCESS_MODE_DISABLED # sonst rechnet sie noch ein Bild lang mit der neuen Schicht
 		schichtwelt.queue_free()
+	Look.netze_vergessen()
+	_schichtwelt_bauen(nr)
+	if schichtwelt.leer_gespeichert():
+		Spiel.stand.lagen[nr]["welt"] = {}
+		remove_child(schichtwelt)
+		schichtwelt.free()
+		_schichtwelt_bauen(nr)
+	bank.aufstellen()
+	schichtwelt.lose_zurueck()
+
+func _schichtwelt_bauen(nr: int) -> void:
 	schichtwelt = Schichtwelt.new()
 	schichtwelt.name = "Schichtwelt"
 	add_child(schichtwelt)
 	schichtwelt.aufbauen(self, nr)
-	bank.aufstellen()
-	schichtwelt.lose_zurueck()
 
 func knurren(dauer: float) -> void:
 	_knurr_soll = 0.42

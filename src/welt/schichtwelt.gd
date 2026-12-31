@@ -212,6 +212,7 @@ func aufbauen(w: Welt, nr: int) -> void:
 		add_child(regen)
 		_schweiss = float(d.get("schweiss", 300.0))
 	elif nr == 6:
+		Look.stadt_grund_vorab()
 		schwarm = Schwarm.new()
 		schwarm.name = "Schwarm"
 		schwarm.welt = w
@@ -404,6 +405,26 @@ func packen() -> Dictionary:
 		d["see"] = see.packen()
 		d["stoepsel"] = floorf(stoepsel.arbeit)
 	return d
+
+## Bis zum 31.12. nahm das Speichern beim Durchbruch die alte, leere Schicht mit in die neue. In so einem Stand
+## reicht alles zusammen nie mehr für den Durchbruch, dann wird die Schicht frisch gefüllt.
+func leer_gespeichert() -> bool:
+	var lage: Dictionary = Spiel.stand.lagen[thema.nr]
+	if (lage["welt"] as Dictionary).is_empty() or lage.get("durchbruch", false):
+		return false
+	var fehlt := float(lage["noetig"]) - float(lage["geraeumt"])
+	return fehlt > 0.05 * float(lage["noetig"]) and vorrat() < fehlt # sonst liegt immer gut die Hälfte mehr da, als es braucht
+
+## Alles, was hier noch zu holen ist, in Fusseln
+func vorrat() -> float:
+	var flocken := masse.flocken()
+	for b in brocken.liste:
+		flocken += b.rest
+	var im_tank := 0.0
+	for p: Dictionary in Spiel.stand.spieler.values():
+		for t: Array in p["tank"]:
+			im_tank += float(t[0]) if Tank.schicht_von(int(t[3])) == thema.nr else 0.0
+	return flocken * Spiel.bal.flocke(thema.nr) + im_tank
 
 ## Woher der Sog dieses Spielers kommt, wenn nicht aus dem Sauger in der Hand. Leer = aus der Hand
 func sogquelle(id: int) -> Dictionary:

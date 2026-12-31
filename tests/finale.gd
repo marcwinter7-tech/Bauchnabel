@@ -39,6 +39,7 @@ var _minute := 0.0
 var _bot_ab := 0.0
 var _bot_menge := -1.0
 var _bot_stand := 0.0
+var _spitze := 0.0
 var _laengstes := 0.0                  # längstes Bild der letzten Minute, nur Rechnen
 
 func _ready() -> void:
@@ -117,7 +118,11 @@ func _bot_an() -> void:
 
 func _bot_raeumt(dt: float) -> void:
 	_bot.schritt(dt)
-	_laengstes = maxf(_laengstes, Performance.get_monitor(Performance.TIME_PROCESS))
+	var bild := Performance.get_monitor(Performance.TIME_PROCESS)
+	if bild > 0.15 and not is_equal_approx(bild, _spitze):
+		print("%s  langes Bild: %d ms in Schicht %d, %s" % [Zahlen.zeit(Spiel.stand.spielzeit), bild * 1000.0, Spiel.stand.schicht_nr, Autospieler.M.keys()[_bot.modus]])
+	_spitze = bild
+	_laengstes = maxf(_laengstes, bild)
 	var s := Spiel.stand
 	if float(s.fussel_gesamt) != _bot_menge:
 		_bot_menge = float(s.fussel_gesamt)
