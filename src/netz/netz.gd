@@ -8,6 +8,8 @@ signal getrennt(grund: String)
 signal sitze_neu
 
 const PORT := 24517
+const WARTEN_S := 12.0                # so lange versucht ein Gast, den Gastgeber zu erreichen
+const GEDULD_MS := 20000              # so lange darf ein Rechner beim Laden stillstehen, bevor er als weg gilt
 const KENNUNG := "user://kennung"     # daran erkennt der Gastgeber einen Freund wieder, der ein andermal zurückkommt
 
 var mitspieler: Array[int] = [1]
@@ -17,20 +19,78 @@ var _welt_da := false            # die eigene Welt steht
 var sitze: Array = [1, 0, 0, 0]  # Netznummer je Platz, 0 = frei. Vergibt der Gastgeber, damit Farben und Plätze bei allen gleich sind
 var profile: Dictionary = {}     # Netznummer -> Profil im Spielstand
 var _meine := 1                  # die eigene Nummer. Ist der Gastgeber weg, weiß die Leitung sie nicht mehr
+var freigabe := Freigabe.new()    # öffnet den Router für Freunde aus dem Internet
+var fassung := {}                # Nummer und Name des eigenen Programms, leer beim Entwickeln
+var _versuch := 0.0              # läuft beim Beitreten ab, 0 = es wird nicht gewartet
 var war_gast := 0                # unter dieser Nummer spielt man allein weiter, wenn der Gastgeber weg ist
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().set_multiplayer(Leitung.new())
+	fassung = Update.fassung()
+	add_child(freigabe)
+	var leitung := Leitung.new()
+	leitung.einlass(_begruessen, _einlassen, func(id: int) -> void:
+		if id == 1: _nicht_hinein.call_deferred("Der Gastgeber hat eine andere Fassung des Spiels. Beendet es beide und startet es neu, dann kommt das Update von selbst."))
+	get_tree().set_multiplayer(leitung)
 	multiplayer.peer_connected.connect(_dazu)
 	multiplayer.peer_disconnected.connect(_weg)
 	multiplayer.connected_to_server.connect(func() -> void:
+		_versuch = 0.0
 		_meine = multiplayer.get_unique_id()
 		mitspieler = [1, _meine]
 		_anmelden.rpc_id(1, _kennung())
 		beigetreten.emit())
-	multiplayer.connection_failed.connect(func() -> void: trennen("Keine Verbindung möglich."))
+	multiplayer.connection_failed.connect(func() -> void: _nicht_hinein(UNERREICHBAR))
 	multiplayer.server_disconnected.connect(func() -> void: trennen("Der Gastgeber hat das Spiel beendet."))
+
+const UNERREICHBAR := "Keine Antwort von dort. Stimmt die Adresse, und ist das Spiel bei deinem Freund noch offen? Vielleicht blockt auch seine Windows-Firewall Nabelschau."
+
+func _process(dt: float) -> void:
+	if _versuch > 0.0:
+		_versuch -= dt
+		if _versuch <= 0.0:
+			_nicht_hinein(UNERREICHBAR)
+
+## Im Hauptmenü doch lieber allein: Ein angefangenes Beitreten gilt nicht mehr.
+func abbrechen() -> void:
+	if verbunden:
+		trennen()
+		vergessen()
+
+func _nicht_hinein(grund: String) -> void:
+	if verbunden and not multiplayer.is_server():
+		_versuch = 0.0
+		trennen(grund)
+		vergessen()
+
+# ---------- Einlass: erst Fassung und Platz prüfen, dann gehört jemand dazu ----------
+
+func _begruessen(id: int) -> void:
+	var p := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id)
+	if p: # Wer gerade eine Welt baut, antwortet sekundenlang nicht. Ohne das flöge er übers Internet nach 5 s hinaus
+		p.set_timeout(0, GEDULD_MS, GEDULD_MS * 2)
+	if id == 1:
+		(multiplayer as Leitung).ausweisen(1, {"nr": int(fassung.get("nr", 0)), "name": str(fassung.get("name", ""))})
+
+func _einlassen(id: int, d: Dictionary) -> void:
+	var l := multiplayer as Leitung
+	if id == 1: # die Antwort des Gastgebers
+		if str(d.get("nein", "")) == "":
+			l.hereinlassen(1)
+		else:
+			_nicht_hinein.call_deferred(str(d["nein"]).left(300))
+		return
+	if not multiplayer.is_server():
+		return
+	var nein := ""
+	var nr := int(fassung.get("nr", 0))
+	if int(d.get("nr", -1)) != nr:
+		nein = "Der Gastgeber hat eine %s Fassung des Spiels. %s das Spiel und %s es neu, dann kommt das Update von selbst." % (["neuere", "Beende", "starte"] if int(d.get("nr", -1)) < nr else ["ältere", "Der Gastgeber beendet", "startet"])
+	elif mitspieler.size() >= int(Spiel.bal.roh["koop"]["max_spieler"]):
+		nein = "Hier spielen schon %d, mehr passen nicht hinein." % mitspieler.size()
+	l.ausweisen(id, {"nein": nein})
+	if nein == "":
+		l.hereinlassen(id)
 
 func eigene_id() -> int:
 	return _meine if verbunden else war_gast if war_gast != 0 else 1
@@ -51,7 +111,7 @@ func vergessen() -> void:
 
 func gastgeber_werden() -> Error:
 	var p := ENetMultiplayerPeer.new()
-	var e := p.create_server(PORT, int(Spiel.bal.roh["koop"]["max_spieler"]) - 1)
+	var e := p.create_server(PORT, int(Spiel.bal.roh["koop"]["max_spieler"]) + 2) # wer zu viel ist, soll hören, warum
 	if e != OK:
 		return e
 	vergessen()
@@ -63,8 +123,11 @@ func gastgeber_werden() -> Error:
 	return OK
 
 func beitreten(adresse: String) -> Error:
+	var ziel := Freigabe.zerlegen(adresse)
+	if ziel.is_empty():
+		return ERR_INVALID_PARAMETER
 	var p := ENetMultiplayerPeer.new()
-	var e := p.create_client(adresse.strip_edges(), PORT)
+	var e := p.create_client(ziel[0], ziel[1])
 	if e != OK:
 		return e
 	vergessen()
@@ -72,9 +135,12 @@ func beitreten(adresse: String) -> Error:
 	laedt.clear()
 	_welt_da = false
 	verbunden = true
+	_versuch = WARTEN_S
 	return OK
 
 func trennen(grund := "") -> void:
+	freigabe.schliessen()
+	_versuch = 0.0
 	var ich := eigene_id()
 	var andere := mitspieler.filter(func(id: int) -> bool: return id != ich)
 	if verbunden and multiplayer.multiplayer_peer != null:

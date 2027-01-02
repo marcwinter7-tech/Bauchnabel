@@ -1,6 +1,7 @@
 #!/bin/bash
 # paketkoop.sh <Ordner mit Nabelschau.x86_64 und .pck> <Spielstand.json>: zwei fertige Pakete zu zweit, mähen und Neues am Lager (paketkoop.gd).
 # Alle Zeilen ZUGLEICH müssen bei beiden gleich sein. koop.gd geht dort nicht: assert() fehlt im fertigen Paket.
+# PROBE_ADRESSE=127.0.0.1:24600 mit python3 werkzeuge/fernleitung.py daneben: wie übers Internet.
 hier=$(cd "$(dirname "$0")" && pwd); cd "$1" || exit 1
 printf '[autoload]\nProbe="*%s/paketkoop.gd"\n' "$hier" > override.cfg
 trap 'rm -f override.cfg' EXIT # darf nie in ein Paket geraten

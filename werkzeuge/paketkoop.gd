@@ -28,7 +28,7 @@ func _ablauf() -> void:
 	await _warte(1.0)
 	if _gast:
 		await _warte(float(OS.get_environment("PROBE_AB")))
-		(_finde("LineEdit", "Adresse") as LineEdit).text = "127.0.0.1"
+		(_finde("LineEdit", "Adresse") as LineEdit).text = OS.get_environment("PROBE_ADRESSE") if OS.has_environment("PROBE_ADRESSE") else "127.0.0.1"
 	(b as Button).pressed.emit()
 	while _welt() == null or not _welt().get("ich") or not _welt().schichtwelt: await get_tree().process_frame
 	await _warte(2.0)
