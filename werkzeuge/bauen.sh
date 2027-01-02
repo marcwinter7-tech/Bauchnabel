@@ -76,7 +76,12 @@ F1 Admin-Menü, F2 fliegen, F4 Anzeige weg. Dein echter Spielstand bleibt dabei 
 F3 zeigt, wie flüssig es läuft: Bilder je Sekunde, Ruckler, Grafikkarte und Prozessor
 
 ZU ZWEIT BIS VIERT
-Einer startet das Spiel, öffnet mit Esc das Menü und gibt die Partie frei. Die anderen tragen im Hauptmenü seine Adresse ein.
+Jeder braucht das Spiel auf seinem PC, am besten über das Desktop-Icon gestartet, damit alle dieselbe Fassung haben.
+Einer lädt sein Spiel, drückt Esc und klickt auf "Mit Freunden spielen". Fragt Windows nach der Firewall: "Zulassen".
+Im selben WLAN: die erste Adresse kopieren und verschicken.
+Übers Internet: auf "Öffnen" klicken, dann die zweite Adresse kopieren und verschicken. Gib sie nur Leuten, die mitspielen sollen.
+Die anderen klicken im Hauptmenü auf "Bei Freunden mitspielen" und fügen die Adresse ein.
+Klappt das Öffnen nicht, sagt dir das Spiel, warum. Dann kann auch ein anderer von euch sein Spiel öffnen.
 
 RUCKELT ES?
 Bitte F3 drücken und ein Bildschirmfoto davon schicken.
