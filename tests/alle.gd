@@ -54,6 +54,14 @@ func test_update() -> void:
 	gleich(Update.geprueft("<html>"), {}, "Unsinn statt der Liste")
 	wahr(Schreibtisch.befehl("C:\\Marc's Spiele\\Nabelschau.exe").contains("'C:\\Marc''s Spiele\\Nabelschau.exe'"), "Hochkomma im Ordnernamen")
 
+func test_internetadressen() -> void:
+	for a: String in ["84.123.45.67", "100.63.1.1", "172.32.0.1", "192.0.1.1"]: wahr(Freigabe.oeffentlich(a), a + " ist von außen erreichbar")
+	for a: String in ["", "0.0.0.0", "10.1.2.3", "192.168.178.20", "172.16.0.1", "172.31.9.9", "100.64.0.1", "100.127.3.4", "192.0.0.2", "169.254.1.1", "127.0.0.1", "fe80::1", "Unsinn"]: wahr(not Freigabe.oeffentlich(a), a + " ist es nicht")
+	gleich(Freigabe.zerlegen(" 84.123.45.67 \n"), ["84.123.45.67", Netz.PORT], "mit Leerzeichen kopiert")
+	gleich(Freigabe.zerlegen("84.123.45.67:24518"), ["84.123.45.67", 24518], "mit Port")
+	gleich(Freigabe.zerlegen("marc.myfritz.net"), ["marc.myfritz.net", Netz.PORT], "Name statt Zahlen")
+	for a: String in ["", "  ", "hallo", "84.123.45.67:x", "84.123.45.67:99999", "84.123 45.67"]: gleich(Freigabe.zerlegen(a), [], "keine Adresse: " + a)
+
 func test_meldungen() -> void:
 	var m := Meldungen.new()
 	var lang := "Fünf Risse glühen. Hämmert sie auf, oder werft Sprengbrause hinein!"

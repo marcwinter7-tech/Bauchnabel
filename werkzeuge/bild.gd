@@ -3044,7 +3044,9 @@ func szene_menues() -> void:
 				zu = [pause]
 				if was == "offen":
 					for b: Button in pause.find_children("*", "Button", true, false):
-						if b.text.begins_with("Für Mitspieler"): b.pressed.emit()
+						if b.text == "Mit Freunden spielen": b.pressed.emit()
+					Netz.freigabe.oeffnen() # mit werkzeuge/router.py daneben zeigt es auch die Internetadresse
+					while Netz.freigabe.lage == Freigabe.SUCHT: await get_tree().process_frame
 			"wurz", "umbau":
 				Spiel.stand.nieser = maxi(Spiel.stand.nieser, 1)
 				Spiel.stand.hatschi_frei = 6

@@ -29,6 +29,7 @@ var _geht := 1e9                  # bei dieser Spielzeit steigt er aus, ohne sic
 var _neubau := 1e9                # dann tut dieser Gast so, als hätte er die falsche Schicht gebaut
 var _geraeumt := -1.0
 var _laedt := 0.0                 # so lange braucht dieser Gast zum Laden wie auf einem langsamen Rechner, das Spiel geht derweil weiter
+var _adresse := "127.0.0.1"        # adresse=127.0.0.1:24600 geht über die nachgestellte Internetleitung (koop.sh fern=1)
 var _versatz := 0.0               # so viele Sekunden liegt der Nieser hier vor (plus) oder hinter (minus) der Uhr der anderen
 var _nr := ""                     # zweiter, dritter Gast
 var _viele := 2                   # erst wenn so viele da sind, geht es los
@@ -49,6 +50,8 @@ func _ready() -> void:
 		if a.begins_with("gastgeber_geht=") and rolle == "gastgeber": _geht = float(a.substr(15))
 		if a.begins_with("neubau="): _neubau = float(a.substr(7))
 		if a.begins_with("laedt="): _laedt = float(a.substr(6))
+		if a.begins_with("adresse="): _adresse = a.substr(8)
+		if a.begins_with("fassung="): Netz.fassung = {"nr": int(a.substr(8))}
 		if a.begins_with("nr="): _nr = a.substr(3)
 		if a.begins_with("versatz="): _versatz = float(a.substr(8))
 		if a.begins_with("spieler="): _viele = int(a.substr(8))
@@ -78,8 +81,8 @@ func _ready() -> void:
 			print("GAST getrennt: ", g)
 			_geraeumt = float(Spiel.stand.fussel_gesamt)
 			await get_tree().process_frame
-			(welt.get_parent().get("pause") as Pausenmenue).schliessen())
-		assert(Netz.beitreten("127.0.0.1") == OK)
+			if welt: (welt.get_parent().get("pause") as Pausenmenue).schliessen())
+		assert(Netz.beitreten(_adresse) == OK)
 
 func _los() -> void:
 	var d: Dictionary = Spiel.stand.spieler_daten(Spiel.profil)
