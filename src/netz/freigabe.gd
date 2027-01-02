@@ -16,6 +16,7 @@ var adresse := ""                # die zum Weitergeben, mit Port, falls es nicht
 var daheim := ""                 # so sieht der Router diesen Rechner
 var _soll := false
 var _port := 0                   # dieser Port ist im Router offen
+static var _zweiter := false      # auch Netz.PORT_ZWEI ist offen
 var _faden: Thread
 var _uhr := 0.0
 
@@ -122,6 +123,9 @@ static func _bitten(bisher: int) -> Dictionary:
 		if r != UPNP.UPNP_RESULT_SUCCESS: # manche Router kennen keine Frist
 			r = u.add_port_mapping(p, Netz.PORT, "Nabelschau", "UDP", 0)
 		if r == UPNP.UPNP_RESULT_SUCCESS:
+			if p == Netz.PORT: # dazu der zweite Weg. Gehört er schon jemand anderem im Haus, bleibt es beim ersten
+				_zweiter = u.add_port_mapping(Netz.PORT_ZWEI, Netz.PORT, "Nabelschau", "UDP", FRIST_S) == UPNP.UPNP_RESULT_SUCCESS \
+					or u.add_port_mapping(Netz.PORT_ZWEI, Netz.PORT, "Nabelschau", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS
 			return {"lage": OFFEN, "port": p, "daheim": hier, "adresse": aussen if p == Netz.PORT else "%s:%d" % [aussen, p]}
 		if r != UPNP.UPNP_RESULT_CONFLICT_WITH_OTHER_MAPPING and r != UPNP.UPNP_RESULT_CONFLICT_WITH_OTHER_MECHANISM:
 			break
@@ -132,6 +136,9 @@ static func _zuruecknehmen(p: int) -> Dictionary:
 	var u := _router()
 	if u != null and _hinaus(u):
 		u.delete_port_mapping(p, "UDP")
+		if _zweiter: # nur die eigene, nie die eines anderen
+			u.delete_port_mapping(Netz.PORT_ZWEI, "UDP")
+			_zweiter = false
 	return {"port": 0}
 
 # ---------- Adressen ----------
@@ -143,6 +150,9 @@ static func oeffentlich(a: String) -> bool:
 	var t := a.split_floats(".")
 	return not (t[0] in [0.0, 10.0, 127.0] or t[0] >= 224.0 or t[0] == 192.0 and t[1] == 168.0 or t[0] == 172.0 and t[1] >= 16.0 and t[1] < 32.0
 		or t[0] == 169.0 and t[1] == 254.0 or t[0] == 100.0 and t[1] >= 64.0 and t[1] < 128.0 or t[0] == 192.0 and t[1] == 0.0 and t[2] == 0.0)
+
+static func im_haus(a: String) -> bool:
+	return a == "localhost" or a.contains(":") or a.is_valid_ip_address() and not oeffentlich(a)
 
 ## Die Adressen dieses Rechners im Heimnetz, echte Netzkarten zuerst
 static func heimadressen() -> Array[String]:

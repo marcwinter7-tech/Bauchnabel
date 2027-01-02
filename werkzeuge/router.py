@@ -1,4 +1,4 @@
-"""Nachgebauter Router für internet.sh: router.py <art> <eigene Adresse>. art=gut|nein|dslite|frist|belegt|langsam"""
+"""Nachgebauter Router für internet.sh: router.py <art> <eigene Adresse>. art=gut|nein|dslite|frist|belegt|belegt2|langsam"""
 import socket,struct,sys,threading,time,re
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 art=sys.argv[1]; ip=sys.argv[2]; P=49000
@@ -22,7 +22,7 @@ class H(BaseHTTPRequestHandler):
             p,f=w('NewExternalPort'),w('NewLeaseDuration'); print('BITTE',p,'->',w('NewInternalClient'),w('NewInternalPort'),w('NewProtocol'),'Frist',f,flush=True)
             if art=='nein': nein(606)
             elif art=='frist' and f!='0': nein(725)
-            elif art=='belegt' and p=='24517': nein(718)
+            elif art=='belegt' and p=='24517' or art=='belegt2' and p=='443': nein(718)
             else: offen[p]=1; ok()
         elif a=='DeletePortMapping': offen.pop(w('NewExternalPort'),0); print('ZU',w('NewExternalPort'),'noch offen:',list(offen),flush=True); ok()
         else: print('?',a,flush=True); ok()
