@@ -7,7 +7,7 @@ void fragment() {
 	vec2 u = vec2(UV.x, clamp(UV.y, .002, .998)); vec3 m = texture(muster, u).rgb; vec2 px = fwidth(UV * vec2(512., 2048.)); float fern = smoothstep(1.6, 4.5, max(px.x, px.y));
 	if (m.r < mix(.45, .04 + .75 * korn(FRAGCOORD.xy), fern)) discard;
 	vec2 e = vec2(1. / 512., 1. / 2048.); float hx = texture(muster, u + vec2(e.x * 2., 0.)).g - texture(muster, u - vec2(e.x * 2., 0.)).g, hy = texture(muster, u + vec2(0., e.y * 2.)).g - texture(muster, u - vec2(0., e.y * 2.)).g;
-	vec3 t = normalize(dFdx(VERTEX) * dFdy(UV.y) - dFdy(VERTEX) * dFdx(UV.y)), b = normalize(dFdx(VERTEX) * dFdy(UV.x) - dFdy(VERTEX) * dFdx(UV.x)); t *= sign(dot(t, dFdx(VERTEX)) * dFdx(UV.x) + dot(t, dFdy(VERTEX)) * dFdy(UV.x)); b *= sign(dot(b, dFdx(VERTEX)) * dFdx(UV.y) + dot(b, dFdy(VERTEX)) * dFdy(UV.y));
+	vec3 t = normalize(dFdx(VERTEX) * dFdy(UV.y) - dFdy(VERTEX) * dFdx(UV.y) + 1e-12), b = normalize(dFdx(VERTEX) * dFdy(UV.x) - dFdy(VERTEX) * dFdx(UV.x) + 1e-12); t *= sign(dot(t, dFdx(VERTEX)) * dFdx(UV.x) + dot(t, dFdy(VERTEX)) * dFdy(UV.x)); b *= sign(dot(b, dFdx(VERTEX)) * dFdx(UV.y) + dot(b, dFdy(VERTEX)) * dFdy(UV.y));
 	NORMAL = normalize(NORMAL - (t * hx + b * hy) * 1.6 * (1. - fern)); float rand = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 3.);
 	ALBEDO = farbe * mix(.70, 1.06, m.g) * (1. + rand * .25); ROUGHNESS = .85; SPECULAR = .15; AO = mix(.75, 1., COLOR.r); BACKLIGHT = farbe * .45;
 }

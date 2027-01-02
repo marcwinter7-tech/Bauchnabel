@@ -10,5 +10,5 @@ float h(float n) { return fract(sin(n * 91.7) * 4375.5); }
 void fragment() {
 	float x = UV.x * 46., a = floor(x), b = smoothstep(0., 1., fract(x)); float strahl = mix(h(a), h(a + 1.), b); float lauf = .5 + .5 * sin(UV.y * 9. - TIME * (5. + 6. * h(a)) + 6.28 * h(a + 7.));
 	float v = 1. - UV.y, e = v * v * (.55 + .45 * strahl) * (.75 + .25 * lauf), s = smoothstep(0., .05, UV.x) * smoothstep(1., .95, UV.x);
-	ALBEDO = mix(rand * 1.5, kern * 2.2, clamp(pow(v, 4.) * 1.2, 0., 1.)); ALPHA = clamp(e * s * staerke * licht * .62, 0., 1.);
+	ALBEDO = mix(rand * 1.5, kern * 2.2, clamp(pow(max(v, 0.), 4.) * 1.2, 0., 1.)); ALPHA = clamp(e * s * staerke * licht * .62, 0., 1.);
 }

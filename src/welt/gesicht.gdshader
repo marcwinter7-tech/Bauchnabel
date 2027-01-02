@@ -132,7 +132,7 @@ vec3 freudentraenen(vec2 g, vec3 c) {
 
 void fragment() {
 	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz - CAMERA_POSITION_WORLD; w = normalize(w);
-	vec2 g = vec2(atan(w.x, -w.z), asin(w.y)) * 180. / PI; vec2 ziel = g;
+	vec2 g = vec2(atan(w.x, -w.z), asin(clamp(w.y, -1., 1.))) * 180. / PI; vec2 ziel = g;
 	// Brusthaar davor bleibt stehen, der Kopf dahinter bewegt sich
 	float kopf = (1. - smoothstep(.62, 1.45, length((g - vec2(0., 17.)) / vec2(19., 17.)))) * smoothstep(3.4, 7.5, g.y);
 	g = mix(g, (g - vec2(0., 6.)) / (1. + vor * .34) + vec2(0., 6.), kopf);
@@ -172,7 +172,7 @@ void fragment() {
 		float zunge = smoothstep(.15, .9, hof(md, vec2(0., -offen.y * .75), vec2(offen.x * .85, offen.y * .75)));
 		vec3 rachen = mix(vec3(.085, .016, .010), vec3(.006, .001, .001), smoothstep(.0, .55, tiefe));
 		rachen = mix(rachen, vec3(.30, .058, .040) * (.55 + .45 * smoothstep(-offen.y, 0., md.y)), zunge * .9);
-		float bogen = offen.y * (.60 + .16 * pow(md.x / max(offen.x, .01), 2.)); float zahn = smoothstep(bogen - .10, bogen + .10, md.y) * (1. - .45 * smoothstep(.10, .0, abs(fract(md.x / .95 + .5) - .5) * .95));
+		float bogen = offen.y * (.60 + .16 * pow(abs(md.x) / max(offen.x, .01), 2.)); float zahn = smoothstep(bogen - .10, bogen + .10, md.y) * (1. - .45 * smoothstep(.10, .0, abs(fract(md.x / .95 + .5) - .5) * .95));
 		rachen = mix(rachen, vec3(.30, .25, .17) * (.35 + .65 * smoothstep(offen.y, offen.y * .55, md.y)) * (1. - .5 * abs(md.x) / max(offen.x, .01)), zahn);
 		c = mix(c, rachen, innen);
 	}

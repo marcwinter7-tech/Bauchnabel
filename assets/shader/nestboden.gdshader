@@ -8,7 +8,7 @@ uniform float gold : hint_range(0., 1.) = 0.; uniform vec3 schein_ort = vec3(0.,
 uniform vec3 dunkel : source_color = vec3(.17, .150, .160); uniform vec3 hell : source_color = vec3(.40, .385, .41); uniform vec3 faeden[7] : source_color;
 varying vec3 wp; varying vec3 wn; varying float buckel;
 float h(vec2 p) { return texture(hoehen, (p + halb + schritt * .5) / (2. * halb + schritt)).r; }
-void vertex() { if (hoehenfeld) { vec2 p = VERTEX.xz; VERTEX.y = h(p); NORMAL = normalize(vec3(h(p - vec2(schritt, 0.)) - h(p + vec2(schritt, 0.)), 2. * schritt, h(p - vec2(0., schritt)) - h(p + vec2(0., schritt)))); buckel = clamp((h(p) * 4. - h(p + vec2(1., 0.)) - h(p - vec2(1., 0.)) - h(p + vec2(0., 1.)) - h(p - vec2(0., 1.))) * .8, -1., 1.); }
+void vertex() { buckel = 0.; if (hoehenfeld) { vec2 p = VERTEX.xz; VERTEX.y = h(p); NORMAL = normalize(vec3(h(p - vec2(schritt, 0.)) - h(p + vec2(schritt, 0.)), 2. * schritt, h(p - vec2(0., schritt)) - h(p + vec2(0., schritt)))); buckel = clamp((h(p) * 4. - h(p + vec2(1., 0.)) - h(p - vec2(1., 0.)) - h(p + vec2(0., 1.)) - h(p - vec2(0., 1.))) * .8, -1., 1.); }
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); if (hoehenfeld) VERTEX.y += boden_versatz(wp.xz); }
 vec3 nrm(vec2 t) { t = t * 2. - 1.; return vec3(t, sqrt(max(0., 1. - dot(t, t)))); }
 // Einzelne lange Faeden: Linien eines verzerrten Feldes. Rueckgabe x = da, y = rund, z = Nummer
