@@ -22,5 +22,5 @@ void light() {
 	vec3 lk = LIGHT_COLOR / PI; lk /= 1. + .40 * ATTENUATION * max(lk.r, max(lk.g, lk.b)); // sehr nahe Lampen ueberstrahlen nicht
 	float n = dot(NORMAL, LIGHT); vec3 wr = vec3(.36, .22, .19); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); float r = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 3.) * (1. - lid);
 	vec3 sch = vec3(pow(ATTENUATION, .7), pow(ATTENUATION, .95), ATTENUATION); DIFFUSE_LIGHT += (d + r * .35 * max(n + .4, 0.)) * sch * lk * mix(.5, 1., ao);
-	vec3 H = normalize(VIEW + LIGHT); float nh = max(dot(NORMAL, H), 0.), a2 = pow(ROUGHNESS, 4.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += lk * ATTENUATION * max(n, 0.) * a2 / (4. * q * q * mix(.25, 1., ROUGHNESS * ROUGHNESS)) * (.035 + .965 * pow(1. - max(dot(VIEW, H), 0.), 5.));
+	vec3 H = normalize(VIEW + LIGHT); float nh = max(dot(NORMAL, H), 0.), a2 = pow(ROUGHNESS, 4.), q = nh * nh * (a2 - 1.) + 1.; SPECULAR_LIGHT += lk * ATTENUATION * max(n, 0.) * a2 / (4. * q * q * mix(.25, 1., ROUGHNESS * ROUGHNESS)) * (.035 + .965 * pow(1. - clamp(dot(VIEW, H), 0., 1.), 5.));
 }

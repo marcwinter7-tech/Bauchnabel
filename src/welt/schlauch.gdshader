@@ -26,7 +26,7 @@ void vertex() {
 	vec3 h = cross(q, v);
 	float w = UV.x * 6.28318;
 	vec3 n = q * cos(w) + h * sin(w);
-	beule = pow(.5 + .5 * sin((t * 5. + lauf * 1.25) * 6.28318), 5.) * zug;
+	beule = pow(max(.5 + .5 * sin((t * 5. + lauf * 1.25) * 6.28318), 0.), 5.) * zug;
 	float rille = .5 + .5 * sin(t * 26. * 40.);
 	VERTEX = p + n * dick * (1. + .75 * beule + .05 * rille);
 	NORMAL = n; wp = VERTEX; wn = n;

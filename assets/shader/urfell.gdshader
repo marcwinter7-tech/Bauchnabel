@@ -15,7 +15,7 @@ void vertex() {
 	// Wind und Atem laufen als Wellen durch das Fell, die Spitzen folgen spaeter
 	vec2 w2 = wind_biegung(wp.xz, fract(za + rnd * .15), s); float we = s * s * gr; float bo = texture(rausch, wp * .045 - vec3(TIME * .10, 0., TIME * .06)).r - .5; vec3 v = vec3(w2.x, 0., w2.y) * .32 + wind_hin * wi * (.55 + 1.3 * bo + .10 * sin(TIME * 9. + rnd * 20.)) + vec3(0., -.25 * wi, 0.); v += normalize(M[1]) * atem * .10 * (.6 + bo); v -= t * dot(v, t) * .7; wp += v * we; t = normalize(t + v * s * 1.2);
 	ta = t; vec3 bl = normalize(CAMERA_POSITION_WORLD - wp + 1e-5); seite = cross(t, bl); float sl = length(seite); seite = sl > 1e-3 ? seite / sl : vec3(1., 0., 0.);
-	if (art > .5) { float br = max(UV2.y * gr * (1. - pow(s, 2.) * .9) * mix(.75, 1., smoothstep(0., .25, s)), d * .00050); wp += seite * q * br; } else { ta = normalize(M * vec3(.2, -.2, 1.)); }
+	if (art > .5) { float br = max(UV2.y * gr * (1. - s * s * .9) * mix(.75, 1., smoothstep(0., .25, s)), d * .00050); wp += seite * q * br; } else { ta = normalize(M * vec3(.2, -.2, 1.)); }
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.)).xyz; vec3 n = art > .5 ? normalize(cross(seite, t)) : normalize(M * NORMAL); if (art > .5 && dot(n, bl) < 0.) n = -n; NORMAL = normalize(mat3(VIEW_MATRIX) * n); POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.);
 }
 void fragment() {
@@ -28,5 +28,5 @@ void fragment() {
 }
 void light() { // Seidiger Glanz quer zur Straehne, zwei Streifen, dazu Licht, das durch die Spitzen scheint
 	vec3 lk = ATTENUATION * LIGHT_COLOR / PI; lk /= 1. + .16 * max(lk.r, max(lk.g, lk.b)); // sehr nahe Lampen ueberstrahlen nicht
-	vec3 T = normalize((VIEW_MATRIX * vec4(ta, 0.)).xyz); float nl = dot(NORMAL, LIGHT); float tl = sqrt(max(1. - pow(dot(T, LIGHT), 2.), 0.)); float di = mix(clamp((nl + .35) / 1.35, 0., 1.), tl * .8, .45 * art); float geg = pow(clamp(dot(VIEW, -LIGHT), 0., 1.), 4.); vec3 at = lk * mix(.12, 1., licht_);
+	vec3 T = normalize((VIEW_MATRIX * vec4(ta, 0.)).xyz); float nl = dot(NORMAL, LIGHT); float tl = sqrt(max(1. - dot(T, LIGHT) * dot(T, LIGHT), 0.)); float di = mix(clamp((nl + .35) / 1.35, 0., 1.), tl * .8, .45 * art); float geg = pow(clamp(dot(VIEW, -LIGHT), 0., 1.), 4.); vec3 at = lk * mix(.12, 1., licht_);
 	DIFFUSE_LIGHT += (di + geg * 1.3 * s * art) * at; vec3 h = normalize(LIGHT + VIEW + 1e-5); float th = dot(T, h); float a1 = sqrt(max(1. - (th + .10) * (th + .10), 0.)), a2 = sqrt(max(1. - (th - .14) * (th - .14), 0.)); SPECULAR_LIGHT += (pow(a1, 90.) * .55 + pow(a2, 22.) * .30) * glanz * smoothstep(-.1, .5, nl) * art * smoothstep(.05, .5, s) * at * (.6 + .8 * fract(rnd * 9.1)); }
