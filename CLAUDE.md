@@ -21,6 +21,7 @@ Start: `godot --path .` · Tests: `godot --headless --path . res://tests/alle.ts
 Stolperfallen
 - `main` nur nach Marcs „A“, sonst auf `entwicklung` arbeiten.
 - Alles auf dem Bauch wird in Ruhehöhe gerechnet; Atmen und Knurren addiert erst der Shader (`boden_versatz`) bzw. `Gelaende.versatz()`.
+- Shader: Jeder Wert (`varying`), den `light()` liest, braucht am Anfang von `fragment()` einen festen Anfangswert, auch wenn er nur in einem `if` gesetzt wird. Hier ist er sonst zufällig 0, auf einer echten Grafikkarte ungültig: schwarze Fläche mit weißem Hof.
 - Bilder ohne Grafikkarte: `werkzeuge/bild.sh`, dauert einige Sekunden pro Bild. Immer nur eines zugleich (rund 7 GB Speicher).
 - Jeder Knoten mit `@rpc` braucht einen festen Namen, sonst findet ihn das Netz beim Mitspieler nicht.
 - Neue Oberflächen in `src/welt/aufwaermen.gd` eintragen. Bauen nur mit `werkzeuge/bauen.sh`: sammelt sie (`vorab.gd`) und übersetzt die Shader ins Programm; mit `--headless` gebaut fehlen sie still. `TEILE=1` trennt Modelle, Bilder und Klänge ab (`teilen.py`, `src/speichern/inhalt.gd`); fertige `Nabelschau-Inhalt-*.pck` in export nie ändern oder löschen, das Programm prüft ihre Größe.

@@ -46,6 +46,7 @@ void vertex() {
 }
 // <<< Bewegung
 void fragment() {
+	glatt_ = 0.; salz_ = 0.; nassglanz = 0.; fv = 0.; // light() liest sie immer: ohne Anfangswert macht eine echte Grafikkarte daraus NaN, die ganze Haut wird schwarz mit weissem Hof (Marcs Radeon)
 	float ln_ = length(wn); vec3 N = ln_ > 1e-4 ? wn / ln_ : vec3(0., 1., 0.); vec3 bl = pow(abs(N) + 1e-5, vec3(5.)); bl /= max(bl.x + bl.y + bl.z, 1e-5); float d = length(VERTEX);
 	vec3 kn = vec3(0.); vec3 dt = vec3(0.); float gew = 1.;
 	for (int i = 0; i < 2; i++) { // zwei Groessen gegen sichtbare Wiederholung
@@ -78,7 +79,7 @@ void fragment() {
 	if (objekt && vc.g > .01) { vec2 q = vec2(wo.x, (wo.y - 3.6) * .82); q += vec2(texture(rausch, wo * .05).r, texture(rausch, wo * .05 + .5).r) * 1.5 - .75; float ab = wo.y > 3.6 ? length(q) : length(vec2(q.x, q.y * .72)) + abs(q.x) * .10; float ph = ab * 21. + 5. * texture(rausch, wo * .11).r; vec2 gr = normalize(q + 1e-4); float fein_ = clamp(1.6 - fwidth(ph) * .55, 0., 1.) * vc.g * smoothstep(.25, .5, texture(rausch, wo * .21 + .4).r + .25); kn += vec3(gr.x, gr.y, 0.) * cos(ph) * .75 * fein_; a *= 1. - .16 * fein_ * (.5 - .5 * sin(ph)); }
 	if (wand && abdruecke > 0.) { float wi = atan(w.z, w.x); vec2 q = vec2(wi * 19., w.y) * 1.05; vec2 z = floor(q); float tiefe = 0.; vec3 dn = vec3(0.); vec3 ta = vec3(-sin(wi), 0., cos(wi)); for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 c = z + vec2(float(i), float(j)); vec3 h = vec3(zufall3(vec3(c, 1.3)), zufall3(vec3(c, 4.7)), zufall3(vec3(c, 9.1))); if (h.z > .13 * abdruecke) continue; vec2 e = q - c - .15 - .7 * h.xy; float r = .30 + .38 * h.x * h.x; float l = length(e) / r; if (l > 1.25) continue; float rand = exp(-(l - 1.) * (l - 1.) * 100.); float drin = smoothstep(1., .90, l); float praeg = smoothstep(.10, .04, abs(l - .72)) + smoothstep(.09, .03, abs(l - .28)); tiefe = max(tiefe, drin); dn += (ta * e.x + vec3(0., e.y, 0.)) / max(length(e), .01) * (rand * (l < 1. ? -.9 : .55) + praeg * .22 * drin * sign(sin(l * 40.))); }
 		N = normalize(N + dn * .75); a *= mix(vec3(1.), vec3(.80, .66, .62), tiefe); }
-	float reif_ = 0.; salz_ = 0.; if (wand && !objekt && salzreif > 0.) { float m1 = texture(rausch, w * .045 + .3).r * .6 + texture(rausch, w * .16 + .1).r * .4; float korn = texture(rausch, w * .9).r * .6 + texture(rausch, w * 2.6).r * .4; float hoch_ = smoothstep(nabel_boden + 46., nabel_boden + 10., w.y); reif_ = smoothstep(.42, .58, m1 + .13 * N.y + .13 * hoch_ - .03 + .22 * (korn - .5)) * hoch_ * salzreif; float e = .05; vec3 g = vec3(texture(rausch, (w + vec3(e, 0., 0.)) * 2.6).r, texture(rausch, (w + vec3(0., e, 0.)) * 2.6).r, texture(rausch, (w + vec3(0., 0., e)) * 2.6).r) - texture(rausch, w * 2.6).r; kn = mix(kn, -g * 2.2, reif_); a = mix(a, vec3(.78, .85, .96) * mix(.55, 1.08, korn), reif_ * .88); dt.g *= 1. - reif_ * .7; salz_ = reif_; }
+	float reif_ = 0.; if (wand && !objekt && salzreif > 0.) { float m1 = texture(rausch, w * .045 + .3).r * .6 + texture(rausch, w * .16 + .1).r * .4; float korn = texture(rausch, w * .9).r * .6 + texture(rausch, w * 2.6).r * .4; float hoch_ = smoothstep(nabel_boden + 46., nabel_boden + 10., w.y); reif_ = smoothstep(.42, .58, m1 + .13 * N.y + .13 * hoch_ - .03 + .22 * (korn - .5)) * hoch_ * salzreif; float e = .05; vec3 g = vec3(texture(rausch, (w + vec3(e, 0., 0.)) * 2.6).r, texture(rausch, (w + vec3(0., e, 0.)) * 2.6).r, texture(rausch, (w + vec3(0., 0., e)) * 2.6).r) - texture(rausch, w * 2.6).r; kn = mix(kn, -g * 2.2, reif_); a = mix(a, vec3(.78, .85, .96) * mix(.55, 1.08, korn), reif_ * .88); dt.g *= 1. - reif_ * .7; salz_ = reif_; }
 	N = normalize(N + kn * struktur * mix(1., .55, smoothstep(20., 80., d))); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.)).xyz);
 	vec3 irr = wand ? umgebungslicht(w, N) * vc.r : vc.rgb * vc.rgb * 4. * licht; 
 #ifdef ROCKO
@@ -107,9 +108,11 @@ void fragment() {
 	if (roentgen > 0.) { vec3 a_ = ALBEDO, e_ = EMISSION; roentgen_an(a_, e_, N, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.)).xyz), 0., w); ALBEDO = a_; EMISSION = e_; }
 	ALBEDO = clamp(ALBEDO, 0., 1.); EMISSION = clamp(EMISSION, 0., 12.); // an winzigen, schraeg gesehenen Dreiecken rechnet die Karte Eckpunktwerte weit ueber den Rand hinaus: ein negativer Bildpunkt wurde von der Hautstreuung zu einem schwarzen Fleck verschmiert
 }
+// ungueltig oder unendlich (an den Bits erkannt, das rechnet kein Treiber weg): kein Licht statt schwarzem Fleck
+vec3 endlich(vec3 v) { return any(equal(floatBitsToUint(v) & uvec3(0x7f800000u), uvec3(0x7f800000u))) ? vec3(0.) : v; }
 void light() { float at = clamp(ATTENUATION, 1e-6, 3.); // dicht an einer Lampe wuerde die Helligkeit sonst unendlich und die Hautstreuung verschmiert das zu einem schwarzen Fleck
 	float so = sonne_da(LIGHT_IS_DIRECTIONAL, w.y); float n = dot(NORMAL, LIGHT); vec3 wr = objekt ? vec3(.28, .20, .16) : wand ? mix(vec3(.16, .11, .09), vec3(.34, .13, .07), nabel_wand.z * rotstreu) : vec3(.34, .13, .07); wr = mix(wr, vec3(.30, .32, .36), max(salz_, max(salzreif, urfilz) * .75)); vec3 d = clamp((n + wr) / (1. + wr), 0., 1.); d = mix(d, d * d * (3. - 2. * d), .25);
-	vec3 sch = vec3(pow(at, mix(objekt ? .85 : wand ? mix(1., .6, rotstreu) : .6, 1., max(salz_, wand && !objekt ? urfilz * .85 : 0.))), pow(at, .92), at); DIFFUSE_LIGHT += so * d * sch * LIGHT_COLOR / PI * mix(1., .55, fv);
+	vec3 sch = vec3(pow(at, mix(objekt ? .85 : wand ? mix(1., .6, rotstreu) : .6, 1., max(salz_, wand && !objekt ? urfilz * .85 : 0.))), pow(at, .92), at); DIFFUSE_LIGHT += endlich(so * d * sch * LIGHT_COLOR / PI * mix(1., .55, fv));
 	vec3 H = normalize(VIEW + LIGHT + 1e-5); float nh = clamp(dot(NORMAL, H), 0., 1.), r2 = max(ROUGHNESS * ROUGHNESS, .02), a2 = r2 * r2, q = nh * nh * (a2 - 1.) + 1.; float fr = .035 + .965 * pow(clamp(1. - dot(VIEW, H), 0., 1.), 5.);
-	SPECULAR_LIGHT += so * LIGHT_COLOR / PI * at * max(n, 0.) * min(a2 / (4. * q * q * mix(.25, 1., r2)) * fr, 3.) * glanz * (1. + .25 * glatt_);
+	SPECULAR_LIGHT += endlich(so * LIGHT_COLOR / PI * at * max(n, 0.) * min(a2 / (4. * q * q * mix(.25, 1., r2)) * fr, 3.) * glanz * (1. + .25 * glatt_));
 }
