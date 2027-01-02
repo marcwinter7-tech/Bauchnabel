@@ -1,5 +1,7 @@
-"""Nachgestellte Internetleitung für koop.sh fern=1: 127.0.0.1:24600 -> 24517, 30 ms je Weg mit Schwankung, 2 % der Pakete gehen verloren"""
-import heapq, random, select, socket, time
+"""Nachgestellte Internetleitung für koop.sh fern=1: 127.0.0.1:24600 -> 24517, 30 ms je Weg mit Schwankung, 2 % der Pakete gehen verloren.
+fernleitung.py 1300: Größere Pakete kommen nie an, wie bei manchen Tunneln und Mobilfunk"""
+import heapq, random, select, socket, sys, time
+grenze = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] != "0" else 65535
 vorn = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); vorn.bind(("127.0.0.1", 24600))
 wege, warten, n = {}, [], 0          # je Gast ein eigener Anschluss zum Gastgeber, wie im Router
 menge = {"hoch": [0, 0], "runter": [0, 0]}; sek, letzte = time.time(), {"hoch": 0, "runter": 0}
@@ -18,4 +20,4 @@ while True:
             aus, an, k = wege[wer], ("127.0.0.1", 24517), "hoch"
         else: aus, an, k = vorn, next(w for w, x in wege.items() if x is s), "runter"
         menge[k][0] += len(d); n += 1
-        if random.random() > 0.02: heapq.heappush(warten, (jetzt + random.uniform(0.027, 0.036), n, aus, d, an))
+        if random.random() > 0.02 and len(d) <= grenze: heapq.heappush(warten, (jetzt + random.uniform(0.027, 0.036), n, aus, d, an))

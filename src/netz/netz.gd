@@ -6,9 +6,11 @@ signal mitspieler_weg(id: int)
 signal beigetreten
 signal getrennt(grund: String)
 signal sitze_neu
+signal neuer_versuch(nr: int, von: int)
 
 const PORT := 24517
-const WARTEN_S := 12.0                # so lange versucht ein Gast, den Gastgeber zu erreichen
+const PORT_ZWEI := 443                # außen am Router zusätzlich offen: Den sperrt fast kein Netz, er führt zum selben Spiel
+const WARTEN_S := 7.0                 # so lange versucht ein Gast jeden Weg zum Gastgeber
 const GEDULD_MS := 20000              # so lange darf ein Rechner beim Laden stillstehen, bevor er als weg gilt
 const KENNUNG := "user://kennung"     # daran erkennt der Gastgeber einen Freund wieder, der ein andermal zurückkommt
 
@@ -21,6 +23,10 @@ var profile: Dictionary = {}     # Netznummer -> Profil im Spielstand
 var _meine := 1                  # die eigene Nummer. Ist der Gastgeber weg, weiß die Leitung sie nicht mehr
 var freigabe := Freigabe.new()    # öffnet den Router für Freunde aus dem Internet
 var fassung := {}                # Nummer und Name des eigenen Programms, leer beim Entwickeln
+var _wege: Array = []            # was noch zu probieren ist: [Adresse, Port, nur IPv4]
+var _wege_alle := 0
+var _hinaus := 0             # wie viele Wege wenigstens aus dem eigenen Rechner hinausgingen
+var _stand_da := true            # der Gast hat den Spielstand bekommen
 var _versuch := 0.0              # läuft beim Beitreten ab, 0 = es wird nicht gewartet
 var war_gast := 0                # unter dieser Nummer spielt man allein weiter, wenn der Gastgeber weg ist
 
@@ -32,24 +38,30 @@ func _ready() -> void:
 	leitung.einlass(_begruessen, _einlassen, func(id: int) -> void:
 		if id == 1: _nicht_hinein.call_deferred("Der Gastgeber hat eine andere Fassung des Spiels. Beendet es beide und startet es neu, dann kommt das Update von selbst."))
 	get_tree().set_multiplayer(leitung)
+	Spiel.stand_ersetzt.connect(func() -> void: _stand_da = true)
 	multiplayer.peer_connected.connect(_dazu)
 	multiplayer.peer_disconnected.connect(_weg)
 	multiplayer.connected_to_server.connect(func() -> void:
 		_versuch = 0.0
+		_wege.clear()
 		_meine = multiplayer.get_unique_id()
 		mitspieler = [1, _meine]
 		_anmelden.rpc_id(1, _kennung())
 		beigetreten.emit())
-	multiplayer.connection_failed.connect(func() -> void: _nicht_hinein(UNERREICHBAR))
-	multiplayer.server_disconnected.connect(func() -> void: trennen("Der Gastgeber hat das Spiel beendet."))
+	multiplayer.connection_failed.connect(func() -> void:
+		_hinaus -= int(_versuch > WARTEN_S - 1.0) # so schnell sagt nur der eigene Rechner nein
+		_versuch = 0.0
+		_naechster_weg.call_deferred())
+	multiplayer.server_disconnected.connect(func() -> void: trennen("Der Gastgeber hat das Spiel beendet." if _stand_da else "Die Verbindung ist abgerissen, bevor der Spielstand da war. Versuch es noch einmal, am besten mit Kabel statt WLAN."))
 
-const UNERREICHBAR := "Keine Antwort von dort. Stimmt die Adresse, und ist das Spiel bei deinem Freund noch offen? Vielleicht blockt auch seine Windows-Firewall Nabelschau."
+const UNERREICHBAR := "Keine Antwort von dort. Stimmt die Adresse, und ist das Spiel bei deinem Freund noch offen? Wenn ja: Schalte ein VPN aus, erlaube Nabelschau im Virenprogramm oder probier es über den Hotspot vom Handy."
+const GESPERRT := "Dein Rechner lässt die Verbindung nicht hinaus. Erlaube Nabelschau in der Windows-Firewall und im Virenprogramm und schalte ein VPN aus."
 
 func _process(dt: float) -> void:
 	if _versuch > 0.0:
 		_versuch -= dt
 		if _versuch <= 0.0:
-			_nicht_hinein(UNERREICHBAR)
+			_naechster_weg()
 
 ## Im Hauptmenü doch lieber allein: Ein angefangenes Beitreten gilt nicht mehr.
 func abbrechen() -> void:
@@ -70,6 +82,7 @@ func _begruessen(id: int) -> void:
 	if p: # Wer gerade eine Welt baut, antwortet sekundenlang nicht. Ohne das flöge er übers Internet nach 5 s hinaus
 		p.set_timeout(0, GEDULD_MS, GEDULD_MS * 2)
 	if id == 1:
+		_versuch = 10.0 # er ist da, jetzt nicht mehr den Weg wechseln
 		(multiplayer as Leitung).ausweisen(1, {"nr": int(fassung.get("nr", 0)), "name": str(fassung.get("name", ""))})
 
 func _einlassen(id: int, d: Dictionary) -> void:
@@ -126,21 +139,42 @@ func beitreten(adresse: String) -> Error:
 	var ziel := Freigabe.zerlegen(adresse)
 	if ziel.is_empty():
 		return ERR_INVALID_PARAMETER
-	var p := ENetMultiplayerPeer.new()
-	var e := p.create_client(ziel[0], ziel[1])
-	if e != OK:
-		return e
 	vergessen()
-	multiplayer.multiplayer_peer = p
 	laedt.clear()
 	_welt_da = false
+	_stand_da = false
 	verbunden = true
-	_versuch = WARTEN_S
+	_wege = [[ziel[0], ziel[1], false], [ziel[0], ziel[1], true]]
+	if ziel[1] == PORT and not Freigabe.im_haus(ziel[0]):
+		_wege.append([ziel[0], PORT_ZWEI, true])
+	_wege_alle = _wege.size()
+	_hinaus = _wege_alle
+	_naechster_weg()
 	return OK
+
+## Antwortet dort niemand, auf dem nächsten Weg anklopfen. Erst wenn alle stumm bleiben, ist es gescheitert.
+func _naechster_weg() -> void:
+	while verbunden and not _wege.is_empty():
+		var w: Array = _wege.pop_front()
+		if multiplayer.multiplayer_peer != null:
+			multiplayer.multiplayer_peer.close()
+		var p := ENetMultiplayerPeer.new()
+		if w[2]: # Auf manchen Rechnern ist IPv6 halb abgeschaltet, dann verschluckt Windows auch das IPv4 auf der gemeinsamen Leitung
+			p.set_bind_ip("0.0.0.0")
+		if p.create_client(w[0], w[1], 0, 0, 0, randi_range(42000, 61000) if w[2] else 0) != OK:
+			continue
+		multiplayer.multiplayer_peer = p
+		_versuch = WARTEN_S
+		neuer_versuch.emit(_wege_alle - _wege.size(), _wege_alle)
+		return
+	if verbunden:
+		trennen(UNERREICHBAR if _hinaus > 0 else GESPERRT)
+		vergessen()
 
 func trennen(grund := "") -> void:
 	freigabe.schliessen()
 	_versuch = 0.0
+	_wege.clear()
 	var ich := eigene_id()
 	var andere := mitspieler.filter(func(id: int) -> bool: return id != ich)
 	if verbunden and multiplayer.multiplayer_peer != null:

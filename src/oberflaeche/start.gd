@@ -116,6 +116,8 @@ func _ready() -> void:
 	Netz.beigetreten.connect(func() -> void:
 		_meldung.text = "Verbunden. Der Spielstand kommt …"
 		Spiel.stand_erbitten())
+	Netz.neuer_versuch.connect(func(nr: int, von: int) -> void:
+		if nr > 1: _meldung.text = "Noch keine Antwort. Ich probiere einen anderen Weg (%d von %d) …" % [nr, von])
 	Netz.getrennt.connect(func(grund: String) -> void: _meldung.text = grund)
 	Spiel.stand_ersetzt.connect(func() -> void:
 		if Netz.verbunden and not Spiel.bin_gastgeber(): _los())
