@@ -9,7 +9,7 @@ signal zum_admin
 var _titel: Label
 var _inhalt: VBoxContainer
 var _einstellungen: Einstellungsseite
-var _koop: Button
+var _koop: Mitspielfeld
 var _ende: Button
 var _tasten: Tastenliste
 
@@ -49,14 +49,8 @@ func _ready() -> void:
 	var weiter := Stil.knopf("Weiterspielen", 30)
 	weiter.pressed.connect(schliessen)
 	_inhalt.add_child(weiter)
-	_koop = Stil.knopf("Für Mitspieler öffnen", 26, Color("2d6b52"))
-	var koop := _koop
-	koop.pressed.connect(func() -> void:
-		if Netz.verbunden:
-			return
-		koop.text = "Offen! Adresse: " + _adresse() if Netz.gastgeber_werden() == OK else "Das hat nicht geklappt, Port 24517 ist belegt."
-		get_tree().paused = false)
-	_inhalt.add_child(koop)
+	_koop = Mitspielfeld.new()
+	_inhalt.add_child(_koop)
 	var ein := Stil.knopf("Einstellungen", 26, Stil.FILZ_HELL)
 	_inhalt.add_child(ein)
 	_einstellungen = Einstellungsseite.new()
@@ -75,12 +69,6 @@ func _ready() -> void:
 	ende.pressed.connect(func() -> void: zum_menue.emit())
 	_inhalt.add_child(ende)
 
-static func _adresse() -> String:
-	for a in IP.get_local_addresses():
-		if a.begins_with("192.168.") or a.begins_with("10."):
-			return a
-	return "die von deinem PC im Heimnetz"
-
 func umschalten() -> void:
 	if visible: schliessen()
 	else: oeffnen()
@@ -89,6 +77,7 @@ func oeffnen(grund := "Pause") -> void:
 	_titel.text = grund
 	var gast := Netz.verbunden and not Spiel.bin_gastgeber() or Netz.war_gast != 0 # öffnen und speichern kann nur, wem das Spiel gehört
 	_koop.visible = not gast
+	_koop.fuellen()
 	_ende.text = "Zum Hauptmenü" if gast else "Speichern und zum Hauptmenü"
 	_tasten.fuellen()
 	visible = true

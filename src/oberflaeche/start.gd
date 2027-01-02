@@ -5,6 +5,7 @@ const BREITE := 560.0
 const REIN := 0.075            # so viel später kommt der nächste Knopf herein
 
 var _meldung: Label
+var _schild: PanelContainer
 var _titel: Titelbild
 var _schrift: Control
 var _federn: Array[Dictionary] = [] # jede Zeile hängt an einer Feder: hereinschwingen, sich zur Maus neigen, in der Böe flattern
@@ -44,6 +45,7 @@ func _ready() -> void:
 		var w := Stil.knopf("Weiterspielen", 38)
 		w.pressed.connect(func() -> void:
 			if _geht_los: return
+			Netz.abbrechen()
 			if Spiel.spiel_laden(0): _los()
 			else: _meldung.text = "Der Spielstand lässt sich nicht öffnen. Er stammt wohl aus einer neueren Version.")
 		_zeile(v, w)
@@ -55,6 +57,7 @@ func _ready() -> void:
 			sicher[0] = true
 			n.text = "Wirklich neu? Alter Stand geht verloren"
 			return
+		Netz.abbrechen()
 		Spiel.neues_spiel(0)
 		_los())
 	_zeile(v, n)
@@ -63,7 +66,7 @@ func _ready() -> void:
 	var zeile := HBoxContainer.new()
 	zeile.add_theme_constant_override("separation", 12)
 	var adresse := LineEdit.new()
-	adresse.placeholder_text = "Adresse des Gastgebers"
+	adresse.placeholder_text = "Adresse von deinem Freund"
 	adresse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	adresse.add_theme_font_override("font", Stil.text())
 	adresse.add_theme_font_size_override("font_size", 24)
@@ -74,9 +77,9 @@ func _ready() -> void:
 	var b := Stil.knopf("Beitreten", 26, Color("2d6b52"))
 	var beitreten := func() -> void:
 		if _geht_los: return
-		_meldung.text = "Verbinde …"
+		_meldung.text = "Verbinde … Das kann ein paar Sekunden dauern."
 		if Netz.beitreten(adresse.text) != OK:
-			_meldung.text = "Diese Adresse funktioniert nicht."
+			_meldung.text = "Das ist keine gültige Adresse. Sie sieht so aus: 84.123.45.67"
 	b.pressed.connect(beitreten)
 	adresse.text_submitted.connect(func(_t: String) -> void: beitreten.call())
 	zeile.add_child(b)
@@ -102,10 +105,17 @@ func _ready() -> void:
 	_zeile(v, x, BREITE - 340.0, letzte_zeile, 340.0)
 	_meldung = Stil.schrift("", 24, Stil.CREME, false, 10)
 	_meldung.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_meldung)
+	_meldung.custom_minimum_size.x = BREITE - 60.0
+	_schild = Stil.kasten(Stil.FILZ.darkened(0.3), 20.0) # lesbar auch vor Haaren und Putztrupp
+	_schild.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_schild.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_schild.add_child(_meldung)
+	v.add_child(_schild)
 	_meldung.text = Update.meldung
 	Update.meldung = ""
-	Netz.beigetreten.connect(func() -> void: Spiel.stand_erbitten())
+	Netz.beigetreten.connect(func() -> void:
+		_meldung.text = "Verbunden. Der Spielstand kommt …"
+		Spiel.stand_erbitten())
 	Netz.getrennt.connect(func(grund: String) -> void: _meldung.text = grund)
 	Spiel.stand_ersetzt.connect(func() -> void:
 		if Netz.verbunden and not Spiel.bin_gastgeber(): _los())
@@ -190,6 +200,7 @@ func _boe() -> void:
 		_federn[i]["vx"] -= 60.0 + 14.0 * (i % 4)
 
 func _process(dt: float) -> void:
+	_schild.visible = _meldung.text != "" and not _geht_los
 	if _geht_los:
 		return
 	dt = minf(dt, 0.033)

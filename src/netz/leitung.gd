@@ -12,6 +12,21 @@ func _init() -> void:
 	_netz.connection_failed.connect(func() -> void: connection_failed.emit())
 	_netz.server_disconnected.connect(func() -> void: server_disconnected.emit())
 
+## Vor dem Mitspielen: Wer anklopft, weist sich aus und gehört erst dazu, wenn beide Seiten ihn hereinlassen.
+func einlass(klopft: Callable, zeigt: Callable, gescheitert: Callable) -> void:
+	_netz.auth_timeout = 8.0
+	_netz.auth_callback = func(id: int, daten: PackedByteArray) -> void:
+		var d: Variant = bytes_to_var(daten)
+		if d is Dictionary: zeigt.call(id, d)
+	_netz.peer_authenticating.connect(klopft)
+	_netz.peer_authentication_failed.connect(gescheitert)
+
+func ausweisen(id: int, d: Dictionary) -> void:
+	_netz.send_auth(id, var_to_bytes(d))
+
+func hereinlassen(id: int) -> void:
+	_netz.complete_auth(id)
+
 func _poll() -> Error:
 	return _netz.poll()
 
